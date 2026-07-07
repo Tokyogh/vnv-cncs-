@@ -1,0 +1,48 @@
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from apps.accounts.models import PermissionCode, Role
+
+ROLE_DEFINITIONS = {
+    'superadmin': ('Superadmin del sistema', 1), 'admin_general': ('Administrador general', 5),
+    'admin_sucursal': ('Administrador de sucursal', 10), 'gerente_comercial': ('Gerente comercial', 15),
+    'jefe_inventario': ('Jefe de inventario', 20), 'vendedor': ('Vendedor', 30),
+    'asesor_postventa': ('Asesor de postventa', 35), 'facturacion': ('Facturación', 35),
+    'bodega': ('Bodega / stock', 40), 'marketing': ('Marketing / catálogo', 45),
+    'soporte_cliente': ('Atención al cliente', 50), 'auditor': ('Auditor / solo lectura', 80),
+    'cliente': ('Cliente', 100),
+}
+PERMISSIONS = [
+    ('dashboard', 'dashboard.view', 'Ver dashboard'), ('accounts', 'accounts.manage_users', 'Gestionar usuarios'),
+    ('accounts', 'accounts.assign_roles', 'Asignar roles'), ('companies', 'companies.manage', 'Gestionar empresa'),
+    ('branches', 'branches.manage', 'Gestionar sucursales'), ('vehicles', 'vehicles.view', 'Ver vehículos'),
+    ('vehicles', 'vehicles.manage', 'Gestionar vehículos'), ('vehicles', 'vehicles.publish', 'Publicar u ocultar vehículos'),
+    ('vehicles', 'vehicles.delete_permanent', 'Eliminar vehículos permanentemente'), ('inventory', 'inventory.view', 'Ver inventario'),
+    ('inventory', 'inventory.manage_stock', 'Gestionar stock'), ('customers', 'customers.view', 'Ver clientes'),
+    ('customers', 'customers.manage', 'Gestionar clientes'), ('sales', 'sales.quote', 'Crear cotizaciones'),
+    ('sales', 'sales.reserve', 'Crear reservas'), ('sales', 'sales.sell', 'Registrar ventas'),
+    ('invoices', 'invoices.issue', 'Emitir facturas'), ('documents', 'documents.download_private', 'Descargar documentos privados'),
+    ('notifications', 'notifications.send', 'Enviar notificaciones'), ('reports', 'reports.view', 'Ver reportes'), ('audit', 'audit.view', 'Ver auditoría'),
+]
+ROLE_PERMISSION_MAP = {
+    'admin_general': [p[1] for p in PERMISSIONS],
+    'admin_sucursal': ['dashboard.view','vehicles.view','vehicles.manage','inventory.view','inventory.manage_stock','customers.view','customers.manage','sales.quote','sales.reserve','sales.sell','notifications.send','reports.view'],
+    'gerente_comercial': ['dashboard.view','vehicles.view','customers.view','sales.quote','sales.reserve','sales.sell','reports.view'],
+    'jefe_inventario': ['dashboard.view','vehicles.view','vehicles.manage','inventory.view','inventory.manage_stock','reports.view'],
+    'vendedor': ['dashboard.view','vehicles.view','customers.view','customers.manage','sales.quote','sales.reserve'],
+    'asesor_postventa': ['customers.view','notifications.send','documents.download_private'],
+    'facturacion': ['sales.sell','invoices.issue','documents.download_private'],
+    'bodega': ['inventory.view','inventory.manage_stock'], 'marketing': ['vehicles.view','vehicles.manage','vehicles.publish'],
+    'soporte_cliente': ['customers.view','notifications.send'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','reports.view','audit.view'],
+    'cliente': [],
+}
+class Command(BaseCommand):
+    help = 'Crea roles y permisos base de Vinova Pro.'
+    @transaction.atomic
+    def handle(self, *args, **options):
+        perms = {}
+        for module, code, name in PERMISSIONS:
+            perms[code], _ = PermissionCode.objects.update_or_create(code=code, defaults={'module': module, 'name': name})
+        for code, (name, level) in ROLE_DEFINITIONS.items():
+            role, _ = Role.objects.update_or_create(code=code, defaults={'name': name, 'level': level, 'role_type': Role.RoleType.SYSTEM})
+            role.permissions.set(perms.values() if code == 'superadmin' else [perms[p] for p in ROLE_PERMISSION_MAP.get(code, [])])
+        self.stdout.write(self.style.SUCCESS('Roles y permisos base creados.'))

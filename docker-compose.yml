@@ -1,0 +1,38 @@
+services:
+  web:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes: ['.:/app']
+    ports: ['8000:8000']
+    env_file: [.env]
+    depends_on: [db, redis, mailpit]
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_DB: vinova_pro, POSTGRES_USER: vinova, POSTGRES_PASSWORD: vinova}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    ports: ['5432:5432']
+  redis:
+    image: redis:7-alpine
+    ports: ['6379:6379']
+  celery_worker:
+    build: .
+    command: celery -A config.celery worker -l info
+    volumes: ['.:/app']
+    env_file: [.env]
+    depends_on: [db, redis]
+  celery_beat:
+    build: .
+    command: celery -A config.celery beat -l info
+    volumes: ['.:/app']
+    env_file: [.env]
+    depends_on: [db, redis]
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ['8025:8025','1025:1025']
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment: {MINIO_ROOT_USER: minio, MINIO_ROOT_PASSWORD: minio12345}
+    ports: ['9000:9000','9001:9001']
+    volumes: [minio_data:/data]
+volumes: {postgres_data: {}, minio_data: {}}

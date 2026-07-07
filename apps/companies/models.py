@@ -1,0 +1,14 @@
+from django.db import models
+from apps.common.models import TimeStampedModel
+class Company(TimeStampedModel):
+    legal_name = models.CharField(max_length=180)
+    commercial_name = models.CharField(max_length=140, db_index=True)
+    ruc = models.CharField(max_length=20, unique=True, db_index=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=40, blank=True)
+    address = models.TextField(blank=True)
+    logo = models.ImageField(upload_to='company/logos/', blank=True, null=True)
+    primary_color = models.CharField(max_length=20, default='#0f3b66')
+    secondary_color = models.CharField(max_length=20, default='#f2f5f8')
+    is_active = models.BooleanField(default=True, db_index=True)
+    def __str__(self): return self.commercial_name

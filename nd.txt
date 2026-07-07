@@ -1,0 +1,67 @@
+Copien y peguen estas 4 lineas para subir su progreso al github 
+lo de git status es opcional, es para ver especificaciones de archivos modificados y cosas asi. 
+No es necesario para subir. el commit es un comentario que saldra en la actualizacion de github,
+
+=============opcional===============
+git status 
+==========obligatorio=========
+git stash 
+git pull --rebase (esto primero actualiza todo en sus pc)
+git stash pop 
+
+========= (Aca ya se sube su avance, es necesario hacer ambas cosas) =======
+git add .
+git commit -m "actualizacion"   
+git push
+===================================
+
+============================
+Para ver si han actualizado algo al github
+git fetch origin
+git status
+=================
+
+POSIBLE "ERROR"
+==================================
+si al hacer pull les sale algo raro en la terminal relacionado a "merge" escriban esto
+:wq
+
+Para evitarlo escriban esto en terminal 1 sola vez:
+
+git config --global core.editor "code --wait" 1 
+============================
+
+Para actualizar en tu local lo que los demas hayamos hecho en el github escribe esto.
+Asi si alguien ya edito algo, hizo otra parte o lo que sea pues ya se les actualiza en su computadora
+===================================
+git pull --rebase
+====================================
+
+
+para descargar los requeriments
+
+=============================
+pip install -r requirements.txt
+=============================
+
+================================
+borrar todo lo no guardado
+git reset --hard HEAD
+
+========DRIVE===========
+https://drive.google.com/file/d/1IRVj3a9JBvkq69rfOAZeXqeRbNogTfqL/view?usp=sharing
+
+===============================
+preparar db flask --app app migrar-db
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+=================
+pacman -Syu
+
+pacman -S mingw-w64-ucrt-x86_64-pango
+$env:WEASYPRINT_DLL_DIRECTORIES="C:\msys64\ucrt64\bin"
+
+=================
+usuario 
+
+VinovaAdmin2026*

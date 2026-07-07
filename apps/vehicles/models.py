@@ -1,0 +1,104 @@
+from django.db import models
+from apps.common.models import TimeStampedModel, SoftDeleteModel
+from apps.common.validators import validate_upload_extension, validate_upload_size
+
+class VehicleBrand(TimeStampedModel):
+    name = models.CharField(max_length=120, unique=True, db_index=True)
+    logo = models.ImageField(upload_to='vehicles/brands/', blank=True, null=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    def __str__(self): return self.name
+
+class VehicleModel(TimeStampedModel):
+    brand = models.ForeignKey(VehicleBrand, on_delete=models.PROTECT, related_name='models')
+    name = models.CharField(max_length=120, db_index=True)
+    segment = models.CharField(max_length=80, blank=True, db_index=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['brand','name'], name='unique_vehicle_model_per_brand')]
+    def __str__(self): return f'{self.brand} {self.name}'
+
+class VehicleResource(TimeStampedModel):
+    class ResourceType(models.TextChoices):
+        IMAGE='image','Imagen'; MODEL_3D='model_3d','Modelo 3D'; MANUAL='manual','Manual'; DOCUMENT='document','Documento'; VIDEO='video','Video'
+    title = models.CharField(max_length=160)
+    resource_type = models.CharField(max_length=30, choices=ResourceType.choices, db_index=True)
+    file = models.FileField(upload_to='vehicles/resources/', validators=[validate_upload_extension, validate_upload_size])
+    file_hash = models.CharField(max_length=128, blank=True, db_index=True)
+    mime_type = models.CharField(max_length=100, blank=True)
+    is_reusable = models.BooleanField(default=True)
+    uploaded_by = models.ForeignKey('accounts.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='uploaded_vehicle_resources')
+    class Meta:
+        indexes = [models.Index(fields=['resource_type','file_hash'])]
+    def __str__(self): return self.title
+
+class Vehicle(TimeStampedModel, SoftDeleteModel):
+    class Status(models.TextChoices):
+        AVAILABLE='available','Disponible'; RESERVED='reserved','Reservado'; SOLD='sold','Vendido'; MAINTENANCE='maintenance','En mantenimiento'; HIDDEN='hidden','Oculto'; ARCHIVED='archived','Archivado'
+    brand = models.ForeignKey(VehicleBrand, on_delete=models.PROTECT, related_name='vehicles')
+    model = models.ForeignKey(VehicleModel, on_delete=models.PROTECT, related_name='vehicles')
+    branch = models.ForeignKey('branches.Branch', null=True, blank=True, on_delete=models.SET_NULL, related_name='vehicles')
+    year = models.PositiveSmallIntegerField(db_index=True)
+    version = models.CharField(max_length=120, blank=True)
+    vin = models.CharField(max_length=40, unique=True, db_index=True)
+    plate = models.CharField(max_length=20, blank=True, db_index=True)
+    color = models.CharField(max_length=80, blank=True)
+    mileage = models.PositiveIntegerField(default=0)
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.AVAILABLE, db_index=True)
+    short_description = models.CharField(max_length=220, blank=True)
+    description = models.TextField(blank=True)
+    public_slug = models.SlugField(max_length=180, unique=True, db_index=True)
+    is_featured = models.BooleanField(default=False, db_index=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    class Meta:
+        indexes = [models.Index(fields=['status','branch']), models.Index(fields=['brand','model','year']), models.Index(fields=['created_at'])]
+        ordering = ['-is_featured','-created_at']
+    def __str__(self): return f'{self.year} {self.brand} {self.model} {self.version}'.strip()
+    @property
+    def hero_media(self):
+        return self.media.filter(is_public=True, media_type__in=[VehicleMedia.MediaType.HERO, VehicleMedia.MediaType.IMAGE]).order_by('order','id').first()
+    @property
+    def active_model_3d(self):
+        return self.media.filter(is_public=True, media_type=VehicleMedia.MediaType.MODEL_3D).order_by('order','id').first()
+
+class VehicleMedia(TimeStampedModel):
+    class MediaType(models.TextChoices):
+        HERO='hero','Imagen principal'; IMAGE='image','Imagen'; MODEL_3D='model_3d','Modelo 3D'; FALLBACK='fallback','Imagen fallback 3D'; VIDEO='video','Video'; MANUAL='manual','Manual'
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name='media')
+    resource = models.ForeignKey(VehicleResource, on_delete=models.PROTECT, related_name='vehicle_media')
+    media_type = models.CharField(max_length=30, choices=MediaType.choices, default=MediaType.IMAGE, db_index=True)
+    title = models.CharField(max_length=140, blank=True)
+    alt_text = models.CharField(max_length=180, blank=True)
+    order = models.PositiveSmallIntegerField(default=0, db_index=True)
+    is_public = models.BooleanField(default=True, db_index=True)
+    class Meta:
+        ordering = ['order','id']; indexes = [models.Index(fields=['vehicle','media_type','is_public','order'])]
+    def __str__(self): return self.title or self.resource.title
+
+class VehiclePartSpecification(TimeStampedModel):
+    class PartCode(models.TextChoices):
+        ENGINE='engine','Motor'; TRANSMISSION='transmission','Transmisión'; SUSPENSION='suspension','Suspensión'; INTERIOR='interior','Interior'; SAFETY='safety','Seguridad'; CARGO='cargo','Carga'; TECHNOLOGY='technology','Tecnología'; EXTERIOR='exterior','Exterior'; OTHER='other','Otro'
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name='part_specs')
+    part_code = models.CharField(max_length=40, choices=PartCode.choices, db_index=True)
+    title = models.CharField(max_length=140)
+    summary = models.CharField(max_length=220, blank=True)
+    description = models.TextField(blank=True)
+    image = models.ForeignKey(VehicleResource, null=True, blank=True, on_delete=models.PROTECT, related_name='vehicle_part_images')
+    specs = models.JSONField(default=dict, blank=True)
+    hotspot_label = models.CharField(max_length=80, blank=True)
+    hotspot_x = models.DecimalField(max_digits=6, decimal_places=3, null=True, blank=True)
+    hotspot_y = models.DecimalField(max_digits=6, decimal_places=3, null=True, blank=True)
+    hotspot_z = models.DecimalField(max_digits=6, decimal_places=3, null=True, blank=True)
+    order = models.PositiveSmallIntegerField(default=0)
+    class Meta:
+        ordering = ['order','id']; indexes = [models.Index(fields=['vehicle','part_code','order'])]
+    def __str__(self): return f'{self.vehicle} - {self.title}'
+
+class VehicleCommercialHighlight(TimeStampedModel):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name='highlights')
+    title = models.CharField(max_length=120)
+    value = models.CharField(max_length=120, blank=True)
+    icon = models.CharField(max_length=60, blank=True)
+    order = models.PositiveSmallIntegerField(default=0)
+    class Meta:
+        ordering = ['order','id']
