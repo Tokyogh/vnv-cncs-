@@ -1,9 +1,194 @@
+from __future__ import annotations
+
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
-from django.urls import reverse_lazy
-from apps.accounts.forms import VinovaLoginForm
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse, reverse_lazy
+from django.views import View
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
+
+from apps.accounts.forms import (
+    AdminPasswordSetForm,
+    InternalUserCreateForm,
+    InternalUserUpdateForm,
+    UserRoleAssignForm,
+    UserSearchForm,
+    VinovaLoginForm,
+)
+from apps.accounts.models import User, UserRole
+from apps.accounts.selectors import active_user_roles_for, user_detail_queryset, user_list_queryset
+from apps.accounts.services import (
+    assign_role_to_user,
+    create_internal_user,
+    remove_user_role,
+    set_user_password_by_admin,
+    toggle_user_active_state,
+    update_internal_user,
+)
+
+
 class VinovaLoginView(LoginView):
-    template_name = 'accounts/login.html'
+    template_name = "accounts/login.html"
     authentication_form = VinovaLoginForm
     redirect_authenticated_user = True
+
+    def form_invalid(self, form):
+        messages.error(self.request, "No se pudo iniciar sesión. Revisa el usuario/correo y contraseña.")
+        return super().form_invalid(form)
+
+
 class VinovaLogoutView(LogoutView):
-    next_page = reverse_lazy('accounts:login')
+    next_page = reverse_lazy("accounts:login")
+
+
+class PermissionCodeRequiredMixin(LoginRequiredMixin):
+    permission_code: str | None = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if self.permission_code and not request.user.has_perm_code(self.permission_code):
+            raise PermissionDenied("No tienes permisos para acceder a este módulo.")
+        return super().dispatch(request, *args, **kwargs)
+
+
+class UserListView(PermissionCodeRequiredMixin, ListView):
+    permission_code = "accounts.manage_users"
+    template_name = "accounts/user_list.html"
+    context_object_name = "users"
+    paginate_by = 20
+
+    def get_queryset(self):
+        self.search_form = UserSearchForm(self.request.GET)
+        query = ""
+        if self.search_form.is_valid():
+            query = self.search_form.cleaned_data.get("q", "")
+        return user_list_queryset(query=query)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["search_form"] = self.search_form
+        ctx["query"] = self.request.GET.get("q", "")
+        ctx["total_users"] = self.object_list.count()
+        return ctx
+
+
+class UserCreateView(PermissionCodeRequiredMixin, CreateView):
+    permission_code = "accounts.manage_users"
+    template_name = "accounts/user_form.html"
+    form_class = InternalUserCreateForm
+    model = User
+
+    def form_valid(self, form):
+        self.object = create_internal_user(actor=self.request.user, form=form)
+        messages.success(self.request, "Usuario creado correctamente.")
+        return redirect("accounts:user_detail", pk=self.object.pk)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["mode"] = "create"
+        ctx["page_heading"] = "Crear usuario interno"
+        return ctx
+
+
+class UserDetailView(PermissionCodeRequiredMixin, DetailView):
+    permission_code = "accounts.manage_users"
+    template_name = "accounts/user_detail.html"
+    context_object_name = "managed_user"
+
+    def get_queryset(self):
+        return user_detail_queryset()
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["role_form"] = UserRoleAssignForm()
+        ctx["password_form"] = AdminPasswordSetForm(user=self.object)
+        ctx["active_roles"] = active_user_roles_for(self.object)
+        return ctx
+
+
+class UserUpdateView(PermissionCodeRequiredMixin, UpdateView):
+    permission_code = "accounts.manage_users"
+    template_name = "accounts/user_form.html"
+    form_class = InternalUserUpdateForm
+    context_object_name = "managed_user"
+
+    def get_queryset(self):
+        return user_detail_queryset()
+
+    def form_valid(self, form):
+        self.object = update_internal_user(actor=self.request.user, user=self.object, form=form)
+        messages.success(self.request, "Usuario actualizado correctamente.")
+        return redirect("accounts:user_detail", pk=self.object.pk)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["mode"] = "update"
+        ctx["page_heading"] = "Editar usuario"
+        return ctx
+
+
+class UserAssignRoleView(PermissionCodeRequiredMixin, View):
+    permission_code = "accounts.assign_roles"
+
+    def post(self, request, pk):
+        user = get_object_or_404(User, pk=pk)
+        form = UserRoleAssignForm(request.POST)
+        if form.is_valid():
+            assign_role_to_user(
+                actor=request.user,
+                user=user,
+                role=form.cleaned_data["role"],
+                branch=form.cleaned_data.get("branch"),
+                starts_at=form.cleaned_data.get("starts_at"),
+                expires_at=form.cleaned_data.get("expires_at"),
+            )
+            messages.success(request, "Rol asignado correctamente.")
+        else:
+            messages.error(request, "No se pudo asignar el rol. Revisa los datos ingresados.")
+        return redirect("accounts:user_detail", pk=user.pk)
+
+
+class UserRemoveRoleView(PermissionCodeRequiredMixin, View):
+    permission_code = "accounts.assign_roles"
+
+    def post(self, request, pk, user_role_pk):
+        user_role = get_object_or_404(UserRole.objects.select_related("user", "role", "branch"), pk=user_role_pk, user_id=pk)
+        remove_user_role(actor=request.user, user_role=user_role)
+        messages.success(request, "Rol retirado correctamente.")
+        return redirect("accounts:user_detail", pk=pk)
+
+
+class UserToggleActiveView(PermissionCodeRequiredMixin, View):
+    permission_code = "accounts.manage_users"
+
+    def post(self, request, pk):
+        user = get_object_or_404(User, pk=pk)
+        if user.pk == request.user.pk:
+            messages.error(request, "No puedes desactivar tu propio usuario desde esta acción.")
+            return redirect("accounts:user_detail", pk=user.pk)
+        toggle_user_active_state(actor=request.user, user=user)
+        state = "activado" if user.is_active else "desactivado"
+        messages.success(request, f"Usuario {state} correctamente.")
+        return redirect(request.POST.get("next") or reverse("accounts:user_detail", kwargs={"pk": user.pk}))
+
+
+class UserAdminPasswordView(PermissionCodeRequiredMixin, View):
+    permission_code = "accounts.manage_users"
+
+    def post(self, request, pk):
+        user = get_object_or_404(User, pk=pk)
+        form = AdminPasswordSetForm(request.POST, user=user)
+        if form.is_valid():
+            set_user_password_by_admin(
+                actor=request.user,
+                user=user,
+                password=form.cleaned_data["password2"],
+                must_change_password=form.cleaned_data.get("must_change_password", True),
+            )
+            messages.success(request, "Contraseña actualizada correctamente.")
+        else:
+            messages.error(request, "No se pudo cambiar la contraseña. Revisa la seguridad y coincidencia.")
+        return redirect("accounts:user_detail", pk=user.pk)

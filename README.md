@@ -33,3 +33,30 @@ Swagger: http://localhost:8000/api/docs/
 Mailpit: http://localhost:8025
 
 El ZIP de Vinova base se usa como referencia funcional, no como base directa.
+
+
+## Vinova Pro v0.2 - Auth & Roles
+
+Esta versión agrega la primera interfaz interna propia para usuarios y roles:
+
+- Login por usuario o correo.
+- Bloqueo temporal por intentos fallidos.
+- Panel `/accounts/users/`.
+- Crear y editar usuarios internos.
+- Activar/desactivar usuarios.
+- Asignar múltiples roles por usuario.
+- Roles globales o por sucursal.
+- Restablecer contraseña desde el panel.
+- Auditoría base para acciones de usuarios y roles.
+- Admin de Django con nombres más profesionales en español.
+
+Después de reemplazar/actualizar el código, ejecuta:
+
+```bash
+docker compose run --rm web python manage.py makemigrations
+docker compose run --rm web python manage.py migrate
+docker compose run --rm web python manage.py seed_roles
+docker compose up
+```
+
+Más detalles en `docs/AUTH_ROLES.md`.

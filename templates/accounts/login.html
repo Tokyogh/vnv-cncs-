@@ -1,1 +1,39 @@
-{% load static %}<html lang="es"><head><meta charset="utf-8"><title>Ingresar | Vinova Pro</title><link rel="stylesheet" href="{% static 'css/vinova.css' %}"></head><body class="login-body"><main class="login-card"><div class="brand-block centered"><div class="brand-mark">V</div><div><strong>Vinova Pro</strong><span>Acceso empresarial</span></div></div><form method="post" class="form-stack">{% csrf_token %}{{ form.non_field_errors }}<label>Usuario o correo {{ form.username }}</label><label>Contraseña {{ form.password }}</label><button class="btn btn-primary">Ingresar</button></form></main></body></html>
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ingresar | Vinova Pro</title>
+  <link rel="stylesheet" href="{% static 'css/vinova.css' %}">
+</head>
+<body class="login-body">
+  <main class="login-card split-login">
+    <section class="login-intro">
+      <div class="brand-block centered">
+        <div class="brand-mark">V</div>
+        <div><strong>Vinova Pro</strong><span>Acceso empresarial</span></div>
+      </div>
+      <h1>Gestión automotriz segura y profesional</h1>
+      <p>Ingresa con tu usuario o correo corporativo. Los accesos quedan preparados para auditoría, permisos y roles múltiples.</p>
+      <div class="login-feature-grid">
+        <span>Roles múltiples</span>
+        <span>Sesiones seguras</span>
+        <span>Auditoría base</span>
+      </div>
+    </section>
+    <section class="login-form-panel">
+      <h2>Iniciar sesión</h2>
+      {% if messages %}{% for message in messages %}<div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}{% endif %}
+      <form method="post" class="form-stack" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <label>{{ form.username.label }} {{ form.username }}</label>
+        <label>{{ form.password.label }} {{ form.password }}</label>
+        <button class="btn btn-primary full">Ingresar</button>
+      </form>
+      <p class="muted small-text">Recuperación de contraseña y 2FA se completarán en las próximas fases.</p>
+    </section>
+  </main>
+</body>
+</html>

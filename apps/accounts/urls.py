@@ -1,4 +1,29 @@
 from django.urls import path
-from apps.accounts.views import VinovaLoginView, VinovaLogoutView
-app_name = 'accounts'
-urlpatterns = [path('login/', VinovaLoginView.as_view(), name='login'), path('logout/', VinovaLogoutView.as_view(), name='logout')]
+
+from apps.accounts.views import (
+    UserAdminPasswordView,
+    UserAssignRoleView,
+    UserCreateView,
+    UserDetailView,
+    UserListView,
+    UserRemoveRoleView,
+    UserToggleActiveView,
+    UserUpdateView,
+    VinovaLoginView,
+    VinovaLogoutView,
+)
+
+app_name = "accounts"
+
+urlpatterns = [
+    path("login/", VinovaLoginView.as_view(), name="login"),
+    path("logout/", VinovaLogoutView.as_view(), name="logout"),
+    path("users/", UserListView.as_view(), name="user_list"),
+    path("users/new/", UserCreateView.as_view(), name="user_create"),
+    path("users/<int:pk>/", UserDetailView.as_view(), name="user_detail"),
+    path("users/<int:pk>/edit/", UserUpdateView.as_view(), name="user_update"),
+    path("users/<int:pk>/toggle-active/", UserToggleActiveView.as_view(), name="user_toggle_active"),
+    path("users/<int:pk>/password/", UserAdminPasswordView.as_view(), name="user_admin_password"),
+    path("users/<int:pk>/roles/add/", UserAssignRoleView.as_view(), name="user_assign_role"),
+    path("users/<int:pk>/roles/<int:user_role_pk>/remove/", UserRemoveRoleView.as_view(), name="user_remove_role"),
+]

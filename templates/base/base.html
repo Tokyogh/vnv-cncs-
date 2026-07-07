@@ -1,3 +1,41 @@
 {% load static %}
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}Vinova Pro{% endblock %}</title><link rel="stylesheet" href="{% static 'css/vinova.css' %}"><script defer src="https://unpkg.com/htmx.org@2.0.4"></script><script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script><script defer src="{% static 'js/vinova.js' %}"></script></head>
-<body><div class="app-shell">{% include 'components/sidebar.html' %}<main class="main-content"><header class="topbar"><div><span class="eyebrow">Vinova Pro Enterprise</span><h1>{% block page_title %}Panel empresarial{% endblock %}</h1></div><div class="topbar-actions">{% if request.user.is_authenticated %}<span class="user-pill">{{ request.user.get_full_name|default:request.user.username }}</span><form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="btn btn-light">Salir</button></form>{% endif %}</div></header>{% block content %}{% endblock %}</main></div><div id="modal-root"></div></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Vinova Pro{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/vinova.css' %}">
+  <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script defer src="{% static 'js/vinova.js' %}"></script>
+</head>
+<body>
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">Vinova Pro Enterprise</span>
+          <h1>{% block page_title %}Panel empresarial{% endblock %}</h1>
+          {% block page_subtitle %}{% endblock %}
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}{% endblock %}
+          {% if request.user.is_authenticated %}
+            <span class="user-pill">{{ request.user.get_full_name|default:request.user.username }}</span>
+            <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="btn btn-light">Salir</button></form>
+          {% endif %}
+        </div>
+      </header>
+      {% if messages %}
+        <section class="message-stack" aria-label="Mensajes del sistema">
+          {% for message in messages %}<div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+        </section>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <div id="modal-root"></div>
+</body>
+</html>

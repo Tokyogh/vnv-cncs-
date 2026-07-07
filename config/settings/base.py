@@ -23,9 +23,9 @@ CSRF_TRUSTED_ORIGINS = env('CSRF_TRUSTED_ORIGINS')
 INSTALLED_APPS = [
     'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions',
     'django.contrib.messages', 'django.contrib.staticfiles', 'rest_framework', 'django_filters', 'drf_spectacular',
-    'apps.common', 'apps.accounts', 'apps.companies', 'apps.branches', 'apps.vehicles', 'apps.inventory',
-    'apps.customers', 'apps.sales', 'apps.invoices', 'apps.documents', 'apps.notifications', 'apps.reports',
-    'apps.audit', 'apps.dashboard', 'apps.api',
+    'apps.common.apps.CommonConfig', 'apps.accounts.apps.AccountsConfig', 'apps.companies.apps.CompaniesConfig', 'apps.branches.apps.BranchesConfig', 'apps.vehicles.apps.VehiclesConfig', 'apps.inventory.apps.InventoryConfig',
+    'apps.customers.apps.CustomersConfig', 'apps.sales.apps.SalesConfig', 'apps.invoices.apps.InvoicesConfig', 'apps.documents.apps.DocumentsConfig', 'apps.notifications.apps.NotificationsConfig', 'apps.reports.apps.ReportsConfig',
+    'apps.audit.apps.AuditConfig', 'apps.dashboard.apps.DashboardConfig', 'apps.api.apps.ApiConfig',
 ]
 
 MIDDLEWARE = [
@@ -53,6 +53,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 DATABASES = {'default': env.db('DATABASE_URL')}
 AUTH_USER_MODEL = 'accounts.User'
+AUTHENTICATION_BACKENDS = ['apps.accounts.backends.EmailOrUsernameBackend']
+VINOVA_LOGIN_MAX_ATTEMPTS = env.int('VINOVA_LOGIN_MAX_ATTEMPTS', default=5)
+VINOVA_LOGIN_LOCK_MINUTES = env.int('VINOVA_LOGIN_LOCK_MINUTES', default=15)
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'dashboard:home'
 LOGOUT_REDIRECT_URL = 'accounts:login'
@@ -97,7 +100,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 25,
 }
-SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.1.0'}
+SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.2.0'}
 
 SESSION_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = 'DENY'

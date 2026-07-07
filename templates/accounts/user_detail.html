@@ -1,0 +1,67 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ managed_user.username }} | Vinova Pro{% endblock %}
+{% block page_title %}{{ managed_user.get_full_name|default:managed_user.username }}{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Gestión de acceso, roles múltiples, sucursal y estado del usuario.</p>{% endblock %}
+{% block topbar_actions %}
+  <a class="btn btn-light" href="{% url 'accounts:user_list' %}">Volver</a>
+  <a class="btn btn-secondary" href="{% url 'accounts:user_update' managed_user.pk %}">Editar usuario</a>
+{% endblock %}
+{% block content %}
+<section class="detail-grid">
+  <article class="panel-card profile-card">
+    <div class="avatar-lg">{{ managed_user.username|slice:':1'|upper }}</div>
+    <h2>{{ managed_user.get_full_name|default:managed_user.username }}</h2>
+    <p>{{ managed_user.email }}</p>
+    <div class="profile-meta">
+      <span>@{{ managed_user.username }}</span>
+      <span>{% if managed_user.branch %}{{ managed_user.branch.name }}{% else %}Sin sucursal{% endif %}</span>
+      {% if managed_user.is_active %}<span class="state state-ok">Activo</span>{% else %}<span class="state state-danger">Inactivo</span>{% endif %}
+      {% if managed_user.is_locked %}<span class="state state-warning">Bloqueado temporalmente</span>{% endif %}
+    </div>
+    <form method="post" action="{% url 'accounts:user_toggle_active' managed_user.pk %}" class="inline-form">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+      <button class="btn {% if managed_user.is_active %}btn-danger{% else %}btn-primary{% endif %}" {% if managed_user.pk == request.user.pk %}disabled title="No puedes desactivar tu propio usuario"{% endif %}>{% if managed_user.is_active %}Desactivar{% else %}Activar{% endif %}</button>
+    </form>
+  </article>
+
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Roles activos</h2><p>Un usuario puede tener varios roles y también roles limitados por sucursal.</p></div></div>
+    <div class="role-list">
+      {% for user_role in active_roles %}
+        <div class="role-row">
+          <div>
+            <strong>{{ user_role.role.name }}</strong>
+            <span>{{ user_role.role.code }} · {% if user_role.branch %}{{ user_role.branch.name }}{% else %}Toda la empresa{% endif %}</span>
+          </div>
+          <form method="post" action="{% url 'accounts:user_remove_role' managed_user.pk user_role.pk %}">{% csrf_token %}<button class="btn btn-light">Retirar</button></form>
+        </div>
+      {% empty %}
+        <p class="muted">Este usuario aún no tiene roles activos.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="detail-grid two-columns">
+  <article class="panel-card">
+    <h2>Asignar nuevo rol</h2>
+    <form method="post" action="{% url 'accounts:user_assign_role' managed_user.pk %}" class="form-grid compact-grid" novalidate>
+      {% csrf_token %}
+      {% for field in role_form %}
+        <label class="form-field"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</label>
+      {% endfor %}
+      <button class="btn btn-primary">Asignar rol</button>
+    </form>
+  </article>
+  <article class="panel-card">
+    <h2>Restablecer contraseña</h2>
+    <form method="post" action="{% url 'accounts:user_admin_password' managed_user.pk %}" class="form-grid compact-grid" novalidate>
+      {% csrf_token %}
+      {% for field in password_form %}
+        <label class="form-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %}"><span>{{ field.label }}</span>{{ field }}</label>
+      {% endfor %}
+      <button class="btn btn-secondary">Actualizar contraseña</button>
+    </form>
+  </article>
+</section>
+{% endblock %}

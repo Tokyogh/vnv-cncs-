@@ -1,5 +1,142 @@
+from __future__ import annotations
+
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.password_validation import validate_password
+
+from apps.accounts.models import Role, UserRole
+from apps.branches.models import Branch
+
+User = get_user_model()
+
+
 class VinovaLoginForm(AuthenticationForm):
-    username = forms.CharField(label='Usuario o correo')
-    password = forms.CharField(label='Contraseña', widget=forms.PasswordInput)
+    username = forms.CharField(
+        label="Usuario o correo",
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "usuario@empresa.com"}),
+    )
+    password = forms.CharField(
+        label="Contraseña",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Tu contraseña"}),
+    )
+
+    error_messages = {
+        "invalid_login": "Usuario/correo o contraseña incorrectos. Revisa tus datos o contacta al administrador.",
+        "inactive": "Esta cuenta está desactivada.",
+    }
+
+
+class UserSearchForm(forms.Form):
+    q = forms.CharField(
+        required=False,
+        label="Buscar",
+        widget=forms.SearchInput(attrs={"placeholder": "Buscar por nombre, usuario, correo o teléfono", "class": "form-control"}),
+    )
+
+
+class InternalUserCreateForm(UserCreationForm):
+    email = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs={"class": "form-control"}))
+    first_name = forms.CharField(label="Nombres", required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
+    last_name = forms.CharField(label="Apellidos", required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
+    phone = forms.CharField(label="Teléfono", required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
+    branch = forms.ModelChoiceField(
+        label="Sucursal principal",
+        required=False,
+        queryset=Branch.objects.filter(is_active=True).select_related("company"),
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+    is_active = forms.BooleanField(label="Usuario activo", required=False, initial=True)
+    must_change_password = forms.BooleanField(label="Exigir cambio de contraseña al iniciar", required=False, initial=True)
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = [
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "phone",
+            "branch",
+            "is_active",
+            "must_change_password",
+        ]
+        labels = {"username": "Nombre de usuario"}
+        widgets = {"username": forms.TextInput(attrs={"class": "form-control"})}
+
+
+class InternalUserUpdateForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["username", "email", "first_name", "last_name", "phone", "branch", "is_active", "must_change_password"]
+        labels = {
+            "username": "Nombre de usuario",
+            "email": "Correo",
+            "first_name": "Nombres",
+            "last_name": "Apellidos",
+            "phone": "Teléfono",
+            "branch": "Sucursal principal",
+            "is_active": "Usuario activo",
+            "must_change_password": "Exigir cambio de contraseña",
+        }
+        widgets = {
+            "username": forms.TextInput(attrs={"class": "form-control"}),
+            "email": forms.EmailInput(attrs={"class": "form-control"}),
+            "first_name": forms.TextInput(attrs={"class": "form-control"}),
+            "last_name": forms.TextInput(attrs={"class": "form-control"}),
+            "phone": forms.TextInput(attrs={"class": "form-control"}),
+            "branch": forms.Select(attrs={"class": "form-control"}),
+        }
+
+
+class UserRoleAssignForm(forms.Form):
+    role = forms.ModelChoiceField(
+        label="Rol",
+        queryset=Role.objects.filter(is_active=True).order_by("level", "name"),
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+    branch = forms.ModelChoiceField(
+        label="Sucursal específica",
+        required=False,
+        queryset=Branch.objects.filter(is_active=True).select_related("company"),
+        widget=forms.Select(attrs={"class": "form-control"}),
+        help_text="Déjalo vacío si el rol aplica a toda la empresa.",
+    )
+    starts_at = forms.DateTimeField(
+        label="Vigente desde",
+        required=False,
+        widget=forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
+    )
+    expires_at = forms.DateTimeField(
+        label="Vigente hasta",
+        required=False,
+        widget=forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        starts_at = cleaned.get("starts_at")
+        expires_at = cleaned.get("expires_at")
+        if starts_at and expires_at and expires_at <= starts_at:
+            raise forms.ValidationError("La fecha de finalización debe ser posterior al inicio.")
+        return cleaned
+
+
+class AdminPasswordSetForm(forms.Form):
+    password1 = forms.CharField(label="Nueva contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control"}))
+    password2 = forms.CharField(label="Confirmar contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control"}))
+    must_change_password = forms.BooleanField(label="Exigir cambio al iniciar sesión", required=False, initial=True)
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password2(self):
+        password1 = self.cleaned_data.get("password1")
+        password2 = self.cleaned_data.get("password2")
+        if password1 and password2 and password1 != password2:
+            raise forms.ValidationError("Las contraseñas no coinciden.")
+        if password2:
+            validate_password(password2, user=self.user)
+        return password2

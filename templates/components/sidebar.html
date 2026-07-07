@@ -1,1 +1,21 @@
-<aside class="sidebar"><div class="brand-block"><div class="brand-mark">V</div><div><strong>Vinova Pro</strong><span>Enterprise</span></div></div><nav class="side-nav"><a href="{% url 'dashboard:home' %}">Dashboard</a><a href="{% url 'vehicles:catalog' %}">Vehículos</a><a href="#">Clientes</a><a href="#">Inventario</a><a href="#">Ventas</a><a href="#">Facturación</a><a href="#">Reportes</a><a href="#">Auditoría</a></nav></aside>
+<aside class="sidebar">
+  <div class="brand-block">
+    <div class="brand-mark">V</div>
+    <div><strong>Vinova Pro</strong><span>Enterprise</span></div>
+  </div>
+  <nav class="side-nav">
+    <a href="{% url 'dashboard:home' %}">Dashboard</a>
+    <a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>
+    <a href="{% url 'vehicles:catalog' %}">Vehículos</a>
+    <a href="#">Clientes</a>
+    <a href="#">Inventario</a>
+    <a href="#">Ventas</a>
+    <a href="#">Facturación</a>
+    <a href="#">Reportes</a>
+    <a href="#">Auditoría</a>
+  </nav>
+  <div class="sidebar-footer">
+    <span>v0.2 Auth & Roles</span>
+    <small>Base empresarial modular</small>
+  </div>
+</aside>
