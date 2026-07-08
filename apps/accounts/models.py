@@ -136,7 +136,11 @@ class User(AbstractUser):
 
     @property
     def can_view_customers(self):
-        return self.has_perm_code("customers.view")
+        return self.has_perm_code("customers.view") or self.has_perm_code("customers.manage")
+
+    @property
+    def can_manage_customers(self):
+        return self.has_perm_code("customers.manage")
 
     @property
     def can_access_sales(self):

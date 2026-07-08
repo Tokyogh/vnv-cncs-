@@ -9,7 +9,7 @@
     {% if request.user.can_manage_companies %}<a href="{% url 'companies:list' %}">Empresas</a>{% endif %}
     {% if request.user.can_manage_branches %}<a href="{% url 'branches:list' %}">Sucursales</a>{% endif %}
     {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>{% endif %}
-    {% if request.user.can_view_customers %}<a href="#" class="side-nav-disabled">Clientes <span>Próximo</span></a>{% endif %}
+    {% if request.user.can_view_customers %}<a href="{% url 'customers_internal:list' %}">Clientes</a>{% endif %}
     {% if request.user.can_view_inventory %}<a href="#" class="side-nav-disabled">Inventario <span>Próximo</span></a>{% endif %}
     {% if request.user.can_access_sales %}<a href="#" class="side-nav-disabled">Ventas <span>Próximo</span></a>{% endif %}
     {% if request.user.can_issue_invoices %}<a href="#" class="side-nav-disabled">Facturación <span>Próximo</span></a>{% endif %}
@@ -17,7 +17,7 @@
     {% if request.user.can_view_audit %}<a href="#" class="side-nav-disabled">Auditoría <span>Próximo</span></a>{% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.5 Operación vehicular</span>
-    <small>Área interna sin enlaces públicos redundantes</small>
+    <span>v0.6 Clientes</span>
+    <small>Clientes, vehículos y operación comercial</small>
   </div>
 </aside>

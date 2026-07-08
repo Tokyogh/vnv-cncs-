@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+from django import forms
+
+from apps.branches.models import Branch
+from apps.accounts.models import User
+from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
+from apps.vehicles.models import Vehicle
+
+
+class CustomerSearchForm(forms.Form):
+    q = forms.CharField(
+        required=False,
+        label="Buscar",
+        widget=forms.TextInput(attrs={"placeholder": "Nombre, cédula/RUC, correo, teléfono, ciudad..."}),
+    )
+    status = forms.ChoiceField(required=False, label="Estado")
+    customer_type = forms.ChoiceField(required=False, label="Tipo")
+    branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [("", "Todos los estados")] + list(Customer.Status.choices)
+        self.fields["customer_type"].choices = [("", "Todos los tipos")] + list(Customer.CustomerType.choices)
+        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        self.fields["branch"].empty_label = "Todas las sucursales"
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+
+class CustomerForm(forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = [
+            "customer_type",
+            "identification_type",
+            "identification_number",
+            "first_name",
+            "last_name",
+            "business_name",
+            "email",
+            "phone",
+            "whatsapp",
+            "preferred_contact_method",
+            "address",
+            "city",
+            "province",
+            "source",
+            "status",
+            "assigned_branch",
+            "assigned_advisor",
+            "internal_notes",
+        ]
+        labels = {
+            "customer_type": "Tipo de cliente",
+            "identification_type": "Tipo de identificación",
+            "identification_number": "Cédula / RUC / identificación",
+            "first_name": "Nombres",
+            "last_name": "Apellidos",
+            "business_name": "Razón social / empresa",
+            "email": "Correo",
+            "phone": "Teléfono",
+            "whatsapp": "WhatsApp",
+            "preferred_contact_method": "Canal preferido",
+            "address": "Dirección",
+            "city": "Ciudad",
+            "province": "Provincia",
+            "source": "Origen del cliente",
+            "status": "Estado",
+            "assigned_branch": "Sucursal asignada",
+            "assigned_advisor": "Asesor asignado",
+            "internal_notes": "Observaciones internas",
+        }
+        widgets = {"internal_notes": forms.Textarea(attrs={"rows": 4}), "address": forms.TextInput(), "source": forms.TextInput()}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["assigned_branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        self.fields["assigned_advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
+        self.fields["assigned_branch"].empty_label = "Sin sucursal asignada"
+        self.fields["assigned_advisor"].empty_label = "Sin asesor asignado"
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        customer_type = cleaned.get("customer_type")
+        first_name = (cleaned.get("first_name") or "").strip()
+        last_name = (cleaned.get("last_name") or "").strip()
+        business_name = (cleaned.get("business_name") or "").strip()
+        identification_number = (cleaned.get("identification_number") or "").strip()
+
+        if customer_type == Customer.CustomerType.COMPANY and not business_name:
+            self.add_error("business_name", "La razón social es obligatoria para clientes empresa.")
+        if customer_type == Customer.CustomerType.NATURAL and not (first_name or last_name) and not identification_number:
+            self.add_error("first_name", "Registra al menos nombre, apellido o identificación para el cliente.")
+        if identification_number:
+            qs = Customer.objects.filter(identification_number=identification_number)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                self.add_error("identification_number", "Ya existe un cliente con esta identificación.")
+        return cleaned
+
+
+class CustomerNoteForm(forms.ModelForm):
+    class Meta:
+        model = CustomerNote
+        fields = ["note_type", "title", "body", "is_important"]
+        labels = {"note_type": "Tipo", "title": "Título", "body": "Nota", "is_important": "Marcar como importante"}
+        widgets = {"body": forms.Textarea(attrs={"rows": 4, "placeholder": "Detalle de llamada, visita, seguimiento o acuerdo comercial."})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+
+class CustomerVehicleInterestForm(forms.ModelForm):
+    class Meta:
+        model = CustomerVehicleInterest
+        fields = ["vehicle", "brand", "model_name", "year_from", "year_to", "budget_min", "budget_max", "status", "notes"]
+        labels = {
+            "vehicle": "Vehículo específico",
+            "brand": "Marca buscada",
+            "model_name": "Modelo buscado",
+            "year_from": "Año desde",
+            "year_to": "Año hasta",
+            "budget_min": "Presupuesto mínimo",
+            "budget_max": "Presupuesto máximo",
+            "status": "Estado del interés",
+            "notes": "Notas del interés",
+        }
+        widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model").order_by("brand__name", "model__name", "-year")
+        self.fields["vehicle"].empty_label = "Sin vehículo específico"
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")

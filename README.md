@@ -101,3 +101,23 @@ Cambios principales:
 
 Más detalles en `docs/V0_5_VEHICLE_OPERATIONS.md`.
 
+
+
+## v0.6 Clientes
+
+La versión v0.6 agrega el módulo interno de clientes en `/dashboard/customers/`, separado de la web pública.
+
+Comando demo opcional:
+
+```bash
+python manage.py seed_demo_customers
+```
+
+Rutas nuevas:
+
+```txt
+/dashboard/customers/
+/api/customers/
+/api/customer-notes/
+/api/customer-interests/
+```

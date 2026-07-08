@@ -14,6 +14,7 @@ urlpatterns = [
     path("vehicles/", include("apps.vehicles.urls")),
     path("vehiculos/", RedirectView.as_view(pattern_name="vehicles:catalog", permanent=False), name="vehiculos_public_redirect"),
     path("dashboard/vehicles/", include("apps.vehicles.internal_urls")),
+    path("dashboard/customers/", include("apps.customers.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/", include("apps.api.urls")),

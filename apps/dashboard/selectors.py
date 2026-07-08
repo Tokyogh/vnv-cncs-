@@ -3,12 +3,13 @@ from django.core.cache import cache
 from apps.accounts.models import User
 from apps.branches.models import Branch
 from apps.companies.models import Company
+from apps.customers.models import Customer
 from apps.vehicles.models import Vehicle
 from apps.vehicles.selectors import public_vehicle_queryset
 
 
 def dashboard_metrics():
-    key = "dashboard:metrics:v4"
+    key = "dashboard:metrics:v6"
     data = cache.get(key)
     if data:
         return data
@@ -20,6 +21,9 @@ def dashboard_metrics():
         "reserved_vehicles": Vehicle.objects.filter(status=Vehicle.Status.RESERVED, is_deleted=False).count(),
         "sold_vehicles": Vehicle.objects.filter(status=Vehicle.Status.SOLD, is_deleted=False).count(),
         "featured_vehicles": Vehicle.objects.filter(is_featured=True, is_deleted=False).count(),
+        "customers_total": Customer.objects.filter(is_deleted=False).count(),
+        "customers_prospect": Customer.objects.filter(status=Customer.Status.PROSPECT, is_deleted=False).count(),
+        "customers_active": Customer.objects.filter(status__in=[Customer.Status.ACTIVE, Customer.Status.VIP], is_deleted=False).count(),
     }
     cache.set(key, data, 60)
     return data

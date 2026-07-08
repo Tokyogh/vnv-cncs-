@@ -1,0 +1,70 @@
+{% extends 'base/base.html' %}
+{% block title %}Clientes internos | Vinova Pro{% endblock %}
+{% block page_title %}Clientes{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Gestión comercial de clientes, prospectos, empresas, intereses vehiculares y seguimiento interno.</p>{% endblock %}
+{% block topbar_actions %}
+  {% if request.user.can_manage_customers %}<a class="btn btn-primary" href="{% url 'customers_internal:create' %}">Nuevo cliente</a>{% endif %}
+{% endblock %}
+{% block content %}
+<section class="metric-grid customer-status-grid">
+  <article class="metric-card"><span>Total registrados</span><strong>{{ metrics.total }}</strong></article>
+  <article class="metric-card"><span>Prospectos</span><strong>{{ metrics.prospect }}</strong></article>
+  <article class="metric-card"><span>Activos / VIP</span><strong>{{ metrics.active }}</strong></article>
+  <article class="metric-card"><span>Con sucursal</span><strong>{{ metrics.with_branch }}</strong></article>
+</section>
+
+<section class="toolbar panel-card compact">
+  <form method="get" class="search-form internal-filter-form customer-filter-form">
+    {{ search_form.q }}
+    {{ search_form.status }}
+    {{ search_form.customer_type }}
+    {{ search_form.branch }}
+    <button class="btn btn-primary">Filtrar</button>
+    <a class="btn btn-light" href="{% url 'customers_internal:list' %}">Limpiar</a>
+  </form>
+</section>
+
+<section class="panel-card table-panel">
+  <div class="panel-header">
+    <div>
+      <h2>Base de clientes</h2>
+      <p>{{ page_obj.paginator.count }} resultado(s). Esta información no se expone en la web pública.</p>
+    </div>
+  </div>
+  <div class="responsive-table">
+    <table class="data-table">
+      <thead>
+        <tr><th>Cliente</th><th>Identificación</th><th>Contacto</th><th>Sucursal / asesor</th><th>Estado</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for customer in customers %}
+          <tr>
+            <td>
+              <strong>{{ customer.display_name }}</strong>
+              <span class="table-subtext">{{ customer.get_customer_type_display }}{% if customer.city %} · {{ customer.city }}{% endif %}</span>
+            </td>
+            <td>{{ customer.identification_number|default:'No registrada' }}<span class="table-subtext">{{ customer.get_identification_type_display|default:'N/D' }}</span></td>
+            <td>{{ customer.primary_contact }}{% if customer.email %}<span class="table-subtext">{{ customer.email }}</span>{% endif %}</td>
+            <td>
+              {% if customer.assigned_branch %}{{ customer.assigned_branch.name }}<span class="table-subtext">{{ customer.assigned_branch.city|default:customer.assigned_branch.company.commercial_name }}</span>{% else %}<span class="state state-warning">Sin sucursal</span>{% endif %}
+              {% if customer.assigned_advisor %}<span class="table-subtext">Asesor: {{ customer.assigned_advisor.get_full_name|default:customer.assigned_advisor.username }}</span>{% endif %}
+            </td>
+            <td><span class="state state-customer-{{ customer.status }}">{{ customer.get_status_display }}</span></td>
+            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'customers_internal:detail' customer.pk %}">Gestionar</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">No hay clientes registrados con estos filtros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination-bar">
+  {% if page_obj.has_previous %}<a class="btn btn-light" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn btn-light" href="?page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -100,7 +100,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 25,
 }
-SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.4.0'}
+SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.6.0'}
 
 SESSION_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = 'DENY'
