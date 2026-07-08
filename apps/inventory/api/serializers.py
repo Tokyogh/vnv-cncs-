@@ -1,0 +1,111 @@
+from rest_framework import serializers
+
+from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
+
+
+class InventoryCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InventoryCategory
+        fields = ["id", "name", "slug", "parent", "description", "is_active", "created_at", "updated_at"]
+        read_only_fields = ["created_at", "updated_at"]
+
+
+class InventoryItemSerializer(serializers.ModelSerializer):
+    total_stock = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    has_low_stock = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = InventoryItem
+        fields = [
+            "id",
+            "category",
+            "name",
+            "sku",
+            "item_type",
+            "description",
+            "unit",
+            "price",
+            "cost",
+            "image",
+            "status",
+            "is_public",
+            "track_stock",
+            "total_stock",
+            "has_low_stock",
+            "created_by",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
+
+
+class BranchStockSerializer(serializers.ModelSerializer):
+    item_sku = serializers.CharField(source="item.sku", read_only=True)
+    item_name = serializers.CharField(source="item.name", read_only=True)
+    branch_name = serializers.CharField(source="branch.name", read_only=True)
+    available_quantity = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    is_low_stock = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = BranchStock
+        fields = [
+            "id",
+            "item",
+            "item_sku",
+            "item_name",
+            "branch",
+            "branch_name",
+            "quantity",
+            "reserved_quantity",
+            "available_quantity",
+            "minimum_stock",
+            "is_low_stock",
+            "location_code",
+            "last_movement_at",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["quantity", "reserved_quantity", "last_movement_at", "created_at", "updated_at"]
+
+
+class StockMovementSerializer(serializers.ModelSerializer):
+    item_sku = serializers.CharField(source="item.sku", read_only=True)
+    item_name = serializers.CharField(source="item.name", read_only=True)
+    branch_name = serializers.CharField(source="branch.name", read_only=True)
+    destination_branch_name = serializers.CharField(source="destination_branch.name", read_only=True)
+
+    class Meta:
+        model = StockMovement
+        fields = [
+            "id",
+            "item",
+            "item_sku",
+            "item_name",
+            "branch",
+            "branch_name",
+            "destination_branch",
+            "destination_branch_name",
+            "movement_type",
+            "status",
+            "quantity",
+            "previous_quantity",
+            "new_quantity",
+            "destination_previous_quantity",
+            "destination_new_quantity",
+            "unit_cost",
+            "reference",
+            "reason",
+            "created_by",
+            "confirmed_at",
+            "created_at",
+        ]
+        read_only_fields = [
+            "status",
+            "previous_quantity",
+            "new_quantity",
+            "destination_previous_quantity",
+            "destination_new_quantity",
+            "created_by",
+            "confirmed_at",
+            "created_at",
+        ]

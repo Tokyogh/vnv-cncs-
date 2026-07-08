@@ -5,6 +5,7 @@ from apps.accounts.api.views import RoleViewSet, UserViewSet
 from apps.branches.api.views import BranchViewSet
 from apps.companies.api.views import CompanyViewSet
 from apps.customers.api.views import CustomerNoteViewSet, CustomerVehicleInterestViewSet, CustomerViewSet
+from apps.inventory.api.views import BranchStockViewSet, InventoryCategoryViewSet, InventoryItemViewSet, StockMovementViewSet
 from apps.vehicles.api.views import VehicleViewSet
 
 router = DefaultRouter()
@@ -16,5 +17,9 @@ router.register("vehicles", VehicleViewSet, basename="vehicles")
 router.register("customers", CustomerViewSet, basename="customers")
 router.register("customer-notes", CustomerNoteViewSet, basename="customer-notes")
 router.register("customer-interests", CustomerVehicleInterestViewSet, basename="customer-interests")
+router.register("inventory-categories", InventoryCategoryViewSet, basename="inventory-categories")
+router.register("inventory-items", InventoryItemViewSet, basename="inventory-items")
+router.register("inventory-stock", BranchStockViewSet, basename="inventory-stock")
+router.register("inventory-movements", StockMovementViewSet, basename="inventory-movements")
 
 urlpatterns = [path("", include(router.urls))]

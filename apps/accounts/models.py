@@ -132,7 +132,11 @@ class User(AbstractUser):
 
     @property
     def can_view_inventory(self):
-        return self.has_perm_code("inventory.view")
+        return self.has_perm_code("inventory.view") or self.has_perm_code("inventory.manage_stock")
+
+    @property
+    def can_manage_inventory(self):
+        return self.has_perm_code("inventory.manage_stock")
 
     @property
     def can_view_customers(self):

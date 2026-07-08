@@ -1,4 +1,4 @@
-# Vinova Pro v0.4.1.1 Public Home
+# Vinova Pro v0.7 Inventory Operations
 
 Base empresarial Django para Vinova Pro.
 
@@ -121,3 +121,40 @@ Rutas nuevas:
 /api/customer-notes/
 /api/customer-interests/
 ```
+
+
+## v0.7 Inventario empresarial
+
+La versión v0.7 agrega el módulo interno de inventario en `/dashboard/inventory/`.
+
+Incluye:
+
+- categorías de inventario;
+- artículos y servicios con SKU único;
+- stock por sucursal;
+- stock mínimo y alertas de reposición;
+- entradas, salidas y ajustes;
+- transferencias entre sucursales;
+- historial de movimientos;
+- auditoría de creación, edición y movimientos;
+- API REST de inventario.
+
+Comando demo opcional:
+
+```bash
+python manage.py seed_demo_inventory
+```
+
+Rutas nuevas:
+
+```txt
+/dashboard/inventory/
+/dashboard/inventory/low-stock/
+/dashboard/inventory/movements/
+/api/inventory-categories/
+/api/inventory-items/
+/api/inventory-stock/
+/api/inventory-movements/
+```
+
+Más detalles en `docs/V0_7_INVENTORY_OPERATIONS.md`.

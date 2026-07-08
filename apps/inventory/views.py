@@ -1,0 +1,266 @@
+from __future__ import annotations
+
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views import View
+from django.views.generic import CreateView, DetailView, ListView
+
+from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.inventory.forms import InventoryCategoryForm, InventoryItemForm, InventoryItemSearchForm, StockMovementForm, StockTransferForm
+from apps.inventory.models import InventoryItem, StockMovement
+from apps.inventory.selectors import (
+    active_categories_queryset,
+    inventory_item_detail_queryset,
+    inventory_item_queryset,
+    inventory_metrics,
+    low_stock_queryset,
+    stock_by_branch_queryset,
+    stock_movements_queryset,
+)
+from apps.inventory.services import (
+    activate_inventory_item,
+    archive_inventory_item,
+    create_inventory_category,
+    create_inventory_item,
+    record_stock_movement,
+    transfer_stock,
+    update_inventory_item,
+)
+
+
+class InventoryPermissionMixin(PermissionCodeRequiredMixin):
+    permission_code = "inventory.view"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not request.user.has_perm_code("inventory.view") and request.user.has_perm_code("inventory.manage_stock"):
+            self.permission_code = "inventory.manage_stock"
+        return super().dispatch(request, *args, **kwargs)
+
+
+class InternalInventoryListView(InventoryPermissionMixin, ListView):
+    template_name = "inventory/internal/item_list.html"
+    context_object_name = "items"
+    paginate_by = 20
+
+    def get_queryset(self):
+        self.search_form = InventoryItemSearchForm(self.request.GET)
+        query = status = item_type = ""
+        category = None
+        if self.search_form.is_valid():
+            query = self.search_form.cleaned_data.get("q", "")
+            status = self.search_form.cleaned_data.get("status", "")
+            item_type = self.search_form.cleaned_data.get("item_type", "")
+            category = self.search_form.cleaned_data.get("category")
+        return inventory_item_queryset(query=query, status=status, item_type=item_type, category=category)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["search_form"] = self.search_form
+        ctx["metrics"] = inventory_metrics()
+        ctx["recent_movements"] = stock_movements_queryset()[:8]
+        return ctx
+
+
+class InternalInventoryCreateView(PermissionCodeRequiredMixin, CreateView):
+    permission_code = "inventory.manage_stock"
+    model = InventoryItem
+    form_class = InventoryItemForm
+    template_name = "inventory/internal/item_form.html"
+
+    def form_valid(self, form):
+        self.object = create_inventory_item(actor=self.request.user, form=form)
+        messages.success(self.request, "Artículo creado correctamente.")
+        return redirect("inventory_internal:detail", pk=self.object.pk)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["mode"] = "create"
+        ctx["page_heading"] = "Crear artículo"
+        return ctx
+
+
+class InternalInventoryDetailView(InventoryPermissionMixin, DetailView):
+    template_name = "inventory/internal/item_detail.html"
+    context_object_name = "item"
+
+    def get_queryset(self):
+        return inventory_item_detail_queryset()
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["stock_records"] = stock_by_branch_queryset(item=self.object)
+        ctx["movements"] = stock_movements_queryset(item=self.object)[:20]
+        ctx["movement_form"] = StockMovementForm(item=self.object, initial={"item": self.object})
+        return ctx
+
+
+class InternalInventoryUpdateView(PermissionCodeRequiredMixin, DetailView):
+    permission_code = "inventory.manage_stock"
+    template_name = "inventory/internal/item_form.html"
+    context_object_name = "item"
+
+    def get_queryset(self):
+        return inventory_item_detail_queryset()
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        form = InventoryItemForm(instance=self.object)
+        return self.render_to_response(self.get_context_data(form=form, mode="update", page_heading="Editar artículo"))
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        form = InventoryItemForm(request.POST, request.FILES, instance=self.object)
+        if form.is_valid():
+            self.object = update_inventory_item(actor=request.user, item=self.object, form=form)
+            messages.success(request, "Artículo actualizado correctamente.")
+            return redirect("inventory_internal:detail", pk=self.object.pk)
+        return self.render_to_response(self.get_context_data(form=form, mode="update", page_heading="Editar artículo"))
+
+
+class InternalInventoryStatusView(PermissionCodeRequiredMixin, View):
+    permission_code = "inventory.manage_stock"
+
+    def post(self, request, pk, action):
+        item = get_object_or_404(inventory_item_detail_queryset(), pk=pk)
+        if action == "archive":
+            archive_inventory_item(actor=request.user, item=item)
+            messages.success(request, "Artículo archivado correctamente.")
+        elif action == "activate":
+            activate_inventory_item(actor=request.user, item=item)
+            messages.success(request, "Artículo activado correctamente.")
+        else:
+            messages.error(request, "Acción no válida.")
+        return redirect(request.POST.get("next") or reverse("inventory_internal:detail", kwargs={"pk": item.pk}))
+
+
+class InternalStockMovementCreateView(PermissionCodeRequiredMixin, View):
+    permission_code = "inventory.manage_stock"
+    template_name = "inventory/internal/movement_form.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": StockMovementForm(), "page_heading": "Registrar movimiento"})
+
+    def post(self, request):
+        form = StockMovementForm(request.POST)
+        if form.is_valid():
+            try:
+                movement = record_stock_movement(
+                    actor=request.user,
+                    item=form.cleaned_data["item"],
+                    branch=form.cleaned_data["branch"],
+                    movement_type=form.cleaned_data["movement_type"],
+                    quantity=form.cleaned_data["quantity"],
+                    unit_cost=form.cleaned_data.get("unit_cost"),
+                    reference=form.cleaned_data.get("reference", ""),
+                    reason=form.cleaned_data.get("reason", ""),
+                )
+            except ValidationError as exc:
+                form.add_error(None, exc.message if hasattr(exc, "message") else exc)
+            else:
+                messages.success(request, "Movimiento registrado correctamente.")
+                return redirect("inventory_internal:detail", pk=movement.item.pk)
+        return render(request, self.template_name, {"form": form, "page_heading": "Registrar movimiento"})
+
+
+class InternalItemStockMovementCreateView(PermissionCodeRequiredMixin, View):
+    permission_code = "inventory.manage_stock"
+
+    def post(self, request, pk):
+        item = get_object_or_404(inventory_item_detail_queryset(), pk=pk)
+        form = StockMovementForm(request.POST, item=item)
+        if form.is_valid():
+            try:
+                record_stock_movement(
+                    actor=request.user,
+                    item=form.cleaned_data["item"],
+                    branch=form.cleaned_data["branch"],
+                    movement_type=form.cleaned_data["movement_type"],
+                    quantity=form.cleaned_data["quantity"],
+                    unit_cost=form.cleaned_data.get("unit_cost"),
+                    reference=form.cleaned_data.get("reference", ""),
+                    reason=form.cleaned_data.get("reason", ""),
+                )
+                messages.success(request, "Movimiento registrado correctamente.")
+            except ValidationError as exc:
+                messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+        else:
+            messages.error(request, "No se pudo registrar el movimiento. Revisa los datos.")
+        return redirect("inventory_internal:detail", pk=item.pk)
+
+
+class InternalStockTransferCreateView(PermissionCodeRequiredMixin, View):
+    permission_code = "inventory.manage_stock"
+    template_name = "inventory/internal/transfer_form.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": StockTransferForm(), "page_heading": "Transferir stock"})
+
+    def post(self, request):
+        form = StockTransferForm(request.POST)
+        if form.is_valid():
+            try:
+                movement = transfer_stock(
+                    actor=request.user,
+                    item=form.cleaned_data["item"],
+                    origin_branch=form.cleaned_data["origin_branch"],
+                    destination_branch=form.cleaned_data["destination_branch"],
+                    quantity=form.cleaned_data["quantity"],
+                    reference=form.cleaned_data.get("reference", ""),
+                    reason=form.cleaned_data.get("reason", ""),
+                )
+            except ValidationError as exc:
+                form.add_error(None, exc.message if hasattr(exc, "message") else exc)
+            else:
+                messages.success(request, "Transferencia registrada correctamente.")
+                return redirect("inventory_internal:detail", pk=movement.item.pk)
+        return render(request, self.template_name, {"form": form, "page_heading": "Transferir stock"})
+
+
+class InternalStockMovementListView(InventoryPermissionMixin, ListView):
+    template_name = "inventory/internal/movement_list.html"
+    context_object_name = "movements"
+    paginate_by = 30
+
+    def get_queryset(self):
+        query = self.request.GET.get("q", "").strip()
+        movement_type = self.request.GET.get("movement_type", "").strip()
+        return stock_movements_queryset(query=query, movement_type=movement_type)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["query"] = self.request.GET.get("q", "").strip()
+        ctx["movement_type"] = self.request.GET.get("movement_type", "").strip()
+        ctx["movement_types"] = StockMovement.MovementType.choices
+        return ctx
+
+
+class InternalLowStockView(InventoryPermissionMixin, ListView):
+    template_name = "inventory/internal/low_stock.html"
+    context_object_name = "stock_records"
+    paginate_by = 30
+
+    def get_queryset(self):
+        return low_stock_queryset()
+
+
+class InventoryCatalogDataView(PermissionCodeRequiredMixin, View):
+    permission_code = "inventory.manage_stock"
+    template_name = "inventory/internal/catalog_data.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"category_form": InventoryCategoryForm(), "categories": active_categories_queryset()})
+
+
+class InventoryCategoryCreateView(PermissionCodeRequiredMixin, View):
+    permission_code = "inventory.manage_stock"
+
+    def post(self, request):
+        form = InventoryCategoryForm(request.POST)
+        if form.is_valid():
+            create_inventory_category(actor=request.user, form=form)
+            messages.success(request, "Categoría creada correctamente.")
+        else:
+            messages.error(request, "No se pudo crear la categoría. Revisa los datos.")
+        return redirect("inventory_internal:catalog_data")
