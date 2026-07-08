@@ -5,6 +5,7 @@ from django.utils.text import slugify
 
 from apps.branches.models import Branch
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
+from apps.common.form_widgets import make_searchable_select
 
 
 class InventoryItemSearchForm(forms.Form):
@@ -21,6 +22,7 @@ class InventoryItemSearchForm(forms.Form):
         self.fields["category"].empty_label = "Todas las categorías"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+        make_searchable_select(self.fields["category"], "Buscar categoría...")
 
 
 class InventoryItemForm(forms.ModelForm):
@@ -62,6 +64,7 @@ class InventoryItemForm(forms.ModelForm):
         self.fields["category"].empty_label = "Sin categoría"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+        make_searchable_select(self.fields["category"], "Buscar categoría...")
 
     def clean_sku(self):
         sku = (self.cleaned_data.get("sku") or "").upper().strip()
@@ -88,6 +91,7 @@ class InventoryCategoryForm(forms.ModelForm):
         self.fields["parent"].empty_label = "Sin categoría padre"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+        make_searchable_select(self.fields["parent"], "Buscar categoría padre...")
 
     def clean_slug(self):
         slug = self.cleaned_data.get("slug") or slugify(self.cleaned_data.get("name") or "")
@@ -125,6 +129,9 @@ class StockMovementForm(forms.Form):
             self.fields["item"].widget = forms.HiddenInput()
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+        if not isinstance(self.fields["item"].widget, forms.HiddenInput):
+            make_searchable_select(self.fields["item"], "Buscar artículo por SKU o nombre...")
+        make_searchable_select(self.fields["branch"], "Buscar sucursal...")
 
 
 class StockTransferForm(forms.Form):
@@ -143,6 +150,9 @@ class StockTransferForm(forms.Form):
         self.fields["destination_branch"].queryset = branches
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+        make_searchable_select(self.fields["item"], "Buscar artículo por SKU o nombre...")
+        make_searchable_select(self.fields["origin_branch"], "Buscar sucursal origen...")
+        make_searchable_select(self.fields["destination_branch"], "Buscar sucursal destino...")
 
     def clean(self):
         cleaned = super().clean()

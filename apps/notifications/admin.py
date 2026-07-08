@@ -1,1 +1,35 @@
-# Admin del módulo se implementará en su fase.
+from django.contrib import admin
+
+from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
+
+
+class NotificationRecipientInline(admin.TabularInline):
+    model = NotificationRecipient
+    extra = 0
+    readonly_fields = ["read_at", "archived_at"]
+    autocomplete_fields = ["user", "customer"]
+
+
+@admin.register(NotificationMessage)
+class NotificationMessageAdmin(admin.ModelAdmin):
+    list_display = ["title", "message_type", "priority", "status", "sender", "sent_at"]
+    list_filter = ["message_type", "priority", "status", "branch"]
+    search_fields = ["title", "body", "sender__username", "sender__email"]
+    autocomplete_fields = ["sender", "branch", "related_customer", "related_vehicle", "related_sale", "related_document", "template"]
+    readonly_fields = ["created_at", "updated_at", "sent_at"]
+    inlines = [NotificationRecipientInline]
+
+
+@admin.register(NotificationRecipient)
+class NotificationRecipientAdmin(admin.ModelAdmin):
+    list_display = ["notification", "recipient_type", "display_name_snapshot", "status", "read_at"]
+    list_filter = ["recipient_type", "status"]
+    search_fields = ["notification__title", "display_name_snapshot", "email_snapshot", "user__email", "customer__email"]
+    autocomplete_fields = ["notification", "user", "customer"]
+
+
+@admin.register(NotificationTemplate)
+class NotificationTemplateAdmin(admin.ModelAdmin):
+    list_display = ["name", "template_type", "is_active", "created_at"]
+    list_filter = ["template_type", "is_active"]
+    search_fields = ["name", "subject", "body"]

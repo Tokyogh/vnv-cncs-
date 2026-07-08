@@ -7,6 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 
 from apps.accounts.models import Role
 from apps.branches.models import Branch
+from apps.common.form_widgets import make_searchable_select
 
 User = get_user_model()
 
@@ -62,6 +63,10 @@ class InternalUserCreateForm(UserCreationForm):
     is_active = forms.BooleanField(label="Usuario activo", required=False, initial=True)
     must_change_password = forms.BooleanField(label="Exigir cambio de contraseña al iniciar", required=False, initial=True)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        make_searchable_select(self.fields["branch"], "Buscar sucursal principal...")
+
     class Meta(UserCreationForm.Meta):
         model = User
         fields = [
@@ -104,6 +109,10 @@ class InternalUserUpdateForm(forms.ModelForm):
             "branch": forms.Select(attrs={"class": "form-control"}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        make_searchable_select(self.fields["branch"], "Buscar sucursal principal...")
+
 
 class UserRoleAssignForm(forms.Form):
     role = forms.ModelChoiceField(
@@ -128,6 +137,11 @@ class UserRoleAssignForm(forms.Form):
         required=False,
         widget=forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        make_searchable_select(self.fields["role"], "Buscar rol...")
+        make_searchable_select(self.fields["branch"], "Buscar sucursal para el rol...")
 
     def clean(self):
         cleaned = super().clean()

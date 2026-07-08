@@ -11,6 +11,7 @@ from apps.customers.models import Customer
 from apps.inventory.models import InventoryItem
 from apps.sales.models import SaleLine, SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
+from apps.common.form_widgets import make_searchable_select
 
 
 class SaleSearchForm(forms.Form):
@@ -79,6 +80,10 @@ class SaleRecordForm(forms.ModelForm):
         self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED]).select_related("brand", "model", "branch").order_by("brand__name", "model__name", "year")
         self.fields["vehicle"].required = False
         self.fields["vehicle"].empty_label = "Sin vehículo asociado todavía"
+        make_searchable_select(self.fields["customer"], "Buscar cliente por nombre, cédula/RUC o correo...")
+        make_searchable_select(self.fields["branch"], "Buscar sucursal...")
+        make_searchable_select(self.fields["advisor"], "Buscar asesor...")
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por marca, modelo, VIN o placa...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
@@ -107,6 +112,7 @@ class SaleLineForm(forms.ModelForm):
         self.fields["item"].queryset = InventoryItem.objects.filter(is_deleted=False, status=InventoryItem.Status.ACTIVE).order_by("sku", "name")
         self.fields["item"].required = False
         self.fields["item"].empty_label = "Sin artículo del inventario"
+        make_searchable_select(self.fields["item"], "Buscar artículo por SKU o nombre...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 

@@ -22,18 +22,18 @@ PERMISSIONS = [
     ('sales', 'sales.reserve', 'Crear reservas'), ('sales', 'sales.sell', 'Registrar ventas'),
     ('invoices', 'invoices.issue', 'Emitir facturas'), ('documents', 'documents.view', 'Ver biblioteca documental'),
     ('documents', 'documents.manage', 'Gestionar documentos y recursos'), ('documents', 'documents.download_private', 'Descargar documentos privados'),
-    ('notifications', 'notifications.send', 'Enviar notificaciones'), ('reports', 'reports.view', 'Ver reportes'), ('audit', 'audit.view', 'Ver auditoría'),
+    ('notifications', 'notifications.view', 'Ver notificaciones'), ('notifications', 'notifications.send', 'Enviar notificaciones'), ('notifications', 'notifications.manage_templates', 'Gestionar plantillas de notificación'), ('reports', 'reports.view', 'Ver reportes'), ('audit', 'audit.view', 'Ver auditoría'),
 ]
 ROLE_PERMISSION_MAP = {
     'admin_general': [p[1] for p in PERMISSIONS],
-    'admin_sucursal': ['dashboard.view','vehicles.view','vehicles.manage','inventory.view','inventory.manage_stock','customers.view','customers.manage','sales.quote','sales.reserve','sales.sell','documents.view','documents.manage','documents.download_private','notifications.send','reports.view'],
-    'gerente_comercial': ['dashboard.view','vehicles.view','customers.view','sales.quote','sales.reserve','sales.sell','documents.view','documents.download_private','reports.view'],
+    'admin_sucursal': ['dashboard.view','vehicles.view','vehicles.manage','inventory.view','inventory.manage_stock','customers.view','customers.manage','sales.quote','sales.reserve','sales.sell','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send','notifications.manage_templates','reports.view'],
+    'gerente_comercial': ['dashboard.view','vehicles.view','customers.view','sales.quote','sales.reserve','sales.sell','documents.view','documents.download_private','notifications.view','notifications.send','reports.view'],
     'jefe_inventario': ['dashboard.view','vehicles.view','vehicles.manage','inventory.view','inventory.manage_stock','reports.view'],
-    'vendedor': ['dashboard.view','vehicles.view','customers.view','customers.manage','sales.quote','sales.reserve','documents.view'],
-    'asesor_postventa': ['customers.view','documents.view','documents.download_private','notifications.send'],
-    'facturacion': ['sales.sell','invoices.issue','documents.view','documents.manage','documents.download_private'],
+    'vendedor': ['dashboard.view','vehicles.view','customers.view','customers.manage','sales.quote','sales.reserve','documents.view','notifications.view','notifications.send'],
+    'asesor_postventa': ['customers.view','documents.view','documents.download_private','notifications.view','notifications.send'],
+    'facturacion': ['sales.sell','invoices.issue','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send'],
     'bodega': ['inventory.view','inventory.manage_stock'], 'marketing': ['vehicles.view','vehicles.manage','vehicles.publish'],
-    'soporte_cliente': ['customers.view','documents.view','notifications.send'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','documents.view','reports.view','audit.view'],
+    'soporte_cliente': ['customers.view','documents.view','notifications.view','notifications.send'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','documents.view','notifications.view','reports.view','audit.view'],
     'cliente': [],
 }
 class Command(BaseCommand):

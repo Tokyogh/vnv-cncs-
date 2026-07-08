@@ -6,6 +6,7 @@ from apps.branches.api.views import BranchViewSet
 from apps.companies.api.views import CompanyViewSet
 from apps.customers.api.views import CustomerNoteViewSet, CustomerVehicleInterestViewSet, CustomerViewSet
 from apps.documents.api.views import DocumentCategoryViewSet, PrivateDocumentViewSet, ReusableAssetViewSet
+from apps.notifications.api.views import NotificationMessageViewSet, NotificationRecipientViewSet, NotificationTemplateViewSet
 from apps.inventory.api.views import BranchStockViewSet, InventoryCategoryViewSet, InventoryItemViewSet, StockMovementViewSet
 from apps.sales.api.views import SaleLineViewSet, SalePaymentViewSet, SaleRecordViewSet, SaleStatusHistoryViewSet
 from apps.vehicles.api.views import VehicleViewSet
@@ -30,5 +31,8 @@ router.register("sale-status-history", SaleStatusHistoryViewSet, basename="sale-
 router.register("document-categories", DocumentCategoryViewSet, basename="document-categories")
 router.register("documents", PrivateDocumentViewSet, basename="documents")
 router.register("reusable-assets", ReusableAssetViewSet, basename="reusable-assets")
+router.register("notification-messages", NotificationMessageViewSet, basename="notification-messages")
+router.register("notification-recipients", NotificationRecipientViewSet, basename="notification-recipients")
+router.register("notification-templates", NotificationTemplateViewSet, basename="notification-templates")
 
 urlpatterns = [path("", include(router.urls))]

@@ -104,6 +104,9 @@ class User(AbstractUser):
                 "documents.view",
                 "documents.manage",
                 "documents.download_private",
+                "notifications.view",
+                "notifications.send",
+                "notifications.manage_templates",
                 "reports.view",
                 "audit.view",
             ],
@@ -182,6 +185,18 @@ class User(AbstractUser):
     @property
     def can_download_private_documents(self):
         return self.has_perm_code("documents.download_private") or self.has_perm_code("documents.manage")
+
+    @property
+    def can_view_notifications(self):
+        return self.has_perm_code("notifications.view") or self.has_perm_code("notifications.send")
+
+    @property
+    def can_send_notifications(self):
+        return self.has_perm_code("notifications.send")
+
+    @property
+    def can_manage_notification_templates(self):
+        return self.has_perm_code("notifications.manage_templates")
 
     @property
     def can_view_reports(self):

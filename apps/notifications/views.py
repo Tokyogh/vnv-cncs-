@@ -1,0 +1,225 @@
+from __future__ import annotations
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.views import View
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
+
+from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.notifications.forms import (
+    NotificationInboxSearchForm,
+    NotificationMessageForm,
+    NotificationSearchForm,
+    NotificationTemplateForm,
+    NotificationTemplateSearchForm,
+)
+from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.notifications.selectors import (
+    notification_detail_queryset,
+    notification_messages_queryset,
+    notification_metrics,
+    notification_templates_queryset,
+    user_inbox_queryset,
+)
+from apps.notifications.services import (
+    archive_message,
+    archive_notification_template,
+    archive_recipient,
+    create_notification_message,
+    create_notification_template,
+    mark_recipient_read,
+    update_notification_template,
+)
+
+
+class NotificationPermissionFallbackMixin(PermissionCodeRequiredMixin):
+    permission_code = "notifications.view"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not request.user.has_perm_code("notifications.view"):
+            if request.user.has_perm_code("notifications.send"):
+                self.permission_code = "notifications.send"
+        return super().dispatch(request, *args, **kwargs)
+
+
+class InternalNotificationInboxView(NotificationPermissionFallbackMixin, ListView):
+    template_name = "notifications/internal/inbox.html"
+    context_object_name = "recipients"
+    paginate_by = 20
+
+    def get_queryset(self):
+        self.search_form = NotificationInboxSearchForm(self.request.GET)
+        query = status = ""
+        if self.search_form.is_valid():
+            query = self.search_form.cleaned_data.get("q", "")
+            status = self.search_form.cleaned_data.get("status", "")
+        return user_inbox_queryset(self.request.user, query=query, status=status)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["search_form"] = self.search_form
+        ctx["metrics"] = notification_metrics(self.request.user)
+        return ctx
+
+
+class InternalNotificationSentView(NotificationPermissionFallbackMixin, ListView):
+    template_name = "notifications/internal/sent.html"
+    context_object_name = "notifications"
+    paginate_by = 20
+
+    def get_queryset(self):
+        self.search_form = NotificationSearchForm(self.request.GET)
+        query = message_type = priority = ""
+        branch = None
+        if self.search_form.is_valid():
+            query = self.search_form.cleaned_data.get("q", "")
+            message_type = self.search_form.cleaned_data.get("message_type", "")
+            priority = self.search_form.cleaned_data.get("priority", "")
+            branch = self.search_form.cleaned_data.get("branch")
+        qs = notification_messages_queryset(query=query, message_type=message_type, priority=priority, branch=branch)
+        if not self.request.user.is_superuser and not self.request.user.has_perm_code("notifications.send"):
+            qs = qs.filter(recipients__user=self.request.user).distinct()
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["search_form"] = self.search_form
+        ctx["metrics"] = notification_metrics(self.request.user)
+        return ctx
+
+
+class InternalNotificationComposeView(PermissionCodeRequiredMixin, CreateView):
+    permission_code = "notifications.send"
+    model = NotificationMessage
+    form_class = NotificationMessageForm
+    template_name = "notifications/internal/message_form.html"
+
+    def form_valid(self, form):
+        try:
+            self.object = create_notification_message(actor=self.request.user, form=form)
+        except ValidationError as exc:
+            form.add_error(None, exc.message if hasattr(exc, "message") else exc)
+            return self.form_invalid(form)
+        messages.success(self.request, "Notificación enviada correctamente.")
+        return redirect("notifications_internal:detail", pk=self.object.pk)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_heading"] = "Enviar notificación"
+        ctx["mode"] = "create"
+        return ctx
+
+
+class InternalNotificationDetailView(NotificationPermissionFallbackMixin, DetailView):
+    template_name = "notifications/internal/message_detail.html"
+    context_object_name = "notification"
+
+    def get_queryset(self):
+        return notification_detail_queryset()
+
+    def get_object(self, queryset=None):
+        obj = super().get_object(queryset)
+        user = self.request.user
+        if user.is_superuser or user.has_perm_code("notifications.send") or obj.sender_id == user.id:
+            return obj
+        if not obj.recipients.filter(user=user).exists():
+            raise PermissionDenied("No tienes permiso para ver esta notificación.")
+        return obj
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        user_recipient = self.object.recipients.filter(user=self.request.user).first()
+        if user_recipient and user_recipient.status == NotificationRecipient.DeliveryStatus.UNREAD:
+            mark_recipient_read(actor=self.request.user, recipient=user_recipient)
+        ctx["recipients"] = self.object.recipients.select_related("user", "customer")
+        ctx["user_recipient"] = user_recipient
+        return ctx
+
+
+class InternalNotificationArchiveRecipientView(NotificationPermissionFallbackMixin, View):
+    def post(self, request, pk):
+        recipient = get_object_or_404(NotificationRecipient.objects.select_related("notification"), notification_id=pk, user=request.user)
+        archive_recipient(actor=request.user, recipient=recipient)
+        messages.success(request, "Mensaje archivado de tu bandeja.")
+        return redirect("notifications_internal:inbox")
+
+
+class InternalNotificationArchiveMessageView(PermissionCodeRequiredMixin, View):
+    permission_code = "notifications.send"
+
+    def post(self, request, pk):
+        notification = get_object_or_404(notification_detail_queryset(), pk=pk)
+        archive_message(actor=request.user, message=notification)
+        messages.success(request, "Notificación archivada correctamente.")
+        return redirect("notifications_internal:sent")
+
+
+class InternalNotificationTemplateListView(PermissionCodeRequiredMixin, ListView):
+    permission_code = "notifications.manage_templates"
+    template_name = "notifications/internal/template_list.html"
+    context_object_name = "templates"
+    paginate_by = 20
+
+    def get_queryset(self):
+        self.search_form = NotificationTemplateSearchForm(self.request.GET)
+        query = template_type = ""
+        if self.search_form.is_valid():
+            query = self.search_form.cleaned_data.get("q", "")
+            template_type = self.search_form.cleaned_data.get("template_type", "")
+        return notification_templates_queryset(query=query, template_type=template_type)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["search_form"] = self.search_form
+        return ctx
+
+
+class InternalNotificationTemplateCreateView(PermissionCodeRequiredMixin, CreateView):
+    permission_code = "notifications.manage_templates"
+    model = NotificationTemplate
+    form_class = NotificationTemplateForm
+    template_name = "notifications/internal/template_form.html"
+
+    def form_valid(self, form):
+        self.object = create_notification_template(actor=self.request.user, form=form)
+        messages.success(self.request, "Plantilla creada correctamente.")
+        return redirect("notifications_internal:templates")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["mode"] = "create"
+        ctx["page_heading"] = "Crear plantilla de notificación"
+        return ctx
+
+
+class InternalNotificationTemplateUpdateView(PermissionCodeRequiredMixin, UpdateView):
+    permission_code = "notifications.manage_templates"
+    model = NotificationTemplate
+    form_class = NotificationTemplateForm
+    template_name = "notifications/internal/template_form.html"
+
+    def get_queryset(self):
+        return NotificationTemplate.objects.filter(is_deleted=False)
+
+    def form_valid(self, form):
+        self.object = update_notification_template(actor=self.request.user, template=self.object, form=form)
+        messages.success(self.request, "Plantilla actualizada correctamente.")
+        return redirect("notifications_internal:templates")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["mode"] = "update"
+        ctx["page_heading"] = "Editar plantilla de notificación"
+        return ctx
+
+
+class InternalNotificationTemplateArchiveView(PermissionCodeRequiredMixin, View):
+    permission_code = "notifications.manage_templates"
+
+    def post(self, request, pk):
+        template = get_object_or_404(NotificationTemplate.objects.filter(is_deleted=False), pk=pk)
+        archive_notification_template(actor=request.user, template=template)
+        messages.success(request, "Plantilla archivada correctamente.")
+        return redirect(reverse("notifications_internal:templates"))

@@ -6,6 +6,7 @@ from apps.branches.models import Branch
 from apps.accounts.models import User
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.vehicles.models import Vehicle
+from apps.common.form_widgets import make_searchable_select
 
 
 class CustomerSearchForm(forms.Form):
@@ -79,6 +80,8 @@ class CustomerForm(forms.ModelForm):
         self.fields["assigned_advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
         self.fields["assigned_branch"].empty_label = "Sin sucursal asignada"
         self.fields["assigned_advisor"].empty_label = "Sin asesor asignado"
+        make_searchable_select(self.fields["assigned_branch"], "Buscar sucursal...")
+        make_searchable_select(self.fields["assigned_advisor"], "Buscar asesor por nombre o correo...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
@@ -137,5 +140,6 @@ class CustomerVehicleInterestForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model").order_by("brand__name", "model__name", "-year")
         self.fields["vehicle"].empty_label = "Sin vehículo específico"
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por marca, modelo, VIN o placa...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")

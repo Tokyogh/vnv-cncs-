@@ -4,6 +4,7 @@ from django import forms
 
 from apps.branches.models import Branch
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+from apps.common.form_widgets import make_searchable_select
 
 
 class VehicleSearchForm(forms.Form):
@@ -17,7 +18,8 @@ class VehicleSearchForm(forms.Form):
         self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
         self.fields["branch"].empty_label = "Todas las sucursales"
         for field in self.fields.values():
-            field.widget.attrs.setdefault("class", "")
+            field.widget.attrs.setdefault("class", "form-control")
+        make_searchable_select(self.fields["branch"], "Buscar sucursal...")
 
 
 class VehicleBrandForm(forms.ModelForm):
@@ -36,6 +38,9 @@ class VehicleModelForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["brand"].queryset = VehicleBrand.objects.filter(is_active=True).order_by("name")
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+        make_searchable_select(self.fields["brand"], "Buscar marca...")
 
 
 class VehicleForm(forms.ModelForm):
@@ -90,6 +95,11 @@ class VehicleForm(forms.ModelForm):
         self.fields["model"].queryset = VehicleModel.objects.filter(is_active=True).select_related("brand").order_by("brand__name", "name")
         self.fields["branch"].queryset = Branch.objects.filter(is_active=True).select_related("company").order_by("company__commercial_name", "name")
         self.fields["branch"].empty_label = "Sin sucursal asignada"
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+        make_searchable_select(self.fields["brand"], "Buscar marca...")
+        make_searchable_select(self.fields["model"], "Buscar modelo...")
+        make_searchable_select(self.fields["branch"], "Buscar sucursal...")
 
     def clean(self):
         cleaned = super().clean()
@@ -112,3 +122,5 @@ class VehicleMediaUploadForm(forms.Form):
         from apps.vehicles.models import VehicleMedia
         super().__init__(*args, **kwargs)
         self.fields["media_type"].choices = VehicleMedia.MediaType.choices
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
