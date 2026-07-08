@@ -23,7 +23,7 @@
         <div class="topbar-actions">
           {% block topbar_actions %}{% endblock %}
           {% if request.user.is_authenticated %}
-            <span class="user-pill">{{ request.user.get_full_name|default:request.user.username }}</span>
+            <a class="user-pill" href="{% url 'accounts:profile' %}">{{ request.user.get_full_name|default:request.user.username }}</a>
             <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="btn btn-light">Salir</button></form>
           {% endif %}
         </div>

@@ -1,0 +1,35 @@
+{% extends 'base/base.html' %}
+{% block title %}Mi perfil | Vinova Pro{% endblock %}
+{% block page_title %}Mi perfil{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Información de cuenta y alcance operativo asignado.</p>{% endblock %}
+{% block content %}
+<section class="detail-grid two-columns">
+  <article class="panel-card profile-card">
+    <div class="avatar-lg">{{ request.user.username|first|upper }}</div>
+    <h2>{{ request.user.get_full_name|default:request.user.username }}</h2>
+    <p>{{ request.user.email }}</p>
+    <div class="profile-meta">
+      {% if request.user.is_active %}<span class="state state-ok">Activo</span>{% else %}<span class="state state-danger">Inactivo</span>{% endif %}
+      {% if request.user.is_superuser %}<span>Superusuario</span>{% endif %}
+      {% if request.user.branch %}<span>{{ request.user.branch }}</span>{% else %}<span>Sin sucursal principal</span>{% endif %}
+    </div>
+  </article>
+  <article class="panel-card">
+    <h2>Roles asignados</h2>
+    <p class="muted">Un usuario puede tener varios roles. Los roles operativos deben estar ligados a sucursal para ventas, facturación, stock o atención.</p>
+    <div class="role-list">
+      {% for user_role in active_roles %}
+        <div class="role-row">
+          <div>
+            <strong>{{ user_role.role.name }}</strong>
+            <span>{% if user_role.branch %}{{ user_role.branch }}{% else %}Alcance global{% endif %}</span>
+          </div>
+          <span class="state state-ok">Activo</span>
+        </div>
+      {% empty %}
+        <p class="muted">No tienes roles asignados todavía.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}

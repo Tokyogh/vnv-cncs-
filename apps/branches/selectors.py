@@ -1,0 +1,27 @@
+from django.db.models import Q, Count
+from apps.branches.models import Branch
+
+
+def branch_list_queryset(query: str = "", branch_type: str = ""):
+    qs = Branch.objects.select_related("company").annotate(
+        user_count=Count("users", distinct=True),
+        vehicle_count=Count("vehicles", distinct=True),
+    ).order_by("company__commercial_name", "city", "name")
+    if query:
+        qs = qs.filter(
+            Q(name__icontains=query)
+            | Q(code__icontains=query)
+            | Q(city__icontains=query)
+            | Q(company__commercial_name__icontains=query)
+            | Q(company__legal_name__icontains=query)
+        )
+    if branch_type:
+        qs = qs.filter(branch_type=branch_type)
+    return qs
+
+
+def branch_detail_queryset():
+    return Branch.objects.select_related("company").annotate(
+        user_count=Count("users", distinct=True),
+        vehicle_count=Count("vehicles", distinct=True),
+    )

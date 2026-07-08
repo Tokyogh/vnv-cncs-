@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.accounts.forms import (
     AdminPasswordSetForm,
@@ -41,6 +41,17 @@ class VinovaLoginView(LoginView):
 
 class VinovaLogoutView(LogoutView):
     next_page = reverse_lazy("accounts:login")
+
+
+
+
+class UserProfileView(LoginRequiredMixin, TemplateView):
+    template_name = "accounts/profile.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["active_roles"] = active_user_roles_for(self.request.user)
+        return ctx
 
 
 class PermissionCodeRequiredMixin(LoginRequiredMixin):
@@ -147,7 +158,12 @@ class UserAssignRoleView(PermissionCodeRequiredMixin, View):
             )
             messages.success(request, "Rol asignado correctamente.")
         else:
-            messages.error(request, "No se pudo asignar el rol. Revisa los datos ingresados.")
+            errors = []
+            for field, field_errors in form.errors.items():
+                label = form.fields[field].label if field in form.fields else "Formulario"
+                for error in field_errors:
+                    errors.append(f"{label}: {error}")
+            messages.error(request, "No se pudo asignar el rol. " + " ".join(errors))
         return redirect("accounts:user_detail", pk=user.pk)
 
 

@@ -5,10 +5,21 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
-from apps.accounts.models import Role, UserRole
+from apps.accounts.models import Role
 from apps.branches.models import Branch
 
 User = get_user_model()
+
+# Roles where branch assignment is part of operational traceability.
+# Normal users, clients, auditors and global admins can remain without a branch.
+BRANCH_REQUIRED_ROLE_CODES = {
+    "admin_sucursal",
+    "jefe_inventario",
+    "vendedor",
+    "asesor_postventa",
+    "facturacion",
+    "bodega",
+}
 
 
 class VinovaLoginForm(AuthenticationForm):
@@ -42,10 +53,11 @@ class InternalUserCreateForm(UserCreationForm):
     last_name = forms.CharField(label="Apellidos", required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
     phone = forms.CharField(label="Teléfono", required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
     branch = forms.ModelChoiceField(
-        label="Sucursal principal",
+        label="Sucursal principal opcional",
         required=False,
         queryset=Branch.objects.filter(is_active=True).select_related("company"),
         widget=forms.Select(attrs={"class": "form-control"}),
+        help_text="Puede quedar vacío. La trazabilidad operativa se controla al asignar roles por sucursal.",
     )
     is_active = forms.BooleanField(label="Usuario activo", required=False, initial=True)
     must_change_password = forms.BooleanField(label="Exigir cambio de contraseña al iniciar", required=False, initial=True)
@@ -76,9 +88,12 @@ class InternalUserUpdateForm(forms.ModelForm):
             "first_name": "Nombres",
             "last_name": "Apellidos",
             "phone": "Teléfono",
-            "branch": "Sucursal principal",
+            "branch": "Sucursal principal opcional",
             "is_active": "Usuario activo",
             "must_change_password": "Exigir cambio de contraseña",
+        }
+        help_texts = {
+            "branch": "Puede quedar vacío. Para ventas, facturas e inventario se recomienda asignar roles operativos con sucursal.",
         }
         widgets = {
             "username": forms.TextInput(attrs={"class": "form-control"}),
@@ -101,7 +116,7 @@ class UserRoleAssignForm(forms.Form):
         required=False,
         queryset=Branch.objects.filter(is_active=True).select_related("company"),
         widget=forms.Select(attrs={"class": "form-control"}),
-        help_text="Déjalo vacío si el rol aplica a toda la empresa.",
+        help_text="Déjalo vacío solo para roles globales. Roles operativos requieren sucursal para trazabilidad.",
     )
     starts_at = forms.DateTimeField(
         label="Vigente desde",
@@ -116,10 +131,18 @@ class UserRoleAssignForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        role = cleaned.get("role")
+        branch = cleaned.get("branch")
         starts_at = cleaned.get("starts_at")
         expires_at = cleaned.get("expires_at")
+
         if starts_at and expires_at and expires_at <= starts_at:
             raise forms.ValidationError("La fecha de finalización debe ser posterior al inicio.")
+
+        if role and role.code in BRANCH_REQUIRED_ROLE_CODES and branch is None:
+            raise forms.ValidationError(
+                "Este rol es operativo y requiere una sucursal específica para registrar correctamente ventas, facturas, stock o atención."
+            )
         return cleaned
 
 

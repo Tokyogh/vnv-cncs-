@@ -1,0 +1,11 @@
+from django.urls import path
+from apps.branches.views import BranchCreateView, BranchDetailView, BranchListView, BranchUpdateView
+
+app_name = "branches"
+
+urlpatterns = [
+    path("", BranchListView.as_view(), name="list"),
+    path("new/", BranchCreateView.as_view(), name="create"),
+    path("<int:pk>/", BranchDetailView.as_view(), name="detail"),
+    path("<int:pk>/edit/", BranchUpdateView.as_view(), name="update"),
+]

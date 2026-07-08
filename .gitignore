@@ -17,3 +17,9 @@ private/*
 .idea/
 .vscode/
 *.log
+# Local runtime artifacts
+celerybeat-schedule*
+*.pid
+*.dump
+*.backup
+.ruff_cache/
