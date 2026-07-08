@@ -1,0 +1,18 @@
+{% extends 'base/base.html' %}
+{% block title %}Dashboard comercial | Vinova Pro{% endblock %}
+{% block page_title %}Dashboard comercial{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Vista para gerencia comercial: pipeline, cotizaciones, reservas y oportunidades.</p>{% endblock %}
+{% block topbar_actions %}<a class="btn btn-primary" href="{% url 'sales_internal:attention' %}">Ver pendientes</a>{% endblock %}
+{% block content %}
+<section class="role-dashboard-hero commercial-hero"><div><span>Gerencia comercial</span><h2>Seguimiento de oportunidades</h2><p>Diseñado para priorizar operaciones comerciales y decisiones de venta.</p></div></section>
+<section class="metric-grid role-metric-grid">
+  <article class="metric-card"><span>Cotizaciones</span><strong>{{ metrics.quotes }}</strong></article>
+  <article class="metric-card"><span>Reservas</span><strong>{{ metrics.reservations }}</strong></article>
+  <article class="metric-card"><span>Ventas cerradas</span><strong>{{ metrics.sold }}</strong></article>
+  <article class="metric-card"><span>Prospectos</span><strong>{{ metrics.prospects }}</strong></article>
+</section>
+<section class="detail-grid two-columns">
+  <article class="panel-card"><h2>Operaciones a revisar</h2>{% include 'dashboard/snippets/sales_rows.html' with sales=attention_sales empty_text='Sin operaciones pendientes.' %}</article>
+  <article class="panel-card"><h2>Intereses recientes</h2><div class="compact-row-list">{% for interest in latest_interests %}<div class="compact-row"><strong>{{ interest.customer.display_name }}</strong><span>{{ interest.vehicle|default:interest.model_name|default:'Interés general' }} · {{ interest.get_status_display }}</span></div>{% empty %}<p class="muted">Sin intereses registrados.</p>{% endfor %}</div></article>
+</section>
+{% endblock %}

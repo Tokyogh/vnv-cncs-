@@ -71,8 +71,8 @@ def test_vehicle_manager_can_create_vehicle(client, vehicle_manager):
 @pytest.mark.django_db
 def test_internal_sidebar_does_not_show_public_links(client, vehicle_manager):
     client.force_login(vehicle_manager)
-    response = client.get("/dashboard/")
+    response = client.get("/dashboard/", follow=True)
     assert response.status_code == 200
     assert b"Inicio p" not in response.content
-    assert b"Cat" not in response.content
+    assert "Catálogo público".encode() not in response.content
     assert b"Veh" in response.content

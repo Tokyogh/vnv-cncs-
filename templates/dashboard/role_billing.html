@@ -1,0 +1,17 @@
+{% extends 'base/base.html' %}
+{% block title %}Dashboard facturación | Vinova Pro{% endblock %}
+{% block page_title %}Dashboard facturación{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Vista para facturación y documentación. No mezcla gestión de staff ni administración global.</p>{% endblock %}
+{% block content %}
+<section class="role-dashboard-hero billing-hero"><div><span>Facturación y documentos</span><h2>Operaciones listas para respaldo</h2><p>Preparado para el módulo formal de facturas, contratos y comprobantes privados.</p></div></section>
+<section class="metric-grid role-metric-grid">
+  <article class="metric-card"><span>Ventas listas</span><strong>{{ metrics.ready_sales }}</strong></article>
+  <article class="metric-card"><span>Pagos confirmados</span><strong>{{ metrics.confirmed_payments }}</strong></article>
+  <article class="metric-card"><span>Documentos privados</span><strong>{{ metrics.private_documents }}</strong></article>
+  <article class="metric-card"><span>Pendientes revisión</span><strong>{{ metrics.pending_documents }}</strong></article>
+</section>
+<section class="detail-grid two-columns">
+  <article class="panel-card"><h2>Ventas para revisar</h2>{% include 'dashboard/snippets/sales_rows.html' with sales=ready_sales empty_text='Sin ventas listas.' %}</article>
+  <article class="panel-card"><h2>Documentos recientes</h2>{% include 'dashboard/snippets/document_rows.html' with documents=recent_documents empty_text='Sin documentos recientes.' %}</article>
+</section>
+{% endblock %}

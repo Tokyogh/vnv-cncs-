@@ -1,7 +1,7 @@
 {% extends 'base/base.html' %}
 {% block title %}Dashboard interno | Vinova Pro{% endblock %}
-{% block page_title %}Dashboard interno{% endblock %}
-{% block page_subtitle %}<p class="page-lead">Resumen operativo solo para personal autorizado. La web pública queda separada del trabajo interno.</p>{% endblock %}
+{% block page_title %}Dashboard interno legado{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Esta vista queda como compatibilidad. La entrada principal /dashboard/ ahora redirige al dashboard correcto por rol.</p>{% endblock %}
 {% block content %}
 <section class="metric-grid">
   <article class="metric-card"><span>Empresas activas</span><strong>{{ metrics.active_companies }}</strong></article>
@@ -9,24 +9,12 @@
   <article class="metric-card"><span>Usuarios activos</span><strong>{{ metrics.active_users }}</strong></article>
   <article class="metric-card"><span>Vehículos disponibles</span><strong>{{ metrics.available_vehicles }}</strong></article>
 </section>
-<section class="metric-grid">
-  <article class="metric-card"><span>Reservados</span><strong>{{ metrics.reserved_vehicles }}</strong></article>
-  <article class="metric-card"><span>Vendidos</span><strong>{{ metrics.sold_vehicles }}</strong></article>
-  <article class="metric-card"><span>Destacados</span><strong>{{ metrics.featured_vehicles }}</strong></article>
-  <article class="metric-card"><span>Clientes registrados</span><strong>{{ metrics.customers_total }}</strong></article>
-</section>
-<section class="detail-grid two-columns">
-  <article class="panel-card">
-    <h2>Dirección corregida</h2>
-    <p>La navegación interna ya no ocupa espacio con enlaces públicos como inicio o catálogo. El equipo trabaja desde módulos internos y el cliente navega por la experiencia pública.</p>
-  </article>
-  <article class="panel-card">
-    <h2>Módulos activos</h2>
-    <p>La operación interna ya incluye vehículos y clientes. La base queda preparada para cotizaciones, reservas, ventas, facturación y documentos privados.</p>
-    <div class="action-row wrap">
-      {% if request.user.can_view_internal_vehicles %}<a class="btn btn-secondary" href="{% url 'vehicles_internal:list' %}">Abrir vehículos</a>{% endif %}
-      {% if request.user.can_view_customers %}<a class="btn btn-primary" href="{% url 'customers_internal:list' %}">Abrir clientes</a>{% endif %}
-    </div>
-  </article>
+<section class="panel-card">
+  <h2>Accesos disponibles</h2>
+  <div class="dashboard-module-grid">
+    {% for module in available_modules %}
+      {% if module.visible %}<a class="dashboard-module-card" href="{% url module.url %}"><strong>{{ module.label }}</strong><span>Abrir módulo</span></a>{% endif %}
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}

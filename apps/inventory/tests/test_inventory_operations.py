@@ -125,7 +125,7 @@ def test_inventory_manager_can_create_item_and_add_stock(client, inventory_manag
 @pytest.mark.django_db
 def test_sidebar_points_to_internal_inventory(client, inventory_manager):
     client.force_login(inventory_manager)
-    response = client.get("/dashboard/")
+    response = client.get("/dashboard/", follow=True)
     assert response.status_code == 200
     assert b"/dashboard/inventory/" in response.content
     assert b"Inventario <span>Pr" not in response.content

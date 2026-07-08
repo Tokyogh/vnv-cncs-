@@ -142,7 +142,7 @@ def test_confirm_sale_marks_vehicle_sold_and_deducts_stock(sales_manager, branch
 @pytest.mark.django_db
 def test_sidebar_points_to_internal_sales(client, sales_manager):
     client.force_login(sales_manager)
-    response = client.get("/dashboard/")
+    response = client.get("/dashboard/", follow=True)
     assert response.status_code == 200
     assert b"/dashboard/sales/" in response.content
     assert b"Ventas <span>Pr" not in response.content

@@ -1,0 +1,10 @@
+<div class="compact-row-list">
+  {% for movement in movements %}
+    <div class="compact-row">
+      <strong>{{ movement.item.sku }} · {{ movement.item.name }}</strong>
+      <span>{{ movement.get_movement_type_display }} · {{ movement.branch.name }} · {{ movement.quantity }}</span>
+    </div>
+  {% empty %}
+    <p class="muted">{{ empty_text }}</p>
+  {% endfor %}
+</div>

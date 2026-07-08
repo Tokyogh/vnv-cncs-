@@ -1,15 +1,24 @@
+from __future__ import annotations
+
 from django.core.cache import cache
+from django.db.models import F, Sum
 
 from apps.accounts.models import User
 from apps.branches.models import Branch
 from apps.companies.models import Company
-from apps.customers.models import Customer
+from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
+from apps.documents.models import PrivateDocument, ReusableAsset
+from apps.inventory.models import BranchStock, InventoryItem, StockMovement
+from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.sales.models import SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
 from apps.vehicles.selectors import public_vehicle_queryset
 
 
 def dashboard_metrics():
-    key = "dashboard:metrics:v6"
+    """Legacy/global metrics kept for compatibility with previous tests."""
+
+    key = "dashboard:metrics:v11"
     data = cache.get(key)
     if data:
         return data
@@ -30,11 +39,7 @@ def dashboard_metrics():
 
 
 def public_home_context():
-    """Datos seguros para la portada pública.
-
-    Solo se exponen conteos y vehículos publicables. Nada de usuarios, roles,
-    permisos, auditoría, ventas internas o métricas administrativas.
-    """
+    """Datos seguros para la portada pública."""
 
     vehicles_qs = public_vehicle_queryset()
     branches_qs = Branch.objects.filter(is_active=True).select_related("company")
@@ -47,4 +52,165 @@ def public_home_context():
         "public_vehicle_count": vehicles_qs.count(),
         "public_branch_count": branches_qs.count(),
         "public_branches": branches_qs[:4],
+    }
+
+
+def _branch_filter(user):
+    branch = getattr(user, "branch", None)
+    return branch
+
+
+def admin_dashboard_context(user):
+    metrics = dashboard_metrics()
+    metrics.update(
+        {
+            "sales_total": SaleRecord.objects.filter(is_deleted=False).count(),
+            "sales_sold": SaleRecord.objects.filter(status=SaleRecord.Status.SOLD, is_deleted=False).count(),
+            "documents_total": PrivateDocument.objects.filter(is_deleted=False).count(),
+            "assets_total": ReusableAsset.objects.filter(is_deleted=False).count(),
+            "notifications_sent": NotificationMessage.objects.filter(is_deleted=False).count(),
+            "templates_total": NotificationTemplate.objects.filter(is_deleted=False).count(),
+        }
+    )
+    return {
+        "metrics": metrics,
+        "recent_sales": SaleRecord.objects.filter(is_deleted=False).select_related("customer", "branch", "vehicle")[:6],
+        "recent_documents": PrivateDocument.objects.filter(is_deleted=False).select_related("customer", "vehicle", "sale")[:6],
+        "recent_notifications": NotificationMessage.objects.filter(is_deleted=False).select_related("sender")[:6],
+    }
+
+
+def branch_dashboard_context(user):
+    branch = _branch_filter(user)
+    branch_filter = {"branch": branch} if branch else {}
+    return {
+        "branch": branch,
+        "metrics": {
+            "vehicles_available": Vehicle.objects.filter(status=Vehicle.Status.AVAILABLE, is_deleted=False, **branch_filter).count(),
+            "vehicles_reserved": Vehicle.objects.filter(status=Vehicle.Status.RESERVED, is_deleted=False, **branch_filter).count(),
+            "customers": Customer.objects.filter(is_deleted=False, **branch_filter).count(),
+            "sales_open": SaleRecord.objects.filter(is_deleted=False, **branch_filter).exclude(status__in=[SaleRecord.Status.SOLD, SaleRecord.Status.CANCELLED, SaleRecord.Status.VOID, SaleRecord.Status.EXPIRED]).count(),
+            "low_stock": BranchStock.objects.filter(**branch_filter, minimum_stock__gt=0, quantity__lte=F("minimum_stock")).count(),
+        },
+        "recent_sales": SaleRecord.objects.filter(is_deleted=False, **branch_filter).select_related("customer", "vehicle")[:6],
+        "recent_customers": Customer.objects.filter(is_deleted=False, **branch_filter)[:6],
+    }
+
+
+def commercial_dashboard_context(user):
+    qs = SaleRecord.objects.filter(is_deleted=False)
+    return {
+        "metrics": {
+            "quotes": qs.filter(status=SaleRecord.Status.QUOTED).count(),
+            "reservations": qs.filter(status=SaleRecord.Status.RESERVED).count(),
+            "sold": qs.filter(status=SaleRecord.Status.SOLD).count(),
+            "prospects": Customer.objects.filter(status=Customer.Status.PROSPECT, is_deleted=False).count(),
+            "total_pipeline": qs.exclude(status__in=[SaleRecord.Status.CANCELLED, SaleRecord.Status.VOID, SaleRecord.Status.EXPIRED]).aggregate(total=Sum("total"))["total"] or 0,
+        },
+        "attention_sales": qs.exclude(status__in=[SaleRecord.Status.SOLD, SaleRecord.Status.CANCELLED, SaleRecord.Status.VOID, SaleRecord.Status.EXPIRED]).select_related("customer", "branch", "vehicle")[:8],
+        "latest_interests": CustomerVehicleInterest.objects.select_related("customer", "vehicle")[:6],
+    }
+
+
+def seller_dashboard_context(user):
+    qs = SaleRecord.objects.filter(is_deleted=False)
+    if not getattr(user, "is_superuser", False):
+        qs = qs.filter(advisor=user) | qs.filter(created_by=user)
+    qs = qs.distinct().select_related("customer", "branch", "vehicle")
+    return {
+        "metrics": {
+            "quotes": qs.filter(status=SaleRecord.Status.QUOTED).count(),
+            "reservations": qs.filter(status=SaleRecord.Status.RESERVED).count(),
+            "sold": qs.filter(status=SaleRecord.Status.SOLD).count(),
+            "customers": Customer.objects.filter(is_deleted=False, assigned_advisor=user).count(),
+        },
+        "my_sales": qs[:8],
+        "recent_customers": Customer.objects.filter(is_deleted=False).select_related("branch", "assigned_advisor")[:6],
+    }
+
+
+def inventory_dashboard_context(user):
+    branch = _branch_filter(user)
+    branch_filter = {"branch": branch} if branch else {}
+    low_stock_qs = BranchStock.objects.filter(minimum_stock__gt=0, quantity__lte=F("minimum_stock"), **branch_filter).select_related("item", "branch")
+    return {
+        "branch": branch,
+        "metrics": {
+            "items": InventoryItem.objects.filter(is_deleted=False).count(),
+            "low_stock": low_stock_qs.count(),
+            "movements": StockMovement.objects.filter(**branch_filter).count(),
+            "public_items": InventoryItem.objects.filter(is_deleted=False, is_public=True).count(),
+        },
+        "low_stock_records": low_stock_qs[:8],
+        "recent_movements": StockMovement.objects.filter(**branch_filter).select_related("item", "branch", "destination_branch")[:8],
+    }
+
+
+def billing_dashboard_context(user):
+    payable_statuses = [SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED]
+    sales_qs = SaleRecord.objects.filter(is_deleted=False, status__in=payable_statuses).select_related("customer", "branch", "vehicle")
+    return {
+        "metrics": {
+            "ready_sales": sales_qs.count(),
+            "confirmed_payments": SalePayment.objects.filter(status=SalePayment.Status.CONFIRMED).count(),
+            "private_documents": PrivateDocument.objects.filter(is_deleted=False).count(),
+            "pending_documents": PrivateDocument.objects.filter(status=PrivateDocument.Status.PENDING_REVIEW, is_deleted=False).count(),
+        },
+        "ready_sales": sales_qs[:8],
+        "recent_documents": PrivateDocument.objects.filter(is_deleted=False).select_related("customer", "sale")[:6],
+    }
+
+
+def support_dashboard_context(user):
+    unread_qs = NotificationRecipient.objects.filter(user=user, status=NotificationRecipient.DeliveryStatus.UNREAD)
+    return {
+        "metrics": {
+            "customers": Customer.objects.filter(is_deleted=False).count(),
+            "important_notes": CustomerNote.objects.filter(is_important=True).count(),
+            "open_interests": CustomerVehicleInterest.objects.filter(status=CustomerVehicleInterest.InterestStatus.OPEN).count(),
+            "unread_notifications": unread_qs.count(),
+        },
+        "recent_customers": Customer.objects.filter(is_deleted=False).select_related("branch", "assigned_advisor")[:8],
+        "unread_notifications": unread_qs.select_related("notification")[:6],
+    }
+
+
+def marketing_dashboard_context(user):
+    vehicle_qs = Vehicle.objects.filter(is_deleted=False)
+    return {
+        "metrics": {
+            "published": vehicle_qs.filter(is_public=True).count() if hasattr(Vehicle, "is_public") else public_vehicle_queryset().count(),
+            "featured": vehicle_qs.filter(is_featured=True).count(),
+            "available": vehicle_qs.filter(status=Vehicle.Status.AVAILABLE).count(),
+            "assets": ReusableAsset.objects.filter(is_deleted=False).count(),
+        },
+        "featured_vehicles": vehicle_qs.filter(is_featured=True).select_related("brand", "model", "branch")[:8],
+        "recent_assets": ReusableAsset.objects.filter(is_deleted=False).select_related("branch")[:6],
+    }
+
+
+def auditor_dashboard_context(user):
+    return {
+        "metrics": {
+            "vehicles": Vehicle.objects.filter(is_deleted=False).count(),
+            "customers": Customer.objects.filter(is_deleted=False).count(),
+            "sales": SaleRecord.objects.filter(is_deleted=False).count(),
+            "documents": PrivateDocument.objects.filter(is_deleted=False).count(),
+        },
+        "recent_sales": SaleRecord.objects.filter(is_deleted=False).select_related("customer", "branch", "vehicle")[:8],
+        "recent_documents": PrivateDocument.objects.filter(is_deleted=False).select_related("customer", "sale")[:8],
+    }
+
+
+def worker_dashboard_context(user):
+    return {
+        "metrics": dashboard_metrics(),
+        "available_modules": [
+            {"label": "Vehículos", "url": "vehicles_internal:list", "visible": user.can_view_internal_vehicles},
+            {"label": "Clientes", "url": "customers_internal:list", "visible": user.can_view_customers},
+            {"label": "Inventario", "url": "inventory_internal:list", "visible": user.can_view_inventory},
+            {"label": "Ventas", "url": "sales_internal:list", "visible": user.can_access_sales},
+            {"label": "Documentos", "url": "documents_internal:list", "visible": user.can_view_documents},
+            {"label": "Notificaciones", "url": "notifications_internal:inbox", "visible": user.can_view_notifications},
+        ],
     }

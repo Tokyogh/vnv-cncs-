@@ -1,0 +1,17 @@
+{% extends 'base/base.html' %}
+{% block title %}Dashboard auditoría | Vinova Pro{% endblock %}
+{% block page_title %}Dashboard auditoría{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Vista de lectura para revisión, control y trazabilidad. No expone formularios de operación si el rol no los permite.</p>{% endblock %}
+{% block content %}
+<section class="role-dashboard-hero auditor-hero"><div><span>Auditoría / solo lectura</span><h2>Revisión controlada</h2><p>Resumen para evaluar consistencia operacional sin mezclar permisos de edición.</p></div></section>
+<section class="metric-grid role-metric-grid">
+  <article class="metric-card"><span>Vehículos</span><strong>{{ metrics.vehicles }}</strong></article>
+  <article class="metric-card"><span>Clientes</span><strong>{{ metrics.customers }}</strong></article>
+  <article class="metric-card"><span>Ventas</span><strong>{{ metrics.sales }}</strong></article>
+  <article class="metric-card"><span>Documentos</span><strong>{{ metrics.documents }}</strong></article>
+</section>
+<section class="detail-grid two-columns">
+  <article class="panel-card"><h2>Ventas recientes</h2>{% include 'dashboard/snippets/sales_rows.html' with sales=recent_sales empty_text='Sin ventas recientes.' %}</article>
+  <article class="panel-card"><h2>Documentos recientes</h2>{% include 'dashboard/snippets/document_rows.html' with documents=recent_documents empty_text='Sin documentos recientes.' %}</article>
+</section>
+{% endblock %}

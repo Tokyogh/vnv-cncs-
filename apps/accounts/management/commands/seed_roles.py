@@ -30,10 +30,10 @@ ROLE_PERMISSION_MAP = {
     'gerente_comercial': ['dashboard.view','vehicles.view','customers.view','sales.quote','sales.reserve','sales.sell','documents.view','documents.download_private','notifications.view','notifications.send','reports.view'],
     'jefe_inventario': ['dashboard.view','vehicles.view','vehicles.manage','inventory.view','inventory.manage_stock','reports.view'],
     'vendedor': ['dashboard.view','vehicles.view','customers.view','customers.manage','sales.quote','sales.reserve','documents.view','notifications.view','notifications.send'],
-    'asesor_postventa': ['customers.view','documents.view','documents.download_private','notifications.view','notifications.send'],
-    'facturacion': ['sales.sell','invoices.issue','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send'],
-    'bodega': ['inventory.view','inventory.manage_stock'], 'marketing': ['vehicles.view','vehicles.manage','vehicles.publish'],
-    'soporte_cliente': ['customers.view','documents.view','notifications.view','notifications.send'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','documents.view','notifications.view','reports.view','audit.view'],
+    'asesor_postventa': ['dashboard.view','customers.view','documents.view','documents.download_private','notifications.view','notifications.send'],
+    'facturacion': ['dashboard.view','sales.sell','invoices.issue','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send'],
+    'bodega': ['dashboard.view','inventory.view','inventory.manage_stock'], 'marketing': ['dashboard.view','vehicles.view','vehicles.manage','vehicles.publish'],
+    'soporte_cliente': ['dashboard.view','customers.view','documents.view','notifications.view','notifications.send'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','documents.view','notifications.view','reports.view','audit.view'],
     'cliente': [],
 }
 class Command(BaseCommand):

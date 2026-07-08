@@ -53,3 +53,8 @@ docker compose up
 ## Nota sobre datos
 
 Los datos operativos se guardan en PostgreSQL. Los comandos `seed_demo_*` crean registros demo en base de datos. No son tablas HTML estáticas.
+
+
+## Versiones
+
+- **v0.11 Role Dashboards:** separación de dashboards por rol, enrutador `/dashboard/` y navegación interna por permisos.

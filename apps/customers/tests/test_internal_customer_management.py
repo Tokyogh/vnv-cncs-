@@ -98,7 +98,7 @@ def test_customer_manager_can_add_note_and_interest(client, customer_manager):
 @pytest.mark.django_db
 def test_sidebar_points_to_internal_customers(client, customer_manager):
     client.force_login(customer_manager)
-    response = client.get("/dashboard/")
+    response = client.get("/dashboard/", follow=True)
     assert response.status_code == 200
     assert b"/dashboard/customers/" in response.content
     assert b"Clientes <span>Pr" not in response.content

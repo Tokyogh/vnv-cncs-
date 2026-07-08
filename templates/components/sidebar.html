@@ -4,22 +4,39 @@
     <div><strong>Vinova Pro</strong><span>Área interna</span></div>
   </div>
   <nav class="side-nav" aria-label="Navegación interna">
-    <a href="{% url 'dashboard:staff_home' %}">Dashboard</a>
-    {% if request.user.can_view_internal_vehicles %}<a href="{% url 'vehicles_internal:list' %}">Vehículos</a>{% endif %}
-    {% if request.user.can_manage_companies %}<a href="{% url 'companies:list' %}">Empresas</a>{% endif %}
-    {% if request.user.can_manage_branches %}<a href="{% url 'branches:list' %}">Sucursales</a>{% endif %}
-    {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>{% endif %}
-    {% if request.user.can_view_customers %}<a href="{% url 'customers_internal:list' %}">Clientes</a>{% endif %}
-    {% if request.user.can_view_inventory %}<a href="{% url 'inventory_internal:list' %}">Inventario</a>{% endif %}
-    {% if request.user.can_access_sales %}<a href="{% url 'sales_internal:list' %}">Ventas</a>{% endif %}
-    {% if request.user.can_view_documents %}<a href="{% url 'documents_internal:list' %}">Documentos</a>{% endif %}
-    {% if request.user.can_view_notifications %}<a href="{% url 'notifications_internal:inbox' %}">Notificaciones</a>{% endif %}
-    {% if request.user.can_issue_invoices %}<a href="#" class="side-nav-disabled">Facturación <span>Próximo</span></a>{% endif %}
-    {% if request.user.can_view_reports %}<a href="#" class="side-nav-disabled">Reportes <span>Próximo</span></a>{% endif %}
-    {% if request.user.can_view_audit %}<a href="#" class="side-nav-disabled">Auditoría <span>Próximo</span></a>{% endif %}
+    <span class="side-nav-label">Panel</span>
+    <a href="{% url 'dashboard:staff_home' %}">Mi dashboard</a>
+
+    {% if request.user.can_view_internal_vehicles or request.user.can_view_customers or request.user.can_access_sales or request.user.can_view_inventory %}
+      <span class="side-nav-label">Operación</span>
+      {% if request.user.can_view_internal_vehicles %}<a href="{% url 'vehicles_internal:list' %}">Vehículos</a>{% endif %}
+      {% if request.user.can_view_customers %}<a href="{% url 'customers_internal:list' %}">Clientes</a>{% endif %}
+      {% if request.user.can_access_sales %}<a href="{% url 'sales_internal:list' %}">Ventas</a>{% endif %}
+      {% if request.user.can_view_inventory %}<a href="{% url 'inventory_internal:list' %}">Inventario</a>{% endif %}
+    {% endif %}
+
+    {% if request.user.can_view_documents or request.user.can_view_notifications or request.user.can_issue_invoices %}
+      <span class="side-nav-label">Seguimiento</span>
+      {% if request.user.can_view_documents %}<a href="{% url 'documents_internal:list' %}">Documentos</a>{% endif %}
+      {% if request.user.can_view_notifications %}<a href="{% url 'notifications_internal:inbox' %}">Notificaciones</a>{% endif %}
+      {% if request.user.can_issue_invoices %}<a href="#" class="side-nav-disabled">Facturación <span>Próximo</span></a>{% endif %}
+    {% endif %}
+
+    {% if request.user.can_manage_companies or request.user.can_manage_branches or request.user.can_manage_users %}
+      <span class="side-nav-label">Administración</span>
+      {% if request.user.can_manage_companies %}<a href="{% url 'companies:list' %}">Empresas</a>{% endif %}
+      {% if request.user.can_manage_branches %}<a href="{% url 'branches:list' %}">Sucursales</a>{% endif %}
+      {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>{% endif %}
+    {% endif %}
+
+    {% if request.user.can_view_reports or request.user.can_view_audit %}
+      <span class="side-nav-label">Control</span>
+      {% if request.user.can_view_reports %}<a href="#" class="side-nav-disabled">Reportes <span>Próximo</span></a>{% endif %}
+      {% if request.user.can_view_audit %}<a href="#" class="side-nav-disabled">Auditoría <span>Próximo</span></a>{% endif %}
+    {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.10 Notificaciones</span>
-    <small>Mensajería interna y búsquedas dinámicas</small>
+    <span>v0.11 Dashboards</span>
+    <small>Experiencias por rol y permisos</small>
   </div>
 </aside>

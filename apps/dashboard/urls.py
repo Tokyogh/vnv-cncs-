@@ -1,10 +1,35 @@
 from django.urls import path
 
-from apps.dashboard.views import PublicHomeView, StaffDashboardView
+from apps.dashboard.views import (
+    AdminDashboardView,
+    AuditorDashboardView,
+    BillingDashboardView,
+    BranchDashboardView,
+    CommercialDashboardView,
+    DashboardRouterView,
+    InventoryDashboardView,
+    MarketingDashboardView,
+    PublicHomeView,
+    SellerDashboardView,
+    StaffDashboardView,
+    SupportDashboardView,
+    WorkerDashboardView,
+)
 
 app_name = "dashboard"
 
 urlpatterns = [
     path("", PublicHomeView.as_view(), name="home"),
-    path("dashboard/", StaffDashboardView.as_view(), name="staff_home"),
+    path("dashboard/", DashboardRouterView.as_view(), name="staff_home"),
+    path("dashboard/admin/", AdminDashboardView.as_view(), name="admin_home"),
+    path("dashboard/branch/", BranchDashboardView.as_view(), name="branch_home"),
+    path("dashboard/commercial/", CommercialDashboardView.as_view(), name="commercial_home"),
+    path("dashboard/seller/", SellerDashboardView.as_view(), name="seller_home"),
+    path("dashboard/inventory-home/", InventoryDashboardView.as_view(), name="inventory_home"),
+    path("dashboard/billing/", BillingDashboardView.as_view(), name="billing_home"),
+    path("dashboard/support/", SupportDashboardView.as_view(), name="support_home"),
+    path("dashboard/marketing/", MarketingDashboardView.as_view(), name="marketing_home"),
+    path("dashboard/auditor/", AuditorDashboardView.as_view(), name="auditor_home"),
+    path("dashboard/worker/", WorkerDashboardView.as_view(), name="worker_home"),
+    path("dashboard/internal/", StaffDashboardView.as_view(), name="internal_home_legacy"),
 ]
