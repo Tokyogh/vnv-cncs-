@@ -4,6 +4,7 @@ from apps.vehicles.views import (
     InternalVehicleCreateView,
     InternalVehicleDetailView,
     InternalVehicleListView,
+    InternalVehicleMediaUploadView,
     InternalVehicleStatusView,
     InternalVehicleUpdateView,
     VehicleBrandCreateView,
@@ -21,5 +22,6 @@ urlpatterns = [
     path("catalog-data/models/new/", VehicleModelCreateView.as_view(), name="model_create"),
     path("<int:pk>/", InternalVehicleDetailView.as_view(), name="detail"),
     path("<int:pk>/edit/", InternalVehicleUpdateView.as_view(), name="update"),
+    path("<int:pk>/media/upload/", InternalVehicleMediaUploadView.as_view(), name="media_upload"),
     path("<int:pk>/<str:action>/", InternalVehicleStatusView.as_view(), name="status_action"),
 ]

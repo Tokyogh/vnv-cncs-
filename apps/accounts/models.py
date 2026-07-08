@@ -101,6 +101,9 @@ class User(AbstractUser):
                 "customers.view",
                 "sales.quote",
                 "invoices.issue",
+                "documents.view",
+                "documents.manage",
+                "documents.download_private",
                 "reports.view",
                 "audit.view",
             ],
@@ -166,6 +169,19 @@ class User(AbstractUser):
     @property
     def can_issue_invoices(self):
         return self.has_perm_code("invoices.issue")
+
+
+    @property
+    def can_view_documents(self):
+        return self.has_perm_code("documents.view") or self.has_perm_code("documents.manage") or self.has_perm_code("documents.download_private")
+
+    @property
+    def can_manage_documents(self):
+        return self.has_perm_code("documents.manage")
+
+    @property
+    def can_download_private_documents(self):
+        return self.has_perm_code("documents.download_private") or self.has_perm_code("documents.manage")
 
     @property
     def can_view_reports(self):

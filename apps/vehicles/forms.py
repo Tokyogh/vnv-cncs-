@@ -98,3 +98,17 @@ class VehicleForm(forms.ModelForm):
         if brand and model and model.brand_id != brand.id:
             self.add_error("model", "El modelo seleccionado no pertenece a la marca indicada.")
         return cleaned
+
+
+class VehicleMediaUploadForm(forms.Form):
+    media_type = forms.ChoiceField(label="Tipo", choices=[])
+    title = forms.CharField(label="Título", max_length=140, required=False)
+    alt_text = forms.CharField(label="Texto alternativo", max_length=180, required=False)
+    order = forms.IntegerField(label="Orden", min_value=0, initial=0)
+    is_public = forms.BooleanField(label="Visible en catálogo público", required=False, initial=True)
+    file = forms.FileField(label="Archivo")
+
+    def __init__(self, *args, **kwargs):
+        from apps.vehicles.models import VehicleMedia
+        super().__init__(*args, **kwargs)
+        self.fields["media_type"].choices = VehicleMedia.MediaType.choices

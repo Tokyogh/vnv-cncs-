@@ -9,7 +9,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
-from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleModelForm, VehicleSearchForm
+from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleMediaUploadForm, VehicleModelForm, VehicleSearchForm
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 from apps.vehicles.selectors import (
     brand_list_queryset,
@@ -18,7 +18,7 @@ from apps.vehicles.selectors import (
     public_vehicle_queryset,
     vehicle_detail_queryset,
 )
-from apps.vehicles.services import archive_vehicle, create_brand, create_model, create_vehicle, hide_vehicle, publish_vehicle, update_vehicle
+from apps.vehicles.services import archive_vehicle, create_brand, create_model, create_vehicle, hide_vehicle, publish_vehicle, update_vehicle, upload_vehicle_media
 
 
 class VehicleCatalogView(View):
@@ -119,6 +119,11 @@ class InternalVehicleDetailView(PermissionCodeRequiredMixin, DetailView):
     def get_queryset(self):
         return vehicle_detail_queryset()
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["media_upload_form"] = VehicleMediaUploadForm()
+        return ctx
+
 
 class InternalVehicleUpdateView(PermissionCodeRequiredMixin, DetailView):
     permission_code = "vehicles.manage"
@@ -160,6 +165,20 @@ class InternalVehicleStatusView(PermissionCodeRequiredMixin, View):
         else:
             messages.error(request, "Acción no válida.")
         return redirect(request.POST.get("next") or reverse("vehicles_internal:detail", kwargs={"pk": vehicle.pk}))
+
+
+class InternalVehicleMediaUploadView(PermissionCodeRequiredMixin, View):
+    permission_code = "vehicles.manage"
+
+    def post(self, request, pk):
+        vehicle = get_object_or_404(vehicle_detail_queryset(), pk=pk)
+        form = VehicleMediaUploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            upload_vehicle_media(actor=request.user, vehicle=vehicle, form=form)
+            messages.success(request, "Multimedia cargada correctamente.")
+        else:
+            messages.error(request, "No se pudo cargar el archivo. Revisa extensión, tamaño y datos.")
+        return redirect("vehicles_internal:detail", pk=vehicle.pk)
 
 
 class VehicleCatalogDataView(PermissionCodeRequiredMixin, View):

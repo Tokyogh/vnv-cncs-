@@ -52,9 +52,38 @@
     <h2>Descripción interna/comercial</h2>
     <p>{{ vehicle.description|linebreaksbr|default:'Pendiente de descripción completa.' }}</p>
   </article>
-  <article class="panel-card">
-    <h2>Siguiente mejora preparada</h2>
-    <p>La base ya soporta multimedia reutilizable, modelo 3D, galería, manuales y especificaciones por partes. El siguiente avance puede ampliar estas pantallas sin cambiar la arquitectura.</p>
+  <article class="panel-card vehicle-media-upload-card">
+    <div class="panel-header no-pad"><div><h2>Cargar multimedia</h2><p>Fotos, imagen principal, fallback, manuales y modelo 3D del vehículo.</p></div></div>
+    {% if request.user.can_manage_vehicles %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'vehicles_internal:media_upload' vehicle.pk %}" class="stacked-form">
+        {% csrf_token %}
+        {% for field in media_upload_form %}
+          <label class="form-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %}"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+        {% endfor %}
+        <button class="btn btn-primary">Subir archivo</button>
+      </form>
+    {% else %}
+      <p>No tienes permiso para cargar multimedia.</p>
+    {% endif %}
   </article>
+</section>
+
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Galería y archivos del vehículo</h2><p>Recursos asociados a esta unidad. Las imágenes públicas pueden mostrarse en el catálogo.</p></div></div>
+  <div class="vehicle-media-grid">
+    {% for media in vehicle.media.all %}
+      <article class="vehicle-media-card">
+        {% if media.media_type == 'hero' or media.media_type == 'image' or media.media_type == 'fallback' %}
+          <img src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:media.title|default:vehicle }}">
+        {% else %}
+          <div class="vehicle-media-file">{{ media.get_media_type_display }}</div>
+        {% endif %}
+        <strong>{{ media.title|default:media.resource.title }}</strong>
+        <span>{{ media.get_media_type_display }} · {% if media.is_public %}Público{% else %}Interno{% endif %}</span>
+      </article>
+    {% empty %}
+      <p class="empty-inline">Este vehículo todavía no tiene multimedia cargada.</p>
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}

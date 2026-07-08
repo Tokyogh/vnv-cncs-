@@ -12,12 +12,13 @@
     {% if request.user.can_view_customers %}<a href="{% url 'customers_internal:list' %}">Clientes</a>{% endif %}
     {% if request.user.can_view_inventory %}<a href="{% url 'inventory_internal:list' %}">Inventario</a>{% endif %}
     {% if request.user.can_access_sales %}<a href="{% url 'sales_internal:list' %}">Ventas</a>{% endif %}
+    {% if request.user.can_view_documents %}<a href="{% url 'documents_internal:list' %}">Documentos</a>{% endif %}
     {% if request.user.can_issue_invoices %}<a href="#" class="side-nav-disabled">Facturación <span>Próximo</span></a>{% endif %}
     {% if request.user.can_view_reports %}<a href="#" class="side-nav-disabled">Reportes <span>Próximo</span></a>{% endif %}
     {% if request.user.can_view_audit %}<a href="#" class="side-nav-disabled">Auditoría <span>Próximo</span></a>{% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.8 Ventas</span>
-    <small>Cotizaciones, reservas y ventas</small>
+    <span>v0.9 Documentos</span>
+    <small>Uploads, multimedia y documentos privados</small>
   </div>
 </aside>

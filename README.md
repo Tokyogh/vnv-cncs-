@@ -198,3 +198,8 @@ Rutas nuevas:
 ```
 
 Más detalles en `docs/V0_8_SALES_OPERATIONS.md`.
+
+
+## v0.9 Documentos, multimedia y uploads
+
+Agrega biblioteca documental privada, recursos reutilizables, uploads de multimedia para vehículos, permisos documentales y API REST para documentos y assets. Ver `docs/V0_9_DOCUMENTS_MEDIA_UPLOADS.md`.

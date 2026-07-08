@@ -103,3 +103,59 @@ def create_model(*, actor, form) -> VehicleModel:
     model = form.save()
     audit_log(user=actor, action="vehicles.model_create", target=model, after={"brand": model.brand_id, "name": model.name})
     return model
+
+
+def _uploaded_file_metadata(uploaded_file):
+    import hashlib
+    from pathlib import Path
+    if not uploaded_file:
+        return {"file_hash": "", "mime_type": ""}
+    if hasattr(uploaded_file, "seek"):
+        uploaded_file.seek(0)
+    digest = hashlib.sha256()
+    for chunk in uploaded_file.chunks():
+        digest.update(chunk)
+    if hasattr(uploaded_file, "seek"):
+        uploaded_file.seek(0)
+    return {"file_hash": digest.hexdigest(), "mime_type": getattr(uploaded_file, "content_type", "") or ""}
+
+
+@transaction.atomic
+def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
+    from apps.vehicles.models import VehicleMedia, VehicleResource
+
+    uploaded_file = form.cleaned_data["file"]
+    metadata = _uploaded_file_metadata(uploaded_file)
+    resource_type = VehicleResource.ResourceType.IMAGE
+    media_type = form.cleaned_data["media_type"]
+    if media_type == VehicleMedia.MediaType.MODEL_3D:
+        resource_type = VehicleResource.ResourceType.MODEL_3D
+    elif media_type == VehicleMedia.MediaType.MANUAL:
+        resource_type = VehicleResource.ResourceType.MANUAL
+    elif media_type == VehicleMedia.MediaType.VIDEO:
+        resource_type = VehicleResource.ResourceType.VIDEO
+
+    resource = VehicleResource.objects.create(
+        title=form.cleaned_data.get("title") or uploaded_file.name,
+        resource_type=resource_type,
+        file=uploaded_file,
+        file_hash=metadata["file_hash"],
+        mime_type=metadata["mime_type"],
+        uploaded_by=actor if getattr(actor, "is_authenticated", False) else None,
+    )
+    media = VehicleMedia.objects.create(
+        vehicle=vehicle,
+        resource=resource,
+        media_type=media_type,
+        title=form.cleaned_data.get("title", ""),
+        alt_text=form.cleaned_data.get("alt_text", ""),
+        order=form.cleaned_data.get("order") or 0,
+        is_public=form.cleaned_data.get("is_public", True),
+    )
+    audit_log(
+        user=actor,
+        action="vehicles.media.upload",
+        target=vehicle,
+        after={"media_id": media.pk, "resource_id": resource.pk, "media_type": media.media_type, "file_hash": resource.file_hash},
+    )
+    return media
