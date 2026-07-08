@@ -1,0 +1,25 @@
+from django.urls import path
+
+from apps.sales.views import (
+    InternalSaleActionView,
+    InternalSaleCreateView,
+    InternalSaleDetailView,
+    InternalSaleLineCreateView,
+    InternalSaleListView,
+    InternalSalePaymentCreateView,
+    InternalSaleUpdateView,
+    InternalSalesAttentionView,
+)
+
+app_name = "sales_internal"
+
+urlpatterns = [
+    path("", InternalSaleListView.as_view(), name="list"),
+    path("new/", InternalSaleCreateView.as_view(), name="create"),
+    path("attention/", InternalSalesAttentionView.as_view(), name="attention"),
+    path("<int:pk>/", InternalSaleDetailView.as_view(), name="detail"),
+    path("<int:pk>/edit/", InternalSaleUpdateView.as_view(), name="update"),
+    path("<int:pk>/lines/new/", InternalSaleLineCreateView.as_view(), name="line_create"),
+    path("<int:pk>/payments/new/", InternalSalePaymentCreateView.as_view(), name="payment_create"),
+    path("<int:pk>/action/<str:action>/", InternalSaleActionView.as_view(), name="action"),
+]

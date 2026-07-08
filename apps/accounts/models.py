@@ -150,6 +150,19 @@ class User(AbstractUser):
     def can_access_sales(self):
         return self.has_perm_code("sales.quote") or self.has_perm_code("sales.sell") or self.has_perm_code("sales.reserve")
 
+
+    @property
+    def can_manage_quotes(self):
+        return self.has_perm_code("sales.quote")
+
+    @property
+    def can_manage_reservations(self):
+        return self.has_perm_code("sales.reserve")
+
+    @property
+    def can_confirm_sales(self):
+        return self.has_perm_code("sales.sell")
+
     @property
     def can_issue_invoices(self):
         return self.has_perm_code("invoices.issue")

@@ -1,4 +1,4 @@
-# Vinova Pro v0.7 Inventory Operations
+# Vinova Pro v0.8 Sales Operations
 
 Base empresarial Django para Vinova Pro.
 
@@ -158,3 +158,43 @@ Rutas nuevas:
 ```
 
 Más detalles en `docs/V0_7_INVENTORY_OPERATIONS.md`.
+
+
+## v0.8 Ventas, cotizaciones y reservas
+
+La versión v0.8 agrega el módulo interno de ventas en `/dashboard/sales/`.
+
+Incluye:
+
+- cotizaciones;
+- reservas;
+- ventas confirmadas;
+- líneas de artículos, accesorios, servicios o repuestos;
+- pagos y anticipos;
+- cálculo de subtotal, descuentos, IVA, total, pagado y saldo;
+- historial de estados;
+- validación de vehículo disponible;
+- reserva de stock por sucursal;
+- descuento de inventario al confirmar venta;
+- auditoría de acciones comerciales;
+- API REST de ventas.
+
+Comando demo opcional:
+
+```bash
+python manage.py seed_demo_sales
+```
+
+Rutas nuevas:
+
+```txt
+/dashboard/sales/
+/dashboard/sales/new/
+/dashboard/sales/attention/
+/api/sales/
+/api/sale-lines/
+/api/sale-payments/
+/api/sale-status-history/
+```
+
+Más detalles en `docs/V0_8_SALES_OPERATIONS.md`.
