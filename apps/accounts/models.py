@@ -76,6 +76,84 @@ class User(AbstractUser):
             qs = qs.filter(models.Q(branch=branch) | models.Q(branch__isnull=True))
         return qs.exists()
 
+    @property
+    def can_access_internal_panel(self):
+        """True cuando el usuario tiene alcance operativo o administrativo.
+
+        Sirve para separar la experiencia pública del área interna. Un cliente
+        autenticado puede ver su perfil sin que se le muestre gestión de staff,
+        roles, empresas, sucursales, ventas o reportes.
+        """
+
+        if self.is_superuser:
+            return True
+        return self.user_roles.filter(
+            is_active=True,
+            role__is_active=True,
+            role__permissions__code__in=[
+                "dashboard.view",
+                "accounts.manage_users",
+                "companies.manage",
+                "branches.manage",
+                "vehicles.view",
+                "vehicles.manage",
+                "inventory.view",
+                "customers.view",
+                "sales.quote",
+                "invoices.issue",
+                "reports.view",
+                "audit.view",
+            ],
+        ).exists()
+
+    @property
+    def can_manage_users(self):
+        return self.has_perm_code("accounts.manage_users")
+
+    @property
+    def can_manage_companies(self):
+        return self.has_perm_code("companies.manage")
+
+    @property
+    def can_manage_branches(self):
+        return self.has_perm_code("branches.manage")
+
+    @property
+    def can_view_internal_vehicles(self):
+        return self.has_perm_code("vehicles.view") or self.has_perm_code("vehicles.manage")
+
+    @property
+    def can_manage_vehicles(self):
+        return self.has_perm_code("vehicles.manage")
+
+    @property
+    def can_publish_vehicles(self):
+        return self.has_perm_code("vehicles.publish")
+
+    @property
+    def can_view_inventory(self):
+        return self.has_perm_code("inventory.view")
+
+    @property
+    def can_view_customers(self):
+        return self.has_perm_code("customers.view")
+
+    @property
+    def can_access_sales(self):
+        return self.has_perm_code("sales.quote") or self.has_perm_code("sales.sell") or self.has_perm_code("sales.reserve")
+
+    @property
+    def can_issue_invoices(self):
+        return self.has_perm_code("invoices.issue")
+
+    @property
+    def can_view_reports(self):
+        return self.has_perm_code("reports.view")
+
+    @property
+    def can_view_audit(self):
+        return self.has_perm_code("audit.view")
+
 
 class UserRole(TimeStampedModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_roles")

@@ -1,6 +1,11 @@
-# Vinova Pro v0.3.1 Functional Core
+# Vinova Pro v0.4.1.1 Public Home
 
 Base empresarial Django para Vinova Pro.
+
+Vinova Pro se construye como plataforma web empresarial automotriz. Desde v0.4.1.1 queda separada en dos capas:
+
+1. **Página pública tipo concesionaria** para visitantes, clientes y catálogo vehicular.
+2. **Área interna empresarial** para staff autorizado: dashboard, usuarios, roles, empresas, sucursales y futuros módulos operativos.
 
 ## Incluye
 
@@ -9,10 +14,13 @@ Base empresarial Django para Vinova Pro.
 - Usuario personalizado.
 - Roles múltiples por usuario mediante `UserRole`.
 - Permisos granulares mediante `PermissionCode`.
-- Dashboard base.
-- Catálogo de vehículos.
+- Portada pública en `/`.
+- Dashboard interno protegido en `/dashboard/`.
+- Perfil del usuario en `/accounts/profile/` sin exponer navegación administrativa a usuarios comunes.
+- Catálogo público de vehículos en `/vehicles/`.
 - Modal de vehículo con galería, vista 3D opcional, fallback tipo slide y especificaciones por partes con imagen.
-- API REST inicial para usuarios, roles y vehículos.
+- Gestión inicial de empresas y sucursales para staff autorizado.
+- API REST inicial para usuarios, roles, empresas, sucursales y vehículos.
 - Auditoría base.
 
 ## Inicio local
@@ -21,54 +29,32 @@ Base empresarial Django para Vinova Pro.
 cp .env.example .env
 docker compose build
 docker compose up -d db redis mailpit
-docker compose run --rm web python manage.py makemigrations accounts companies branches vehicles audit
+docker compose run --rm web python manage.py makemigrations
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py seed_roles
+docker compose run --rm web python manage.py seed_demo_organization
 docker compose run --rm web python manage.py createsuperuser
 docker compose up
 ```
 
-App: http://localhost:8000  
+App pública: http://localhost:8000  
+Dashboard interno: http://localhost:8000/dashboard/  
+Admin Django: http://localhost:8000/admin/  
 Swagger: http://localhost:8000/api/docs/  
 Mailpit: http://localhost:8025
 
-El ZIP de Vinova base se usa como referencia funcional, no como base directa.
+## Rutas principales
 
+- `/` Portada pública de concesionaria.
+- `/vehicles/` Catálogo público de vehículos disponibles.
+- `/accounts/login/` Login propio del sistema.
+- `/accounts/profile/` Perfil del usuario.
+- `/dashboard/` Dashboard interno con permiso `dashboard.view`.
+- `/accounts/users/` Gestión de usuarios y roles con permiso `accounts.manage_users`.
+- `/companies/` Gestión de empresas con permiso `companies.manage`.
+- `/branches/` Gestión de sucursales con permiso `branches.manage`.
 
-## Vinova Pro v0.2 - Auth & Roles
-
-Esta versión agrega la primera interfaz interna propia para usuarios y roles:
-
-- Login por usuario o correo.
-- Bloqueo temporal por intentos fallidos.
-- Panel `/accounts/users/`.
-- Crear y editar usuarios internos.
-- Activar/desactivar usuarios.
-- Asignar múltiples roles por usuario.
-- Roles globales o por sucursal.
-- Restablecer contraseña desde el panel.
-- Auditoría base para acciones de usuarios y roles.
-- Admin de Django con nombres más profesionales en español.
-
-Después de reemplazar/actualizar el código, ejecuta:
-
-```bash
-docker compose run --rm web python manage.py makemigrations
-docker compose run --rm web python manage.py migrate
-docker compose run --rm web python manage.py seed_roles
-docker compose up
-```
-
-Más detalles en `docs/AUTH_ROLES.md`.
-
-
-## v0.3 Functional Core
-
-Esta versión agrega gestión funcional de empresas y sucursales, corrige la ruta principal para que `/` sea dashboard y separa el perfil en `/accounts/profile/`.
-
-También ajusta la regla de sucursal: la sucursal principal del usuario es opcional, pero los roles operativos deben asignarse con sucursal para mantener trazabilidad en ventas, facturación, inventario y atención.
-
-Comandos recomendados al actualizar desde v0.2:
+## Actualizar desde v0.3.1
 
 ```bash
 docker compose down
@@ -80,30 +66,38 @@ docker compose run --rm web python manage.py seed_demo_organization
 docker compose up
 ```
 
-Rutas principales:
+No uses `docker compose down -v` salvo que quieras borrar los volúmenes y la base de datos local.
 
-- `/` Dashboard operativo
-- `/accounts/profile/` Perfil
-- `/accounts/users/` Usuarios y roles
-- `/companies/` Empresas
-- `/branches/` Sucursales
-- `/vehicles/` Catálogo vehicular interno
-
-Más detalles en `docs/V0_3_FUNCTIONAL_CORE.md`.
-
-## v0.3.1 Corrección de paquete
-
-Esta revisión corrige detalles detectados al revisar el ZIP de v0.3:
-
-- Las pruebas automatizadas quedan alineadas con la regla nueva: los roles operativos requieren sucursal al asignarse.
-- `config.settings.test` usa caché local en memoria para que las pruebas no dependan de Redis.
-- Las pruebas pueden ejecutarse sin servicios externos usando `pytest`.
-- La API de empresas y sucursales valida permisos internos antes de permitir acceso.
-- El paquete entregable no debe incluir `.env`, `.git/`, `celerybeat-schedule`, cachés, bases locales, notas con credenciales ni archivos privados reales.
-
-Verificación rápida:
+## Pruebas
 
 ```bash
 docker compose run --rm web python manage.py check
 docker compose run --rm web pytest
 ```
+
+## Notas de producto
+
+- Vinova Lite / web_carros se usa únicamente como referencia funcional.
+- El diseño público de v0.4.1.1 deja atrás el estilo futurista y se orienta a una concesionaria formal.
+- Los usuarios comunes no ven navegación de staff.
+- El panel interno se muestra solo a usuarios con permisos operativos o administrativos.
+- Los documentos privados, facturas y archivos sensibles no deben guardarse en `static/`.
+- El ZIP entregable no debe incluir `.env`, `.git/`, `venv`, `__pycache__`, bases locales, backups ni archivos privados reales.
+
+Más detalles en `docs/V0_4_PUBLIC_HOME.md`.
+
+## v0.5 Operación interna de vehículos
+
+Esta versión limpia la navegación interna y agrega el módulo operativo de vehículos en `/dashboard/vehicles/`.
+
+Cambios principales:
+
+- Sidebar interno sin enlaces públicos redundantes.
+- Catálogo público permanece en `/vehicles/`.
+- Dashboard interno permanece en `/dashboard/`.
+- Nuevo módulo de vehículos internos con listado, filtros, creación, edición, detalle y cambios de estado.
+- Marcas y modelos base en `/dashboard/vehicles/catalog-data/`.
+- Nuevo comando demo: `python manage.py seed_demo_vehicles`.
+
+Más detalles en `docs/V0_5_VEHICLE_OPERATIONS.md`.
+

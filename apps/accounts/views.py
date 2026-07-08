@@ -34,6 +34,12 @@ class VinovaLoginView(LoginView):
     authentication_form = VinovaLoginForm
     redirect_authenticated_user = True
 
+    def get_success_url(self):
+        user = self.request.user
+        if getattr(user, "can_access_internal_panel", False):
+            return reverse("dashboard:staff_home")
+        return reverse("accounts:profile")
+
     def form_invalid(self, form):
         messages.error(self.request, "No se pudo iniciar sesión. Revisa el usuario/correo y contraseña.")
         return super().form_invalid(form)

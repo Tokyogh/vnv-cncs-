@@ -1,0 +1,29 @@
+{% extends 'base/base.html' %}
+{% block title %}Dashboard interno | Vinova Pro{% endblock %}
+{% block page_title %}Dashboard interno{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Resumen operativo solo para personal autorizado. La web pública queda separada del trabajo interno.</p>{% endblock %}
+{% block content %}
+<section class="metric-grid">
+  <article class="metric-card"><span>Empresas activas</span><strong>{{ metrics.active_companies }}</strong></article>
+  <article class="metric-card"><span>Sucursales activas</span><strong>{{ metrics.active_branches }}</strong></article>
+  <article class="metric-card"><span>Usuarios activos</span><strong>{{ metrics.active_users }}</strong></article>
+  <article class="metric-card"><span>Vehículos disponibles</span><strong>{{ metrics.available_vehicles }}</strong></article>
+</section>
+<section class="metric-grid">
+  <article class="metric-card"><span>Reservados</span><strong>{{ metrics.reserved_vehicles }}</strong></article>
+  <article class="metric-card"><span>Vendidos</span><strong>{{ metrics.sold_vehicles }}</strong></article>
+  <article class="metric-card"><span>Destacados</span><strong>{{ metrics.featured_vehicles }}</strong></article>
+  <article class="metric-card"><span>Versión</span><strong>0.5</strong></article>
+</section>
+<section class="detail-grid two-columns">
+  <article class="panel-card">
+    <h2>Dirección corregida</h2>
+    <p>La navegación interna ya no ocupa espacio con enlaces públicos como inicio o catálogo. El equipo trabaja desde módulos internos y el cliente navega por la experiencia pública.</p>
+  </article>
+  <article class="panel-card">
+    <h2>Módulo activo: vehículos</h2>
+    <p>Esta versión agrega gestión interna de vehículos, estados de publicación, marcas, modelos, filtros, paginación y trazabilidad por auditoría.</p>
+    {% if request.user.can_view_internal_vehicles %}<a class="btn btn-secondary" href="{% url 'vehicles_internal:list' %}">Abrir módulo de vehículos</a>{% endif %}
+  </article>
+</section>
+{% endblock %}

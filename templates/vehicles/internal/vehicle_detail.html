@@ -1,0 +1,60 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ vehicle }} | Vinova Pro{% endblock %}
+{% block page_title %}{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Ficha interna con estado comercial, sucursal, publicación y trazabilidad.</p>{% endblock %}
+{% block topbar_actions %}
+  <a class="btn btn-light" href="{% url 'vehicles_internal:list' %}">Volver</a>
+  {% if request.user.can_manage_vehicles %}<a class="btn btn-primary" href="{% url 'vehicles_internal:update' vehicle.pk %}">Editar</a>{% endif %}
+{% endblock %}
+{% block content %}
+<section class="detail-grid two-columns vehicle-internal-detail">
+  <article class="panel-card vehicle-summary-card">
+    <div class="vehicle-internal-visual">
+      {% with hero=vehicle.hero_media %}
+        {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder large">Imagen principal pendiente</div>{% endif %}
+      {% endwith %}
+    </div>
+    <span class="eyebrow">{{ vehicle.brand.name }}</span>
+    <h2>{{ vehicle.model.name }} {{ vehicle.version }}</h2>
+    <p>{{ vehicle.short_description|default:'Descripción comercial pendiente.' }}</p>
+    <div class="vehicle-detail-meta">
+      <span><strong>Año</strong>{{ vehicle.year }}</span>
+      <span><strong>Color</strong>{{ vehicle.color|default:'N/D' }}</span>
+      <span><strong>Kilometraje</strong>{{ vehicle.mileage }} km</span>
+      <span><strong>Precio</strong>{% if vehicle.price %}${{ vehicle.price }}{% else %}N/D{% endif %}</span>
+    </div>
+  </article>
+
+  <article class="panel-card">
+    <div class="panel-header">
+      <div><h2>Control operativo</h2><p>Estado actual: <span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></p></div>
+    </div>
+    <dl class="data-list">
+      <div><dt>VIN</dt><dd>{{ vehicle.vin }}</dd></div>
+      <div><dt>Placa</dt><dd>{{ vehicle.plate|default:'No registrada' }}</dd></div>
+      <div><dt>Sucursal</dt><dd>{% if vehicle.branch %}{{ vehicle.branch.name }} · {{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}{% else %}Sin asignar{% endif %}</dd></div>
+      <div><dt>Slug público</dt><dd>{{ vehicle.public_slug }}</dd></div>
+      <div><dt>Publicado</dt><dd>{{ vehicle.published_at|date:'d/m/Y H:i'|default:'No publicado' }}</dd></div>
+      <div><dt>Destacado</dt><dd>{% if vehicle.is_featured %}Sí{% else %}No{% endif %}</dd></div>
+    </dl>
+    {% if request.user.can_publish_vehicles %}
+      <div class="action-row wrap">
+        <form method="post" action="{% url 'vehicles_internal:status_action' vehicle.pk 'publish' %}">{% csrf_token %}<button class="btn btn-secondary">Publicar</button></form>
+        <form method="post" action="{% url 'vehicles_internal:status_action' vehicle.pk 'hide' %}">{% csrf_token %}<button class="btn btn-light">Ocultar</button></form>
+        <form method="post" action="{% url 'vehicles_internal:status_action' vehicle.pk 'archive' %}">{% csrf_token %}<button class="btn btn-danger">Archivar</button></form>
+      </div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="detail-grid two-columns">
+  <article class="panel-card">
+    <h2>Descripción interna/comercial</h2>
+    <p>{{ vehicle.description|linebreaksbr|default:'Pendiente de descripción completa.' }}</p>
+  </article>
+  <article class="panel-card">
+    <h2>Siguiente mejora preparada</h2>
+    <p>La base ya soporta multimedia reutilizable, modelo 3D, galería, manuales y especificaciones por partes. El siguiente avance puede ampliar estas pantallas sin cambiar la arquitectura.</p>
+  </article>
+</section>
+{% endblock %}

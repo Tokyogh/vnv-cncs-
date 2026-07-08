@@ -2,6 +2,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
@@ -11,6 +12,8 @@ urlpatterns = [
     path("companies/", include("apps.companies.urls")),
     path("branches/", include("apps.branches.urls")),
     path("vehicles/", include("apps.vehicles.urls")),
+    path("vehiculos/", RedirectView.as_view(pattern_name="vehicles:catalog", permanent=False), name="vehiculos_public_redirect"),
+    path("dashboard/vehicles/", include("apps.vehicles.internal_urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/", include("apps.api.urls")),

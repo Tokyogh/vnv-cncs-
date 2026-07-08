@@ -1,0 +1,112 @@
+{% extends 'base/public.html' %}
+{% block title %}Vinova Pro | Concesionaria{% endblock %}
+{% block content %}
+<section class="public-hero">
+  <div class="public-hero-content">
+    <span class="eyebrow">Concesionaria automotriz</span>
+    <h1>Encuentra vehículos, solicita información y conecta con la sucursal correcta.</h1>
+    <p>Vinova Pro presenta el catálogo al cliente de forma clara y profesional, mientras la operación interna queda protegida para el equipo autorizado.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">Ver vehículos disponibles</a>
+      <a class="btn btn-light" href="#atencion">Solicitar atención</a>
+    </div>
+    <div class="public-stats">
+      <article><strong>{{ public_vehicle_count }}</strong><span>Vehículos publicados</span></article>
+      <article><strong>{{ public_branch_count }}</strong><span>Puntos de atención</span></article>
+      <article><strong>360°</strong><span>Ficha comercial preparada</span></article>
+    </div>
+  </div>
+  <div class="public-hero-card">
+    {% with vehicle=featured_vehicles.0 %}
+      {% if vehicle %}
+        {% with hero=vehicle.hero_media %}
+          {% if hero and hero.resource.file %}
+            <img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">
+          {% else %}
+            <div class="showroom-placeholder">Vehículo destacado</div>
+          {% endif %}
+        {% endwith %}
+        <div class="showroom-info">
+          <span>{{ vehicle.brand.name }}</span>
+          <h2>{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}</h2>
+          <p>{{ vehicle.short_description|default:'Ficha comercial disponible para presentación y cotización.' }}</p>
+          <a class="btn btn-secondary" href="{% url 'vehicles:catalog' %}">Explorar catálogo</a>
+        </div>
+      {% else %}
+        <div class="showroom-placeholder tall">Catálogo preparado para vehículos destacados</div>
+        <div class="showroom-info">
+          <span>Vinova Pro</span>
+          <h2>Portada comercial lista</h2>
+          <p>Cuando cargues vehículos disponibles, aparecerán aquí como presentación principal de la concesionaria.</p>
+          <a class="btn btn-secondary" href="{% url 'vehicles:catalog' %}">Ver catálogo</a>
+        </div>
+      {% endif %}
+    {% endwith %}
+  </div>
+</section>
+
+<section class="public-section">
+  <div class="section-heading">
+    <span class="eyebrow">Vehículos</span>
+    <h2>Modelos destacados</h2>
+    <p>Una presentación comercial limpia, distinta a Vinova Lite, pero conservando su lógica de catálogo, ficha visual y contacto.</p>
+  </div>
+  <div class="vehicle-grid public-grid">
+    {% for vehicle in display_vehicles %}
+      <article class="vehicle-card">
+        <div class="vehicle-image-wrap">
+          {% with hero=vehicle.hero_media %}
+            {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder">Imagen pendiente</div>{% endif %}
+          {% endwith %}
+          <span class="status-badge status-{{ vehicle.status }}">Disponible</span>
+        </div>
+        <div class="vehicle-card-body">
+          <span class="eyebrow">{{ vehicle.brand.name }}</span>
+          <h3>{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}</h3>
+          <p>{{ vehicle.short_description|default:'Vehículo disponible para información comercial.' }}</p>
+          <div class="vehicle-meta">
+            <span>{{ vehicle.color|default:'Color N/D' }}</span>
+            {% if vehicle.branch %}<span>{{ vehicle.branch.city|default:vehicle.branch.name }}</span>{% endif %}
+            {% if vehicle.price %}<strong>${{ vehicle.price }}</strong>{% endif %}
+          </div>
+          <button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button>
+        </div>
+      </article>
+    {% empty %}
+      <article class="panel-card empty-public-card">Aún no hay vehículos publicados. El catálogo público se alimentará del módulo de vehículos.</article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="public-section public-process" id="atencion">
+  <div class="section-heading">
+    <span class="eyebrow">Atención comercial</span>
+    <h2>Un flujo simple para clientes, completo para la empresa</h2>
+  </div>
+  <div class="process-grid">
+    <article><strong>1</strong><h3>Explora el catálogo</h3><p>El cliente ve vehículos, fotos, datos comerciales y disponibilidad sin entrar al área administrativa.</p></article>
+    <article><strong>2</strong><h3>Solicita información</h3><p>Más adelante este flujo se conectará con clientes, cotizaciones, reservas y vendedores por sucursal.</p></article>
+    <article><strong>3</strong><h3>La empresa gestiona</h3><p>Usuarios, roles, inventario, ventas, facturas y auditoría quedan separados en el panel interno.</p></article>
+  </div>
+</section>
+
+<section class="public-section" id="concesionarias">
+  <div class="section-heading">
+    <span class="eyebrow">Sucursales</span>
+    <h2>Concesionarias y puntos de atención</h2>
+  </div>
+  <div class="branch-public-grid">
+    {% for branch in public_branches %}
+      <article class="panel-card branch-public-card">
+        <span class="eyebrow">{{ branch.get_branch_type_display }}</span>
+        <h3>{{ branch.name }}</h3>
+        <p>{{ branch.city|default:'Ciudad por definir' }}{% if branch.address %} · {{ branch.address }}{% endif %}</p>
+        <small>{{ branch.company.commercial_name }}</small>
+      </article>
+    {% empty %}
+      <article class="panel-card branch-public-card"><h3>Puntos de atención pendientes</h3><p>Cuando se creen sucursales activas, aparecerán en la portada pública.</p></article>
+    {% endfor %}
+  </div>
+</section>
+
+{% endblock %}

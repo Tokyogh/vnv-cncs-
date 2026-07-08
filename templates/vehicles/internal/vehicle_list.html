@@ -1,0 +1,67 @@
+{% extends 'base/base.html' %}
+{% block title %}Vehículos internos | Vinova Pro{% endblock %}
+{% block page_title %}Vehículos{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Gestión operativa del catálogo: publicación, sucursal, estado, trazabilidad y presentación comercial.</p>{% endblock %}
+{% block topbar_actions %}
+  {% if request.user.can_manage_vehicles %}
+    <a class="btn btn-light" href="{% url 'vehicles_internal:catalog_data' %}">Marcas y modelos</a>
+    <a class="btn btn-primary" href="{% url 'vehicles_internal:create' %}">Nuevo vehículo</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<section class="metric-grid vehicle-status-grid">
+  <article class="metric-card"><span>Disponibles</span><strong>{{ status_counts.available }}</strong></article>
+  <article class="metric-card"><span>Reservados</span><strong>{{ status_counts.reserved }}</strong></article>
+  <article class="metric-card"><span>Vendidos</span><strong>{{ status_counts.sold }}</strong></article>
+  <article class="metric-card"><span>Ocultos / archivados</span><strong>{{ status_counts.hidden|add:status_counts.archived }}</strong></article>
+</section>
+
+<section class="toolbar panel-card compact">
+  <form method="get" class="search-form internal-filter-form">
+    {{ search_form.q }}
+    {{ search_form.status }}
+    {{ search_form.branch }}
+    <button class="btn btn-primary">Filtrar</button>
+    <a class="btn btn-light" href="{% url 'vehicles_internal:list' %}">Limpiar</a>
+  </form>
+</section>
+
+<section class="panel-card table-panel">
+  <div class="panel-header">
+    <div>
+      <h2>Inventario vehicular</h2>
+      <p>{{ page_obj.paginator.count }} resultado(s). Solo los vehículos en estado Disponible aparecen en la web pública.</p>
+    </div>
+  </div>
+  <div class="responsive-table">
+    <table class="data-table">
+      <thead>
+        <tr><th>Vehículo</th><th>VIN / Placa</th><th>Sucursal</th><th>Precio</th><th>Estado</th><th>Destacado</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for vehicle in vehicles %}
+          <tr>
+            <td><strong>{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}</strong><span class="table-subtext">{{ vehicle.version|default:'Versión no indicada' }}</span></td>
+            <td>{{ vehicle.vin }}{% if vehicle.plate %}<span class="table-subtext">{{ vehicle.plate }}</span>{% endif %}</td>
+            <td>{% if vehicle.branch %}{{ vehicle.branch.name }}<span class="table-subtext">{{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}</span>{% else %}<span class="state state-warning">Sin sucursal</span>{% endif %}</td>
+            <td>{% if vehicle.price %}${{ vehicle.price }}{% else %}<span class="table-subtext">No definido</span>{% endif %}</td>
+            <td><span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></td>
+            <td>{% if vehicle.is_featured %}<span class="state state-ok">Sí</span>{% else %}<span class="table-subtext">No</span>{% endif %}</td>
+            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'vehicles_internal:detail' vehicle.pk %}">Gestionar</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7">No hay vehículos registrados con estos filtros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination-bar">
+  {% if page_obj.has_previous %}<a class="btn btn-light" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn btn-light" href="?page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

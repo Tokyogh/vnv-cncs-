@@ -1,0 +1,40 @@
+import pytest
+
+from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+
+
+@pytest.mark.django_db
+def test_vehicle_catalog_is_public(client):
+    response = client.get("/vehicles/")
+    assert response.status_code == 200
+    assert b"Cat" in response.content
+
+
+@pytest.mark.django_db
+def test_vehicle_catalog_shows_only_available_public_vehicles(client):
+    brand = VehicleBrand.objects.create(name="GMC")
+    model = VehicleModel.objects.create(brand=brand, name="Canyon")
+    Vehicle.objects.create(
+        brand=brand,
+        model=model,
+        year=2023,
+        version="AT4X",
+        vin="VINPUBLIC123",
+        public_slug="gmc-canyon-public",
+        status=Vehicle.Status.AVAILABLE,
+    )
+    Vehicle.objects.create(
+        brand=brand,
+        model=model,
+        year=2024,
+        version="Reservado",
+        vin="VINPRIVATE123",
+        public_slug="gmc-canyon-private",
+        status=Vehicle.Status.RESERVED,
+    )
+
+    response = client.get("/vehicles/")
+
+    assert response.status_code == 200
+    assert b"AT4X" in response.content
+    assert b"Reservado" not in response.content

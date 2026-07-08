@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+from django import forms
+
+from apps.branches.models import Branch
+from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+
+
+class VehicleSearchForm(forms.Form):
+    q = forms.CharField(required=False, label="Buscar", widget=forms.TextInput(attrs={"placeholder": "Marca, modelo, VIN, placa, versión..."}))
+    status = forms.ChoiceField(required=False, label="Estado")
+    branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [("", "Todos los estados")] + list(Vehicle.Status.choices)
+        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        self.fields["branch"].empty_label = "Todas las sucursales"
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "")
+
+
+class VehicleBrandForm(forms.ModelForm):
+    class Meta:
+        model = VehicleBrand
+        fields = ["name", "logo", "is_active"]
+        labels = {"name": "Marca", "logo": "Logo", "is_active": "Activa"}
+
+
+class VehicleModelForm(forms.ModelForm):
+    class Meta:
+        model = VehicleModel
+        fields = ["brand", "name", "segment", "is_active"]
+        labels = {"brand": "Marca", "name": "Modelo", "segment": "Segmento / gama", "is_active": "Activo"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["brand"].queryset = VehicleBrand.objects.filter(is_active=True).order_by("name")
+
+
+class VehicleForm(forms.ModelForm):
+    class Meta:
+        model = Vehicle
+        fields = [
+            "brand",
+            "model",
+            "branch",
+            "year",
+            "version",
+            "vin",
+            "plate",
+            "color",
+            "mileage",
+            "price",
+            "status",
+            "short_description",
+            "description",
+            "is_featured",
+        ]
+        labels = {
+            "brand": "Marca",
+            "model": "Modelo",
+            "branch": "Sucursal / concesionaria",
+            "year": "Año",
+            "version": "Versión",
+            "vin": "VIN",
+            "plate": "Placa",
+            "color": "Color",
+            "mileage": "Kilometraje",
+            "price": "Precio",
+            "status": "Estado",
+            "short_description": "Descripción corta comercial",
+            "description": "Descripción completa",
+            "is_featured": "Destacar en portada pública",
+        }
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 5}),
+            "short_description": forms.Textarea(attrs={"rows": 2, "maxlength": 220}),
+        }
+        help_texts = {
+            "vin": "Debe ser único. Se usa para trazabilidad interna.",
+            "branch": "Puede quedar vacío si todavía no se asigna a una sucursal.",
+            "status": "Solo Disponible aparece en el catálogo público.",
+            "is_featured": "Los destacados aparecen primero en la portada y catálogo público.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["brand"].queryset = VehicleBrand.objects.filter(is_active=True).order_by("name")
+        self.fields["model"].queryset = VehicleModel.objects.filter(is_active=True).select_related("brand").order_by("brand__name", "name")
+        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).select_related("company").order_by("company__commercial_name", "name")
+        self.fields["branch"].empty_label = "Sin sucursal asignada"
+
+    def clean(self):
+        cleaned = super().clean()
+        brand = cleaned.get("brand")
+        model = cleaned.get("model")
+        if brand and model and model.brand_id != brand.id:
+            self.add_error("model", "El modelo seleccionado no pertenece a la marca indicada.")
+        return cleaned

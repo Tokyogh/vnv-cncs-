@@ -57,7 +57,7 @@ AUTHENTICATION_BACKENDS = ['apps.accounts.backends.EmailOrUsernameBackend']
 VINOVA_LOGIN_MAX_ATTEMPTS = env.int('VINOVA_LOGIN_MAX_ATTEMPTS', default=5)
 VINOVA_LOGIN_LOCK_MINUTES = env.int('VINOVA_LOGIN_LOCK_MINUTES', default=15)
 LOGIN_URL = 'accounts:login'
-LOGIN_REDIRECT_URL = 'dashboard:home'
+LOGIN_REDIRECT_URL = 'accounts:profile'
 LOGOUT_REDIRECT_URL = 'accounts:login'
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -100,7 +100,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 25,
 }
-SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.3.0'}
+SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.4.0'}
 
 SESSION_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = 'DENY'

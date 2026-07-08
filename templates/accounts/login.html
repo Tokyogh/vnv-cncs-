@@ -12,14 +12,14 @@
     <section class="login-intro">
       <div class="brand-block centered">
         <div class="brand-mark">V</div>
-        <div><strong>Vinova Pro</strong><span>Acceso empresarial</span></div>
+        <div><strong>Vinova Pro</strong><span>Acceso de cuenta</span></div>
       </div>
       <h1>Gestión automotriz segura y profesional</h1>
-      <p>Ingresa con tu usuario o correo corporativo. Los accesos quedan preparados para auditoría, permisos y roles múltiples.</p>
+      <p>Ingresa con tu usuario o correo. Los clientes acceden a su perfil; el personal autorizado entra al panel interno según sus permisos.</p>
       <div class="login-feature-grid">
-        <span>Roles múltiples</span>
-        <span>Sesiones seguras</span>
-        <span>Auditoría base</span>
+        <span>Perfil privado</span>
+        <span>Catálogo público</span>
+        <span>Panel interno protegido</span>
       </div>
     </section>
     <section class="login-form-panel">
@@ -32,7 +32,7 @@
         <label>{{ form.password.label }} {{ form.password }}</label>
         <button class="btn btn-primary full">Ingresar</button>
       </form>
-      <p class="muted small-text">Recuperación de contraseña y 2FA se completarán en las próximas fases.</p>
+      <p class="muted small-text">¿Solo quieres ver vehículos? <a href="{% url 'vehicles:catalog' %}">Volver al catálogo público</a>.</p>
     </section>
   </main>
 </body>
