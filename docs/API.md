@@ -49,3 +49,31 @@ Endpoints de solo lectura protegidos por autenticación y `audit.view`:
 - `GET /api/security-alerts/<alert_uuid>/`
 
 Filtros principales: acción, categoría, severidad, resultado, usuario, sucursal, tipo de objeto y estado de alerta. No existen operaciones POST/PATCH/DELETE para logs o alertas en la API v0.16.
+
+## CRM y analítica v0.17
+
+Endpoints CRM protegidos por sesión:
+
+```text
+GET/POST /api/leads/
+GET/PATCH /api/leads/<id>/
+GET/POST /api/lead-activities/
+GET/POST /api/test-drives/
+GET /api/vehicle-interactions/
+```
+
+Permisos:
+
+- lectura CRM: `leads.view`;
+- escritura CRM: `leads.manage`;
+- analítica: `analytics.view`;
+- dataset BI: `analytics.export`.
+
+Endpoints analíticos:
+
+```text
+GET /api/commercial-analytics/summary/
+GET /api/commercial-analytics/leads-dataset/
+```
+
+El dataset BI evita correo, teléfono, WhatsApp, mensajes y notas internas. Para exportar información de contacto se usa el módulo CRM con `leads.export`.

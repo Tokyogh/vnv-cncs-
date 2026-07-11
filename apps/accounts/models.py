@@ -119,6 +119,9 @@ class User(AbstractUser):
                 "audit.view",
                 "audit.export",
                 "audit.manage_alerts",
+                "leads.view",
+                "leads.manage",
+                "analytics.view",
             ],
         ).exists()
 
@@ -256,6 +259,30 @@ class User(AbstractUser):
     @property
     def can_manage_audit_alerts(self):
         return self.has_perm_code("audit.manage_alerts")
+
+    @property
+    def can_view_leads(self):
+        return self.has_perm_code("leads.view")
+
+    @property
+    def can_manage_leads(self):
+        return self.has_perm_code("leads.manage")
+
+    @property
+    def can_assign_leads(self):
+        return self.has_perm_code("leads.assign")
+
+    @property
+    def can_export_leads(self):
+        return self.has_perm_code("leads.export")
+
+    @property
+    def can_view_analytics(self):
+        return self.has_perm_code("analytics.view")
+
+    @property
+    def can_export_analytics(self):
+        return self.has_perm_code("analytics.export")
 
 
 class UserRole(TimeStampedModel):

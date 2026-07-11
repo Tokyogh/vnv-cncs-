@@ -5,6 +5,8 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.analytics.views import CustomerExecutiveProfileView, UserCommercialProfileView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("apps.dashboard.urls")),
@@ -12,8 +14,11 @@ urlpatterns = [
     path("companies/", include("apps.companies.urls")),
     path("branches/", include("apps.branches.urls")),
     path("vehicles/", include("apps.vehicles.urls")),
+    path("leads/", include("apps.leads.urls")),
     path("vehiculos/", RedirectView.as_view(pattern_name="vehicles:catalog", permanent=False), name="vehiculos_public_redirect"),
     path("dashboard/vehicles/", include("apps.vehicles.internal_urls")),
+    path("dashboard/customers/<int:pk>/profile/", CustomerExecutiveProfileView.as_view(), name="analytics_customer_profile"),
+    path("dashboard/users/<int:pk>/profile/", UserCommercialProfileView.as_view(), name="analytics_user_profile"),
     path("dashboard/customers/", include("apps.customers.urls")),
     path("dashboard/inventory/", include("apps.inventory.urls")),
     path("dashboard/sales/", include("apps.sales.urls")),
@@ -21,6 +26,8 @@ urlpatterns = [
     path("dashboard/invoices/", include("apps.invoices.urls")),
     path("dashboard/notifications/", include("apps.notifications.urls")),
     path("dashboard/reports/", include("apps.reports.urls")),
+    path("dashboard/leads/", include("apps.leads.internal_urls")),
+    path("dashboard/analytics/", include("apps.analytics.urls")),
     path("dashboard/audit/", include("apps.audit.urls")),
     path("dashboard/imports/", include("apps.imports.urls")),
     path("dashboard/company/", include("apps.enterprise.urls")),

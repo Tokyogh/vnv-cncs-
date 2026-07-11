@@ -9,6 +9,8 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.analytics.models import VehicleInteraction
+from apps.analytics.services import record_vehicle_interaction
 from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleMediaUploadForm, VehicleModelForm, VehicleSearchForm
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 from apps.vehicles.selectors import (
@@ -51,6 +53,7 @@ class VehicleDetailModalView(View):
 
     def get(self, request, pk):
         vehicle = get_object_or_404(public_vehicle_queryset(), pk=pk)
+        record_vehicle_interaction(request=request, event_type=VehicleInteraction.EventType.DETAIL_VIEW, vehicle=vehicle)
         return render(request, self.template_name, {"vehicle": vehicle})
 
 

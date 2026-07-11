@@ -38,7 +38,7 @@
         </div>
         <div class="vehicle-actions-split">
           <button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button>
-          <a class="btn btn-light full" href="{% url 'dashboard:home' %}#atencion">Solicitar información</a>
+          <a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a>
         </div>
       </div>
     </article>

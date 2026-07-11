@@ -7,10 +7,11 @@
     <span class="side-nav-label">Panel</span>
     <a href="{% url 'dashboard:staff_home' %}">Mi dashboard</a>
 
-    {% if request.user.can_view_internal_vehicles or request.user.can_view_customers or request.user.can_access_sales or request.user.can_view_inventory %}
+    {% if request.user.can_view_internal_vehicles or request.user.can_view_customers or request.user.can_access_sales or request.user.can_view_inventory or request.user.can_view_leads %}
       <span class="side-nav-label">Operación</span>
       {% if request.user.can_view_internal_vehicles %}<a href="{% url 'vehicles_internal:list' %}">Vehículos</a>{% endif %}
       {% if request.user.can_view_customers %}<a href="{% url 'customers_internal:list' %}">Clientes</a>{% endif %}
+      {% if request.user.can_view_leads %}<a href="{% url 'leads_internal:list' %}">CRM y leads</a>{% endif %}
       {% if request.user.can_access_sales %}<a href="{% url 'sales_internal:list' %}">Ventas</a>{% endif %}
       {% if request.user.can_view_inventory %}<a href="{% url 'inventory_internal:list' %}">Inventario</a>{% endif %}
     {% endif %}
@@ -22,9 +23,10 @@
       {% if request.user.can_view_notifications %}<a href="{% url 'notifications_internal:inbox' %}">Notificaciones</a>{% endif %}
     {% endif %}
 
-    {% if request.user.can_view_reports or request.user.can_manage_imports or request.user.can_export_data %}
+    {% if request.user.can_view_reports or request.user.can_manage_imports or request.user.can_export_data or request.user.can_view_analytics %}
       <span class="side-nav-label">Datos</span>
       {% if request.user.can_view_reports %}<a href="{% url 'reports_internal:home' %}">Reportes</a>{% endif %}
+      {% if request.user.can_view_analytics %}<a href="{% url 'analytics_internal:home' %}">Analítica comercial</a>{% endif %}
       {% if request.user.can_manage_imports %}<a href="{% url 'imports_internal:home' %}">Importaciones</a>{% endif %}
     {% endif %}
 
@@ -43,7 +45,7 @@
     {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.16 Auditoría</span>
-    <small>Trazabilidad, integridad y seguridad</small>
+    <span>v0.17 CRM & Analytics</span>
+    <small>Leads, conversión y demanda comercial</small>
   </div>
 </aside>

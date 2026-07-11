@@ -4,7 +4,7 @@
 {% block page_subtitle %}<p class="page-lead">Vista de lectura para revisión, control y trazabilidad. No expone formularios de operación si el rol no los permite.</p>{% endblock %}
 {% block content %}
 <section class="role-dashboard-hero auditor-hero"><div><span>Auditoría / solo lectura</span><h2>Revisión controlada</h2><p>Resumen para evaluar consistencia operacional sin mezclar permisos de edición.</p></div></section>
-<div class="action-row wrap"><a class="btn btn-primary" href="{% url 'audit_internal:list' %}">Abrir auditoría avanzada</a><a class="btn btn-light" href="{% url 'audit_internal:alerts' %}">Alertas de seguridad</a></div>
+<div class="action-row wrap"><a class="btn btn-primary" href="{% url 'audit_internal:list' %}">Abrir auditoría avanzada</a><a class="btn btn-light" href="{% url 'audit_internal:alerts' %}">Alertas de seguridad</a>{% if request.user.can_view_analytics %}<a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Analítica comercial</a>{% endif %}</div>
 <section class="metric-grid role-metric-grid">
   <article class="metric-card"><span>Vehículos</span><strong>{{ metrics.vehicles }}</strong></article>
   <article class="metric-card"><span>Clientes</span><strong>{{ metrics.customers }}</strong></article>
@@ -12,6 +12,8 @@
   <article class="metric-card"><span>Documentos</span><strong>{{ metrics.documents }}</strong></article>
   <article class="metric-card"><span>Eventos auditados</span><strong>{{ metrics.audit_events }}</strong></article>
   <article class="metric-card"><span>Alertas abiertas</span><strong>{{ metrics.open_alerts }}</strong></article>
+  <article class="metric-card"><span>Leads</span><strong>{{ metrics.leads }}</strong></article>
+  <article class="metric-card"><span>Interacciones</span><strong>{{ metrics.interactions }}</strong></article>
 </section>
 <section class="detail-grid two-columns">
   <article class="panel-card"><h2>Ventas recientes</h2>{% include 'dashboard/snippets/sales_rows.html' with sales=recent_sales empty_text='Sin ventas recientes.' %}</article>

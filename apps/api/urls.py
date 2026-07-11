@@ -3,6 +3,8 @@ from rest_framework.routers import DefaultRouter
 
 from apps.accounts.api.views import RoleViewSet, UserViewSet
 from apps.audit.api.views import AuditLogViewSet, SecurityAlertViewSet
+from apps.leads.api.views import LeadActivityViewSet, LeadViewSet, TestDriveViewSet
+from apps.analytics.api.views import CommercialAnalyticsSummaryAPIView, CommercialLeadDatasetAPIView, VehicleInteractionViewSet
 from apps.branches.api.views import BranchViewSet
 from apps.companies.api.views import CompanyViewSet
 from apps.customers.api.views import CustomerNoteViewSet, CustomerVehicleInterestViewSet, CustomerViewSet
@@ -22,6 +24,10 @@ router.register("users", UserViewSet, basename="users")
 router.register("roles", RoleViewSet, basename="roles")
 router.register("audit-logs", AuditLogViewSet, basename="audit-logs")
 router.register("security-alerts", SecurityAlertViewSet, basename="security-alerts")
+router.register("leads", LeadViewSet, basename="leads")
+router.register("lead-activities", LeadActivityViewSet, basename="lead-activities")
+router.register("test-drives", TestDriveViewSet, basename="test-drives")
+router.register("vehicle-interactions", VehicleInteractionViewSet, basename="vehicle-interactions")
 router.register("companies", CompanyViewSet, basename="companies")
 router.register("branches", BranchViewSet, basename="branches")
 router.register("vehicles", VehicleViewSet, basename="vehicles")
@@ -58,5 +64,7 @@ router.register("import-rows", ImportRowViewSet, basename="import-rows")
 urlpatterns = [
     path("", include(router.urls)),
     path("reports/summary/", ReportSummaryAPIView.as_view(), name="reports-summary"),
+    path("commercial-analytics/summary/", CommercialAnalyticsSummaryAPIView.as_view(), name="commercial-analytics-summary"),
+    path("commercial-analytics/leads-dataset/", CommercialLeadDatasetAPIView.as_view(), name="commercial-leads-dataset"),
     path("reports/<slug:report_type>/", ReportDetailAPIView.as_view(), name="reports-detail"),
 ]

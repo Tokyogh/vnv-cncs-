@@ -11,3 +11,15 @@ Roles base: superadmin, admin_general, admin_sucursal, gerente_comercial, jefe_i
 ## Vehículos
 
 El vehículo soporta galería de fotos, modelo 3D opcional, fallback visual cuando no hay 3D, recursos reutilizables y especificaciones por partes con imagen propia.
+
+## CRM y analítica
+
+`apps/leads/` contiene modelos, formularios, selectores, servicios, vistas, API, pruebas y comando demo del pipeline comercial.
+
+`apps/analytics/` conserva interacciones del catálogo y genera agregados comerciales. La lógica de lectura está separada en selectores y no modifica ventas ni leads.
+
+Flujo principal:
+
+```text
+Catálogo público → Lead → Seguimiento/Test drive → Cliente → Cotización/Venta → Analítica
+```

@@ -1,103 +1,106 @@
-# Vinova Pro v0.16 — Auditoría avanzada, trazabilidad y ciberseguridad
+# Vinova Pro v0.17 — CRM, leads y analítica comercial
 
-Vinova Pro es una plataforma empresarial modular para gestión automotriz. Esta entrega incluye todos los módulos anteriores y agrega auditoría avanzada sin convertir el sistema en multi-tenant.
+Vinova Pro es una plataforma empresarial modular para gestión automotriz. Esta entrega incluye todos los módulos anteriores y agrega captación pública de leads, pipeline comercial, seguimiento, test drives, conversión a clientes/cotizaciones y analítica preparada para BI.
 
 ## Versión actual
 
-`v0.16_auditoria_avanzada_trazabilidad_ciberseguridad`
+`v0.17_crm_leads_analytics_comercial`
 
-Base utilizada: `v0.15.2_vehicle_import_flow_hotfix`.
+Base utilizada: `v0.16_auditoria_avanzada_trazabilidad_ciberseguridad`.
 
-## Corrección incorporada desde Vinova Lite
+## Módulos nuevos
 
-Vinova Lite genera una referencia de catálogo con formato `VIN-MARCA-MODELO-AÑO`. En Vinova Pro se implementó correctamente como **código interno Vinova**, separado del VIN real del fabricante:
+### CRM y leads
 
-- `internal_code` se genera automáticamente al crear o importar un vehículo.
-- Ejemplo: `VIN-FOTON-TUNLAND-G7-2026`.
-- Si se repite marca, modelo y año, se agrega un consecutivo: `...-02`, `...-03`.
-- El código queda estable para trazabilidad.
-- El VIN real/número de chasis es opcional, único cuando existe y nunca se inventa.
-- La importación de vehículos ya no exige VIN.
-- `codigo_interno` solo se utiliza para actualizar una unidad existente; para vehículos nuevos debe quedar vacío.
-- Búsquedas, ventas, documentos, facturas, reportes y API incluyen el código interno.
+- Leads desde el catálogo público y solicitudes generales.
+- Tipos de solicitud: información, cotización, test drive, financiamiento y otras.
+- Pipeline: Nuevo, Contactado, Interesado, Cotización enviada, Test drive, Negociación, Ganado y Perdido.
+- Prioridad, puntaje automático, origen, ciudad, provincia, presupuesto y compra estimada.
+- Asignación por sucursal y asesor.
+- Seguimientos, llamadas, correos, WhatsApp, visitas, notas y resultados.
+- Motivo obligatorio al marcar un lead como perdido.
+- Conversión controlada a cliente.
+- Creación de cotización desde el lead.
+- Agenda de test drive con vehículo, sucursal, asesor y horario.
+- Exportación CSV/XLSX.
+- API REST con alcance por rol y sucursal.
 
-## Módulo v0.16
+### Captación pública
 
-### Registro avanzado
+- Formulario general: `/leads/request/`.
+- Formulario asociado a vehículo: `/leads/request/vehicle/<id>/`.
+- Consentimiento de tratamiento de datos obligatorio.
+- Protección básica contra bots mediante campo honeypot.
+- El cliente no ve usuarios, roles, inventario, auditoría ni datos internos.
+- IP y sesión se almacenan como hashes SHA-256, no como valores originales.
 
-Cada evento puede registrar:
+### Analítica comercial
 
-- usuario y nombre conservado al momento de la acción;
-- roles activos y sucursal asociada;
-- acción, categoría, severidad y resultado;
-- modelo e ID del objeto afectado;
-- datos anteriores y nuevos;
-- cliente relacionado cuando aplica;
-- IP, user agent, método HTTP y ruta;
-- request ID único;
-- metadatos operativos;
-- indicador de información sensible;
-- fecha exacta del evento.
+- Embudo comercial.
+- Conversión total y tasa de cierre.
+- Cotizaciones y test drives.
+- Seguimientos vencidos.
+- Interacciones del catálogo y fichas de vehículos.
+- Vehículos con mayor interés.
+- Demanda por ciudad y provincia.
+- Rendimiento por origen y asesor.
+- Perfiles ejecutivos de clientes y vendedores.
+- Dataset Excel con hojas separadas para leads, embudo, vehículos, ciudades, orígenes y asesores.
+- Endpoints preparados para BI.
 
-### Integridad SHA-256
+## Código interno de vehículos
 
-Los eventos forman una cadena criptográfica:
+Se conserva la mejora de v0.16:
 
-- cada registro guarda su propio hash;
-- cada registro referencia el hash anterior;
-- la pantalla y el comando de integridad detectan modificaciones o rupturas;
-- las migraciones convierten los eventos históricos sin perderlos.
+- El código interno Vinova se genera automáticamente, por ejemplo `VIN-FOTON-TUNLAND-G7-2026`.
+- El VIN real del fabricante continúa siendo opcional y no se inventa.
+- El código interno se usa para búsquedas, importaciones, leads, ventas, documentos y trazabilidad.
 
-La cadena complementa los backups, permisos de PostgreSQL y monitoreo. No reemplaza esos controles.
+## Permisos nuevos
 
-### Alertas de seguridad
+- `leads.view`
+- `leads.manage`
+- `leads.assign`
+- `leads.export`
+- `analytics.view`
+- `analytics.export`
 
-Se generan alertas para eventos como:
+Los vendedores reciben acceso a sus leads y los no asignados de su sucursal. Administradores y gerencia comercial tienen alcance ampliado. Auditoría conserva lectura y exportación. Marketing obtiene analítica agregada, no gestión de contactos.
 
-- accesos denegados;
-- intentos de inicio de sesión fallidos;
-- errores críticos internos;
-- cambios administrativos de contraseña;
-- activación o desactivación de usuarios.
+## Rutas principales
 
-Las alertas pueden quedar abiertas, en revisión, resueltas o marcadas como falso positivo. Solo usuarios con `audit.manage_alerts` pueden cerrarlas.
+### Públicas
 
-### Protección de información
+- `/leads/request/`
+- `/leads/request/vehicle/<id>/`
+- `/vehicles/`
 
-- Contraseñas, tokens, secretos, claves privadas y campos equivalentes se redactan como `[REDACTADO]`.
-- Las descargas de documentos privados quedan marcadas como eventos sensibles.
-- La API de auditoría es de solo lectura.
-- La administración Django no permite crear, editar ni eliminar eventos de auditoría.
-- La IP de `X-Forwarded-For` solo se acepta cuando `VINOVA_TRUST_PROXY_HEADERS=True` y la infraestructura controla ese encabezado.
+### CRM interno
 
-## Permisos
+- `/dashboard/leads/`
+- `/dashboard/leads/pipeline/`
+- `/dashboard/leads/new/`
+- `/dashboard/leads/<id>/`
 
-- `audit.view`: consultar auditoría y alertas.
-- `audit.export`: exportar CSV/Excel.
-- `audit.manage_alerts`: revisar y cerrar alertas.
+### Analítica y perfiles
 
-El rol Auditor recibe lectura y exportación. El Administrador general y Superadmin reciben también gestión de alertas.
+- `/dashboard/analytics/`
+- `/dashboard/analytics/export/`
+- `/dashboard/customers/<id>/profile/`
+- `/dashboard/users/<id>/profile/`
 
-## Rutas nuevas
+### API
 
-- `/dashboard/audit/` — registro, métricas y filtros.
-- `/dashboard/audit/<event_uuid>/` — detalle completo.
-- `/dashboard/audit/export/?format=csv` — exportación CSV.
-- `/dashboard/audit/export/?format=xlsx` — exportación Excel.
-- `/dashboard/audit/integrity/` — verificación criptográfica.
-- `/dashboard/audit/alerts/` — alertas de seguridad.
-- `/dashboard/audit/alerts/<alert_uuid>/` — revisión de alerta.
-
-### API de solo lectura
-
-- `/api/audit-logs/`
-- `/api/audit-logs/<event_uuid>/`
-- `/api/security-alerts/`
-- `/api/security-alerts/<alert_uuid>/`
+- `/api/leads/`
+- `/api/lead-activities/`
+- `/api/test-drives/`
+- `/api/vehicle-interactions/`
+- `/api/commercial-analytics/summary/`
+- `/api/commercial-analytics/leads-dataset/`
 
 ## Aplicación local con Docker
 
-Copia y reemplaza los archivos dentro de tu proyecto principal, conservando tu `.env`, archivos privados y datos locales. Luego ejecuta:
+Copia y reemplaza los archivos dentro de tu proyecto principal, conservando `.env`, `media/`, `private/` y los datos locales.
 
 ```bash
 docker compose down
@@ -105,6 +108,12 @@ docker compose build
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py seed_roles
 docker compose up
+```
+
+Opcional para datos de demostración:
+
+```bash
+docker compose run --rm web python manage.py seed_demo_leads
 ```
 
 No uses `docker compose down -v`, porque elimina la base y los volúmenes.
@@ -118,14 +127,13 @@ docker compose run --rm web pytest -q
 docker compose run --rm web python manage.py verify_audit_integrity
 ```
 
-## Validación realizada en esta entrega
+## Validación realizada
 
 - `python manage.py check`: correcto.
 - `makemigrations --check --dry-run`: sin cambios pendientes.
-- Suite completa: `78 passed`.
-- Migración simulada desde v0.15.2 con vehículos y auditorías existentes: correcta.
-- Los vehículos históricos reciben códigos internos únicos.
-- Los logs históricos conservan sus datos y reciben UUID, fecha e integridad SHA-256.
+- Suite completa: `85 passed`.
+- Formulario público, pipeline, asignación, cambio de estado, test drive, conversión a cliente, cotización, perfiles, exportación y API probados.
+- Migración desde v0.16 comprobada sin pérdida de vehículos, usuarios ni auditorías existentes.
 
 Queda pendiente la prueba visual y operativa en Docker Desktop/Windows del usuario.
 
@@ -133,5 +141,5 @@ Queda pendiente la prueba visual y operativa en Docker Desktop/Windows del usuar
 
 ```bash
 git add .
-git commit -m "feat(audit): agregar auditoria avanzada trazabilidad y alertas v0.16"
+git commit -m "feat(crm): agregar leads pipeline y analitica comercial v0.17"
 ```

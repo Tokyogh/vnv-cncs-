@@ -8,7 +8,7 @@
     <p>{{ public_settings.hero_subtitle|default:'Vinova Pro presenta el catálogo al cliente de forma clara y profesional, mientras la operación interna queda protegida para el equipo autorizado.' }}</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
-      <a class="btn btn-light" href="#atencion">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
+      <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
     </div>
     <div class="public-stats">
       <article><strong>{{ public_vehicle_count }}</strong><span>Vehículos publicados</span></article>
@@ -69,7 +69,7 @@
             {% if vehicle.branch %}<span>{{ vehicle.branch.city|default:vehicle.branch.name }}</span>{% endif %}
             {% if public_settings.show_vehicle_prices and vehicle.price %}<strong>${{ vehicle.price }}</strong>{% endif %}
           </div>
-          <button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button>
+          <div class="vehicle-actions-split"><button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button><a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a></div>
         </div>
       </article>
     {% empty %}
@@ -85,8 +85,8 @@
   </div>
   <div class="process-grid">
     <article><strong>1</strong><h3>Explora el catálogo</h3><p>El cliente ve vehículos, fotos, datos comerciales y disponibilidad sin entrar al área administrativa.</p></article>
-    <article><strong>2</strong><h3>Solicita información</h3><p>Más adelante este flujo se conectará con clientes, cotizaciones, reservas y vendedores por sucursal.</p></article>
-    <article><strong>3</strong><h3>La empresa gestiona</h3><p>Usuarios, roles, inventario, ventas, facturas y auditoría quedan separados en el panel interno.</p></article>
+    <article><strong>2</strong><h3>Solicita información</h3><p>La solicitud entra al CRM, se asigna a un asesor y conserva vehículo, ciudad, origen y consentimiento.</p><a class="btn btn-light" href="{% url 'leads:public_request' %}">Crear solicitud</a></article>
+    <article><strong>3</strong><h3>La empresa gestiona</h3><p>El equipo realiza seguimiento, agenda test drives, genera cotizaciones y mide conversiones sin exponer datos internos.</p></article>
   </div>
 </section>
 
