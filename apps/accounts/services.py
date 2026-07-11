@@ -108,11 +108,7 @@ def toggle_user_active_state(*, actor, user):
 @transaction.atomic
 def set_user_password_by_admin(*, actor, user, password: str, must_change_password: bool = True):
     validate_password(password, user=user)
-    user.set_password(password)
-    user.must_change_password = must_change_password
-    user.failed_login_count = 0
-    user.locked_until = None
-    user.last_password_change_at = timezone.now()
-    user.save(update_fields=["password", "must_change_password", "failed_login_count", "locked_until", "last_password_change_at"])
-    audit_log(user=actor, action="accounts.password.admin_set", target=user, after={"must_change_password": must_change_password})
-    return user
+    from apps.security_center.services import set_password_securely
+    return set_password_securely(
+        actor=actor, user=user, password=password, must_change_password=must_change_password, action="accounts.password.admin_set"
+    )

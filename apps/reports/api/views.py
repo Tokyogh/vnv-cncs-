@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 
 from apps.branches.models import Branch
 from apps.reports.permissions import CanViewReports
@@ -23,6 +24,7 @@ def _filters_from_request(request):
 class ReportSummaryAPIView(APIView):
     permission_classes = [CanViewReports]
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         filters = _filters_from_request(request)
         return Response(get_report_context("executive", filters, request.user)["metrics"])
@@ -31,6 +33,7 @@ class ReportSummaryAPIView(APIView):
 class ReportDetailAPIView(APIView):
     permission_classes = [CanViewReports]
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request, report_type):
         filters = _filters_from_request(request)
         ctx = get_report_context(report_type, filters, request.user)

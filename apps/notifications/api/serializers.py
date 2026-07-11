@@ -37,5 +37,5 @@ class NotificationMessageSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["sender", "created_by", "sent_at"]
 
-    def get_vehicle_label(self, obj):
+    def get_vehicle_label(self, obj) -> str:
         return str(obj.related_vehicle) if obj.related_vehicle else ""

@@ -1,10 +1,78 @@
 {% extends 'base/base.html' %}
-{% block title %}{{ managed_user.username }} | Vinova Pro{% endblock %}
-{% block page_title %}{{ managed_user.get_full_name|default:managed_user.username }}{% endblock %}
-{% block page_subtitle %}<p class="page-lead">Gestión de acceso, roles múltiples, sucursal y estado del usuario.</p>{% endblock %}
+{% block title %}{{ managed_user.username }} | Vinova Pro
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Seguridad avanzada</h2><p>Estado de segundo factor y recuperación administrativa.</p></div></div>
+  <div class="detail-grid two-columns">
+    <dl class="detail-list">
+      <div><span>2FA</span><strong>{% if managed_user.security_profile.two_factor_enabled %}Activo{% else %}No configurado{% endif %}</strong></div>
+      <div><span>Última verificación</span><strong>{{ managed_user.security_profile.last_two_factor_at|date:'d/m/Y H:i'|default:'No registrada' }}</strong></div>
+      <div><span>Códigos disponibles</span><strong>{{ managed_user.security_profile.backup_code_hashes|length }}</strong></div>
+    </dl>
+    {% if request.user.can_manage_security and managed_user.pk != request.user.pk and managed_user.security_profile.two_factor_enabled %}
+      <form method="post" action="{% url 'security_center:admin_reset_2fa' managed_user.pk %}" class="form-grid compact-grid">{% csrf_token %}
+        <p class="muted">Usa esta acción únicamente después de verificar la identidad del usuario. Se cerrarán todas sus sesiones.</p>
+        <button class="btn btn-danger">Restablecer 2FA y cerrar sesiones</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block page_title %}{{ managed_user.get_full_name|default:managed_user.username }}
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Seguridad avanzada</h2><p>Estado de segundo factor y recuperación administrativa.</p></div></div>
+  <div class="detail-grid two-columns">
+    <dl class="detail-list">
+      <div><span>2FA</span><strong>{% if managed_user.security_profile.two_factor_enabled %}Activo{% else %}No configurado{% endif %}</strong></div>
+      <div><span>Última verificación</span><strong>{{ managed_user.security_profile.last_two_factor_at|date:'d/m/Y H:i'|default:'No registrada' }}</strong></div>
+      <div><span>Códigos disponibles</span><strong>{{ managed_user.security_profile.backup_code_hashes|length }}</strong></div>
+    </dl>
+    {% if request.user.can_manage_security and managed_user.pk != request.user.pk and managed_user.security_profile.two_factor_enabled %}
+      <form method="post" action="{% url 'security_center:admin_reset_2fa' managed_user.pk %}" class="form-grid compact-grid">{% csrf_token %}
+        <p class="muted">Usa esta acción únicamente después de verificar la identidad del usuario. Se cerrarán todas sus sesiones.</p>
+        <button class="btn btn-danger">Restablecer 2FA y cerrar sesiones</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Gestión de acceso, roles múltiples, sucursal y estado del usuario.</p>
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Seguridad avanzada</h2><p>Estado de segundo factor y recuperación administrativa.</p></div></div>
+  <div class="detail-grid two-columns">
+    <dl class="detail-list">
+      <div><span>2FA</span><strong>{% if managed_user.security_profile.two_factor_enabled %}Activo{% else %}No configurado{% endif %}</strong></div>
+      <div><span>Última verificación</span><strong>{{ managed_user.security_profile.last_two_factor_at|date:'d/m/Y H:i'|default:'No registrada' }}</strong></div>
+      <div><span>Códigos disponibles</span><strong>{{ managed_user.security_profile.backup_code_hashes|length }}</strong></div>
+    </dl>
+    {% if request.user.can_manage_security and managed_user.pk != request.user.pk and managed_user.security_profile.two_factor_enabled %}
+      <form method="post" action="{% url 'security_center:admin_reset_2fa' managed_user.pk %}" class="form-grid compact-grid">{% csrf_token %}
+        <p class="muted">Usa esta acción únicamente después de verificar la identidad del usuario. Se cerrarán todas sus sesiones.</p>
+        <button class="btn btn-danger">Restablecer 2FA y cerrar sesiones</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
 {% block topbar_actions %}
   <a class="btn btn-light" href="{% url 'accounts:user_list' %}">Volver</a>
   <a class="btn btn-secondary" href="{% url 'accounts:user_update' managed_user.pk %}">Editar usuario</a>
+
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Seguridad avanzada</h2><p>Estado de segundo factor y recuperación administrativa.</p></div></div>
+  <div class="detail-grid two-columns">
+    <dl class="detail-list">
+      <div><span>2FA</span><strong>{% if managed_user.security_profile.two_factor_enabled %}Activo{% else %}No configurado{% endif %}</strong></div>
+      <div><span>Última verificación</span><strong>{{ managed_user.security_profile.last_two_factor_at|date:'d/m/Y H:i'|default:'No registrada' }}</strong></div>
+      <div><span>Códigos disponibles</span><strong>{{ managed_user.security_profile.backup_code_hashes|length }}</strong></div>
+    </dl>
+    {% if request.user.can_manage_security and managed_user.pk != request.user.pk and managed_user.security_profile.two_factor_enabled %}
+      <form method="post" action="{% url 'security_center:admin_reset_2fa' managed_user.pk %}" class="form-grid compact-grid">{% csrf_token %}
+        <p class="muted">Usa esta acción únicamente después de verificar la identidad del usuario. Se cerrarán todas sus sesiones.</p>
+        <button class="btn btn-danger">Restablecer 2FA y cerrar sesiones</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}
 {% block content %}
 <section class="detail-grid">
@@ -63,5 +131,22 @@
       <button class="btn btn-secondary">Actualizar contraseña</button>
     </form>
   </article>
+</section>
+
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Seguridad avanzada</h2><p>Estado de segundo factor y recuperación administrativa.</p></div></div>
+  <div class="detail-grid two-columns">
+    <dl class="detail-list">
+      <div><span>2FA</span><strong>{% if managed_user.security_profile.two_factor_enabled %}Activo{% else %}No configurado{% endif %}</strong></div>
+      <div><span>Última verificación</span><strong>{{ managed_user.security_profile.last_two_factor_at|date:'d/m/Y H:i'|default:'No registrada' }}</strong></div>
+      <div><span>Códigos disponibles</span><strong>{{ managed_user.security_profile.backup_code_hashes|length }}</strong></div>
+    </dl>
+    {% if request.user.can_manage_security and managed_user.pk != request.user.pk and managed_user.security_profile.two_factor_enabled %}
+      <form method="post" action="{% url 'security_center:admin_reset_2fa' managed_user.pk %}" class="form-grid compact-grid">{% csrf_token %}
+        <p class="muted">Usa esta acción únicamente después de verificar la identidad del usuario. Se cerrarán todas sus sesiones.</p>
+        <button class="btn btn-danger">Restablecer 2FA y cerrar sesiones</button>
+      </form>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

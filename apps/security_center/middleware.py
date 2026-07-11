@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.security_center.models import ActiveSession, SecurityPolicy
+from apps.security_center.services import get_security_profile, password_is_expired, register_session
+
+
+class SecurityHeadersMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.setdefault("Content-Security-Policy", "default-src 'self'; script-src 'self' https://unpkg.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+        return response
+
+
+class SecurityEnforcementMiddleware:
+    EXEMPT_PREFIXES = ("/static/", "/media/", "/accounts/login/", "/accounts/logout/", "/security/2fa/challenge/", "/security/2fa/setup/", "/security/password/change/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not getattr(request, "user", None) or not request.user.is_authenticated or request.path.startswith(self.EXEMPT_PREFIXES):
+            return self.get_response(request)
+
+        policy = SecurityPolicy.current()
+        now = timezone.now()
+        last_activity = request.session.get("vinova_last_activity")
+        if last_activity:
+            try:
+                previous = timezone.datetime.fromisoformat(last_activity)
+                if timezone.is_naive(previous):
+                    previous = timezone.make_aware(previous)
+                if previous <= now - timezone.timedelta(minutes=policy.session_idle_minutes):
+                    logout(request)
+                    messages.warning(request, "Tu sesión terminó por inactividad.")
+                    return redirect("accounts:login")
+            except (TypeError, ValueError):
+                pass
+        request.session["vinova_last_activity"] = now.isoformat()
+
+        tracked = register_session(request=request, user=request.user)
+        if tracked.revoked_at:
+            logout(request)
+            messages.warning(request, "Esta sesión fue revocada por seguridad.")
+            return redirect("accounts:login")
+
+        if request.user.must_change_password or password_is_expired(request.user, policy):
+            messages.warning(request, "Debes actualizar tu contraseña antes de continuar.")
+            return redirect("security_center:password_change")
+
+        profile = get_security_profile(request.user)
+        required = profile.is_two_factor_required(policy)
+        if required and not profile.two_factor_enabled:
+            messages.warning(request, "Tu cuenta administrativa debe configurar autenticación en dos pasos.")
+            return redirect("security_center:two_factor_setup")
+        if profile.two_factor_enabled and not request.session.get("vinova_2fa_verified"):
+            request.session["vinova_2fa_next"] = request.get_full_path()
+            return redirect("security_center:two_factor_challenge")
+
+        return self.get_response(request)

@@ -21,7 +21,7 @@ class ReusableAssetSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["file_hash", "original_name", "mime_type", "size_bytes", "extension", "uploaded_by"]
 
-    def get_file_url(self, obj):
+    def get_file_url(self, obj) -> str | None:
         return obj.file.url if obj.file else None
 
 
@@ -39,5 +39,5 @@ class PrivateDocumentSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["file_hash", "original_name", "mime_type", "size_bytes", "extension", "uploaded_by", "last_downloaded_at"]
 
-    def get_vehicle_label(self, obj):
+    def get_vehicle_label(self, obj) -> str:
         return str(obj.vehicle) if obj.vehicle else ""

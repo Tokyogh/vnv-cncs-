@@ -91,3 +91,12 @@ Endpoints de solo lectura protegidos por permisos:
 - `GET /api/retention-policies/`
 
 Los archivos de backup y exportaciones personales no se exponen mediante estos endpoints. Las descargas utilizan vistas privadas con permisos específicos y auditoría.
+
+## v0.19 Seguridad y hardening
+
+Endpoints de solo lectura protegidos por `security.view`:
+
+- `GET /api/security-policies/`
+- `GET /api/security-sessions/`
+
+Las referencias de sesión e IP se devuelven truncadas o transformadas; no se expone la clave real de sesión ni la dirección IP en texto claro. La API aplica throttling global por usuario y por cliente anónimo.

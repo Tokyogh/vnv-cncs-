@@ -2,10 +2,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from apps.audit.api.serializers import AuditLogSerializer, SecurityAlertSerializer
+from apps.audit.models import AuditLog, SecurityAlert
 from apps.audit.selectors import scoped_alert_queryset, scoped_audit_queryset
 
 
 class AuditLogViewSet(ReadOnlyModelViewSet):
+    queryset = AuditLog.objects.none()
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated]
     lookup_field = "event_id"
@@ -15,12 +17,15 @@ class AuditLogViewSet(ReadOnlyModelViewSet):
     ordering = ["-occurred_at"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False) or not getattr(self.request.user, "is_authenticated", False):
+            return self.queryset
         if not self.request.user.has_perm_code("audit.view"):
             return scoped_audit_queryset(self.request.user).none()
         return scoped_audit_queryset(self.request.user)
 
 
 class SecurityAlertViewSet(ReadOnlyModelViewSet):
+    queryset = SecurityAlert.objects.none()
     serializer_class = SecurityAlertSerializer
     permission_classes = [IsAuthenticated]
     lookup_field = "alert_id"
@@ -29,6 +34,8 @@ class SecurityAlertViewSet(ReadOnlyModelViewSet):
     ordering = ["-created_at"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False) or not getattr(self.request.user, "is_authenticated", False):
+            return self.queryset
         if not self.request.user.has_perm_code("audit.view"):
             return scoped_alert_queryset(self.request.user).none()
         return scoped_alert_queryset(self.request.user)

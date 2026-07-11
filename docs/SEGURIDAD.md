@@ -24,3 +24,16 @@
 - El alcance interno se limita por permisos, sucursal y asesor.
 - Los cambios de estado, asignaciones, conversiones, cotizaciones y test drives se auditan.
 - No usar los hashes como autenticación ni como sustituto de controles de acceso.
+
+## Seguridad avanzada v0.19
+
+- TOTP compatible con aplicaciones autenticadoras.
+- Secreto TOTP cifrado; códigos de recuperación almacenados como hashes y de un solo uso.
+- Políticas configurables de longitud, complejidad, historial y vencimiento de contraseña.
+- Registro y revocación de sesiones, cierre por inactividad y máximo simultáneo.
+- Rate limiting mediante Redis por IP y combinación IP/usuario.
+- CSP, `X-Frame-Options`, `Permissions-Policy`, `Referrer-Policy` y `nosniff`.
+- En producción se exigen HTTPS, cookies Secure y HSTS desde `config.settings.production`.
+- Los documentos privados se filtran por alcance de sucursal; los roles globales deben ser explícitos.
+- La obligatoriedad de 2FA queda desactivada al instalar y debe habilitarse después del enrolamiento administrativo.
+- La clave de cifrado TOTP depende de `SECRET_KEY`; no rotarla sin procedimiento.

@@ -27,18 +27,20 @@ INSTALLED_APPS = [
     'apps.customers.apps.CustomersConfig', 'apps.sales.apps.SalesConfig', 'apps.invoices.apps.InvoicesConfig', 'apps.documents.apps.DocumentsConfig', 'apps.notifications.apps.NotificationsConfig', 'apps.reports.apps.ReportsConfig',
     'apps.enterprise.apps.EnterpriseConfig', 'apps.sri_integration.apps.SriIntegrationConfig', 'apps.imports.apps.ImportsConfig',
     'apps.leads.apps.LeadsConfig', 'apps.analytics.apps.AnalyticsConfig', 'apps.audit.apps.AuditConfig',
-    'apps.continuity.apps.ContinuityConfig', 'apps.privacy.apps.PrivacyConfig', 'apps.dashboard.apps.DashboardConfig', 'apps.api.apps.ApiConfig',
+    'apps.continuity.apps.ContinuityConfig', 'apps.privacy.apps.PrivacyConfig', 'apps.security_center.apps.SecurityCenterConfig', 'apps.dashboard.apps.DashboardConfig', 'apps.api.apps.ApiConfig',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'apps.security_center.middleware.SecurityHeadersMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.audit.middleware.AuditRequestMiddleware',
+    'apps.security_center.middleware.SecurityEnforcementMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -68,6 +70,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {'NAME': 'apps.security_center.passwords.VinovaPasswordPolicyValidator'},
 ]
 
 LANGUAGE_CODE = 'es-ec'
@@ -102,10 +105,27 @@ REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend', 'rest_framework.filters.SearchFilter', 'rest_framework.filters.OrderingFilter'],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 25,
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {'anon': '60/hour', 'user': '1200/hour'},
 }
-SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.18.0'}
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Vinova Pro API',
+    'VERSION': '0.19.0',
+    'ENUM_NAME_OVERRIDES': {
+        'LeadStatusEnum': 'apps.leads.models.Lead.Status',
+        'SaleStatusEnum': 'apps.sales.models.SaleRecord.Status',
+        'InvoiceStatusEnum': 'apps.invoices.models.InvoiceRecord.Status',
+    },
+}
 
 SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 X_FRAME_OPTIONS = 'DENY'
 VINOVA_MAX_UPLOAD_MB = 25
 

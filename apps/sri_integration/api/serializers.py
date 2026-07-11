@@ -30,7 +30,7 @@ class SriConfigurationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["company_name", "certificate_configured", "updated_at"]
 
-    def get_certificate_configured(self, obj):
+    def get_certificate_configured(self, obj) -> bool:
         return bool(obj.certificate_file)
 
 

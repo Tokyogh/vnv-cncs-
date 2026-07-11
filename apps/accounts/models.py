@@ -129,6 +129,8 @@ class User(AbstractUser):
                 "privacy.manage",
                 "privacy.export",
                 "privacy.anonymize",
+                "security.view",
+                "security.manage",
             ],
         ).exists()
 
@@ -318,6 +320,14 @@ class User(AbstractUser):
     @property
     def can_anonymize_privacy(self):
         return self.has_perm_code("privacy.anonymize")
+
+    @property
+    def can_view_security(self):
+        return self.has_perm_code("security.view")
+
+    @property
+    def can_manage_security(self):
+        return self.has_perm_code("security.manage")
 
 
 class UserRole(TimeStampedModel):

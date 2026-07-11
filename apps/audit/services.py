@@ -25,6 +25,14 @@ ACTION_RULES = {
     "logout": (AuditLog.Category.AUTHENTICATION, AuditLog.Severity.INFO, AuditLog.Result.SUCCESS),
     "security.permission_denied": (AuditLog.Category.AUTHORIZATION, AuditLog.Severity.HIGH, AuditLog.Result.DENIED),
     "security.server_error": (AuditLog.Category.SECURITY, AuditLog.Severity.CRITICAL, AuditLog.Result.FAILED),
+    "security.login_rate_limited": (AuditLog.Category.AUTHENTICATION, AuditLog.Severity.HIGH, AuditLog.Result.DENIED),
+    "security.2fa.enabled": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
+    "security.2fa.disabled": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
+    "security.2fa.failed": (AuditLog.Category.AUTHENTICATION, AuditLog.Severity.HIGH, AuditLog.Result.FAILED),
+    "security.2fa.verified": (AuditLog.Category.AUTHENTICATION, AuditLog.Severity.INFO, AuditLog.Result.SUCCESS),
+    "security.session.revoked": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
+    "security.policy.updated": (AuditLog.Category.CONFIGURATION, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
+    "security.password.changed": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
     "accounts.password.admin_set": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
     "accounts.role.remove": (AuditLog.Category.AUTHORIZATION, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
     "accounts.user.toggle_active": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
@@ -109,7 +117,7 @@ def _hash_payload(data: dict[str, Any]) -> str:
 def _should_create_alert(log: AuditLog) -> bool:
     if log.severity == AuditLog.Severity.CRITICAL:
         return True
-    return log.action in {"login.failed", "security.permission_denied", "accounts.user.toggle_active", "accounts.password.admin_set"}
+    return log.action in {"login.failed", "security.login_rate_limited", "security.permission_denied", "security.2fa.failed", "security.2fa.disabled", "security.session.revoked", "accounts.user.toggle_active", "accounts.password.admin_set"}
 
 
 def _alert_title(log: AuditLog) -> str:
@@ -117,6 +125,10 @@ def _alert_title(log: AuditLog) -> str:
         "login.failed": "Intento de inicio de sesión fallido",
         "security.permission_denied": "Acceso denegado a una sección protegida",
         "security.server_error": "Error crítico del servidor",
+        "security.login_rate_limited": "Inicio de sesión bloqueado por rate limiting",
+        "security.2fa.failed": "Código de segundo factor incorrecto",
+        "security.2fa.disabled": "Autenticación en dos pasos desactivada",
+        "security.session.revoked": "Sesión revocada",
         "accounts.user.toggle_active": "Cambio de estado de una cuenta",
         "accounts.password.admin_set": "Contraseña modificada por administración",
     }

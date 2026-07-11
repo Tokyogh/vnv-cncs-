@@ -6,6 +6,8 @@ from django.contrib.auth.backends import ModelBackend
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.security_center.rate_limit import clear_failures, is_blocked, register_failure
+
 
 class EmailOrUsernameBackend(ModelBackend):
     """Autenticación propia de Vinova Pro por usuario o correo.
@@ -20,6 +22,11 @@ class EmailOrUsernameBackend(ModelBackend):
         login = (username or kwargs.get(UserModel.USERNAME_FIELD) or "").strip()
         if not login or password is None:
             return None
+        if is_blocked(request, login):
+            from apps.audit.models import AuditLog
+            from apps.audit.services import audit_log
+            audit_log(action="security.login_rate_limited", after={"login": login}, category=AuditLog.Category.AUTHENTICATION, severity=AuditLog.Severity.HIGH, result=AuditLog.Result.DENIED)
+            return None
 
         user = (
             UserModel._default_manager.filter(Q(username__iexact=login) | Q(email__iexact=login))
@@ -27,12 +34,14 @@ class EmailOrUsernameBackend(ModelBackend):
             .first()
         )
         if user is None:
+            register_failure(request, login)
             return None
 
         if user.is_locked:
             return None
 
         if user.check_password(password) and self.user_can_authenticate(user):
+            clear_failures(request, login)
             if user.failed_login_count:
                 user.failed_login_count = 0
                 user.locked_until = None
@@ -41,6 +50,7 @@ class EmailOrUsernameBackend(ModelBackend):
 
         max_attempts = getattr(settings, "VINOVA_LOGIN_MAX_ATTEMPTS", 5)
         lock_minutes = getattr(settings, "VINOVA_LOGIN_LOCK_MINUTES", 15)
+        register_failure(request, login)
         user.failed_login_count = min(user.failed_login_count + 1, max_attempts)
         update_fields = ["failed_login_count"]
         if user.failed_login_count >= max_attempts:

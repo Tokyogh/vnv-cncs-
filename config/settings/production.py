@@ -8,3 +8,6 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 if not SECRET_KEY or SECRET_KEY.startswith('unsafe-'):
     raise RuntimeError('SECRET_KEY debe configurarse en producción')
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if VINOVA_TRUST_PROXY_HEADERS else None
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'

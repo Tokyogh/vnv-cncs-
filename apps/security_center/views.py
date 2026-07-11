@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.shortcuts import get_object_or_404, redirect
+from django.db.models import Q
+from django.urls import reverse
+from django.utils import timezone
+from datetime import timedelta
+from django.views import View
+from django.views.generic import FormView, TemplateView, UpdateView
+
+from apps.accounts.models import User
+from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.audit.models import AuditLog, SecurityAlert
+from apps.audit.services import audit_log
+from apps.security_center.forms import SecurityPolicyForm, SecurePasswordChangeForm, TwoFactorChallengeForm, TwoFactorDisableForm, TwoFactorSetupForm
+from apps.security_center.models import ActiveSession, SecurityPolicy, UserSecurityProfile
+from apps.security_center.services import disable_two_factor, enable_two_factor, get_security_profile, revoke_session, set_password_securely, verify_two_factor
+from apps.security_center.totp import generate_secret, provisioning_uri
+
+
+class SecurityDashboardView(PermissionCodeRequiredMixin, TemplateView):
+    permission_code = "security.view"
+    template_name = "security_center/internal/dashboard.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        policy = SecurityPolicy.current()
+        required_filter = Q(pk__in=[])
+        if policy.require_2fa_for_superusers:
+            required_filter |= Q(user__is_superuser=True)
+        if policy.require_2fa_for_admin_roles:
+            required_filter |= Q(user__user_roles__is_active=True, user__user_roles__role__is_active=True, user__user_roles__role__level__lte=policy.admin_role_level_threshold)
+        admin_without_2fa = UserSecurityProfile.objects.filter(two_factor_enabled=False).filter(required_filter).distinct().count()
+        ctx.update({
+            "policy": policy,
+            "two_factor_total": UserSecurityProfile.objects.filter(two_factor_enabled=True).count(),
+            "admin_without_2fa": admin_without_2fa,
+            "active_sessions": ActiveSession.objects.filter(revoked_at__isnull=True).count(),
+            "failed_logins_24h": AuditLog.objects.filter(action="login.failed", occurred_at__gte=timezone.now() - timedelta(hours=24)).count(),
+            "open_alerts": SecurityAlert.objects.filter(status__in=[SecurityAlert.Status.OPEN, SecurityAlert.Status.IN_REVIEW]).count(),
+            "recent_sessions": ActiveSession.objects.select_related("user").order_by("-last_seen_at")[:12],
+        })
+        return ctx
+
+
+class SecurityPolicyUpdateView(PermissionCodeRequiredMixin, UpdateView):
+    permission_code = "security.manage"
+    form_class = SecurityPolicyForm
+    template_name = "security_center/internal/policy_form.html"
+
+    def get_object(self, queryset=None):
+        return SecurityPolicy.current()
+
+    def form_valid(self, form):
+        before = {field: getattr(self.object, field) for field in form.fields}
+        response = super().form_valid(form)
+        audit_log(user=self.request.user, action="security.policy.updated", target=self.object, before=before, after={field: getattr(self.object, field) for field in form.fields})
+        messages.success(self.request, "Política de seguridad actualizada.")
+        return response
+
+    def get_success_url(self):
+        return reverse("security_center:dashboard")
+
+
+class TwoFactorSetupView(LoginRequiredMixin, FormView):
+    template_name = "security_center/account/two_factor_setup.html"
+    form_class = TwoFactorSetupForm
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.session.get("vinova_2fa_setup_secret"):
+            request.session["vinova_2fa_setup_secret"] = generate_secret()
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs(); kwargs["user"] = self.request.user; return kwargs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        secret = self.request.session["vinova_2fa_setup_secret"]
+        ctx["secret"] = secret
+        ctx["provisioning_uri"] = provisioning_uri(secret, account=self.request.user.email or self.request.user.username)
+        ctx["profile"] = get_security_profile(self.request.user)
+        return ctx
+
+    def form_valid(self, form):
+        secret = self.request.session["vinova_2fa_setup_secret"]
+        try:
+            codes = enable_two_factor(user=self.request.user, secret=secret, token=form.cleaned_data["token"])
+        except ValueError as exc:
+            form.add_error("token", str(exc)); return self.form_invalid(form)
+        self.request.session.pop("vinova_2fa_setup_secret", None)
+        self.request.session["vinova_2fa_verified"] = True
+        self.request.session["vinova_backup_codes_once"] = codes
+        return redirect("security_center:backup_codes")
+
+
+class BackupCodesView(LoginRequiredMixin, TemplateView):
+    template_name = "security_center/account/backup_codes.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.session.get("vinova_backup_codes_once"):
+            return redirect("accounts:profile")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["backup_codes"] = self.request.session.pop("vinova_backup_codes_once", [])
+        return ctx
+
+
+class TwoFactorChallengeView(LoginRequiredMixin, FormView):
+    template_name = "security_center/account/two_factor_challenge.html"
+    form_class = TwoFactorChallengeForm
+
+    def form_valid(self, form):
+        if not verify_two_factor(user=self.request.user, token=form.cleaned_data["token"]):
+            audit_log(user=self.request.user, action="security.2fa.failed", target=self.request.user, result=AuditLog.Result.FAILED)
+            form.add_error("token", "Código incorrecto o vencido.")
+            return self.form_invalid(form)
+        self.request.session["vinova_2fa_verified"] = True
+        tracked = ActiveSession.objects.filter(session_key=self.request.session.session_key).first()
+        if tracked:
+            tracked.two_factor_verified_at = timezone.now(); tracked.save(update_fields=["two_factor_verified_at", "updated_at"])
+        audit_log(user=self.request.user, action="security.2fa.verified", target=self.request.user)
+        return redirect(self.request.session.pop("vinova_2fa_next", None) or "dashboard:staff_home")
+
+
+class TwoFactorDisableView(LoginRequiredMixin, FormView):
+    template_name = "security_center/account/two_factor_disable.html"
+    form_class = TwoFactorDisableForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs(); kwargs["user"] = self.request.user; return kwargs
+
+    def form_valid(self, form):
+        profile = get_security_profile(self.request.user)
+        if profile.is_two_factor_required():
+            form.add_error(None, "La política empresarial exige 2FA para esta cuenta.")
+            return self.form_invalid(form)
+        if not verify_two_factor(user=self.request.user, token=form.cleaned_data["token"]):
+            form.add_error("token", "Código incorrecto.")
+            return self.form_invalid(form)
+        disable_two_factor(actor=self.request.user, user=self.request.user, reason="Desactivado por el usuario")
+        self.request.session.pop("vinova_2fa_verified", None)
+        messages.success(self.request, "Autenticación en dos pasos desactivada.")
+        return redirect("accounts:profile")
+
+
+class SecurePasswordChangeView(LoginRequiredMixin, FormView):
+    template_name = "security_center/account/password_change.html"
+    form_class = SecurePasswordChangeForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs(); kwargs["user"] = self.request.user; return kwargs
+
+    def form_valid(self, form):
+        set_password_securely(actor=self.request.user, user=self.request.user, password=form.cleaned_data["new_password2"])
+        update_session_auth_hash(self.request, self.request.user)
+        messages.success(self.request, "Contraseña actualizada correctamente.")
+        return redirect("accounts:profile")
+
+
+class MySessionsView(LoginRequiredMixin, TemplateView):
+    template_name = "security_center/account/sessions.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["sessions"] = ActiveSession.objects.filter(user=self.request.user).order_by("-last_seen_at")
+        ctx["current_session_key"] = self.request.session.session_key
+        return ctx
+
+
+class RevokeSessionView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        session = get_object_or_404(ActiveSession, pk=pk, user=request.user)
+        if session.session_key == request.session.session_key:
+            messages.error(request, "Usa el botón Salir para cerrar la sesión actual.")
+        else:
+            revoke_session(session, actor=request.user, reason="Revocada por el titular")
+            messages.success(request, "Sesión revocada.")
+        return redirect("security_center:my_sessions")
+
+
+class AdminResetTwoFactorView(PermissionCodeRequiredMixin, View):
+    permission_code = "security.manage"
+
+    def post(self, request, pk):
+        user = get_object_or_404(User, pk=pk)
+        if user == request.user:
+            messages.error(request, "No puedes restablecer tu propio 2FA desde administración.")
+        else:
+            disable_two_factor(actor=request.user, user=user, reason="Restablecido por administración")
+            for session in ActiveSession.objects.filter(user=user, revoked_at__isnull=True):
+                revoke_session(session, actor=request.user, reason="2FA restablecido por administración")
+            messages.success(request, "2FA restablecido y sesiones cerradas.")
+        return redirect("accounts:user_detail", pk=user.pk)

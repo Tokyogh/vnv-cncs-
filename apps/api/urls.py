@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from apps.accounts.api.views import RoleViewSet, UserViewSet
 from apps.continuity.api.views import BackupPolicyViewSet, BackupRecordViewSet, RestoreDrillViewSet
 from apps.privacy.api.views import ConsentRecordViewSet, DataExportJobViewSet, DataSubjectRequestViewSet, RetentionPolicyViewSet
+from apps.security_center.api.views import ActiveSessionViewSet, SecurityPolicyViewSet
 from apps.audit.api.views import AuditLogViewSet, SecurityAlertViewSet
 from apps.leads.api.views import LeadActivityViewSet, LeadViewSet, TestDriveViewSet
 from apps.analytics.api.views import CommercialAnalyticsSummaryAPIView, CommercialLeadDatasetAPIView, VehicleInteractionViewSet
@@ -29,6 +30,8 @@ router.register("backup-policies", BackupPolicyViewSet, basename="backup-policie
 router.register("backups", BackupRecordViewSet, basename="backups")
 router.register("restore-drills", RestoreDrillViewSet, basename="restore-drills")
 router.register("privacy-consents", ConsentRecordViewSet, basename="privacy-consents")
+router.register("security-policies", SecurityPolicyViewSet, basename="security-policies")
+router.register("security-sessions", ActiveSessionViewSet, basename="security-sessions")
 router.register("data-subject-requests", DataSubjectRequestViewSet, basename="data-subject-requests")
 router.register("data-exports", DataExportJobViewSet, basename="data-exports")
 router.register("retention-policies", RetentionPolicyViewSet, basename="retention-policies")

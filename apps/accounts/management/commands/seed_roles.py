@@ -30,6 +30,7 @@ PERMISSIONS = [
     ('continuity', 'continuity.restore', 'Preparar y registrar restauraciones'),
     ('privacy', 'privacy.view', 'Ver protección de datos'), ('privacy', 'privacy.manage', 'Gestionar solicitudes y retención'),
     ('privacy', 'privacy.export', 'Exportar datos personales'), ('privacy', 'privacy.anonymize', 'Anonimizar datos personales'),
+    ('security', 'security.view', 'Ver centro de seguridad'), ('security', 'security.manage', 'Gestionar políticas y 2FA'),
 ]
 ROLE_PERMISSION_MAP = {
     'admin_general': [p[1] for p in PERMISSIONS],
@@ -40,7 +41,7 @@ ROLE_PERMISSION_MAP = {
     'asesor_postventa': ['dashboard.view','customers.view','documents.view','documents.download_private','notifications.view','notifications.send'],
     'facturacion': ['dashboard.view','sales.sell','invoices.view','invoices.issue','invoices.manage','invoices.void','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send'],
     'bodega': ['dashboard.view','inventory.view','inventory.manage_stock'], 'marketing': ['dashboard.view','vehicles.view','vehicles.manage','vehicles.publish','imports.manage','analytics.view'],
-    'soporte_cliente': ['dashboard.view','customers.view','documents.view','notifications.view','notifications.send','leads.view','leads.manage','privacy.view','privacy.manage'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','sales.quote','invoices.view','documents.view','notifications.view','reports.view','data.export','audit.view','audit.export','leads.view','leads.export','analytics.view','analytics.export','continuity.view','privacy.view','privacy.export'],
+    'soporte_cliente': ['dashboard.view','customers.view','documents.view','notifications.view','notifications.send','leads.view','leads.manage','privacy.view','privacy.manage'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','sales.quote','invoices.view','documents.view','notifications.view','reports.view','data.export','audit.view','audit.export','leads.view','leads.export','analytics.view','analytics.export','continuity.view','privacy.view','privacy.export','security.view'],
     'cliente': [],
 }
 class Command(BaseCommand):

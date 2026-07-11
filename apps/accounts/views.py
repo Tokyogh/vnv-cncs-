@@ -34,6 +34,11 @@ class VinovaLoginView(LoginView):
     authentication_form = VinovaLoginForm
     redirect_authenticated_user = True
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        self.request.session["vinova_2fa_verified"] = False
+        return response
+
     def get_success_url(self):
         user = self.request.user
         if getattr(user, "can_access_internal_panel", False):

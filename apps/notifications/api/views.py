@@ -34,6 +34,7 @@ class NotificationMessageViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class NotificationRecipientViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = NotificationRecipient.objects.none()
     serializer_class = NotificationRecipientSerializer
     permission_classes = [NotificationPermission]
     filterset_fields = ["recipient_type", "status", "user", "customer"]
@@ -41,6 +42,8 @@ class NotificationRecipientViewSet(viewsets.ReadOnlyModelViewSet):
     ordering_fields = ["created_at", "read_at"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False) or not getattr(self.request.user, "is_authenticated", False):
+            return self.queryset
         qs = NotificationRecipient.objects.select_related("notification", "user", "customer")
         if self.request.user.is_superuser or self.request.user.has_perm_code("notifications.send"):
             return qs

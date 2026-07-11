@@ -4,6 +4,7 @@ from django import forms
 
 from apps.branches.models import Branch
 from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
+from apps.documents.selectors import allowed_document_branch_ids, has_global_document_scope
 from apps.common.form_widgets import make_searchable_select
 
 
@@ -13,8 +14,10 @@ class DocumentSearchForm(forms.Form):
     status = forms.ChoiceField(required=False, label="Estado")
     branch = forms.ModelChoiceField(queryset=Branch.objects.filter(is_active=True).order_by("name"), required=False, label="Sucursal")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if user is not None and getattr(user, "is_authenticated", False) and not has_global_document_scope(user):
+            self.fields["branch"].queryset = self.fields["branch"].queryset.filter(pk__in=allowed_document_branch_ids(user))
         self.fields["document_type"].choices = [("", "Todos los tipos")] + list(PrivateDocument.DocumentType.choices)
         self.fields["status"].choices = [("", "Todos los estados")] + list(PrivateDocument.Status.choices)
         self.fields["branch"].empty_label = "Todas las sucursales"
@@ -42,9 +45,16 @@ class ReusableAssetForm(forms.ModelForm):
         fields = ["title", "asset_type", "file", "visibility", "description", "alt_text", "branch", "is_active"]
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        branch_qs = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        if user is not None and getattr(user, "is_authenticated", False) and not has_global_document_scope(user):
+            branch_qs = branch_qs.filter(pk__in=allowed_document_branch_ids(user))
+            self.fields["branch"].required = True
+            self.fields["branch"].help_text = "Tu rol solo puede administrar recursos de sus sucursales asignadas."
+            if not self.instance.pk and branch_qs.count() == 1:
+                self.fields["branch"].initial = branch_qs.first()
+        self.fields["branch"].queryset = branch_qs
         self.fields["branch"].empty_label = "Sin sucursal específica"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
@@ -62,12 +72,21 @@ class PrivateDocumentForm(forms.ModelForm):
             "notes": forms.Textarea(attrs={"rows": 4}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["category"].queryset = DocumentCategory.objects.filter(is_active=True).order_by("scope", "name")
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        branch_qs = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        scoped_user = user is not None and getattr(user, "is_authenticated", False) and not has_global_document_scope(user)
+        if scoped_user:
+            branch_qs = branch_qs.filter(pk__in=allowed_document_branch_ids(user))
+        self.fields["branch"].queryset = branch_qs
         for name in ["category", "branch", "customer", "vehicle", "sale"]:
             self.fields[name].required = False
+        if scoped_user:
+            self.fields["branch"].required = True
+            self.fields["branch"].help_text = "Tu rol solo puede administrar documentos de sus sucursales asignadas."
+            if not self.instance.pk and branch_qs.count() == 1:
+                self.fields["branch"].initial = branch_qs.first()
         self.fields["category"].empty_label = "Sin categoría"
         self.fields["branch"].empty_label = "Sin sucursal específica"
         self.fields["customer"].empty_label = "Sin cliente relacionado"
