@@ -111,6 +111,8 @@ class User(AbstractUser):
                 "notifications.send",
                 "notifications.manage_templates",
                 "reports.view",
+                "imports.manage",
+                "data.export",
                 "enterprise.manage",
                 "sri.manage",
                 "approvals.manage",
@@ -232,6 +234,14 @@ class User(AbstractUser):
     @property
     def can_view_reports(self):
         return self.has_perm_code("reports.view")
+
+    @property
+    def can_manage_imports(self):
+        return self.has_perm_code("imports.manage")
+
+    @property
+    def can_export_data(self):
+        return self.has_perm_code("data.export") or self.has_perm_code("reports.view")
 
     @property
     def can_view_audit(self):

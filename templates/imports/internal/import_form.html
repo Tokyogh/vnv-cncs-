@@ -1,0 +1,46 @@
+{% extends 'base/base.html' %}
+{% block title %}Nueva importación | Vinova Pro{% endblock %}
+{% block page_title %}Nueva importación masiva{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Sube un CSV o Excel. El sistema validará todas las filas antes de guardar cambios reales.</p>{% endblock %}
+{% block content %}
+{% include 'imports/internal/_nav.html' %}
+<section class="detail-grid two-columns imports-form-layout">
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Subir archivo</h2><p>Usa plantillas para evitar errores de columnas. La sucursal por defecto puede completar filas sin sucursal.</p></div></div>
+    <form method="post" enctype="multipart/form-data" class="form-grid enterprise-form-grid">
+      {% csrf_token %}
+      {% for field in form %}
+        <label class="form-field {% if field.name == 'notes' %}span-2{% endif %}">
+          <span>{{ field.label }}</span>
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<strong class="form-error">{{ error }}</strong>{% endfor %}
+        </label>
+      {% endfor %}
+      <div class="form-actions span-2">
+        <button class="btn btn-primary">Validar archivo</button>
+        <a class="btn btn-light" href="{% url 'imports_internal:home' %}">Cancelar</a>
+      </div>
+    </form>
+  </article>
+  <aside class="panel-card imports-help-card">
+    <div class="panel-header"><div><h2>Plantillas rápidas</h2><p>Descarga ejemplos con encabezados aceptados.</p></div></div>
+    <div class="compact-row-list">
+      {% for value,label in import_types %}
+        <div class="compact-row import-template-row">
+          <strong>{{ label }}</strong>
+          <span>Plantillas para {{ label|lower }}. Excel incluye instrucciones, valores válidos y sucursales.</span>
+          <span class="template-actions">
+            <a href="{% url 'imports_internal:template' value %}">CSV</a>
+            <a href="{% url 'imports_internal:template' value %}?format=xlsx">Excel</a>
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="sri-warning-card imports-warning-card">
+      <strong>Flujo seguro</strong>
+      <p>Ningún dato se aplica hasta que el archivo esté validado y un usuario autorizado confirme la importación. Vehículos, clientes, inventario y stock confirmados alimentan la base real del sistema. La multimedia de vehículos se carga después desde la ficha del vehículo.</p>
+    </div>
+  </aside>
+</section>
+{% endblock %}

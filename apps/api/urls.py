@@ -9,6 +9,7 @@ from apps.documents.api.views import DocumentCategoryViewSet, PrivateDocumentVie
 from apps.notifications.api.views import NotificationMessageViewSet, NotificationRecipientViewSet, NotificationTemplateViewSet
 from apps.inventory.api.views import BranchStockViewSet, InventoryCategoryViewSet, InventoryItemViewSet, StockMovementViewSet
 from apps.invoices.api.views import InvoiceLineViewSet, InvoicePaymentApplicationViewSet, InvoiceRecordViewSet, InvoiceSequenceViewSet, InvoiceStatusHistoryViewSet
+from apps.imports.api.views import ImportBatchViewSet, ImportRowViewSet
 from apps.sales.api.views import SaleLineViewSet, SalePaymentViewSet, SaleRecordViewSet, SaleStatusHistoryViewSet
 from apps.reports.api.views import ReportDetailAPIView, ReportSummaryAPIView
 from apps.enterprise.api.views import ApprovalPolicyViewSet, CompanyPublicSettingsViewSet
@@ -48,6 +49,8 @@ router.register("approval-policies", ApprovalPolicyViewSet, basename="approval-p
 router.register("sri-configurations", SriConfigurationViewSet, basename="sri-configurations")
 router.register("sri-establishments", SriEstablishmentViewSet, basename="sri-establishments")
 router.register("sri-sequences", SriSequenceViewSet, basename="sri-sequences")
+router.register("imports", ImportBatchViewSet, basename="imports")
+router.register("import-rows", ImportRowViewSet, basename="import-rows")
 
 urlpatterns = [
     path("", include(router.urls)),

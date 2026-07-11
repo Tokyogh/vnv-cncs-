@@ -22,6 +22,12 @@
       {% if request.user.can_view_notifications %}<a href="{% url 'notifications_internal:inbox' %}">Notificaciones</a>{% endif %}
     {% endif %}
 
+    {% if request.user.can_view_reports or request.user.can_manage_imports or request.user.can_export_data %}
+      <span class="side-nav-label">Datos</span>
+      {% if request.user.can_view_reports %}<a href="{% url 'reports_internal:home' %}">Reportes</a>{% endif %}
+      {% if request.user.can_manage_imports %}<a href="{% url 'imports_internal:home' %}">Importaciones</a>{% endif %}
+    {% endif %}
+
     {% if request.user.can_manage_enterprise_settings or request.user.can_manage_companies or request.user.can_manage_branches or request.user.can_manage_users %}
       <span class="side-nav-label">Administración</span>
       {% if request.user.can_manage_enterprise_settings %}<a href="{% url 'enterprise:home' %}">Centro empresarial</a>{% endif %}
@@ -30,14 +36,13 @@
       {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>{% endif %}
     {% endif %}
 
-    {% if request.user.can_view_reports or request.user.can_view_audit %}
+    {% if request.user.can_view_audit %}
       <span class="side-nav-label">Control</span>
-      {% if request.user.can_view_reports %}<a href="{% url 'reports_internal:home' %}">Reportes</a>{% endif %}
-      {% if request.user.can_view_audit %}<a href="#" class="side-nav-disabled">Auditoría <span>Próximo</span></a>{% endif %}
+      <a href="#" class="side-nav-disabled">Auditoría <span>Próximo</span></a>
     {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.14 Control Center</span>
-    <small>Configuración, SRI base y aprobaciones</small>
+    <span>v0.15 Importaciones</span>
+    <small>Datos, carga masiva y BI base</small>
   </div>
 </aside>

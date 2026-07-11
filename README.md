@@ -1,12 +1,12 @@
-# Vinova Pro v0.14 — Enterprise Control Center
+# Vinova Pro v0.15.1 — Importaciones seguras y plantillas de catálogo
 
 Vinova Pro es una plataforma web empresarial modular para gestión automotriz: página pública, catálogo, vehículos, clientes, inventario, ventas, documentos, multimedia, notificaciones, facturación, reportes, usuarios, roles, permisos y operación interna.
 
 ## Versión actual
 
-`v0.14_enterprise_control_center`
+`v0.15.1_imports_catalog_templates_hotfix`
 
-Incluye todo lo anterior hasta `v0.13` y agrega:
+Incluye todo lo anterior hasta `v0.14` y agrega el módulo de importaciones masivas. v0.14 conserva:
 
 - Centro de configuración empresarial en `/dashboard/company/`.
 - Perfil empresarial editable desde la web: razón social, nombre comercial, RUC, logo, colores y contacto base.
@@ -27,6 +27,18 @@ Incluye todo lo anterior hasta `v0.13` y agrega:
 - `Company` representa la empresa dueña de esta instalación.
 - SRI queda preparado arquitectónicamente, pero no se afirma emisión oficial completa sin certificado, datos reales, validación tributaria y pruebas contra ambiente correspondiente.
 - Las aprobaciones no deben frenar ventas normales: las políticas permiten acciones automáticas o aprobación solo en casos críticos.
+
+
+## Hotfix v0.15.1
+
+Esta versión mejora el módulo de importaciones antes de continuar con nuevos módulos grandes:
+
+- Los archivos originales de importación se guardan en `private/imports/originals/`, no en `media/`, porque pueden contener cédulas, RUC, correos, precios internos o stock.
+- El formulario de importación permite seleccionar una **sucursal por defecto** para completar filas que no traen `sucursal_codigo` o `sucursal`.
+- Puede activarse **exigir sucursal para vehículos** cuando la empresa no quiera vehículos sin ubicación operativa.
+- Las plantillas de vehículos ahora alimentan mejor el catálogo público con campos comerciales: `publicar_en_catalogo`, `destacado`, `descripcion_publica`, `motor`, `transmision`, `seguridad`, `interior`, `tecnologia`, `garantia`, `consumo`, `capacidad` y `etiquetas`.
+- Se agregan plantillas Excel `.xlsx` con hojas de instrucciones, sucursales y valores válidos.
+- La multimedia de vehículos no se importa por Excel/ZIP. Fotos, galería, modelo 3D, videos y manuales se suben desde la ficha del vehículo para mantener control y claridad.
 
 ## Aplicación local con Docker
 
@@ -72,7 +84,7 @@ No uses `docker compose down -v` salvo que quieras borrar la base y volúmenes.
 - `/dashboard/invoices/` — facturación y comprobantes.
 - `/dashboard/reports/` — reportes empresariales.
 
-### Nuevas v0.14
+### Rutas v0.14
 
 - `/dashboard/company/` — Centro de configuración empresarial.
 - `/dashboard/company/profile/` — perfil de empresa, branding base y logo.
@@ -84,7 +96,23 @@ No uses `docker compose down -v` salvo que quieras borrar la base y volúmenes.
 - `/dashboard/company/sri/sequences/` — secuenciales de comprobantes.
 - `/dashboard/company/approval-policies/` — políticas de aprobación.
 
-### API nueva
+
+### Nuevas v0.15
+
+- `/dashboard/imports/` — centro de importaciones masivas.
+- `/dashboard/imports/new/` — subir CSV/XLSX y validar.
+- `/dashboard/imports/templates/vehicles/` — plantilla de vehículos.
+- `/dashboard/imports/templates/customers/` — plantilla de clientes.
+- `/dashboard/imports/templates/inventory/` — plantilla de inventario.
+- `/dashboard/imports/templates/stock/` — plantilla de stock por sucursal.
+
+### API v0.15
+
+- `/api/imports/`
+- `/api/import-rows/`
+- `/api/imports/<id>/rows/`
+
+### API v0.14
 
 - `/api/company-public-settings/`
 - `/api/approval-policies/`
@@ -103,9 +131,14 @@ DJANGO_SETTINGS_MODULE=config.settings.test pytest -q
 Resultado esperado de esta versión:
 
 ```text
-57 passed
+61 passed
 ```
 
 ## Nota sobre datos
 
 Los datos operativos se guardan en PostgreSQL. Los comandos `seed_demo_*` crean registros demo en base de datos. No son tablas HTML estáticas.
+
+
+## v0.15 Importaciones masivas
+
+Agrega `/dashboard/imports/` para cargar vehículos, clientes, inventario y stock desde CSV/XLSX con validación por fila, vista previa, confirmación, trazabilidad, hash del archivo y API interna. También mejora la sidebar interna con scroll para que módulos como Reportes e Importaciones no queden ocultos.
