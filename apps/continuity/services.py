@@ -1,0 +1,217 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+from django.conf import settings
+from django.db import connection, transaction
+from django.utils import timezone
+
+from apps.audit.services import audit_log
+from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill
+
+
+BACKUP_FOLDER = "backups"
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _safe_add_directory(archive: tarfile.TarFile, source: Path, arcname: str, *, exclude: set[Path] | None = None) -> int:
+    if not source.exists():
+        return 0
+    excluded = {item.resolve() for item in (exclude or set())}
+    count = 0
+    for path in source.rglob("*"):
+        resolved = path.resolve()
+        if any(resolved == item or item in resolved.parents for item in excluded):
+            continue
+        relative = path.relative_to(source)
+        archive.add(path, arcname=str(Path(arcname) / relative), recursive=False)
+        if path.is_file():
+            count += 1
+    return count
+
+
+def _database_snapshot(destination: Path) -> dict:
+    engine = connection.settings_dict.get("ENGINE", "")
+    if engine.endswith("sqlite3"):
+        source = Path(connection.settings_dict["NAME"])
+        target = destination / "database.sqlite3"
+        if source.exists():
+            shutil.copy2(source, target)
+        else:
+            target.touch()
+        return {"engine": "sqlite3", "filename": target.name, "format": "sqlite"}
+
+    if "postgresql" not in engine:
+        raise RuntimeError(f"Motor de base de datos no soportado para backup automático: {engine}")
+
+    cfg = connection.settings_dict
+    target = destination / "database.dump"
+    command = [
+        "pg_dump", "--format=custom", "--no-owner", "--no-acl", "--file", str(target),
+        "--host", str(cfg.get("HOST") or "db"), "--port", str(cfg.get("PORT") or "5432"),
+        "--username", str(cfg.get("USER") or ""), str(cfg.get("NAME") or ""),
+    ]
+    environment = os.environ.copy()
+    if cfg.get("PASSWORD"):
+        environment["PGPASSWORD"] = str(cfg["PASSWORD"])
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, env=environment, timeout=3600, check=False)
+    except FileNotFoundError as exc:
+        raise RuntimeError("No se encontró pg_dump en el contenedor web.") from exc
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or "pg_dump terminó con error.").strip()[:2000])
+    return {"engine": "postgresql", "filename": target.name, "format": "custom"}
+
+
+def create_backup_record(*, actor, backup_type: str, notes: str = "") -> BackupRecord:
+    policy = BackupPolicy.objects.filter(is_active=True).order_by("created_at").first()
+    if not policy:
+        policy = BackupPolicy.objects.create()
+    record = BackupRecord.objects.create(policy=policy, backup_type=backup_type, initiated_by=actor, notes=notes)
+    audit_log(user=actor, action="continuity.backup.requested", target=record, after={"backup_type": backup_type})
+    return record
+
+
+@transaction.atomic
+def mark_backup_failed(record: BackupRecord, message: str) -> BackupRecord:
+    record.status = BackupRecord.Status.FAILED
+    record.error_message = message[:5000]
+    record.completed_at = timezone.now()
+    record.save(update_fields=["status", "error_message", "completed_at", "updated_at"])
+    audit_log(user=record.initiated_by, action="continuity.backup.failed", target=record, after={"error": record.error_message}, severity="high", result="failure")
+    return record
+
+
+def execute_backup(record: BackupRecord) -> BackupRecord:
+    record.status = BackupRecord.Status.RUNNING
+    record.started_at = timezone.now()
+    record.error_message = ""
+    record.save(update_fields=["status", "started_at", "error_message", "updated_at"])
+
+    backup_root = Path(settings.PRIVATE_STORAGE_ROOT) / BACKUP_FOLDER
+    backup_root.mkdir(parents=True, exist_ok=True)
+    stamp = timezone.localtime().strftime("%Y%m%d_%H%M%S")
+    filename = f"vinova_pro_{record.backup_type}_{stamp}_{record.public_id.hex[:8]}.tar.gz"
+    destination = backup_root / filename
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="vinova_backup_") as temp_name:
+            temp = Path(temp_name)
+            components: dict[str, object] = {}
+            if record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.DATABASE}:
+                components["database"] = _database_snapshot(temp)
+            manifest = {
+                "format_version": 1,
+                "product": "Vinova Pro",
+                "generated_at": timezone.now().isoformat(),
+                "backup_id": str(record.public_id),
+                "backup_type": record.backup_type,
+                "components": components,
+                "files": {},
+                "restore_note": "Restaurar solamente en un entorno aislado y validar antes de reemplazar producción.",
+            }
+            with tarfile.open(destination, "w:gz") as archive:
+                for snapshot in temp.iterdir():
+                    archive.add(snapshot, arcname=snapshot.name)
+                if record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.FILES}:
+                    media_count = _safe_add_directory(archive, Path(settings.MEDIA_ROOT), "media")
+                    private_root = Path(settings.PRIVATE_STORAGE_ROOT)
+                    private_count = _safe_add_directory(archive, private_root, "private", exclude={backup_root})
+                    manifest["files"] = {"media_count": media_count, "private_count": private_count}
+                manifest_path = temp / "manifest.json"
+                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+                archive.add(manifest_path, arcname="manifest.json")
+
+        record.archive_path = str(destination.relative_to(Path(settings.PRIVATE_STORAGE_ROOT)))
+        record.filename = filename
+        record.size_bytes = destination.stat().st_size
+        record.sha256 = sha256_file(destination)
+        record.manifest = manifest
+        record.status = BackupRecord.Status.COMPLETED
+        record.completed_at = timezone.now()
+        record.save(update_fields=[
+            "archive_path", "filename", "size_bytes", "sha256", "manifest", "status", "completed_at", "updated_at",
+        ])
+        if record.policy_id:
+            BackupPolicy.objects.filter(pk=record.policy_id).update(last_success_at=record.completed_at)
+        audit_log(user=record.initiated_by, action="continuity.backup.completed", target=record, after={"sha256": record.sha256, "size_bytes": record.size_bytes})
+        return record
+    except Exception as exc:  # noqa: BLE001 - se registra la causa operacional
+        return mark_backup_failed(record, str(exc))
+
+
+def backup_archive_path(record: BackupRecord) -> Path:
+    path = (Path(settings.PRIVATE_STORAGE_ROOT) / record.archive_path).resolve()
+    root = Path(settings.PRIVATE_STORAGE_ROOT).resolve()
+    if root not in path.parents:
+        raise RuntimeError("Ruta de backup inválida.")
+    return path
+
+
+def verify_backup(record: BackupRecord, *, actor=None) -> dict:
+    path = backup_archive_path(record)
+    if not path.exists() or not path.is_file():
+        return {"valid": False, "reason": "El archivo no existe.", "sha256": ""}
+    current_hash = sha256_file(path)
+    if record.sha256 and current_hash != record.sha256:
+        return {"valid": False, "reason": "El hash SHA-256 no coincide.", "sha256": current_hash}
+    try:
+        with tarfile.open(path, "r:gz") as archive:
+            member = archive.getmember("manifest.json")
+            source = archive.extractfile(member)
+            manifest = json.loads(source.read().decode("utf-8")) if source else {}
+    except (tarfile.TarError, KeyError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        return {"valid": False, "reason": f"Archivo o manifiesto inválido: {exc}", "sha256": current_hash}
+    valid = str(manifest.get("backup_id")) == str(record.public_id)
+    if valid:
+        record.status = BackupRecord.Status.VERIFIED
+        record.verified_at = timezone.now()
+        record.verified_by = actor if getattr(actor, "is_authenticated", False) else None
+        record.save(update_fields=["status", "verified_at", "verified_by", "updated_at"])
+        audit_log(user=actor, action="continuity.backup.verified", target=record, after={"sha256": current_hash})
+    return {"valid": valid, "reason": "OK" if valid else "El manifiesto no pertenece al registro.", "sha256": current_hash, "manifest": manifest}
+
+
+def create_restore_drill(*, actor, backup: BackupRecord, environment: str, planned_at=None) -> RestoreDrill:
+    verification = verify_backup(backup, actor=actor)
+    checklist = [
+        {"step": "Verificar hash SHA-256", "done": verification["valid"]},
+        {"step": "Restaurar en infraestructura aislada", "done": False},
+        {"step": "Ejecutar migraciones y django check", "done": False},
+        {"step": "Validar login, ventas, inventario, documentos y auditoría", "done": False},
+        {"step": "Registrar tiempos y evidencia", "done": False},
+        {"step": "Eliminar de forma segura el entorno temporal", "done": False},
+    ]
+    drill = RestoreDrill.objects.create(
+        backup=backup, environment=environment, planned_at=planned_at, performed_by=actor,
+        checklist=checklist, result_summary="Backup verificado." if verification["valid"] else verification["reason"],
+    )
+    audit_log(user=actor, action="continuity.restore_drill.created", target=drill, after={"backup": str(backup.public_id), "verified": verification["valid"]})
+    return drill
+
+
+def complete_restore_drill(*, actor, drill: RestoreDrill, status: str, result_summary: str) -> RestoreDrill:
+    before = {"status": drill.status, "result_summary": drill.result_summary}
+    drill.status = status
+    drill.result_summary = result_summary
+    drill.completed_at = timezone.now()
+    evidence = json.dumps({"backup": drill.backup.sha256, "status": status, "summary": result_summary}, sort_keys=True).encode()
+    drill.evidence_hash = hashlib.sha256(evidence).hexdigest()
+    drill.performed_by = actor
+    drill.save(update_fields=["status", "result_summary", "completed_at", "evidence_hash", "performed_by", "updated_at"])
+    audit_log(user=actor, action="continuity.restore_drill.completed", target=drill, before=before, after={"status": status, "evidence_hash": drill.evidence_hash})
+    return drill

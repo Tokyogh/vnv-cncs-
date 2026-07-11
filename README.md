@@ -1,124 +1,122 @@
-# Vinova Pro v0.17 — CRM, leads y analítica comercial
+# Vinova Pro v0.18 — Continuidad, recuperación y protección de datos
 
-Vinova Pro es una plataforma empresarial modular para gestión automotriz. Esta entrega incluye todos los módulos anteriores y agrega captación pública de leads, pipeline comercial, seguimiento, test drives, conversión a clientes/cotizaciones y analítica preparada para BI.
+Vinova Pro es una plataforma empresarial modular para gestión automotriz. Esta entrega conserva todos los módulos anteriores e incorpora backups verificables, simulacros de restauración seguros, consentimientos, solicitudes de titulares, exportación privada, políticas de retención y anonimización controlada.
 
 ## Versión actual
 
-`v0.17_crm_leads_analytics_comercial`
+`v0.18_backups_recovery_data_protection`
 
-Base utilizada: `v0.16_auditoria_avanzada_trazabilidad_ciberseguridad`.
+Base utilizada: `v0.17_crm_leads_analytics_comercial`.
 
-## Módulos nuevos
+## Continuidad y recuperación
 
-### CRM y leads
+- Backups completos, solo base de datos o solo archivos.
+- PostgreSQL mediante `pg_dump` en formato custom.
+- SQLite para pruebas y desarrollo aislado.
+- Inclusión de `media/` y `private/`, evitando recursión sobre `private/backups/`.
+- Archivo `.tar.gz` privado con `manifest.json`.
+- Hash SHA-256, tamaño, responsable, fechas y estado.
+- Verificación posterior del archivo y manifiesto.
+- Historial visual y API de solo lectura.
+- Simulacros de restauración con checklist y evidencia hash.
+- Comandos de administración para crear, verificar y preparar restauraciones.
+- La interfaz web nunca sobrescribe producción automáticamente.
 
-- Leads desde el catálogo público y solicitudes generales.
-- Tipos de solicitud: información, cotización, test drive, financiamiento y otras.
-- Pipeline: Nuevo, Contactado, Interesado, Cotización enviada, Test drive, Negociación, Ganado y Perdido.
-- Prioridad, puntaje automático, origen, ciudad, provincia, presupuesto y compra estimada.
-- Asignación por sucursal y asesor.
-- Seguimientos, llamadas, correos, WhatsApp, visitas, notas y resultados.
-- Motivo obligatorio al marcar un lead como perdido.
-- Conversión controlada a cliente.
-- Creación de cotización desde el lead.
-- Agenda de test drive con vehículo, sucursal, asesor y horario.
-- Exportación CSV/XLSX.
-- API REST con alcance por rol y sucursal.
+## Protección de datos
 
-### Captación pública
-
-- Formulario general: `/leads/request/`.
-- Formulario asociado a vehículo: `/leads/request/vehicle/<id>/`.
-- Consentimiento de tratamiento de datos obligatorio.
-- Protección básica contra bots mediante campo honeypot.
-- El cliente no ve usuarios, roles, inventario, auditoría ni datos internos.
-- IP y sesión se almacenan como hashes SHA-256, no como valores originales.
-
-### Analítica comercial
-
-- Embudo comercial.
-- Conversión total y tasa de cierre.
-- Cotizaciones y test drives.
-- Seguimientos vencidos.
-- Interacciones del catálogo y fichas de vehículos.
-- Vehículos con mayor interés.
-- Demanda por ciudad y provincia.
-- Rendimiento por origen y asesor.
-- Perfiles ejecutivos de clientes y vendedores.
-- Dataset Excel con hojas separadas para leads, embudo, vehículos, ciudades, orígenes y asesores.
-- Endpoints preparados para BI.
-
-## Código interno de vehículos
-
-Se conserva la mejora de v0.16:
-
-- El código interno Vinova se genera automáticamente, por ejemplo `VIN-FOTON-TUNLAND-G7-2026`.
-- El VIN real del fabricante continúa siendo opcional y no se inventa.
-- El código interno se usa para búsquedas, importaciones, leads, ventas, documentos y trazabilidad.
+- Registro de consentimientos generados desde leads públicos.
+- Formulario público `/privacy/request/` para solicitudes del titular.
+- Estados de verificación de identidad, proceso, aprobación y cierre.
+- Exportación JSON privada del perfil, leads, ventas, facturas, documentos, consentimientos, notas e intereses.
+- Exportaciones con SHA-256, vencimiento y descarga protegida.
+- Políticas configurables de retención.
+- Anonimización irreversible del perfil y relaciones no legales, solo con solicitud aprobada.
+- Conservación explícita de transacciones y documentos sujetos a revisión o retención.
+- Auditoría de acciones sensibles.
 
 ## Permisos nuevos
 
-- `leads.view`
-- `leads.manage`
-- `leads.assign`
-- `leads.export`
-- `analytics.view`
-- `analytics.export`
+- `continuity.view`
+- `continuity.manage`
+- `continuity.restore`
+- `privacy.view`
+- `privacy.manage`
+- `privacy.export`
+- `privacy.anonymize`
 
-Los vendedores reciben acceso a sus leads y los no asignados de su sucursal. Administradores y gerencia comercial tienen alcance ampliado. Auditoría conserva lectura y exportación. Marketing obtiene analítica agregada, no gestión de contactos.
+Solo superadministración y administración general reciben todos los permisos automáticamente. Auditoría obtiene lectura de continuidad y privacidad. La anonimización queda reservada a los rangos más altos.
 
 ## Rutas principales
 
-### Públicas
+### Continuidad
 
-- `/leads/request/`
-- `/leads/request/vehicle/<id>/`
-- `/vehicles/`
+- `/dashboard/continuity/`
+- `/dashboard/continuity/backups/`
+- `/dashboard/continuity/policy/`
 
-### CRM interno
+### Protección de datos
 
-- `/dashboard/leads/`
-- `/dashboard/leads/pipeline/`
-- `/dashboard/leads/new/`
-- `/dashboard/leads/<id>/`
-
-### Analítica y perfiles
-
-- `/dashboard/analytics/`
-- `/dashboard/analytics/export/`
-- `/dashboard/customers/<id>/profile/`
-- `/dashboard/users/<id>/profile/`
+- `/privacy/request/`
+- `/dashboard/privacy/`
+- `/dashboard/privacy/requests/`
+- `/dashboard/privacy/consents/`
+- `/dashboard/privacy/retention/`
 
 ### API
 
-- `/api/leads/`
-- `/api/lead-activities/`
-- `/api/test-drives/`
-- `/api/vehicle-interactions/`
-- `/api/commercial-analytics/summary/`
-- `/api/commercial-analytics/leads-dataset/`
+- `/api/backups/`
+- `/api/backup-policies/`
+- `/api/restore-drills/`
+- `/api/privacy-consents/`
+- `/api/data-subject-requests/`
+- `/api/data-exports/`
+- `/api/retention-policies/`
 
 ## Aplicación local con Docker
 
-Copia y reemplaza los archivos dentro de tu proyecto principal, conservando `.env`, `media/`, `private/` y los datos locales.
+Copia y reemplaza los archivos dentro del proyecto principal, conservando `.env`, `media/`, `private/` y los datos locales.
 
 ```bash
 docker compose down
 docker compose build
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py seed_roles
+docker compose run --rm web python manage.py seed_privacy_policies
 docker compose up
-```
-
-Opcional para datos de demostración:
-
-```bash
-docker compose run --rm web python manage.py seed_demo_leads
 ```
 
 No uses `docker compose down -v`, porque elimina la base y los volúmenes.
 
-## Verificación
+## Backups por comando
+
+```bash
+docker compose run --rm web python manage.py create_vinova_backup --type full
+docker compose run --rm web python manage.py create_vinova_backup --type database
+docker compose run --rm web python manage.py create_vinova_backup --type files
+```
+
+Verificación:
+
+```bash
+docker compose run --rm web python manage.py verify_vinova_backup UUID_DEL_BACKUP
+```
+
+Preparación en directorio aislado:
+
+```bash
+docker compose run --rm web python manage.py prepare_vinova_restore UUID_DEL_BACKUP --destination /tmp/vinova_restore --confirm PREPARE_RESTORE
+```
+
+Ese comando solo extrae y verifica. No reemplaza producción ni ejecuta `pg_restore` automáticamente.
+
+En Windows también está disponible:
+
+```powershell
+.\scripts\backup_all.ps1
+.\scripts\verify_backup.ps1 -BackupId "UUID_DEL_BACKUP"
+```
+
+## Verificación técnica
 
 ```bash
 docker compose run --rm web python manage.py check
@@ -127,19 +125,22 @@ docker compose run --rm web pytest -q
 docker compose run --rm web python manage.py verify_audit_integrity
 ```
 
+## Alcance legal
+
+El módulo proporciona controles técnicos y operativos. Las políticas y plazos deben ser revisados por la empresa con asesoría legal y tributaria aplicable. Vinova Pro no elimina automáticamente facturas, contratos, XML, comprobantes ni otros documentos que puedan estar sujetos a conservación.
+
 ## Validación realizada
 
-- `python manage.py check`: correcto.
-- `makemigrations --check --dry-run`: sin cambios pendientes.
-- Suite completa: `85 passed`.
-- Formulario público, pipeline, asignación, cambio de estado, test drive, conversión a cliente, cotización, perfiles, exportación y API probados.
-- Migración desde v0.16 comprobada sin pérdida de vehículos, usuarios ni auditorías existentes.
-
-Queda pendiente la prueba visual y operativa en Docker Desktop/Windows del usuario.
+- Django check correcto.
+- Migraciones consistentes.
+- Suite completa: `94 passed`.
+- Creación y verificación SHA-256 de backups probada.
+- Formulario público, consentimiento, exportación privada y anonimización probados.
+- Queda pendiente la prueba visual y operativa en Docker Desktop/Windows y la prueba real de `pg_dump` contra tu PostgreSQL local.
 
 ## Commit sugerido
 
 ```bash
 git add .
-git commit -m "feat(crm): agregar leads pipeline y analitica comercial v0.17"
+git commit -m "feat(continuity): agregar backups recuperacion y proteccion de datos v0.18"
 ```

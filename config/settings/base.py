@@ -26,7 +26,8 @@ INSTALLED_APPS = [
     'apps.common.apps.CommonConfig', 'apps.accounts.apps.AccountsConfig', 'apps.companies.apps.CompaniesConfig', 'apps.branches.apps.BranchesConfig', 'apps.vehicles.apps.VehiclesConfig', 'apps.inventory.apps.InventoryConfig',
     'apps.customers.apps.CustomersConfig', 'apps.sales.apps.SalesConfig', 'apps.invoices.apps.InvoicesConfig', 'apps.documents.apps.DocumentsConfig', 'apps.notifications.apps.NotificationsConfig', 'apps.reports.apps.ReportsConfig',
     'apps.enterprise.apps.EnterpriseConfig', 'apps.sri_integration.apps.SriIntegrationConfig', 'apps.imports.apps.ImportsConfig',
-    'apps.leads.apps.LeadsConfig', 'apps.analytics.apps.AnalyticsConfig', 'apps.audit.apps.AuditConfig', 'apps.dashboard.apps.DashboardConfig', 'apps.api.apps.ApiConfig',
+    'apps.leads.apps.LeadsConfig', 'apps.analytics.apps.AnalyticsConfig', 'apps.audit.apps.AuditConfig',
+    'apps.continuity.apps.ContinuityConfig', 'apps.privacy.apps.PrivacyConfig', 'apps.dashboard.apps.DashboardConfig', 'apps.api.apps.ApiConfig',
 ]
 
 MIDDLEWARE = [
@@ -102,7 +103,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 25,
 }
-SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.17.0'}
+SPECTACULAR_SETTINGS = {'TITLE': 'Vinova Pro API', 'VERSION': '0.18.0'}
 
 SESSION_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = 'DENY'

@@ -38,14 +38,15 @@
       {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>{% endif %}
     {% endif %}
 
-    {% if request.user.can_view_audit %}
-      <span class="side-nav-label">Control</span>
-      <a href="{% url 'audit_internal:list' %}">Auditoría avanzada</a>
-      <a href="{% url 'audit_internal:alerts' %}">Alertas de seguridad</a>
+    {% if request.user.can_view_audit or request.user.can_view_continuity or request.user.can_view_privacy %}
+      <span class="side-nav-label">Control y cumplimiento</span>
+      {% if request.user.can_view_audit %}<a href="{% url 'audit_internal:list' %}">Auditoría avanzada</a><a href="{% url 'audit_internal:alerts' %}">Alertas de seguridad</a>{% endif %}
+      {% if request.user.can_view_continuity %}<a href="{% url 'continuity:dashboard' %}">Backups y recuperación</a>{% endif %}
+      {% if request.user.can_view_privacy %}<a href="{% url 'privacy:dashboard' %}">Protección de datos</a>{% endif %}
     {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.17 CRM & Analytics</span>
-    <small>Leads, conversión y demanda comercial</small>
+    <span>v0.18 Continuidad & Privacidad</span>
+    <small>Backups, recuperación y datos personales</small>
   </div>
 </aside>

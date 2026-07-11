@@ -77,3 +77,17 @@ GET /api/commercial-analytics/leads-dataset/
 ```
 
 El dataset BI evita correo, teléfono, WhatsApp, mensajes y notas internas. Para exportar información de contacto se usa el módulo CRM con `leads.export`.
+
+## v0.18 Continuidad y protección de datos
+
+Endpoints de solo lectura protegidos por permisos:
+
+- `GET /api/backup-policies/`
+- `GET /api/backups/`
+- `GET /api/restore-drills/`
+- `GET /api/privacy-consents/`
+- `GET /api/data-subject-requests/`
+- `GET /api/data-exports/`
+- `GET /api/retention-policies/`
+
+Los archivos de backup y exportaciones personales no se exponen mediante estos endpoints. Las descargas utilizan vistas privadas con permisos específicos y auditoría.

@@ -1,0 +1,8 @@
+{% extends 'base/public.html' %}
+{% block title %}Solicitud de datos personales | Vinova Pro{% endblock %}
+{% block content %}
+<section class="public-lead-layout">
+  <article class="panel-card"><span class="eyebrow">Protección de datos</span><h1>Solicitud del titular</h1><p>Usa este formulario para solicitar acceso, corrección, exportación, oposición, revocación o anonimización. La empresa verificará tu identidad antes de entregar o modificar información.</p><form method="post" class="form-grid lead-public-form">{% csrf_token %}{% for field in form %}{% if not field.is_hidden %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% else %}{{ field }}{% endif %}{% endfor %}<div class="form-actions span-2"><button class="btn btn-primary">Enviar solicitud</button></div></form></article>
+  <aside class="panel-card public-lead-summary"><h2>Antes de enviar</h2><ul><li>No adjuntes contraseñas ni información bancaria.</li><li>La identidad se verifica por un canal seguro.</li><li>Algunos documentos fiscales o contractuales pueden tener obligación de conservación.</li><li>La solicitud queda registrada y auditada.</li></ul><a class="btn btn-light" href="/">Volver al inicio</a></aside>
+</section>
+{% endblock %}

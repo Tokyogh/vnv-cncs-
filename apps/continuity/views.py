@@ -1,0 +1,152 @@
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.views import View
+from django.views.generic import DetailView, ListView, TemplateView, UpdateView
+
+from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.audit.services import audit_log
+from apps.continuity.forms import BackupCreateForm, BackupPolicyForm, RestoreDrillForm, RestoreDrillResultForm
+from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill
+from apps.continuity.selectors import continuity_metrics
+from apps.continuity.services import backup_archive_path, complete_restore_drill, create_backup_record, create_restore_drill, verify_backup
+from apps.continuity.tasks import run_backup_task
+
+
+class ContinuityAccessMixin(PermissionCodeRequiredMixin):
+    permission_code = "continuity.view"
+
+
+class ContinuityDashboardView(ContinuityAccessMixin, TemplateView):
+    template_name = "continuity/internal/dashboard.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["metrics"] = continuity_metrics()
+        ctx["backup_form"] = BackupCreateForm()
+        ctx["restore_form"] = RestoreDrillForm()
+        ctx["recent_backups"] = BackupRecord.objects.select_related("initiated_by").all()[:8]
+        ctx["recent_drills"] = RestoreDrill.objects.select_related("backup", "performed_by").all()[:8]
+        ctx["policy"] = BackupPolicy.objects.filter(is_active=True).first()
+        return ctx
+
+
+class BackupListView(ContinuityAccessMixin, ListView):
+    template_name = "continuity/internal/backup_list.html"
+    context_object_name = "backups"
+    paginate_by = 25
+    queryset = BackupRecord.objects.select_related("initiated_by", "verified_by", "policy")
+
+
+class BackupDetailView(ContinuityAccessMixin, DetailView):
+    template_name = "continuity/internal/backup_detail.html"
+    context_object_name = "backup"
+    slug_field = "public_id"
+    slug_url_kwarg = "public_id"
+    queryset = BackupRecord.objects.select_related("initiated_by", "verified_by", "policy")
+
+
+class BackupCreateView(ContinuityAccessMixin, View):
+    def post(self, request):
+        if not request.user.has_perm_code("continuity.manage"):
+            raise PermissionDenied("No tienes permiso para ejecutar backups.")
+        form = BackupCreateForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Revisa los datos del backup.")
+            return redirect("continuity:dashboard")
+        record = create_backup_record(actor=request.user, backup_type=form.cleaned_data["backup_type"], notes=form.cleaned_data["notes"])
+        try:
+            run_backup_task.delay(record.pk)
+            messages.success(request, "Backup registrado. El proceso fue enviado a la cola de tareas.")
+        except Exception:  # Redis/Celery no disponible: respaldo operativo local
+            from apps.continuity.services import execute_backup
+            execute_backup(record)
+            record.refresh_from_db()
+            if record.status == BackupRecord.Status.FAILED:
+                messages.error(request, f"Celery no estaba disponible y el backup local falló: {record.error_message}")
+            else:
+                messages.warning(request, "Celery no estaba disponible; el backup se ejecutó de forma síncrona.")
+        return redirect("continuity:backup_detail", public_id=record.public_id)
+
+
+class BackupVerifyView(ContinuityAccessMixin, View):
+    def post(self, request, public_id):
+        if not request.user.has_perm_code("continuity.manage"):
+            raise PermissionDenied("No tienes permiso para verificar backups.")
+        record = get_object_or_404(BackupRecord, public_id=public_id)
+        result = verify_backup(record, actor=request.user)
+        messages.success(request, "Backup íntegro y verificado.") if result["valid"] else messages.error(request, result["reason"])
+        return redirect("continuity:backup_detail", public_id=record.public_id)
+
+
+class BackupDownloadView(ContinuityAccessMixin, View):
+    def get(self, request, public_id):
+        if not request.user.has_perm_code("continuity.manage"):
+            raise PermissionDenied("No tienes permiso para descargar backups.")
+        record = get_object_or_404(BackupRecord, public_id=public_id, status__in=[BackupRecord.Status.COMPLETED, BackupRecord.Status.VERIFIED])
+        path = backup_archive_path(record)
+        if not path.exists():
+            messages.error(request, "El archivo de backup no está disponible.")
+            return redirect("continuity:backup_detail", public_id=record.public_id)
+        audit_log(user=request.user, action="continuity.backup.download", target=record, after={"sha256": record.sha256, "size_bytes": record.size_bytes}, is_sensitive=True)
+        return FileResponse(path.open("rb"), as_attachment=True, filename=record.filename)
+
+
+class BackupPolicyUpdateView(ContinuityAccessMixin, UpdateView):
+    template_name = "continuity/internal/policy_form.html"
+    form_class = BackupPolicyForm
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.has_perm_code("continuity.manage"):
+            raise PermissionDenied("No tienes permiso para configurar continuidad.")
+        self.object, _ = BackupPolicy.objects.get_or_create(name="Política principal")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_object(self, queryset=None):
+        return self.object
+
+    def form_valid(self, form):
+        form.save()
+        messages.success(self.request, "Política de backup actualizada.")
+        return redirect("continuity:dashboard")
+
+
+class RestoreDrillCreateView(ContinuityAccessMixin, View):
+    def post(self, request):
+        if not request.user.has_perm_code("continuity.restore"):
+            raise PermissionDenied("No tienes permiso para preparar restauraciones.")
+        form = RestoreDrillForm(request.POST)
+        if form.is_valid():
+            drill = create_restore_drill(actor=request.user, **form.cleaned_data)
+            messages.success(request, "Simulacro creado. La restauración real debe hacerse en un entorno aislado.")
+            return redirect("continuity:restore_detail", public_id=drill.public_id)
+        messages.error(request, "No se pudo crear el simulacro.")
+        return redirect("continuity:dashboard")
+
+
+class RestoreDrillDetailView(ContinuityAccessMixin, DetailView):
+    template_name = "continuity/internal/restore_detail.html"
+    context_object_name = "drill"
+    slug_field = "public_id"
+    slug_url_kwarg = "public_id"
+    queryset = RestoreDrill.objects.select_related("backup", "performed_by")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["result_form"] = RestoreDrillResultForm(instance=self.object)
+        return ctx
+
+
+class RestoreDrillCompleteView(ContinuityAccessMixin, View):
+    def post(self, request, public_id):
+        if not request.user.has_perm_code("continuity.restore"):
+            raise PermissionDenied("No tienes permiso para registrar restauraciones.")
+        drill = get_object_or_404(RestoreDrill, public_id=public_id)
+        form = RestoreDrillResultForm(request.POST, instance=drill)
+        if form.is_valid():
+            complete_restore_drill(actor=request.user, drill=drill, status=form.cleaned_data["status"], result_summary=form.cleaned_data["result_summary"])
+            messages.success(request, "Resultado del simulacro registrado.")
+        else:
+            messages.error(request, "Revisa el resultado del simulacro.")
+        return redirect("continuity:restore_detail", public_id=drill.public_id)

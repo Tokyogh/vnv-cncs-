@@ -5,11 +5,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}Vinova Pro{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v=0.17.0">
+  <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v=0.18.0">
   {% if vinova_company %}<style>:root{--primary:{{ vinova_company.primary_color|default:'#123b63' }};--surface-2:{{ vinova_company.secondary_color|default:'#eef3f8' }};}</style>{% endif %}
   <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
   <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-  <script defer src="{% static 'js/vinova.js' %}?v=0.17.0"></script>
+  <script defer src="{% static 'js/vinova.js' %}?v=0.18.0"></script>
 </head>
 <body class="public-body">
   <header class="public-header">
@@ -22,6 +22,7 @@
       <a href="{% url 'vehicles:catalog' %}">Vehículos</a>
       <a href="{% url 'dashboard:home' %}#concesionarias">Concesionarias</a>
       <a href="{% url 'leads:public_request' %}">Atención</a>
+      <a href="{% url 'privacy_public:request' %}">Privacidad</a>
       {% if request.user.is_authenticated %}
         <a href="{% url 'accounts:profile' %}">Mi perfil</a>
         {% if request.user.can_access_internal_panel %}<a class="nav-staff" href="{% url 'dashboard:staff_home' %}">Panel interno</a>{% endif %}
@@ -49,7 +50,7 @@
     </div>
     <div>
       <span>{% if vinova_public_settings.public_phone %}{{ vinova_public_settings.public_phone }} · {% endif %}{% if vinova_public_settings.public_email %}{{ vinova_public_settings.public_email }}{% else %}Catálogo · Cotización · Sucursales · Postventa{% endif %}</span>
-      <small>El área administrativa está protegida por permisos internos.</small>
+      <small>El área administrativa está protegida por permisos internos. · <a href="{% url 'privacy_public:request' %}">Solicitudes de datos</a></small>
     </div>
   </footer>
   <div id="modal-root"></div>

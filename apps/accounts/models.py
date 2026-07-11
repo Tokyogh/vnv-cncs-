@@ -122,6 +122,13 @@ class User(AbstractUser):
                 "leads.view",
                 "leads.manage",
                 "analytics.view",
+                "continuity.view",
+                "continuity.manage",
+                "continuity.restore",
+                "privacy.view",
+                "privacy.manage",
+                "privacy.export",
+                "privacy.anonymize",
             ],
         ).exists()
 
@@ -283,6 +290,34 @@ class User(AbstractUser):
     @property
     def can_export_analytics(self):
         return self.has_perm_code("analytics.export")
+
+    @property
+    def can_view_continuity(self):
+        return self.has_perm_code("continuity.view")
+
+    @property
+    def can_manage_continuity(self):
+        return self.has_perm_code("continuity.manage")
+
+    @property
+    def can_restore_continuity(self):
+        return self.has_perm_code("continuity.restore")
+
+    @property
+    def can_view_privacy(self):
+        return self.has_perm_code("privacy.view")
+
+    @property
+    def can_manage_privacy(self):
+        return self.has_perm_code("privacy.manage")
+
+    @property
+    def can_export_privacy(self):
+        return self.has_perm_code("privacy.export")
+
+    @property
+    def can_anonymize_privacy(self):
+        return self.has_perm_code("privacy.anonymize")
 
 
 class UserRole(TimeStampedModel):
