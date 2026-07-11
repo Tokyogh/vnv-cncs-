@@ -1,0 +1,234 @@
+from __future__ import annotations
+
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
+
+from apps.audit.services import audit_log
+from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceRecord, InvoiceSequence, InvoiceStatusHistory
+from apps.sales.models import SalePayment, SaleRecord
+
+
+def _money(value) -> Decimal:
+    return Decimal(value or 0).quantize(Decimal("0.01"))
+
+
+def _invoice_snapshot(invoice: InvoiceRecord) -> dict:
+    return {
+        "number": invoice.number,
+        "invoice_type": invoice.invoice_type,
+        "status": invoice.status,
+        "sale_id": invoice.sale_id,
+        "customer_name": invoice.customer_name,
+        "branch_id": invoice.branch_id,
+        "total": str(invoice.total),
+        "amount_paid": str(invoice.amount_paid),
+        "balance_due": str(invoice.balance_due),
+    }
+
+
+def _customer_snapshot(customer):
+    if not customer:
+        return {"name": "Consumidor final", "document": "", "email": "", "phone": ""}
+    return {
+        "name": customer.display_name,
+        "document": customer.identification_number or "",
+        "email": customer.email or "",
+        "phone": customer.phone or customer.whatsapp or "",
+    }
+
+
+def create_status_history(*, invoice: InvoiceRecord, previous="", new: str, actor=None, note="", metadata=None):
+    return InvoiceStatusHistory.objects.create(
+        invoice=invoice,
+        previous_status=previous or "",
+        new_status=new,
+        changed_by=actor if getattr(actor, "is_authenticated", False) else None,
+        note=note,
+        metadata=metadata or {},
+    )
+
+
+@transaction.atomic
+def next_invoice_number(*, branch, invoice_type=InvoiceRecord.InvoiceType.INVOICE) -> str:
+    prefix = {
+        InvoiceRecord.InvoiceType.PROFORMA: "PRO",
+        InvoiceRecord.InvoiceType.INVOICE: "FAC",
+        InvoiceRecord.InvoiceType.RECEIPT: "REC",
+        InvoiceRecord.InvoiceType.CREDIT_NOTE: "NC",
+    }.get(invoice_type, "FAC")
+    sequence, _ = InvoiceSequence.objects.select_for_update().get_or_create(branch=branch, prefix=prefix, defaults={"next_number": 1, "padding": 6})
+    number = sequence.build_number()
+    sequence.next_number += 1
+    sequence.save(update_fields=["next_number", "updated_at"])
+    while InvoiceRecord.objects.filter(number=number).exists():
+        number = sequence.build_number()
+        sequence.next_number += 1
+        sequence.save(update_fields=["next_number", "updated_at"])
+    return number
+
+
+@transaction.atomic
+def recalculate_invoice_totals(invoice: InvoiceRecord) -> InvoiceRecord:
+    for line in invoice.lines.all():
+        line.calculate_totals()
+        line.save(update_fields=["line_subtotal", "line_tax", "line_total", "updated_at"])
+    line_subtotal = invoice.lines.aggregate(total=Sum("line_subtotal"))["total"] or Decimal("0.00")
+    line_tax = invoice.lines.aggregate(total=Sum("line_tax"))["total"] or Decimal("0.00")
+    line_total = invoice.lines.aggregate(total=Sum("line_total"))["total"] or Decimal("0.00")
+    discount_total = sum((_money(line.discount_amount) for line in invoice.lines.all()), Decimal("0.00"))
+    invoice.subtotal = _money(line_subtotal - discount_total)
+    invoice.discount_total = _money(discount_total)
+    invoice.tax_total = _money(line_tax)
+    invoice.total = _money(line_total)
+    invoice.amount_paid = _money(invoice.payment_applications.aggregate(total=Sum("amount"))["total"] or Decimal("0.00"))
+    invoice.balance_due = max(_money(invoice.total) - _money(invoice.amount_paid), Decimal("0.00"))
+    if invoice.status in {InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID}:
+        if invoice.balance_due == 0 and invoice.total > 0:
+            invoice.status = InvoiceRecord.Status.PAID
+        elif invoice.amount_paid > 0:
+            invoice.status = InvoiceRecord.Status.PARTIAL
+        else:
+            invoice.status = InvoiceRecord.Status.ISSUED
+    invoice.save(update_fields=["subtotal", "discount_total", "tax_total", "total", "amount_paid", "balance_due", "status", "updated_at"])
+    return invoice
+
+
+@transaction.atomic
+def create_invoice_from_sale(*, actor, sale: SaleRecord, invoice_type: str, issue_date, due_date=None, notes="", internal_notes="") -> InvoiceRecord:
+    if sale.status not in {SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED}:
+        raise ValidationError("Solo se puede facturar una operación aprobada, reservada o vendida.")
+    company = sale.branch.company
+    customer_data = _customer_snapshot(sale.customer)
+    invoice = InvoiceRecord.objects.create(
+        number=next_invoice_number(branch=sale.branch, invoice_type=invoice_type),
+        invoice_type=invoice_type,
+        status=InvoiceRecord.Status.DRAFT,
+        sale=sale,
+        company=company,
+        branch=sale.branch,
+        customer=sale.customer,
+        customer_name=customer_data["name"],
+        customer_document=customer_data["document"],
+        customer_email=customer_data["email"],
+        customer_phone=customer_data["phone"],
+        issue_date=issue_date or timezone.localdate(),
+        due_date=due_date,
+        notes=notes,
+        internal_notes=internal_notes,
+        created_by=actor if getattr(actor, "is_authenticated", False) else None,
+    )
+    if sale.vehicle:
+        InvoiceLine.objects.create(
+            invoice=invoice,
+            description=f"Vehículo {sale.vehicle.brand.name} {sale.vehicle.model.name} {sale.vehicle.year} · VIN {sale.vehicle.vin}",
+            quantity=Decimal("1.00"),
+            unit_price=sale.vehicle_price,
+            discount_amount=sale.vehicle_discount,
+            tax_rate=sale.tax_rate,
+        )
+    for sale_line in sale.lines.select_related("item"):
+        InvoiceLine.objects.create(
+            invoice=invoice,
+            description=sale_line.description,
+            quantity=sale_line.quantity,
+            unit_price=sale_line.unit_price,
+            discount_amount=sale_line.discount_amount,
+            tax_rate=sale.tax_rate,
+            source_sale_line=sale_line,
+        )
+    create_status_history(invoice=invoice, new=invoice.status, actor=actor, note="Factura creada desde operación comercial")
+    recalculate_invoice_totals(invoice)
+    audit_log(user=actor, action="invoices.create_from_sale", target=invoice, after=_invoice_snapshot(invoice))
+    return invoice
+
+
+@transaction.atomic
+def add_invoice_line(*, actor, invoice: InvoiceRecord, form) -> InvoiceLine:
+    if invoice.status != InvoiceRecord.Status.DRAFT:
+        raise ValidationError("Solo se pueden agregar líneas a facturas en borrador.")
+    line = form.save(commit=False)
+    line.invoice = invoice
+    line.calculate_totals()
+    line.full_clean()
+    line.save()
+    recalculate_invoice_totals(invoice)
+    audit_log(user=actor, action="invoices.line_add", target=invoice, after={"description": line.description, "line_total": str(line.line_total)})
+    return line
+
+
+@transaction.atomic
+def issue_invoice(*, actor, invoice: InvoiceRecord, note="") -> InvoiceRecord:
+    if not invoice.can_be_issued:
+        raise ValidationError("La factura debe estar en borrador y tener al menos una línea.")
+    before = _invoice_snapshot(invoice)
+    previous = invoice.status
+    invoice.status = InvoiceRecord.Status.ISSUED
+    invoice.issued_by = actor if getattr(actor, "is_authenticated", False) else None
+    invoice.issued_at = timezone.now()
+    invoice.full_clean()
+    invoice.save(update_fields=["status", "issued_by", "issued_at", "updated_at"])
+    create_status_history(invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=note or "Factura emitida")
+    audit_log(user=actor, action="invoices.issue", target=invoice, before=before, after=_invoice_snapshot(invoice))
+    apply_confirmed_sale_payments(actor=actor, invoice=invoice, note="Aplicación automática al emitir")
+    return invoice
+
+
+@transaction.atomic
+def apply_payment(*, actor, invoice: InvoiceRecord, amount, sale_payment=None, notes=""):
+    if invoice.status in {InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.VOID, InvoiceRecord.Status.CANCELLED}:
+        raise ValidationError("Solo se pueden aplicar pagos a facturas emitidas, parciales o pagadas.")
+    amount = _money(amount)
+    if amount <= 0:
+        raise ValidationError("El monto aplicado debe ser mayor a cero.")
+    if amount > invoice.balance_due:
+        raise ValidationError("El monto aplicado supera el saldo pendiente.")
+    app = InvoicePaymentApplication.objects.create(
+        invoice=invoice,
+        sale_payment=sale_payment,
+        amount=amount,
+        notes=notes,
+        applied_by=actor if getattr(actor, "is_authenticated", False) else None,
+    )
+    previous = invoice.status
+    recalculate_invoice_totals(invoice)
+    if invoice.status != previous:
+        create_status_history(invoice=invoice, previous=previous, new=invoice.status, actor=actor, note="Estado actualizado por pago")
+    audit_log(user=actor, action="invoices.payment_apply", target=invoice, after={"amount": str(amount), "balance_due": str(invoice.balance_due)})
+    return app
+
+
+@transaction.atomic
+def apply_confirmed_sale_payments(*, actor, invoice: InvoiceRecord, note=""):
+    if not invoice.sale_id:
+        return []
+    created = []
+    applied_payment_ids = set(invoice.payment_applications.exclude(sale_payment__isnull=True).values_list("sale_payment_id", flat=True))
+    for payment in invoice.sale.payments.filter(status=SalePayment.Status.CONFIRMED).exclude(id__in=applied_payment_ids):
+        invoice.refresh_from_db()
+        if invoice.balance_due <= 0:
+            break
+        amount = min(_money(payment.amount), _money(invoice.balance_due))
+        created.append(apply_payment(actor=actor, invoice=invoice, amount=amount, sale_payment=payment, notes=note or "Pago comercial confirmado"))
+    return created
+
+
+@transaction.atomic
+def void_invoice(*, actor, invoice: InvoiceRecord, reason: str) -> InvoiceRecord:
+    if not invoice.can_be_voided:
+        raise ValidationError("Esta factura ya no puede anularse desde su estado actual.")
+    if not reason.strip():
+        raise ValidationError("Debes indicar el motivo de anulación.")
+    before = _invoice_snapshot(invoice)
+    previous = invoice.status
+    invoice.status = InvoiceRecord.Status.VOID
+    invoice.voided_by = actor if getattr(actor, "is_authenticated", False) else None
+    invoice.voided_at = timezone.now()
+    invoice.void_reason = reason.strip()[:220]
+    invoice.save(update_fields=["status", "voided_by", "voided_at", "void_reason", "updated_at"])
+    create_status_history(invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=invoice.void_reason)
+    audit_log(user=actor, action="invoices.void", target=invoice, before=before, after=_invoice_snapshot(invoice))
+    return invoice

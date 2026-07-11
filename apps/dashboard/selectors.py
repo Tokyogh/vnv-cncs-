@@ -9,6 +9,7 @@ from apps.companies.models import Company
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.documents.models import PrivateDocument, ReusableAsset
 from apps.inventory.models import BranchStock, InventoryItem, StockMovement
+from apps.invoices.models import InvoiceRecord
 from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
 from apps.sales.models import SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
@@ -70,6 +71,7 @@ def admin_dashboard_context(user):
             "assets_total": ReusableAsset.objects.filter(is_deleted=False).count(),
             "notifications_sent": NotificationMessage.objects.filter(is_deleted=False).count(),
             "templates_total": NotificationTemplate.objects.filter(is_deleted=False).count(),
+            "invoices_total": InvoiceRecord.objects.filter(is_deleted=False).count(),
         }
     )
     return {
@@ -149,14 +151,18 @@ def inventory_dashboard_context(user):
 def billing_dashboard_context(user):
     payable_statuses = [SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED]
     sales_qs = SaleRecord.objects.filter(is_deleted=False, status__in=payable_statuses).select_related("customer", "branch", "vehicle")
+    invoice_qs = InvoiceRecord.objects.filter(is_deleted=False).select_related("customer", "branch", "sale")
     return {
         "metrics": {
-            "ready_sales": sales_qs.count(),
+            "ready_sales": sales_qs.exclude(invoices__status__in=[InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID]).distinct().count(),
             "confirmed_payments": SalePayment.objects.filter(status=SalePayment.Status.CONFIRMED).count(),
+            "invoices_draft": invoice_qs.filter(status=InvoiceRecord.Status.DRAFT).count(),
+            "invoices_issued": invoice_qs.filter(status__in=[InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL]).count(),
             "private_documents": PrivateDocument.objects.filter(is_deleted=False).count(),
             "pending_documents": PrivateDocument.objects.filter(status=PrivateDocument.Status.PENDING_REVIEW, is_deleted=False).count(),
         },
-        "ready_sales": sales_qs[:8],
+        "ready_sales": sales_qs.exclude(invoices__status__in=[InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID]).distinct()[:8],
+        "recent_invoices": invoice_qs[:8],
         "recent_documents": PrivateDocument.objects.filter(is_deleted=False).select_related("customer", "sale")[:6],
     }
 

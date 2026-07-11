@@ -100,7 +100,10 @@ class User(AbstractUser):
                 "inventory.view",
                 "customers.view",
                 "sales.quote",
+                "invoices.view",
                 "invoices.issue",
+                "invoices.manage",
+                "invoices.void",
                 "documents.view",
                 "documents.manage",
                 "documents.download_private",
@@ -170,8 +173,20 @@ class User(AbstractUser):
         return self.has_perm_code("sales.sell")
 
     @property
+    def can_view_invoices(self):
+        return self.has_perm_code("invoices.view") or self.has_perm_code("invoices.issue") or self.has_perm_code("invoices.manage")
+
+    @property
     def can_issue_invoices(self):
-        return self.has_perm_code("invoices.issue")
+        return self.has_perm_code("invoices.issue") or self.has_perm_code("invoices.manage")
+
+    @property
+    def can_manage_invoices(self):
+        return self.has_perm_code("invoices.manage")
+
+    @property
+    def can_void_invoices(self):
+        return self.has_perm_code("invoices.void") or self.has_perm_code("invoices.manage")
 
 
     @property

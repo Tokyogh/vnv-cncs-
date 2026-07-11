@@ -1,0 +1,1 @@
+<div class="responsive-table compact-table"><table class="data-table"><thead><tr><th>Ciudad</th><th>Provincia</th><th>Cantidad</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.city|default:'Sin ciudad' }}</td><td>{{ row.province }}</td><td>{{ row.count }}</td></tr>{% empty %}<tr><td colspan="3">Sin datos.</td></tr>{% endfor %}</tbody></table></div>

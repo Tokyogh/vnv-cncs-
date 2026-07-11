@@ -39,16 +39,28 @@ class PublicHomeView(TemplateView):
 
 
 class DashboardRouterView(LoginRequiredMixin, TemplateView):
-    """Entrada inteligente al panel correcto.
+    """Entrada segura al panel correcto.
 
-    /dashboard/ ya no renderiza una pantalla genérica. Decide la experiencia
-    correcta según roles activos y permisos. Los clientes o usuarios sin alcance
-    interno vuelven a su perfil, que es una experiencia distinta.
+    Mantiene /dashboard/ como puerta estable y comprensible. No mezcla todas las
+    funciones en una sola pantalla; muestra el perfil recomendado y enlaces solo
+    a experiencias permitidas. Esto evita pantallas en blanco o confusión cuando
+    un usuario entra manualmente a /dashboard/.
     """
 
+    template_name = "dashboard/role_entry.html"
+
     def get(self, request, *args, **kwargs):
-        profile = dashboard_profile_for_user(request.user)
-        return redirect(reverse(profile.url_name))
+        if not request.user.can_access_internal_panel:
+            return redirect(reverse("accounts:profile"))
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        profile = dashboard_profile_for_user(self.request.user)
+        ctx["dashboard_profile"] = profile
+        ctx["recommended_url"] = reverse(profile.url_name)
+        ctx["is_client_profile"] = profile.code == "client"
+        return ctx
 
 
 class InternalDashboardAccessMixin(LoginRequiredMixin):

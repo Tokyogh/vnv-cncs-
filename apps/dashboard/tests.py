@@ -40,8 +40,9 @@ def test_role_router_sends_seller_to_seller_dashboard(client, django_user_model)
     UserRole.objects.create(user=user, role=role)
     client.force_login(user)
     response = client.get("/dashboard/")
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/dashboard/seller/"
+    assert response.status_code == 200
+    assert b"Ventas y atenci" in response.content
+    assert b"/dashboard/seller/" in response.content
     response = client.get("/dashboard/seller/")
     assert response.status_code == 200
     assert b"Dashboard vendedor" in response.content
@@ -60,10 +61,13 @@ def test_admin_dashboard_exposes_staff_management(client, django_user_model):
     UserRole.objects.create(user=user, role=role)
     client.force_login(user)
     assert dashboard_profile_for_user(user).code == "admin"
-    response = client.get("/dashboard/", follow=True)
+    response = client.get("/dashboard/")
+    assert response.status_code == 200
+    assert b"Administraci" in response.content
+    assert b"Usuarios y roles" in response.content
+    response = client.get("/dashboard/admin/")
     assert response.status_code == 200
     assert b"Dashboard administrador" in response.content
-    assert b"Usuarios y roles" in response.content
 
 
 @pytest.mark.django_db

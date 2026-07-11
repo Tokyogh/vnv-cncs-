@@ -1,0 +1,60 @@
+{% extends 'base/base.html' %}
+{% block title %}Reportes empresariales | Vinova Pro{% endblock %}
+{% block page_title %}Reportes empresariales{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Indicadores consolidados para dirección, auditoría y operación. Usa filtros por fecha y sucursal antes de exportar.</p>{% endblock %}
+{% block topbar_actions %}
+  <a class="btn btn-secondary" href="{% url 'reports_internal:print' 'executive' %}?{{ request.GET.urlencode }}" target="_blank">Vista imprimible</a>
+  <a class="btn btn-light" href="{% url 'dashboard:auditor_home' %}">Dashboard auditoría</a>
+{% endblock %}
+{% block content %}
+<section class="toolbar panel-card compact reports-toolbar">
+  <form method="get" class="search-form internal-filter-form reports-filter-form">
+    {{ filter_form.start_date }} {{ filter_form.end_date }} {{ filter_form.branch }} {{ filter_form.q }}
+    <button class="btn btn-primary">Actualizar</button>
+    <a class="btn btn-light" href="{% url 'reports_internal:home' %}">Limpiar</a>
+  </form>
+</section>
+
+<section class="metric-grid reports-status-grid">
+  <article class="metric-card"><span>Ventas en rango</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total }}</small></article>
+  <article class="metric-card"><span>Facturas en rango</span><strong>{{ metrics.invoices_count }}</strong><small>${{ metrics.invoices_total }}</small></article>
+  <article class="metric-card"><span>Vehículos disponibles</span><strong>{{ metrics.available_vehicles }}</strong><small>Reservados: {{ metrics.reserved_vehicles }}</small></article>
+  <article class="metric-card"><span>Stock bajo</span><strong>{{ metrics.low_stock }}</strong><small>Requiere revisión</small></article>
+</section>
+
+<section class="dashboard-module-grid reports-module-grid">
+  {% for card in module_cards %}
+    <a class="dashboard-module-card report-module-card" href="{% url 'reports_internal:detail' card.code %}?{{ request.GET.urlencode }}">
+      <strong>{{ card.title }}</strong>
+      <span>{{ card.description }}</span>
+    </a>
+  {% endfor %}
+</section>
+
+<section class="detail-grid two-columns reports-home-grid">
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Ventas por sucursal</h2><p>Resumen de rendimiento comercial.</p></div></div>
+    <div class="responsive-table compact-table">
+      <table class="data-table">
+        <thead><tr><th>Sucursal</th><th>Ventas</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for row in branch_summary %}
+            <tr><td>{{ row.branch__name|default:'Sin sucursal' }}<span class="table-subtext">{{ row.branch__city }}</span></td><td>{{ row.count }}</td><td>${{ row.total|default:'0.00' }}</td></tr>
+          {% empty %}<tr><td colspan="3">Sin ventas en este rango.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Comprobantes recientes</h2><p>Últimos movimientos de facturación.</p></div></div>
+    <div class="timeline-list">
+      {% for invoice in recent_invoices %}
+        <a class="timeline-item" href="{% url 'invoices_internal:detail' invoice.pk %}">
+          <strong>{{ invoice.number }} · {{ invoice.customer_name }}</strong>
+          <span class="table-subtext">{{ invoice.get_status_display }} · {{ invoice.branch.name }} · ${{ invoice.total }}</span>
+        </a>
+      {% empty %}<p class="empty-inline">No hay comprobantes recientes.</p>{% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}

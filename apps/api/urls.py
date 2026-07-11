@@ -8,7 +8,9 @@ from apps.customers.api.views import CustomerNoteViewSet, CustomerVehicleInteres
 from apps.documents.api.views import DocumentCategoryViewSet, PrivateDocumentViewSet, ReusableAssetViewSet
 from apps.notifications.api.views import NotificationMessageViewSet, NotificationRecipientViewSet, NotificationTemplateViewSet
 from apps.inventory.api.views import BranchStockViewSet, InventoryCategoryViewSet, InventoryItemViewSet, StockMovementViewSet
+from apps.invoices.api.views import InvoiceLineViewSet, InvoicePaymentApplicationViewSet, InvoiceRecordViewSet, InvoiceSequenceViewSet, InvoiceStatusHistoryViewSet
 from apps.sales.api.views import SaleLineViewSet, SalePaymentViewSet, SaleRecordViewSet, SaleStatusHistoryViewSet
+from apps.reports.api.views import ReportDetailAPIView, ReportSummaryAPIView
 from apps.vehicles.api.views import VehicleViewSet
 
 router = DefaultRouter()
@@ -34,5 +36,14 @@ router.register("reusable-assets", ReusableAssetViewSet, basename="reusable-asse
 router.register("notification-messages", NotificationMessageViewSet, basename="notification-messages")
 router.register("notification-recipients", NotificationRecipientViewSet, basename="notification-recipients")
 router.register("notification-templates", NotificationTemplateViewSet, basename="notification-templates")
+router.register("invoices", InvoiceRecordViewSet, basename="invoices")
+router.register("invoice-lines", InvoiceLineViewSet, basename="invoice-lines")
+router.register("invoice-payments", InvoicePaymentApplicationViewSet, basename="invoice-payments")
+router.register("invoice-sequences", InvoiceSequenceViewSet, basename="invoice-sequences")
+router.register("invoice-status-history", InvoiceStatusHistoryViewSet, basename="invoice-status-history")
 
-urlpatterns = [path("", include(router.urls))]
+urlpatterns = [
+    path("", include(router.urls)),
+    path("reports/summary/", ReportSummaryAPIView.as_view(), name="reports-summary"),
+    path("reports/<slug:report_type>/", ReportDetailAPIView.as_view(), name="reports-detail"),
+]

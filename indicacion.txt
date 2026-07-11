@@ -1,5 +1,5 @@
 docker compose up 
 
-Usuario 
-admin@vinova.local
+superusuario
+usuario@vinova.local
 VinovaAdmin2026*

@@ -1,22 +1,22 @@
-# Vinova Pro v0.10 — Notificaciones internas y UX de búsqueda
+# Vinova Pro v0.13 — Reportes empresariales
 
-Vinova Pro es una plataforma web empresarial modular para gestión automotriz: vehículos, clientes, inventario, ventas, documentos, multimedia, usuarios, roles, permisos y operación interna.
+Vinova Pro es una plataforma web empresarial modular para gestión automotriz: página pública, vehículos, clientes, inventario, ventas, documentos, multimedia, notificaciones, facturación, reportes, usuarios, roles, permisos y operación interna.
 
 ## Versión actual
 
-`v0.10_notifications_search_ux`
+`v0.13_reportes_empresariales`
 
-Incluye todo lo anterior hasta `v0.9` y agrega:
+Incluye todo lo anterior hasta `v0.12` y agrega:
 
-- módulo interno de notificaciones;
-- bandeja de mensajes para usuarios internos;
-- envío de mensajes a usuarios y clientes;
-- plantillas reutilizables administrables desde la web;
-- lectura y archivado trazables;
-- API REST de notificaciones;
-- endpoints internos de búsqueda;
-- mejora progresiva de selects grandes con buscador;
-- permisos nuevos para notificaciones.
+- centro interno de reportes en `/dashboard/reports/`;
+- reportes de ventas, sucursales, vehículos, inventario, movimientos de stock, facturación, clientes, productos y actividad;
+- filtros por fecha, sucursal y búsqueda;
+- exportación CSV;
+- exportación Excel `.xlsx`;
+- vista imprimible para guardar como PDF desde el navegador;
+- API REST básica de reportes;
+- registro auditable de exportaciones con `ReportExportJob`;
+- punto preparado para reportes pesados con Celery.
 
 ## Aplicación local con Docker
 
@@ -33,6 +33,7 @@ docker compose run --rm web python manage.py seed_demo_inventory
 docker compose run --rm web python manage.py seed_demo_sales
 docker compose run --rm web python manage.py seed_demo_documents
 docker compose run --rm web python manage.py seed_demo_notifications
+docker compose run --rm web python manage.py seed_demo_invoices
 docker compose up
 ```
 
@@ -40,20 +41,28 @@ docker compose up
 
 - `/` — portada pública.
 - `/vehicles/` — catálogo público.
-- `/dashboard/` — dashboard interno.
+- `/accounts/profile/` — perfil del usuario.
+- `/dashboard/` — entrada interna por rol.
+- `/dashboard/admin/` — dashboard administrador.
+- `/dashboard/billing/` — dashboard facturación.
 - `/dashboard/vehicles/` — gestión interna de vehículos.
 - `/dashboard/customers/` — gestión de clientes.
 - `/dashboard/inventory/` — inventario.
 - `/dashboard/sales/` — ventas, cotizaciones y reservas.
 - `/dashboard/documents/` — documentos y recursos multimedia.
 - `/dashboard/notifications/` — bandeja de notificaciones.
-- `/dashboard/notifications/compose/` — enviar notificación.
-- `/dashboard/notifications/templates/` — plantillas.
+- `/dashboard/invoices/` — facturación y comprobantes.
+- `/dashboard/reports/` — reportes empresariales.
+- `/api/reports/summary/` — resumen API de reportes.
 
 ## Nota sobre datos
 
 Los datos operativos se guardan en PostgreSQL. Los comandos `seed_demo_*` crean registros demo en base de datos. No son tablas HTML estáticas.
 
+
+## Versión actual
+
+`v0.12_invoices_billing` agrega facturación interna, comprobantes, pagos aplicados, vista imprimible, numeración por sucursal y corrige `/dashboard/` + estilos de perfil.
 
 ## Versiones
 
