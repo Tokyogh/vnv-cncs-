@@ -3,12 +3,12 @@
 {% block content %}
 <section class="public-hero">
   <div class="public-hero-content">
-    <span class="eyebrow">Concesionaria automotriz</span>
-    <h1>Encuentra vehículos, solicita información y conecta con la sucursal correcta.</h1>
-    <p>Vinova Pro presenta el catálogo al cliente de forma clara y profesional, mientras la operación interna queda protegida para el equipo autorizado.</p>
+    <span class="eyebrow">{{ public_settings.hero_eyebrow|default:'Concesionaria automotriz' }}</span>
+    <h1>{{ public_settings.hero_title|default:'Encuentra vehículos, solicita información y conecta con la sucursal correcta.' }}</h1>
+    <p>{{ public_settings.hero_subtitle|default:'Vinova Pro presenta el catálogo al cliente de forma clara y profesional, mientras la operación interna queda protegida para el equipo autorizado.' }}</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">Ver vehículos disponibles</a>
-      <a class="btn btn-light" href="#atencion">Solicitar atención</a>
+      <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
+      <a class="btn btn-light" href="#atencion">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
     </div>
     <div class="public-stats">
       <article><strong>{{ public_vehicle_count }}</strong><span>Vehículos publicados</span></article>
@@ -48,8 +48,8 @@
 <section class="public-section">
   <div class="section-heading">
     <span class="eyebrow">Vehículos</span>
-    <h2>Modelos destacados</h2>
-    <p>Una presentación comercial limpia, distinta a Vinova Lite, pero conservando su lógica de catálogo, ficha visual y contacto.</p>
+    <h2>{{ public_settings.catalog_intro_title|default:'Modelos destacados' }}</h2>
+    <p>{{ public_settings.catalog_intro_text|default:'Una presentación comercial limpia, distinta a Vinova Lite, pero conservando su lógica de catálogo, ficha visual y contacto.' }}</p>
   </div>
   <div class="vehicle-grid public-grid">
     {% for vehicle in display_vehicles %}
@@ -67,7 +67,7 @@
           <div class="vehicle-meta">
             <span>{{ vehicle.color|default:'Color N/D' }}</span>
             {% if vehicle.branch %}<span>{{ vehicle.branch.city|default:vehicle.branch.name }}</span>{% endif %}
-            {% if vehicle.price %}<strong>${{ vehicle.price }}</strong>{% endif %}
+            {% if public_settings.show_vehicle_prices and vehicle.price %}<strong>${{ vehicle.price }}</strong>{% endif %}
           </div>
           <button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button>
         </div>
@@ -81,7 +81,7 @@
 <section class="public-section public-process" id="atencion">
   <div class="section-heading">
     <span class="eyebrow">Atención comercial</span>
-    <h2>Un flujo simple para clientes, completo para la empresa</h2>
+    <h2>{{ public_settings.attention_title|default:'Un flujo simple para clientes, completo para la empresa' }}</h2>
   </div>
   <div class="process-grid">
     <article><strong>1</strong><h3>Explora el catálogo</h3><p>El cliente ve vehículos, fotos, datos comerciales y disponibilidad sin entrar al área administrativa.</p></article>
@@ -90,6 +90,7 @@
   </div>
 </section>
 
+{% if public_settings.show_public_branches %}
 <section class="public-section" id="concesionarias">
   <div class="section-heading">
     <span class="eyebrow">Sucursales</span>
@@ -108,5 +109,6 @@
     {% endfor %}
   </div>
 </section>
+{% endif %}
 
 {% endblock %}

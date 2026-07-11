@@ -3,7 +3,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 
 IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
-DOCUMENT_EXTENSIONS = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv'}
+DOCUMENT_EXTENSIONS = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.p12', '.pfx'}
 MODEL_3D_EXTENSIONS = {'.glb', '.gltf', '.usdz'}
 VIDEO_EXTENSIONS = {'.mp4', '.webm', '.mov'}
 

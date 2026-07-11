@@ -22,7 +22,7 @@ PERMISSIONS = [
     ('sales', 'sales.reserve', 'Crear reservas'), ('sales', 'sales.sell', 'Registrar ventas'),
     ('invoices', 'invoices.view', 'Ver facturación'), ('invoices', 'invoices.issue', 'Emitir facturas'), ('invoices', 'invoices.manage', 'Gestionar facturación'), ('invoices', 'invoices.void', 'Anular comprobantes'), ('documents', 'documents.view', 'Ver biblioteca documental'),
     ('documents', 'documents.manage', 'Gestionar documentos y recursos'), ('documents', 'documents.download_private', 'Descargar documentos privados'),
-    ('notifications', 'notifications.view', 'Ver notificaciones'), ('notifications', 'notifications.send', 'Enviar notificaciones'), ('notifications', 'notifications.manage_templates', 'Gestionar plantillas de notificación'), ('reports', 'reports.view', 'Ver reportes'), ('audit', 'audit.view', 'Ver auditoría'),
+    ('notifications', 'notifications.view', 'Ver notificaciones'), ('notifications', 'notifications.send', 'Enviar notificaciones'), ('notifications', 'notifications.manage_templates', 'Gestionar plantillas de notificación'), ('reports', 'reports.view', 'Ver reportes'), ('enterprise', 'enterprise.manage', 'Gestionar centro empresarial'), ('sri', 'sri.manage', 'Gestionar configuración SRI'), ('approvals', 'approvals.manage', 'Gestionar políticas de aprobación'), ('audit', 'audit.view', 'Ver auditoría'),
 ]
 ROLE_PERMISSION_MAP = {
     'admin_general': [p[1] for p in PERMISSIONS],

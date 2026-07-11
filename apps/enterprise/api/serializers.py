@@ -1,0 +1,52 @@
+from rest_framework import serializers
+
+from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
+
+
+class CompanyPublicSettingsSerializer(serializers.ModelSerializer):
+    company_name = serializers.CharField(source="company.commercial_name", read_only=True)
+
+    class Meta:
+        model = CompanyPublicSettings
+        fields = [
+            "id",
+            "company",
+            "company_name",
+            "website",
+            "whatsapp",
+            "public_email",
+            "public_phone",
+            "public_address",
+            "opening_hours",
+            "hero_title",
+            "hero_subtitle",
+            "catalog_intro_title",
+            "footer_text",
+            "show_public_branches",
+            "show_vehicle_prices",
+            "updated_at",
+        ]
+        read_only_fields = ["company_name", "updated_at"]
+
+
+class ApprovalPolicySerializer(serializers.ModelSerializer):
+    action_label = serializers.CharField(source="get_action_display", read_only=True)
+    mode_label = serializers.CharField(source="get_mode_display", read_only=True)
+
+    class Meta:
+        model = ApprovalPolicy
+        fields = [
+            "id",
+            "company",
+            "action",
+            "action_label",
+            "mode",
+            "mode_label",
+            "threshold_amount",
+            "threshold_percent",
+            "applies_to_roles",
+            "requires_reason",
+            "notify_supervisors",
+            "is_active",
+            "notes",
+        ]

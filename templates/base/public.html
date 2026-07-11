@@ -5,16 +5,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}Vinova Pro{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v=0.12.0">
+  <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v=0.14.0">
+  {% if vinova_company %}<style>:root{--primary:{{ vinova_company.primary_color|default:'#123b63' }};--surface-2:{{ vinova_company.secondary_color|default:'#eef3f8' }};}</style>{% endif %}
   <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
   <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-  <script defer src="{% static 'js/vinova.js' %}?v=0.12.0"></script>
+  <script defer src="{% static 'js/vinova.js' %}?v=0.14.0"></script>
 </head>
 <body class="public-body">
   <header class="public-header">
     <a class="public-brand" href="{% url 'dashboard:home' %}" aria-label="Inicio Vinova Pro">
       <span class="brand-mark">V</span>
-      <span><strong>Vinova Pro</strong><small>Concesionaria</small></span>
+      <span><strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong><small>Concesionaria</small></span>
     </a>
     <nav class="public-nav" aria-label="Navegación principal">
       <a href="{% url 'dashboard:home' %}">Inicio</a>
@@ -43,11 +44,11 @@
 
   <footer class="public-footer">
     <div>
-      <strong>Vinova Pro</strong>
-      <p>Plataforma web empresarial para operación automotriz y experiencia comercial de concesionaria.</p>
+      <strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong>
+      <p>{{ vinova_public_settings.footer_text|default:'Plataforma web empresarial para operación automotriz y experiencia comercial de concesionaria.' }}</p>
     </div>
     <div>
-      <span>Catálogo · Cotización · Sucursales · Postventa</span>
+      <span>{% if vinova_public_settings.public_phone %}{{ vinova_public_settings.public_phone }} · {% endif %}{% if vinova_public_settings.public_email %}{{ vinova_public_settings.public_email }}{% else %}Catálogo · Cotización · Sucursales · Postventa{% endif %}</span>
       <small>El área administrativa está protegida por permisos internos.</small>
     </div>
   </footer>

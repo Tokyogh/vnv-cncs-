@@ -22,8 +22,9 @@
       {% if request.user.can_view_notifications %}<a href="{% url 'notifications_internal:inbox' %}">Notificaciones</a>{% endif %}
     {% endif %}
 
-    {% if request.user.can_manage_companies or request.user.can_manage_branches or request.user.can_manage_users %}
+    {% if request.user.can_manage_enterprise_settings or request.user.can_manage_companies or request.user.can_manage_branches or request.user.can_manage_users %}
       <span class="side-nav-label">Administración</span>
+      {% if request.user.can_manage_enterprise_settings %}<a href="{% url 'enterprise:home' %}">Centro empresarial</a>{% endif %}
       {% if request.user.can_manage_companies %}<a href="{% url 'companies:list' %}">Empresas</a>{% endif %}
       {% if request.user.can_manage_branches %}<a href="{% url 'branches:list' %}">Sucursales</a>{% endif %}
       {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>{% endif %}
@@ -36,7 +37,7 @@
     {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.13 Reportes</span>
-    <small>Indicadores, exportación y control</small>
+    <span>v0.14 Control Center</span>
+    <small>Configuración, SRI base y aprobaciones</small>
   </div>
 </aside>

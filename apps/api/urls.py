@@ -11,6 +11,8 @@ from apps.inventory.api.views import BranchStockViewSet, InventoryCategoryViewSe
 from apps.invoices.api.views import InvoiceLineViewSet, InvoicePaymentApplicationViewSet, InvoiceRecordViewSet, InvoiceSequenceViewSet, InvoiceStatusHistoryViewSet
 from apps.sales.api.views import SaleLineViewSet, SalePaymentViewSet, SaleRecordViewSet, SaleStatusHistoryViewSet
 from apps.reports.api.views import ReportDetailAPIView, ReportSummaryAPIView
+from apps.enterprise.api.views import ApprovalPolicyViewSet, CompanyPublicSettingsViewSet
+from apps.sri_integration.api.views import SriConfigurationViewSet, SriEstablishmentViewSet, SriSequenceViewSet
 from apps.vehicles.api.views import VehicleViewSet
 
 router = DefaultRouter()
@@ -41,6 +43,11 @@ router.register("invoice-lines", InvoiceLineViewSet, basename="invoice-lines")
 router.register("invoice-payments", InvoicePaymentApplicationViewSet, basename="invoice-payments")
 router.register("invoice-sequences", InvoiceSequenceViewSet, basename="invoice-sequences")
 router.register("invoice-status-history", InvoiceStatusHistoryViewSet, basename="invoice-status-history")
+router.register("company-public-settings", CompanyPublicSettingsViewSet, basename="company-public-settings")
+router.register("approval-policies", ApprovalPolicyViewSet, basename="approval-policies")
+router.register("sri-configurations", SriConfigurationViewSet, basename="sri-configurations")
+router.register("sri-establishments", SriEstablishmentViewSet, basename="sri-establishments")
+router.register("sri-sequences", SriSequenceViewSet, basename="sri-sequences")
 
 urlpatterns = [
     path("", include(router.urls)),

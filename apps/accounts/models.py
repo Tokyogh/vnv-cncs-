@@ -111,6 +111,9 @@ class User(AbstractUser):
                 "notifications.send",
                 "notifications.manage_templates",
                 "reports.view",
+                "enterprise.manage",
+                "sri.manage",
+                "approvals.manage",
                 "audit.view",
             ],
         ).exists()
@@ -212,6 +215,19 @@ class User(AbstractUser):
     @property
     def can_manage_notification_templates(self):
         return self.has_perm_code("notifications.manage_templates")
+
+
+    @property
+    def can_manage_enterprise_settings(self):
+        return self.has_perm_code("enterprise.manage")
+
+    @property
+    def can_manage_sri_settings(self):
+        return self.has_perm_code("sri.manage")
+
+    @property
+    def can_manage_approval_policies(self):
+        return self.has_perm_code("approvals.manage")
 
     @property
     def can_view_reports(self):

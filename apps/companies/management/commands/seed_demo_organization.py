@@ -3,6 +3,9 @@ from django.db import transaction
 
 from apps.branches.models import Branch
 from apps.companies.models import Company
+from apps.enterprise.services import ensure_default_approval_policies, ensure_public_settings
+from apps.sri_integration.selectors import get_or_create_sri_configuration
+from apps.sri_integration.models import SriEstablishment, SriSequence
 
 
 class Command(BaseCommand):
@@ -58,6 +61,23 @@ class Command(BaseCommand):
                 "is_active": True,
             },
         ]
+        branch_objects = []
         for data in branches:
-            Branch.objects.update_or_create(company=company, code=data["code"], defaults=data)
-        self.stdout.write(self.style.SUCCESS("Empresa y sucursales demo creadas."))
+            branch, _ = Branch.objects.update_or_create(company=company, code=data["code"], defaults=data)
+            branch_objects.append(branch)
+
+        public_settings = ensure_public_settings(company)
+        public_settings.public_email = public_settings.public_email or "contacto@vinova.local"
+        public_settings.public_phone = public_settings.public_phone or "+593 2 000 0000"
+        public_settings.whatsapp = public_settings.whatsapp or "+593 99 000 0000"
+        public_settings.public_address = public_settings.public_address or "Matriz demo de Vinova Pro"
+        public_settings.opening_hours = public_settings.opening_hours or "Lunes a viernes: 09h00 - 18h00"
+        public_settings.save()
+
+        sri = get_or_create_sri_configuration(company)
+        if not sri.establishments.exists() and branch_objects:
+            est = SriEstablishment.objects.create(configuration=sri, establishment_code="001", emission_point_code="001", name="Matriz", branch=branch_objects[0], address=branch_objects[0].address, is_default=True)
+            SriSequence.objects.get_or_create(establishment=est, document_type=SriSequence.DocumentType.INVOICE, defaults={"current_number": 0, "start_number": 1})
+            SriSequence.objects.get_or_create(establishment=est, document_type=SriSequence.DocumentType.CREDIT_NOTE, defaults={"current_number": 0, "start_number": 1})
+        ensure_default_approval_policies(company=company)
+        self.stdout.write(self.style.SUCCESS("Empresa, sucursales y control empresarial demo creados."))
