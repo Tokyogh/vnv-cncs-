@@ -19,6 +19,7 @@
       <span>Descarga una plantilla o sube un archivo para validar.</span>
       <div class="module-actions">
         <a class="btn btn-light" href="{% url 'imports_internal:template' value %}">Plantilla CSV</a>
+        <a class="btn btn-light" href="{% url 'imports_internal:template' value %}?format=xlsx">Plantilla Excel</a>
         <a class="btn btn-secondary" href="{% url 'imports_internal:create' %}?type={{ value }}">Importar</a>
       </div>
     </article>

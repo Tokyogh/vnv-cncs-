@@ -19,7 +19,10 @@ def vehicle_catalog_queryset():
 
 
 def public_vehicle_queryset():
-    return vehicle_catalog_queryset().filter(status=Vehicle.Status.AVAILABLE)
+    return vehicle_catalog_queryset().filter(
+        status=Vehicle.Status.AVAILABLE,
+        published_at__isnull=False,
+    )
 
 
 def internal_vehicle_queryset(*, query: str = "", status: str = "", branch=None):

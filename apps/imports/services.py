@@ -14,6 +14,10 @@ from django.utils import timezone
 from django.utils.text import slugify
 from openpyxl import Workbook, load_workbook
 from openpyxl.comments import Comment
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Protection, Side
+from openpyxl.utils import get_column_letter
+from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from apps.audit.services import audit_log
@@ -24,6 +28,10 @@ from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem,
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleCommercialHighlight, VehicleModel, VehiclePartSpecification
 
 MAX_PREVIEW_ROWS = 20
+MIN_VEHICLE_YEAR = 1886
+MAX_VEHICLE_YEAR_OFFSET = 2
+
+VEHICLE_REQUIRED_HEADERS = {"marca", "modelo", "año", "vin"}
 
 HEADER_ALIASES = {
     "año": "year",
@@ -253,6 +261,19 @@ def to_bool(value: Any, default: bool = False) -> bool:
     return raw in {"1", "si", "sí", "true", "yes", "y", "publico", "público", "activo"}
 
 
+def to_bool_strict(value: Any, *, default: bool = False, field_label: str = "valor") -> bool:
+    raw = clean_cell(value).lower()
+    if raw == "":
+        return default
+    truthy = {"1", "si", "sí", "true", "yes", "y", "publico", "público", "activo"}
+    falsy = {"0", "no", "false", "n", "inactivo", "privado"}
+    if raw in truthy:
+        return True
+    if raw in falsy:
+        return False
+    raise ValidationError(f"{field_label}: usa únicamente sí o no.")
+
+
 def calculate_file_hash(file_obj) -> str:
     digest = hashlib.sha256()
     if hasattr(file_obj, "seek"):
@@ -371,19 +392,35 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
         errors.append("El modelo es obligatorio.")
     if not vin:
         errors.append("El VIN es obligatorio.")
+    elif len(vin) > 40:
+        errors.append("El VIN no puede superar 40 caracteres.")
+    elif Vehicle.objects.filter(vin__iexact=vin, is_deleted=True).exists():
+        errors.append("El VIN pertenece a un vehículo eliminado. Debe restaurarse o revisarse manualmente antes de importar.")
+    if len(brand) > 120:
+        errors.append("La marca no puede superar 120 caracteres.")
+    if len(model) > 120:
+        errors.append("El modelo no puede superar 120 caracteres.")
     try:
         year = to_int(payload.get("year"))
         if not year:
             errors.append("El año es obligatorio.")
+        elif year < MIN_VEHICLE_YEAR or year > timezone.now().year + MAX_VEHICLE_YEAR_OFFSET:
+            errors.append(
+                f"El año debe estar entre {MIN_VEHICLE_YEAR} y {timezone.now().year + MAX_VEHICLE_YEAR_OFFSET}."
+            )
     except ValidationError as exc:
         errors.append(str(exc))
     try:
         price = to_decimal(payload.get("price"), None)
+        if price is not None and price < 0:
+            errors.append("El precio no puede ser negativo.")
     except ValidationError as exc:
         price = None
         errors.append(str(exc))
     try:
         mileage = to_int(payload.get("mileage"), 0) or 0
+        if mileage < 0:
+            errors.append("El kilometraje no puede ser negativo.")
     except ValidationError as exc:
         mileage = 0
         errors.append(str(exc))
@@ -395,8 +432,30 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
     if getattr(batch, "require_vehicle_branch", False) and not branch:
         errors.append("La sucursal es obligatoria para esta importación de vehículos. Indícala por fila o selecciona una sucursal por defecto.")
     status_raw = payload.get("status", "disponible").lower()
-    status = VEHICLE_STATUS_MAP.get(status_raw, Vehicle.Status.AVAILABLE)
-    publish_catalog = to_bool(payload.get("publish_catalog"), status == Vehicle.Status.AVAILABLE)
+    status = VEHICLE_STATUS_MAP.get(status_raw)
+    if status is None:
+        status = Vehicle.Status.AVAILABLE
+        errors.append("Estado no reconocido. Usa Disponible, Reservado, Vendido, En mantenimiento, Oculto o Archivado.")
+    try:
+        publish_catalog = to_bool_strict(
+            payload.get("publish_catalog"),
+            default=status == Vehicle.Status.AVAILABLE,
+            field_label="Publicar en catálogo",
+        )
+    except ValidationError as exc:
+        publish_catalog = False
+        errors.append(str(exc))
+    try:
+        is_featured = to_bool_strict(
+            payload.get("is_featured"),
+            default=False,
+            field_label="Destacado",
+        )
+    except ValidationError as exc:
+        is_featured = False
+        errors.append(str(exc))
+    if publish_catalog and status != Vehicle.Status.AVAILABLE:
+        errors.append("Solo los vehículos con estado Disponible pueden publicarse en el catálogo.")
     if publish_catalog and not payload.get("status"):
         status = Vehicle.Status.AVAILABLE
     normalized = {
@@ -414,7 +473,7 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
         "branch_source": "archivo" if branch_was_requested else ("sucursal_por_defecto" if branch else "sin_sucursal"),
         "short_description": payload.get("short_description", ""),
         "description": payload.get("description", ""),
-        "is_featured": to_bool(payload.get("is_featured"), False),
+        "is_featured": is_featured,
         "publish_catalog": publish_catalog,
         "part_specs": _vehicle_part_specs_from_payload(payload),
         "highlights": _vehicle_highlights_from_payload(payload),
@@ -537,17 +596,64 @@ def validate_import_batch(*, batch: ImportBatch, actor=None) -> ImportBatch:
     errors: list[dict[str, Any]] = []
     preview: list[dict[str, Any]] = []
 
+    normalized_rows: list[dict[str, Any]] = []
     for index, payload in enumerate(rows, start=2):  # 1 = header
         normalized, row_errors = normalizer(payload, batch=batch)
+        normalized_rows.append(
+            {
+                "index": index,
+                "payload": payload,
+                "normalized": normalized,
+                "errors": list(row_errors),
+            }
+        )
+
+    if batch.import_type == ImportBatch.ImportType.VEHICLES:
+        vin_rows: dict[str, list[dict[str, Any]]] = {}
+        for item in normalized_rows:
+            vin = (item["normalized"].get("vin") or "").strip().upper()
+            if vin:
+                vin_rows.setdefault(vin, []).append(item)
+        for vin, duplicated in vin_rows.items():
+            if len(duplicated) > 1:
+                row_numbers = ", ".join(str(item["index"]) for item in duplicated)
+                message = f"VIN duplicado dentro del archivo ({vin}) en las filas {row_numbers}. Cada VIN debe aparecer una sola vez."
+                for item in duplicated:
+                    item["errors"].append(message)
+
+    for item in normalized_rows:
+        index = item["index"]
+        payload = item["payload"]
+        normalized = item["normalized"]
+        row_errors = item["errors"]
         status = ImportRow.RowStatus.INVALID if row_errors else ImportRow.RowStatus.VALID
         if row_errors:
             invalid += 1
             errors.append({"row": index, "errors": row_errors})
         else:
             valid += 1
-        ImportRow.objects.create(batch=batch, row_number=index, status=status, payload=payload, normalized_payload=normalized, errors=row_errors)
+        ImportRow.objects.create(
+            batch=batch,
+            row_number=index,
+            status=status,
+            payload=payload,
+            normalized_payload=normalized,
+            errors=row_errors,
+        )
         if len(preview) < MAX_PREVIEW_ROWS:
-            preview.append({"row": index, "status": status, "payload": payload, "normalized": normalized, "errors": row_errors})
+            preview.append(
+                {
+                    "row": index,
+                    "status": status,
+                    "payload": payload,
+                    "normalized": normalized,
+                    "errors": row_errors,
+                }
+            )
+
+    if not rows:
+        invalid = 1
+        errors = [{"row": "archivo", "errors": ["El archivo no contiene filas de datos para importar."]}]
 
     batch.total_rows = len(rows)
     batch.valid_rows = valid
@@ -555,10 +661,27 @@ def validate_import_batch(*, batch: ImportBatch, actor=None) -> ImportBatch:
     batch.error_count = invalid
     batch.preview_rows = preview
     batch.errors = errors[:100]
-    batch.status = ImportBatch.Status.VALIDATED if invalid == 0 else ImportBatch.Status.FAILED
+    batch.status = ImportBatch.Status.VALIDATED if invalid == 0 and valid > 0 else ImportBatch.Status.FAILED
     batch.validated_at = timezone.now()
-    batch.save(update_fields=["total_rows", "valid_rows", "invalid_rows", "error_count", "preview_rows", "errors", "status", "validated_at", "updated_at"])
-    audit_log(user=actor, action="imports.batch.validate", target=batch, after={"rows": batch.total_rows, "valid": valid, "invalid": invalid})
+    batch.save(
+        update_fields=[
+            "total_rows",
+            "valid_rows",
+            "invalid_rows",
+            "error_count",
+            "preview_rows",
+            "errors",
+            "status",
+            "validated_at",
+            "updated_at",
+        ]
+    )
+    audit_log(
+        user=actor,
+        action="imports.batch.validate",
+        target=batch,
+        after={"rows": batch.total_rows, "valid": valid, "invalid": invalid},
+    )
     return batch
 
 
@@ -571,6 +694,44 @@ def _vehicle_slug(*, brand: VehicleBrand, model: VehicleModel, year: int, versio
         candidate = f"{base[:180-len(suffix)]}{suffix}"
         counter += 1
     return candidate
+
+
+def _get_or_create_vehicle_brand(name: str) -> VehicleBrand:
+    brand = VehicleBrand.objects.filter(name__iexact=name).first()
+    if brand:
+        if not brand.is_active:
+            brand.is_active = True
+            brand.save(update_fields=["is_active", "updated_at"])
+        return brand
+    return VehicleBrand.objects.create(name=name, is_active=True)
+
+
+def _get_or_create_vehicle_model(*, brand: VehicleBrand, name: str) -> VehicleModel:
+    model = VehicleModel.objects.filter(brand=brand, name__iexact=name).first()
+    if model:
+        if not model.is_active:
+            model.is_active = True
+            model.save(update_fields=["is_active", "updated_at"])
+        return model
+    return VehicleModel.objects.create(brand=brand, name=name, is_active=True)
+
+
+def _import_vehicle_snapshot(vehicle: Vehicle) -> dict[str, Any]:
+    return {
+        "brand": vehicle.brand_id,
+        "model": vehicle.model_id,
+        "branch": vehicle.branch_id,
+        "year": vehicle.year,
+        "version": vehicle.version,
+        "vin": vehicle.vin,
+        "plate": vehicle.plate,
+        "color": vehicle.color,
+        "mileage": vehicle.mileage,
+        "price": str(vehicle.price) if vehicle.price is not None else None,
+        "status": vehicle.status,
+        "is_featured": vehicle.is_featured,
+        "published_at": vehicle.published_at.isoformat() if vehicle.published_at else None,
+    }
 
 
 def _sync_vehicle_catalog_details(vehicle: Vehicle, data: dict[str, Any]) -> None:
@@ -607,8 +768,8 @@ def _sync_vehicle_catalog_details(vehicle: Vehicle, data: dict[str, Any]) -> Non
 
 def _apply_vehicle(row: ImportRow, actor) -> tuple[str, Vehicle]:
     data = row.normalized_payload
-    brand, _ = VehicleBrand.objects.get_or_create(name=data["brand"], defaults={"is_active": True})
-    model, _ = VehicleModel.objects.get_or_create(brand=brand, name=data["model"], defaults={"is_active": True})
+    brand = _get_or_create_vehicle_brand(data["brand"])
+    model = _get_or_create_vehicle_model(brand=brand, name=data["model"])
     branch = Branch.objects.filter(pk=data.get("branch_id")).first() if data.get("branch_id") else None
     status = data.get("status") or Vehicle.Status.AVAILABLE
     defaults = {
@@ -626,19 +787,37 @@ def _apply_vehicle(row: ImportRow, actor) -> tuple[str, Vehicle]:
         "description": data.get("description", ""),
         "is_featured": data.get("is_featured", False),
     }
-    if data.get("publish_catalog") and status == Vehicle.Status.AVAILABLE:
-        defaults["published_at"] = timezone.now()
-    vehicle = Vehicle.objects.filter(vin=data["vin"]).first()
+    vehicle = Vehicle.objects.filter(vin__iexact=data["vin"], is_deleted=False).first()
     if vehicle:
+        before = _import_vehicle_snapshot(vehicle)
+        defaults["published_at"] = (
+            vehicle.published_at or timezone.now()
+            if data.get("publish_catalog") and status == Vehicle.Status.AVAILABLE
+            else None
+        )
         for field, value in defaults.items():
-            if field == "published_at" and vehicle.published_at:
-                continue
             setattr(vehicle, field, value)
         vehicle.save()
         _sync_vehicle_catalog_details(vehicle, data)
+        audit_log(
+            user=actor,
+            action="imports.vehicle.update",
+            target=vehicle,
+            before=before,
+            after=_import_vehicle_snapshot(vehicle),
+            metadata={"batch_id": row.batch_id, "row_number": row.row_number},
+        )
         return "updated", vehicle
+    defaults["published_at"] = timezone.now() if data.get("publish_catalog") and status == Vehicle.Status.AVAILABLE else None
     vehicle = Vehicle.objects.create(vin=data["vin"], public_slug=_vehicle_slug(brand=brand, model=model, year=data["year"], version=data.get("version", ""), vin=data["vin"]), **defaults)
     _sync_vehicle_catalog_details(vehicle, data)
+    audit_log(
+        user=actor,
+        action="imports.vehicle.create",
+        target=vehicle,
+        after=_import_vehicle_snapshot(vehicle),
+        metadata={"batch_id": row.batch_id, "row_number": row.row_number},
+    )
     return "created", vehicle
 
 
@@ -823,45 +1002,255 @@ def template_valid_values(import_type: str) -> dict[str, list[str]]:
 
 
 def build_template_workbook(import_type: str) -> Workbook:
-    headers, rows = sample_template_rows(import_type)
+    headers, example_rows = sample_template_rows(import_type)
     workbook = Workbook()
+    workbook.properties.title = f"Plantilla Vinova Pro - {dict(ImportBatch.ImportType.choices).get(import_type, import_type)}"
+    workbook.properties.subject = "Importación masiva validada por Vinova Pro"
+    workbook.properties.creator = "Vinova Pro"
+
+    navy = "17365D"
+    corporate_blue = "2F75B5"
+    required_fill = "1F4E78"
+    optional_fill = "5B9BD5"
+    instruction_fill = "EAF3F8"
+    example_fill = "FFF2CC"
+    danger_fill = "FCE4D6"
+    white = "FFFFFF"
+    muted_text = "5B6573"
+    thin_gray = Side(style="thin", color="D9E2F3")
+    border = Border(left=thin_gray, right=thin_gray, top=thin_gray, bottom=thin_gray)
+
+    required_by_type = {
+        ImportBatch.ImportType.VEHICLES: VEHICLE_REQUIRED_HEADERS,
+        ImportBatch.ImportType.CUSTOMERS: {"tipo"},
+        ImportBatch.ImportType.INVENTORY: {"sku", "nombre", "precio"},
+        ImportBatch.ImportType.STOCK: {"sku", "cantidad"},
+    }
+    required_headers = required_by_type.get(import_type, set())
+
     ws = workbook.active
     ws.title = "datos"
+    ws.sheet_view.showGridLines = False
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(headers))}500"
+    ws.row_dimensions[1].height = 34
     ws.append(headers)
-    for row in rows:
-        ws.append(row)
+
     for col_idx, header in enumerate(headers, start=1):
         cell = ws.cell(row=1, column=col_idx)
-        cell.comment = Comment("Campo reconocido por Vinova Pro. No cambiar encabezado.", "Vinova Pro")
-        ws.column_dimensions[cell.column_letter].width = max(16, min(34, len(str(header)) + 4))
+        is_required = header in required_headers
+        cell.fill = PatternFill("solid", fgColor=required_fill if is_required else optional_fill)
+        cell.font = Font(color=white, bold=True, size=10)
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = border
+        requirement = "OBLIGATORIO" if is_required else "OPCIONAL"
+        cell.comment = Comment(
+            f"Campo {requirement}. Encabezado reconocido por Vinova Pro; no cambies su nombre.",
+            "Vinova Pro",
+        )
+        width = max(15, min(32, len(str(header)) + 5))
+        if header in {"descripcion_publica", "resumen", "motor", "transmision", "seguridad", "interior", "tecnologia"}:
+            width = 28
+        ws.column_dimensions[get_column_letter(col_idx)].width = width
 
+    # Área editable limpia: el ejemplo vive en una hoja separada para evitar importarlo por accidente.
+    for row in range(2, 502):
+        ws.row_dimensions[row].height = 21
+        for col in range(1, len(headers) + 1):
+            cell = ws.cell(row=row, column=col)
+            cell.border = border
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+            cell.protection = Protection(locked=False)
+
+    header_to_column = {header: idx + 1 for idx, header in enumerate(headers)}
+    last_data_letter = get_column_letter(len(headers))
+    for required_header in required_headers:
+        if required_header not in header_to_column:
+            continue
+        letter = get_column_letter(header_to_column[required_header])
+        ws.conditional_formatting.add(
+            f"{letter}2:{letter}500",
+            FormulaRule(
+                formula=[f'AND(COUNTA($A2:${last_data_letter}2)>0,LEN(TRIM({letter}2))=0)'],
+                stopIfTrue=False,
+                fill=PatternFill("solid", fgColor=danger_fill),
+            ),
+        )
+
+    # Formatos de datos más comunes.
+    for header in ["año", "kilometraje", "cantidad", "stock_minimo"]:
+        if header in header_to_column:
+            letter = get_column_letter(header_to_column[header])
+            ws[f"{letter}2"].number_format = "0"
+            for row in range(2, 502):
+                ws[f"{letter}{row}"].number_format = "0"
+    for header in ["precio", "costo"]:
+        if header in header_to_column:
+            letter = get_column_letter(header_to_column[header])
+            for row in range(2, 502):
+                ws[f"{letter}{row}"].number_format = '$#,##0.00'
+
+    # Validaciones visuales. La validación del servidor sigue siendo la fuente de verdad.
+    canonical_status = {
+        ImportBatch.ImportType.VEHICLES: ["Disponible", "Reservado", "Vendido", "En mantenimiento", "Oculto", "Archivado"],
+        ImportBatch.ImportType.CUSTOMERS: ["prospecto", "activo", "vip", "inactivo", "archivado"],
+        ImportBatch.ImportType.INVENTORY: ["activo", "inactivo", "archivado"],
+    }
+    if "estado" in header_to_column and import_type in canonical_status:
+        dv = DataValidation(type="list", formula1='"' + ",".join(canonical_status[import_type]) + '"', allow_blank=True)
+        dv.error = "Selecciona un estado de la lista."
+        dv.errorTitle = "Estado no válido"
+        dv.prompt = "Selecciona un valor permitido."
+        dv.promptTitle = "Estado"
+        ws.add_data_validation(dv)
+        letter = get_column_letter(header_to_column["estado"])
+        dv.add(f"{letter}2:{letter}500")
+
+    for bool_header in ["publicar_en_catalogo", "destacado", "publico", "controla_stock"]:
+        if bool_header in header_to_column:
+            dv = DataValidation(type="list", formula1='"si,no"', allow_blank=True)
+            dv.error = "Usa únicamente si o no."
+            dv.errorTitle = "Valor no válido"
+            ws.add_data_validation(dv)
+            letter = get_column_letter(header_to_column[bool_header])
+            dv.add(f"{letter}2:{letter}500")
+
+    if "año" in header_to_column:
+        dv = DataValidation(
+            type="whole",
+            operator="between",
+            formula1=str(MIN_VEHICLE_YEAR),
+            formula2=str(timezone.now().year + MAX_VEHICLE_YEAR_OFFSET),
+            allow_blank=False,
+        )
+        dv.error = f"El año debe estar entre {MIN_VEHICLE_YEAR} y {timezone.now().year + MAX_VEHICLE_YEAR_OFFSET}."
+        dv.errorTitle = "Año no válido"
+        ws.add_data_validation(dv)
+        letter = get_column_letter(header_to_column["año"])
+        dv.add(f"{letter}2:{letter}500")
+
+    if "kilometraje" in header_to_column:
+        dv = DataValidation(type="whole", operator="greaterThanOrEqual", formula1="0", allow_blank=True)
+        dv.error = "El kilometraje no puede ser negativo."
+        ws.add_data_validation(dv)
+        letter = get_column_letter(header_to_column["kilometraje"])
+        dv.add(f"{letter}2:{letter}500")
+
+    if "precio" in header_to_column:
+        dv = DataValidation(type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=True)
+        dv.error = "El precio no puede ser negativo."
+        ws.add_data_validation(dv)
+        letter = get_column_letter(header_to_column["precio"])
+        dv.add(f"{letter}2:{letter}500")
+
+    # Hoja de instrucciones.
     instructions = workbook.create_sheet("instrucciones")
-    instructions.append(["Instrucciones"])
-    for line in template_instructions(import_type):
-        instructions.append([line])
+    instructions.sheet_view.showGridLines = False
+    instructions.merge_cells("A1:D1")
+    instructions["A1"] = f"Plantilla de importación · {dict(ImportBatch.ImportType.choices).get(import_type, import_type)}"
+    instructions["A1"].fill = PatternFill("solid", fgColor=navy)
+    instructions["A1"].font = Font(color=white, bold=True, size=16)
+    instructions["A1"].alignment = Alignment(vertical="center")
+    instructions.row_dimensions[1].height = 32
+    instructions["A3"] = "Cómo usar esta plantilla"
+    instructions["A3"].font = Font(color=navy, bold=True, size=12)
+    for idx, line in enumerate(template_instructions(import_type), start=4):
+        instructions[f"A{idx}"] = f"{idx - 3}. {line}"
+        instructions[f"A{idx}"].alignment = Alignment(wrap_text=True, vertical="top")
+        instructions[f"A{idx}"].fill = PatternFill("solid", fgColor=instruction_fill)
+        instructions[f"A{idx}"].border = border
+        instructions.row_dimensions[idx].height = 32
+    instructions["A12"] = "Leyenda"
+    instructions["A12"].font = Font(color=navy, bold=True)
+    instructions["A13"] = "Encabezado azul oscuro"
+    instructions["B13"] = "Campo obligatorio"
+    instructions["A13"].fill = PatternFill("solid", fgColor=required_fill)
+    instructions["A13"].font = Font(color=white, bold=True)
+    instructions["A14"] = "Encabezado azul claro"
+    instructions["B14"] = "Campo opcional"
+    instructions["A14"].fill = PatternFill("solid", fgColor=optional_fill)
+    instructions["A14"].font = Font(color=white, bold=True)
+    instructions.column_dimensions["A"].width = 82
+    instructions.column_dimensions["B"].width = 28
+    instructions.column_dimensions["C"].width = 18
+    instructions.column_dimensions["D"].width = 18
 
+    # Ejemplo separado: no se importa accidentalmente al cargar la hoja datos.
+    example = workbook.create_sheet("ejemplo")
+    example.sheet_view.showGridLines = False
+    example.freeze_panes = "A2"
+    example.append(headers)
+    for row in example_rows:
+        example.append(row)
+    for col_idx, header in enumerate(headers, start=1):
+        cell = example.cell(row=1, column=col_idx)
+        cell.fill = PatternFill("solid", fgColor=corporate_blue)
+        cell.font = Font(color=white, bold=True)
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = border
+        example.column_dimensions[get_column_letter(col_idx)].width = ws.column_dimensions[get_column_letter(col_idx)].width
+    for row in example.iter_rows(min_row=2, max_row=max(2, example.max_row), max_col=len(headers)):
+        for cell in row:
+            cell.fill = PatternFill("solid", fgColor=example_fill)
+            cell.border = border
+            cell.alignment = Alignment(wrap_text=True, vertical="top")
+    example["A4"] = "Este contenido es solo una guía. Copia los datos necesarios a la hoja 'datos'."
+    example["A4"].font = Font(color=muted_text, italic=True)
+
+    # Sucursales activas disponibles para usar como sucursal_codigo.
     branches = workbook.create_sheet("sucursales")
+    branches.sheet_view.showGridLines = False
     branches.append(["codigo", "nombre", "ciudad", "empresa"])
     for branch in Branch.objects.select_related("company").filter(is_active=True).order_by("company__commercial_name", "name"):
         branches.append([branch.code, branch.name, branch.city, branch.company.commercial_name or branch.company.legal_name])
+    for cell in branches[1]:
+        cell.fill = PatternFill("solid", fgColor=corporate_blue)
+        cell.font = Font(color=white, bold=True)
+        cell.border = border
+    branches.freeze_panes = "A2"
+    branches.auto_filter.ref = f"A1:D{max(2, branches.max_row)}"
+    for col, width in {"A": 22, "B": 30, "C": 22, "D": 34}.items():
+        branches.column_dimensions[col].width = width
+    for row in branches.iter_rows(min_row=2, max_row=max(2, branches.max_row), max_col=4):
+        for cell in row:
+            cell.border = border
+
+    if "sucursal_codigo" in header_to_column and branches.max_row >= 2:
+        letter = get_column_letter(header_to_column["sucursal_codigo"])
+        branch_range_name = DefinedName(
+            "SucursalesCodigos",
+            attr_text=f"'sucursales'!$A$2:$A${branches.max_row}",
+        )
+        workbook.defined_names.add(branch_range_name)
+        dv = DataValidation(type="list", formula1="SucursalesCodigos", allow_blank=True)
+        dv.error = "Selecciona un código de sucursal de la hoja sucursales."
+        dv.errorTitle = "Sucursal no válida"
+        ws.add_data_validation(dv)
+        dv.add(f"{letter}2:{letter}500")
 
     values_sheet = workbook.create_sheet("valores_validos")
+    values_sheet.sheet_view.showGridLines = False
     values = template_valid_values(import_type)
     max_len = max([len(v) for v in values.values()] or [0])
     keys = list(values.keys())
     values_sheet.append(keys)
     for idx in range(max_len):
         values_sheet.append([values[key][idx] if idx < len(values[key]) else "" for key in keys])
+    for cell in values_sheet[1]:
+        cell.fill = PatternFill("solid", fgColor=corporate_blue)
+        cell.font = Font(color=white, bold=True)
+        cell.border = border
+    values_sheet.freeze_panes = "A2"
+    for idx in range(1, len(keys) + 1):
+        values_sheet.column_dimensions[get_column_letter(idx)].width = 24
+    for row in values_sheet.iter_rows(min_row=2, max_row=max(2, values_sheet.max_row), max_col=max(1, len(keys))):
+        for cell in row:
+            cell.border = border
 
-    # Validaciones visuales básicas. No reemplazan la validación del servidor.
-    header_to_column = {header: idx + 1 for idx, header in enumerate(headers)}
-    if "estado" in header_to_column and "estado" in values:
-        dv = DataValidation(type="list", formula1='"' + ",".join(values["estado"][:20]) + '"', allow_blank=True)
-        ws.add_data_validation(dv)
-        dv.add(f"{ws.cell(row=2, column=header_to_column['estado']).coordinate}:{ws.cell(row=200, column=header_to_column['estado']).coordinate}")
-    for bool_header in ["publicar_en_catalogo", "destacado", "publico", "controla_stock"]:
-        if bool_header in header_to_column:
-            dv = DataValidation(type="list", formula1='"si,no"', allow_blank=True)
-            ws.add_data_validation(dv)
-            dv.add(f"{ws.cell(row=2, column=header_to_column[bool_header]).coordinate}:{ws.cell(row=200, column=header_to_column[bool_header]).coordinate}")
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.print_title_rows = "1:1"
+    workbook.active = 0
     return workbook
+

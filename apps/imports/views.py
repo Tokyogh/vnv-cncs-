@@ -69,6 +69,15 @@ class ImportCreateView(ImportPermissionMixin, FormView):
             initial["import_type"] = type_from_query
         return initial
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        selected_type = self.request.GET.get("type") or getattr(ctx.get("form"), "data", {}).get("import_type")
+        if selected_type not in dict(ImportBatch.ImportType.choices):
+            selected_type = ImportBatch.ImportType.VEHICLES
+        ctx["selected_import_type"] = selected_type
+        ctx["vehicle_import_mode"] = selected_type == ImportBatch.ImportType.VEHICLES
+        return ctx
+
     def form_valid(self, form):
         try:
             batch = create_import_batch(
@@ -143,11 +152,10 @@ class ImportTemplateDownloadView(ImportPermissionMixin, View):
             response = HttpResponse(output.read(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             response["Content-Disposition"] = f'attachment; filename="plantilla_{import_type}_vinova.xlsx"'
             return response
-        headers, rows = sample_template_rows(import_type)
+        headers, _example_rows = sample_template_rows(import_type)
         response = HttpResponse(content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="plantilla_{import_type}_vinova.csv"'
         response.write("\ufeff")
         writer = csv.writer(response)
         writer.writerow(headers)
-        writer.writerows(rows)
         return response

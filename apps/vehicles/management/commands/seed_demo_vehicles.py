@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.branches.models import Branch
@@ -44,6 +45,7 @@ class Command(BaseCommand):
                     "mileage": 0,
                     "price": price,
                     "status": Vehicle.Status.AVAILABLE,
+                    "published_at": timezone.now(),
                     "public_slug": slug,
                     "is_featured": featured,
                     "short_description": "Vehículo demo para validar presentación comercial y operación interna.",

@@ -1,10 +1,10 @@
-# Vinova Pro v0.15.1 — Importaciones seguras y plantillas de catálogo
+# Vinova Pro v0.15.2 — Flujo seguro de importación de vehículos
 
 Vinova Pro es una plataforma web empresarial modular para gestión automotriz: página pública, catálogo, vehículos, clientes, inventario, ventas, documentos, multimedia, notificaciones, facturación, reportes, usuarios, roles, permisos y operación interna.
 
 ## Versión actual
 
-`v0.15.1_imports_catalog_templates_hotfix`
+`v0.15.2_vehicle_import_flow_hotfix`
 
 Incluye todo lo anterior hasta `v0.14` y agrega el módulo de importaciones masivas. v0.14 conserva:
 
@@ -29,16 +29,21 @@ Incluye todo lo anterior hasta `v0.14` y agrega el módulo de importaciones masi
 - Las aprobaciones no deben frenar ventas normales: las políticas permiten acciones automáticas o aprobación solo en casos críticos.
 
 
-## Hotfix v0.15.1
+## Hotfix v0.15.2
 
-Esta versión mejora el módulo de importaciones antes de continuar con nuevos módulos grandes:
+Esta versión termina y refuerza el flujo de importación de vehículos antes de avanzar a módulos nuevos:
 
-- Los archivos originales de importación se guardan en `private/imports/originals/`, no en `media/`, porque pueden contener cédulas, RUC, correos, precios internos o stock.
-- El formulario de importación permite seleccionar una **sucursal por defecto** para completar filas que no traen `sucursal_codigo` o `sucursal`.
-- Puede activarse **exigir sucursal para vehículos** cuando la empresa no quiera vehículos sin ubicación operativa.
-- Las plantillas de vehículos ahora alimentan mejor el catálogo público con campos comerciales: `publicar_en_catalogo`, `destacado`, `descripcion_publica`, `motor`, `transmision`, `seguridad`, `interior`, `tecnologia`, `garantia`, `consumo`, `capacidad` y `etiquetas`.
-- Se agregan plantillas Excel `.xlsx` con hojas de instrucciones, sucursales y valores válidos.
-- La multimedia de vehículos no se importa por Excel/ZIP. Fotos, galería, modelo 3D, videos y manuales se suben desde la ficha del vehículo para mantener control y claridad.
+- Se agrega un botón visible **Importar vehículos** desde `/dashboard/vehicles/`.
+- La pantalla de carga muestra un flujo guiado de tres pasos y acceso directo a la plantilla Excel.
+- `publicar_en_catalogo=si/no` ahora controla realmente la visibilidad pública mediante `published_at`.
+- El catálogo público exige que el vehículo esté **Disponible y publicado**.
+- Se validan VIN duplicados dentro del mismo archivo, estados no reconocidos, booleanos inválidos, años fuera de rango, precios negativos y kilometraje negativo.
+- Los VIN de vehículos eliminados se bloquean para evitar actualizaciones invisibles o inconsistentes.
+- Marcas y modelos se reutilizan sin duplicarlos por diferencias de mayúsculas/minúsculas.
+- Las plantillas Excel incluyen hojas `datos`, `instrucciones`, `ejemplo`, `sucursales` y `valores_validos`, encabezados diferenciados, listas desplegables, formatos y validaciones visuales.
+- La hoja `datos` queda limpia; el ejemplo está separado para evitar importarlo por accidente.
+- Cada vehículo creado o actualizado desde una importación genera auditoría con lote y número de fila.
+- La multimedia sigue cargándose desde la ficha del vehículo, no desde Excel o ZIP.
 
 ## Aplicación local con Docker
 
@@ -131,7 +136,7 @@ DJANGO_SETTINGS_MODULE=config.settings.test pytest -q
 Resultado esperado de esta versión:
 
 ```text
-61 passed
+69 passed
 ```
 
 ## Nota sobre datos

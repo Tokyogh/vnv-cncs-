@@ -41,6 +41,12 @@ class ImportBatchCreateForm(forms.ModelForm):
             raise forms.ValidationError("Para importaciones masivas solo se aceptan archivos .csv o .xlsx.")
         return uploaded
 
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("import_type") != ImportBatch.ImportType.VEHICLES:
+            cleaned["require_vehicle_branch"] = False
+        return cleaned
+
 
 class ImportFilterForm(forms.Form):
     import_type = forms.ChoiceField(required=False, choices=[("", "Todos los tipos")] + list(ImportBatch.ImportType.choices), widget=forms.Select(attrs={"class": "form-control"}))

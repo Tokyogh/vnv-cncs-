@@ -3,6 +3,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.conf import settings
 from django.urls import reverse
+from openpyxl import load_workbook
+from io import BytesIO
 
 from apps.branches.models import Branch
 from apps.companies.models import Company
@@ -37,10 +39,70 @@ class MassiveImportsTests(TestCase):
         vehicle = Vehicle.objects.get(vin="VINIMPORT001")
         self.assertEqual(vehicle.branch, self.branch)
         self.assertTrue(vehicle.is_featured)
+        self.assertIsNotNone(vehicle.published_at)
         self.assertTrue(VehiclePartSpecification.objects.filter(vehicle=vehicle, part_code=VehiclePartSpecification.PartCode.ENGINE).exists())
         batch.refresh_from_db()
         self.assertEqual(batch.created_count, 1)
         self.assertEqual(batch.status, ImportBatch.Status.COMPLETED)
+
+    def test_vehicle_import_respects_publish_catalog_no(self):
+        csv_data = "marca,modelo,año,vin,precio,estado,publicar_en_catalogo\nChevrolet,Onix,2025,VINIMPORTPRIVATE,23000,Disponible,no\n"
+        self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_data)
+        batch = ImportBatch.objects.get()
+        self.client.post(reverse("imports_internal:confirm", kwargs={"pk": batch.pk}))
+
+        vehicle = Vehicle.objects.get(vin="VINIMPORTPRIVATE")
+        self.assertEqual(vehicle.status, Vehicle.Status.AVAILABLE)
+        self.assertIsNone(vehicle.published_at)
+
+        response = self.client.get(reverse("vehicles:catalog"))
+        self.assertNotContains(response, "VINIMPORTPRIVATE")
+
+    def test_vehicle_import_can_unpublish_existing_vehicle(self):
+        csv_public = "marca,modelo,año,vin,precio,estado,publicar_en_catalogo\nChevrolet,Onix,2025,VINIMPORTTOGGLE,23000,Disponible,si\n"
+        self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_public)
+        first_batch = ImportBatch.objects.get()
+        self.client.post(reverse("imports_internal:confirm", kwargs={"pk": first_batch.pk}))
+        self.assertIsNotNone(Vehicle.objects.get(vin="VINIMPORTTOGGLE").published_at)
+
+        csv_private = "marca,modelo,año,vin,precio,estado,publicar_en_catalogo\nChevrolet,Onix,2025,VINIMPORTTOGGLE,23000,Disponible,no\n"
+        self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_private)
+        second_batch = ImportBatch.objects.order_by("-id").first()
+        self.client.post(reverse("imports_internal:confirm", kwargs={"pk": second_batch.pk}))
+
+        vehicle = Vehicle.objects.get(vin="VINIMPORTTOGGLE")
+        self.assertIsNone(vehicle.published_at)
+        self.assertEqual(second_batch.rows.first().normalized_payload["publish_catalog"], False)
+
+    def test_vehicle_import_rejects_duplicate_vin_inside_file(self):
+        csv_data = (
+            "marca,modelo,año,vin,precio,estado\n"
+            "Chevrolet,Onix,2025,VINDUPLICATE001,23000,Disponible\n"
+            "Chevrolet,Tracker,2025,VINDUPLICATE001,29000,Disponible\n"
+        )
+        self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_data)
+        batch = ImportBatch.objects.get()
+        self.assertEqual(batch.status, ImportBatch.Status.FAILED)
+        self.assertEqual(batch.invalid_rows, 2)
+        self.assertFalse(batch.can_confirm)
+        self.assertIn("VIN duplicado", batch.rows.first().errors[0])
+
+    def test_vehicle_import_rejects_invalid_status_and_boolean(self):
+        csv_data = "marca,modelo,año,vin,precio,estado,publicar_en_catalogo\nChevrolet,Onix,2025,VININVALIDVALUES,23000,En patio,talvez\n"
+        self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_data)
+        batch = ImportBatch.objects.get()
+        self.assertEqual(batch.status, ImportBatch.Status.FAILED)
+        errors = " ".join(batch.rows.first().errors)
+        self.assertIn("Estado no reconocido", errors)
+        self.assertIn("usa únicamente sí o no", errors)
+
+    def test_empty_vehicle_file_cannot_be_confirmed(self):
+        self.upload_csv(ImportBatch.ImportType.VEHICLES, "marca,modelo,año,vin\n")
+        batch = ImportBatch.objects.get()
+        self.assertEqual(batch.status, ImportBatch.Status.FAILED)
+        self.assertEqual(batch.total_rows, 0)
+        self.assertFalse(batch.can_confirm)
+        self.assertIn("no contiene filas", batch.errors[0]["errors"][0])
 
     def test_customer_import_does_not_require_branch(self):
         csv_data = "tipo,identificacion_tipo,identificacion,nombres,apellidos,email,ciudad,provincia\nnatural,cedula,0102030405,Pepe,Mora,pepe@example.com,Guayaquil,Guayas\n"
@@ -99,3 +161,15 @@ class MassiveImportsTests(TestCase):
         xlsx_template = self.client.get(reverse("imports_internal:template", kwargs={"import_type": "vehicles"}) + "?format=xlsx")
         self.assertEqual(xlsx_template.status_code, 200)
         self.assertIn("spreadsheetml", xlsx_template["Content-Type"])
+        workbook = load_workbook(BytesIO(xlsx_template.content))
+        self.assertEqual(workbook.sheetnames, ["datos", "instrucciones", "ejemplo", "sucursales", "valores_validos"])
+        self.assertEqual(workbook["datos"].freeze_panes, "A2")
+        self.assertIsNone(workbook["datos"]["A2"].value)
+        self.assertEqual(workbook["ejemplo"]["A2"].value, "Chevrolet")
+        self.assertEqual(workbook["datos"]["A1"].fill.fgColor.rgb[-6:], "1F4E78")
+
+    def test_vehicle_list_has_direct_import_action(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("vehicles_internal:list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Importar vehículos")

@@ -1,4 +1,5 @@
 import pytest
+from django.utils import timezone
 
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
@@ -22,6 +23,7 @@ def test_vehicle_catalog_shows_only_available_public_vehicles(client):
         vin="VINPUBLIC123",
         public_slug="gmc-canyon-public",
         status=Vehicle.Status.AVAILABLE,
+        published_at=timezone.now(),
     )
     Vehicle.objects.create(
         brand=brand,
@@ -31,6 +33,16 @@ def test_vehicle_catalog_shows_only_available_public_vehicles(client):
         vin="VINPRIVATE123",
         public_slug="gmc-canyon-private",
         status=Vehicle.Status.RESERVED,
+        published_at=timezone.now(),
+    )
+    Vehicle.objects.create(
+        brand=brand,
+        model=model,
+        year=2025,
+        version="Disponible no publicado",
+        vin="VINUNPUBLISHED123",
+        public_slug="gmc-canyon-unpublished",
+        status=Vehicle.Status.AVAILABLE,
     )
 
     response = client.get("/vehicles/")
@@ -38,3 +50,4 @@ def test_vehicle_catalog_shows_only_available_public_vehicles(client):
     assert response.status_code == 200
     assert b"AT4X" in response.content
     assert b"Reservado" not in response.content
+    assert b"Disponible no publicado" not in response.content

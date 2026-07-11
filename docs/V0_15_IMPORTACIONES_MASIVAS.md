@@ -125,3 +125,7 @@ python manage.py check
 DJANGO_SETTINGS_MODULE=config.settings.test python manage.py makemigrations --check --dry-run
 DJANGO_SETTINGS_MODULE=config.settings.test pytest -q
 ```
+
+## Mejora v0.15.2 — Importación de vehículos
+
+La versión `v0.15.2` corrige el control real de publicación, agrega acceso visible desde el módulo de vehículos, refuerza validaciones por fila, evita VIN duplicados y mejora visualmente la plantilla Excel. Consulta `docs/V0_15_2_VEHICLE_IMPORT_FLOW_HOTFIX.md`.
