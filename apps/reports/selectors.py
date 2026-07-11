@@ -111,7 +111,7 @@ def sales_queryset(filters, user):
             | Q(customer__last_name__icontains=q)
             | Q(customer__business_name__icontains=q)
             | Q(customer__identification_number__icontains=q)
-            | Q(vehicle__vin__icontains=q)
+            | Q(vehicle__internal_code__icontains=q) | Q(vehicle__vin__icontains=q)
             | Q(vehicle__plate__icontains=q)
         )
     return qs
@@ -150,7 +150,7 @@ def vehicles_queryset(filters, user):
     q = filters.get("q")
     if q:
         qs = qs.filter(
-            Q(vin__icontains=q)
+            Q(internal_code__icontains=q) | Q(vin__icontains=q)
             | Q(plate__icontains=q)
             | Q(brand__name__icontains=q)
             | Q(model__name__icontains=q)

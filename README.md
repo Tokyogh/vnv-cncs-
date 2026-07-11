@@ -1,149 +1,137 @@
-# Vinova Pro v0.15.2 — Flujo seguro de importación de vehículos
+# Vinova Pro v0.16 — Auditoría avanzada, trazabilidad y ciberseguridad
 
-Vinova Pro es una plataforma web empresarial modular para gestión automotriz: página pública, catálogo, vehículos, clientes, inventario, ventas, documentos, multimedia, notificaciones, facturación, reportes, usuarios, roles, permisos y operación interna.
+Vinova Pro es una plataforma empresarial modular para gestión automotriz. Esta entrega incluye todos los módulos anteriores y agrega auditoría avanzada sin convertir el sistema en multi-tenant.
 
 ## Versión actual
 
-`v0.15.2_vehicle_import_flow_hotfix`
+`v0.16_auditoria_avanzada_trazabilidad_ciberseguridad`
 
-Incluye todo lo anterior hasta `v0.14` y agrega el módulo de importaciones masivas. v0.14 conserva:
+Base utilizada: `v0.15.2_vehicle_import_flow_hotfix`.
 
-- Centro de configuración empresarial en `/dashboard/company/`.
-- Perfil empresarial editable desde la web: razón social, nombre comercial, RUC, logo, colores y contacto base.
-- Portada pública editable sin tocar HTML: hero, textos de catálogo, botones, footer y visibilidad de precios/sucursales.
-- Contacto público editable: WhatsApp, correo, teléfono, dirección, horarios y redes.
-- Textos legales base: privacidad, términos y tratamiento de datos.
-- Módulo `sri_integration/` con configuración SRI base para Ecuador.
-- Establecimientos, puntos de emisión y secuenciales SRI configurables desde panel visual.
-- Certificado electrónico cargado en storage privado; la clave real no se guarda en texto plano, se referencia por secreto seguro.
-- Políticas de aprobación configurables: automático, requiere aprobación, por umbral o desactivado.
-- Permisos nuevos para rango alto: `enterprise.manage`, `sri.manage`, `approvals.manage`.
-- API REST base para configuración pública, aprobaciones y SRI.
-- Tests nuevos para Enterprise Control Center y SRI base.
+## Corrección incorporada desde Vinova Lite
 
-## Decisiones del módulo
+Vinova Lite genera una referencia de catálogo con formato `VIN-MARCA-MODELO-AÑO`. En Vinova Pro se implementó correctamente como **código interno Vinova**, separado del VIN real del fabricante:
 
-- No hay multi-tenant. Cada empresa mantiene su propia instalación, dominio, base de datos, archivos y configuración.
-- `Company` representa la empresa dueña de esta instalación.
-- SRI queda preparado arquitectónicamente, pero no se afirma emisión oficial completa sin certificado, datos reales, validación tributaria y pruebas contra ambiente correspondiente.
-- Las aprobaciones no deben frenar ventas normales: las políticas permiten acciones automáticas o aprobación solo en casos críticos.
+- `internal_code` se genera automáticamente al crear o importar un vehículo.
+- Ejemplo: `VIN-FOTON-TUNLAND-G7-2026`.
+- Si se repite marca, modelo y año, se agrega un consecutivo: `...-02`, `...-03`.
+- El código queda estable para trazabilidad.
+- El VIN real/número de chasis es opcional, único cuando existe y nunca se inventa.
+- La importación de vehículos ya no exige VIN.
+- `codigo_interno` solo se utiliza para actualizar una unidad existente; para vehículos nuevos debe quedar vacío.
+- Búsquedas, ventas, documentos, facturas, reportes y API incluyen el código interno.
 
+## Módulo v0.16
 
-## Hotfix v0.15.2
+### Registro avanzado
 
-Esta versión termina y refuerza el flujo de importación de vehículos antes de avanzar a módulos nuevos:
+Cada evento puede registrar:
 
-- Se agrega un botón visible **Importar vehículos** desde `/dashboard/vehicles/`.
-- La pantalla de carga muestra un flujo guiado de tres pasos y acceso directo a la plantilla Excel.
-- `publicar_en_catalogo=si/no` ahora controla realmente la visibilidad pública mediante `published_at`.
-- El catálogo público exige que el vehículo esté **Disponible y publicado**.
-- Se validan VIN duplicados dentro del mismo archivo, estados no reconocidos, booleanos inválidos, años fuera de rango, precios negativos y kilometraje negativo.
-- Los VIN de vehículos eliminados se bloquean para evitar actualizaciones invisibles o inconsistentes.
-- Marcas y modelos se reutilizan sin duplicarlos por diferencias de mayúsculas/minúsculas.
-- Las plantillas Excel incluyen hojas `datos`, `instrucciones`, `ejemplo`, `sucursales` y `valores_validos`, encabezados diferenciados, listas desplegables, formatos y validaciones visuales.
-- La hoja `datos` queda limpia; el ejemplo está separado para evitar importarlo por accidente.
-- Cada vehículo creado o actualizado desde una importación genera auditoría con lote y número de fila.
-- La multimedia sigue cargándose desde la ficha del vehículo, no desde Excel o ZIP.
+- usuario y nombre conservado al momento de la acción;
+- roles activos y sucursal asociada;
+- acción, categoría, severidad y resultado;
+- modelo e ID del objeto afectado;
+- datos anteriores y nuevos;
+- cliente relacionado cuando aplica;
+- IP, user agent, método HTTP y ruta;
+- request ID único;
+- metadatos operativos;
+- indicador de información sensible;
+- fecha exacta del evento.
+
+### Integridad SHA-256
+
+Los eventos forman una cadena criptográfica:
+
+- cada registro guarda su propio hash;
+- cada registro referencia el hash anterior;
+- la pantalla y el comando de integridad detectan modificaciones o rupturas;
+- las migraciones convierten los eventos históricos sin perderlos.
+
+La cadena complementa los backups, permisos de PostgreSQL y monitoreo. No reemplaza esos controles.
+
+### Alertas de seguridad
+
+Se generan alertas para eventos como:
+
+- accesos denegados;
+- intentos de inicio de sesión fallidos;
+- errores críticos internos;
+- cambios administrativos de contraseña;
+- activación o desactivación de usuarios.
+
+Las alertas pueden quedar abiertas, en revisión, resueltas o marcadas como falso positivo. Solo usuarios con `audit.manage_alerts` pueden cerrarlas.
+
+### Protección de información
+
+- Contraseñas, tokens, secretos, claves privadas y campos equivalentes se redactan como `[REDACTADO]`.
+- Las descargas de documentos privados quedan marcadas como eventos sensibles.
+- La API de auditoría es de solo lectura.
+- La administración Django no permite crear, editar ni eliminar eventos de auditoría.
+- La IP de `X-Forwarded-For` solo se acepta cuando `VINOVA_TRUST_PROXY_HEADERS=True` y la infraestructura controla ese encabezado.
+
+## Permisos
+
+- `audit.view`: consultar auditoría y alertas.
+- `audit.export`: exportar CSV/Excel.
+- `audit.manage_alerts`: revisar y cerrar alertas.
+
+El rol Auditor recibe lectura y exportación. El Administrador general y Superadmin reciben también gestión de alertas.
+
+## Rutas nuevas
+
+- `/dashboard/audit/` — registro, métricas y filtros.
+- `/dashboard/audit/<event_uuid>/` — detalle completo.
+- `/dashboard/audit/export/?format=csv` — exportación CSV.
+- `/dashboard/audit/export/?format=xlsx` — exportación Excel.
+- `/dashboard/audit/integrity/` — verificación criptográfica.
+- `/dashboard/audit/alerts/` — alertas de seguridad.
+- `/dashboard/audit/alerts/<alert_uuid>/` — revisión de alerta.
+
+### API de solo lectura
+
+- `/api/audit-logs/`
+- `/api/audit-logs/<event_uuid>/`
+- `/api/security-alerts/`
+- `/api/security-alerts/<alert_uuid>/`
 
 ## Aplicación local con Docker
+
+Copia y reemplaza los archivos dentro de tu proyecto principal, conservando tu `.env`, archivos privados y datos locales. Luego ejecuta:
 
 ```bash
 docker compose down
 docker compose build
-docker compose run --rm web python manage.py makemigrations
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py seed_roles
-docker compose run --rm web python manage.py seed_demo_organization
-docker compose run --rm web python manage.py seed_enterprise_control_center
-docker compose run --rm web python manage.py seed_demo_vehicles
-docker compose run --rm web python manage.py seed_demo_customers
-docker compose run --rm web python manage.py seed_demo_inventory
-docker compose run --rm web python manage.py seed_demo_sales
-docker compose run --rm web python manage.py seed_demo_documents
-docker compose run --rm web python manage.py seed_demo_notifications
-docker compose run --rm web python manage.py seed_demo_invoices
 docker compose up
 ```
 
-No uses `docker compose down -v` salvo que quieras borrar la base y volúmenes.
+No uses `docker compose down -v`, porque elimina la base y los volúmenes.
 
-## Rutas principales
-
-### Públicas
-
-- `/` — portada pública editable desde Centro Empresarial.
-- `/vehicles/` — catálogo público.
-- `/accounts/profile/` — perfil del usuario.
-
-### Internas existentes
-
-- `/dashboard/` — entrada interna por rol.
-- `/dashboard/admin/` — dashboard administrador.
-- `/dashboard/billing/` — dashboard facturación.
-- `/dashboard/vehicles/` — gestión interna de vehículos.
-- `/dashboard/customers/` — gestión de clientes.
-- `/dashboard/inventory/` — inventario.
-- `/dashboard/sales/` — ventas, cotizaciones y reservas.
-- `/dashboard/documents/` — documentos y recursos multimedia.
-- `/dashboard/notifications/` — bandeja de notificaciones.
-- `/dashboard/invoices/` — facturación y comprobantes.
-- `/dashboard/reports/` — reportes empresariales.
-
-### Rutas v0.14
-
-- `/dashboard/company/` — Centro de configuración empresarial.
-- `/dashboard/company/profile/` — perfil de empresa, branding base y logo.
-- `/dashboard/company/public-site/` — portada pública y catálogo.
-- `/dashboard/company/contact/` — contacto, horarios y redes.
-- `/dashboard/company/legal/` — privacidad, términos y datos personales.
-- `/dashboard/company/sri/` — configuración SRI base.
-- `/dashboard/company/sri/establishments/` — establecimientos y puntos de emisión.
-- `/dashboard/company/sri/sequences/` — secuenciales de comprobantes.
-- `/dashboard/company/approval-policies/` — políticas de aprobación.
-
-
-### Nuevas v0.15
-
-- `/dashboard/imports/` — centro de importaciones masivas.
-- `/dashboard/imports/new/` — subir CSV/XLSX y validar.
-- `/dashboard/imports/templates/vehicles/` — plantilla de vehículos.
-- `/dashboard/imports/templates/customers/` — plantilla de clientes.
-- `/dashboard/imports/templates/inventory/` — plantilla de inventario.
-- `/dashboard/imports/templates/stock/` — plantilla de stock por sucursal.
-
-### API v0.15
-
-- `/api/imports/`
-- `/api/import-rows/`
-- `/api/imports/<id>/rows/`
-
-### API v0.14
-
-- `/api/company-public-settings/`
-- `/api/approval-policies/`
-- `/api/sri-configurations/`
-- `/api/sri-establishments/`
-- `/api/sri-sequences/`
-
-## Validaciones ejecutadas
+## Verificación
 
 ```bash
-DJANGO_SETTINGS_MODULE=config.settings.test python manage.py check
-DJANGO_SETTINGS_MODULE=config.settings.test python manage.py makemigrations --check --dry-run
-DJANGO_SETTINGS_MODULE=config.settings.test pytest -q
+docker compose run --rm web python manage.py check
+docker compose run --rm web python manage.py makemigrations --check --dry-run
+docker compose run --rm web pytest -q
+docker compose run --rm web python manage.py verify_audit_integrity
 ```
 
-Resultado esperado de esta versión:
+## Validación realizada en esta entrega
 
-```text
-69 passed
+- `python manage.py check`: correcto.
+- `makemigrations --check --dry-run`: sin cambios pendientes.
+- Suite completa: `78 passed`.
+- Migración simulada desde v0.15.2 con vehículos y auditorías existentes: correcta.
+- Los vehículos históricos reciben códigos internos únicos.
+- Los logs históricos conservan sus datos y reciben UUID, fecha e integridad SHA-256.
+
+Queda pendiente la prueba visual y operativa en Docker Desktop/Windows del usuario.
+
+## Commit sugerido
+
+```bash
+git add .
+git commit -m "feat(audit): agregar auditoria avanzada trazabilidad y alertas v0.16"
 ```
-
-## Nota sobre datos
-
-Los datos operativos se guardan en PostgreSQL. Los comandos `seed_demo_*` crean registros demo en base de datos. No son tablas HTML estáticas.
-
-
-## v0.15 Importaciones masivas
-
-Agrega `/dashboard/imports/` para cargar vehículos, clientes, inventario y stock desde CSV/XLSX con validación por fila, vista previa, confirmación, trazabilidad, hash del archivo y API interna. También mejora la sidebar interna con scroll para que módulos como Reportes e Importaciones no queden ocultos.

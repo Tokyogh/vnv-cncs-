@@ -19,7 +19,7 @@ def sale_list_queryset(*, query: str = "", status: str = "", kind: str = "", bra
             | Q(customer__last_name__icontains=query)
             | Q(customer__business_name__icontains=query)
             | Q(customer__identification_number__icontains=query)
-            | Q(vehicle__vin__icontains=query)
+            | Q(vehicle__internal_code__icontains=query) | Q(vehicle__vin__icontains=query)
             | Q(vehicle__plate__icontains=query)
             | Q(vehicle__brand__name__icontains=query)
             | Q(vehicle__model__name__icontains=query)

@@ -20,6 +20,7 @@ def notification_messages_queryset(*, query="", message_type="", priority="", br
             | Q(related_customer__last_name__icontains=query)
             | Q(related_customer__business_name__icontains=query)
             | Q(related_customer__identification_number__icontains=query)
+            | Q(related_vehicle__internal_code__icontains=query)
             | Q(related_vehicle__vin__icontains=query)
             | Q(related_vehicle__plate__icontains=query)
             | Q(related_sale__number__icontains=query)

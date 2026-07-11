@@ -71,8 +71,8 @@ class InternalLookupView(LoginRequiredMixin, View):
             return []
         qs = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "branch")
         if q:
-            qs = qs.filter(Q(brand__name__icontains=q) | Q(model__name__icontains=q) | Q(vin__icontains=q) | Q(plate__icontains=q) | Q(color__icontains=q))
-        return [{"id": obj.id, "text": f"{obj.brand.name} {obj.model.name} {obj.year} · {obj.plate or obj.vin or 'sin placa'}"} for obj in qs.order_by("brand__name", "model__name", "-year")[: self.max_results]]
+            qs = qs.filter(Q(brand__name__icontains=q) | Q(model__name__icontains=q) | Q(internal_code__icontains=q) | Q(vin__icontains=q) | Q(plate__icontains=q) | Q(color__icontains=q))
+        return [{"id": obj.id, "text": f"{obj.brand.name} {obj.model.name} {obj.year} · {obj.internal_code} · {obj.plate or obj.vin or 'sin placa/VIN'}"} for obj in qs.order_by("brand__name", "model__name", "-year")[: self.max_results]]
 
     def inventory_items(self, request, q):
         if not request.user.can_view_inventory and not request.user.can_access_sales:
@@ -95,7 +95,7 @@ class InternalLookupView(LoginRequiredMixin, View):
             return []
         qs = PrivateDocument.objects.filter(is_deleted=False).select_related("customer", "vehicle", "sale")
         if q:
-            qs = qs.filter(Q(title__icontains=q) | Q(original_name__icontains=q) | Q(customer__business_name__icontains=q) | Q(customer__first_name__icontains=q) | Q(customer__last_name__icontains=q) | Q(vehicle__vin__icontains=q) | Q(vehicle__plate__icontains=q) | Q(sale__number__icontains=q))
+            qs = qs.filter(Q(title__icontains=q) | Q(original_name__icontains=q) | Q(customer__business_name__icontains=q) | Q(customer__first_name__icontains=q) | Q(customer__last_name__icontains=q) | Q(vehicle__internal_code__icontains=q) | Q(vehicle__vin__icontains=q) | Q(vehicle__plate__icontains=q) | Q(sale__number__icontains=q))
         return [{"id": obj.id, "text": f"{obj.title} · {obj.get_document_type_display()}"} for obj in qs.order_by("-created_at")[: self.max_results]]
 
     def assets(self, request, q):

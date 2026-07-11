@@ -45,6 +45,18 @@ class MassiveImportsTests(TestCase):
         self.assertEqual(batch.created_count, 1)
         self.assertEqual(batch.status, ImportBatch.Status.COMPLETED)
 
+
+    def test_vehicle_import_generates_internal_code_when_vin_is_blank(self):
+        csv_data = "marca,modelo,año,vin,precio,estado,publicar_en_catalogo\nChevrolet,Trailblazer,2026,,42000,Disponible,si\n"
+        self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_data)
+        batch = ImportBatch.objects.get()
+        self.assertEqual(batch.status, ImportBatch.Status.VALIDATED)
+        self.client.post(reverse("imports_internal:confirm", kwargs={"pk": batch.pk}))
+        vehicle = Vehicle.objects.get(model__name="Trailblazer")
+        self.assertIsNone(vehicle.vin)
+        self.assertEqual(vehicle.internal_code, "VIN-CHEVROLET-TRAILBLAZER-2026")
+        self.assertIsNotNone(vehicle.published_at)
+
     def test_vehicle_import_respects_publish_catalog_no(self):
         csv_data = "marca,modelo,año,vin,precio,estado,publicar_en_catalogo\nChevrolet,Onix,2025,VINIMPORTPRIVATE,23000,Disponible,no\n"
         self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_data)

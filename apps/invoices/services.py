@@ -124,7 +124,7 @@ def create_invoice_from_sale(*, actor, sale: SaleRecord, invoice_type: str, issu
     if sale.vehicle:
         InvoiceLine.objects.create(
             invoice=invoice,
-            description=f"Vehículo {sale.vehicle.brand.name} {sale.vehicle.model.name} {sale.vehicle.year} · VIN {sale.vehicle.vin}",
+            description=f"Vehículo {sale.vehicle.brand.name} {sale.vehicle.model.name} {sale.vehicle.year} · Código {sale.vehicle.internal_code}" + (f" · VIN {sale.vehicle.vin}" if sale.vehicle.vin else ""),
             quantity=Decimal("1.00"),
             unit_price=sale.vehicle_price,
             discount_amount=sale.vehicle_discount,

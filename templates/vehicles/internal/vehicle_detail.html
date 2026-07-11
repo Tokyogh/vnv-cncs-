@@ -30,7 +30,8 @@
       <div><h2>Control operativo</h2><p>Estado actual: <span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></p></div>
     </div>
     <dl class="data-list">
-      <div><dt>VIN</dt><dd>{{ vehicle.vin }}</dd></div>
+      <div><dt>Código interno Vinova</dt><dd>{{ vehicle.internal_code }}</dd></div>
+      <div><dt>VIN real / chasis</dt><dd>{{ vehicle.vin|default:'No registrado' }}</dd></div>
       <div><dt>Placa</dt><dd>{{ vehicle.plate|default:'No registrada' }}</dd></div>
       <div><dt>Sucursal</dt><dd>{% if vehicle.branch %}{{ vehicle.branch.name }} · {{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}{% else %}Sin asignar{% endif %}</dd></div>
       <div><dt>Slug público</dt><dd>{{ vehicle.public_slug }}</dd></div>

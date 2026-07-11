@@ -22,7 +22,7 @@
 {% if vehicle_import_mode %}
 <section class="vehicle-import-steps" aria-label="Pasos para importar vehículos">
   <article class="vehicle-import-step"><span>1</span><div><strong>Descarga la plantilla</strong><p>Usa preferiblemente Excel: incluye instrucciones, valores permitidos y códigos de sucursal.</p></div></article>
-  <article class="vehicle-import-step"><span>2</span><div><strong>Completa los datos</strong><p>Marca, modelo, año y VIN son obligatorios. No repitas el mismo VIN dentro del archivo.</p></div></article>
+  <article class="vehicle-import-step"><span>2</span><div><strong>Completa los datos</strong><p>Marca, modelo y año son obligatorios. El código interno se genera automáticamente; el VIN real del fabricante es opcional.</p></div></article>
   <article class="vehicle-import-step"><span>3</span><div><strong>Valida y confirma</strong><p>La carga no modifica la base hasta que revises la vista previa y presiones “Confirmar importación”.</p></div></article>
 </section>
 {% endif %}
@@ -62,10 +62,10 @@
 
     {% if vehicle_import_mode %}
       <div class="compact-row-list vehicle-import-field-list">
-        <div class="compact-row"><strong>Identificación</strong><span>Marca, modelo, año, VIN, placa y versión.</span></div>
+        <div class="compact-row"><strong>Identificación</strong><span>Marca, modelo, año, código interno automático, VIN real opcional, placa y versión.</span></div>
         <div class="compact-row"><strong>Operación</strong><span>Estado, sucursal, kilometraje, color y precio.</span></div>
         <div class="compact-row"><strong>Catálogo</strong><span>Publicación, destacado, resumen, descripción y especificaciones comerciales.</span></div>
-        <div class="compact-row"><strong>Actualización</strong><span>Si el VIN ya existe, el sistema actualiza ese vehículo; si no existe, crea uno nuevo.</span></div>
+        <div class="compact-row"><strong>Actualización</strong><span>Para actualizar, usa el código interno generado o el VIN real. Si ambos están vacíos, se crea un vehículo nuevo con código automático.</span></div>
       </div>
       <div class="template-download-card">
         <strong>Plantilla recomendada</strong>

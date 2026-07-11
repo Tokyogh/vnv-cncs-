@@ -23,7 +23,7 @@
     {% if sale.vehicle %}
       <div class="sales-vehicle-box">
         <strong>{{ sale.vehicle }}</strong>
-        <span>VIN {{ sale.vehicle.vin }} · {{ sale.vehicle.get_status_display }}</span>
+        <span>{{ sale.vehicle.internal_code }}{% if sale.vehicle.vin %} · VIN {{ sale.vehicle.vin }}{% endif %} · {{ sale.vehicle.get_status_display }}</span>
         <small>{{ sale.vehicle.branch.name|default:'Sin sucursal' }}</small>
       </div>
     {% endif %}

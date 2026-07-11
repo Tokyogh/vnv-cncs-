@@ -9,8 +9,8 @@ from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
 
 def _unique_vehicle_slug(vehicle: Vehicle) -> str:
-    base = slugify(f"{vehicle.year}-{vehicle.brand.name}-{vehicle.model.name}-{vehicle.version or vehicle.vin}")[:150]
-    base = base or f"vehiculo-{vehicle.vin.lower()}"
+    base = slugify(f"{vehicle.year}-{vehicle.brand.name}-{vehicle.model.name}-{vehicle.version or vehicle.internal_code or vehicle.vin or 'vehiculo'}")[:150]
+    base = base or f"vehiculo-{(vehicle.internal_code or vehicle.vin or 'nuevo').lower()}"
     candidate = base
     counter = 2
     qs = Vehicle.objects.all()
@@ -30,6 +30,7 @@ def _vehicle_snapshot(vehicle: Vehicle) -> dict:
         "branch": vehicle.branch_id,
         "year": vehicle.year,
         "version": vehicle.version,
+        "internal_code": vehicle.internal_code,
         "vin": vehicle.vin,
         "plate": vehicle.plate,
         "status": vehicle.status,
@@ -41,6 +42,8 @@ def _vehicle_snapshot(vehicle: Vehicle) -> dict:
 @transaction.atomic
 def create_vehicle(*, actor, form) -> Vehicle:
     vehicle = form.save(commit=False)
+    if not vehicle.internal_code:
+        vehicle.internal_code = vehicle.generate_internal_code()
     vehicle.public_slug = _unique_vehicle_slug(vehicle)
     if vehicle.status == Vehicle.Status.AVAILABLE and not vehicle.published_at:
         vehicle.published_at = timezone.now()

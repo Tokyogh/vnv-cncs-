@@ -122,7 +122,7 @@ class NotificationMessageForm(forms.ModelForm):
             "recipient_users": "Buscar usuarios por nombre, usuario o correo...",
             "recipient_customers": "Buscar clientes por nombre, cédula/RUC o correo...",
             "related_customer": "Buscar cliente relacionado...",
-            "related_vehicle": "Buscar vehículo por marca, modelo, VIN o placa...",
+            "related_vehicle": "Buscar vehículo por marca, modelo, código interno, VIN real o placa...",
             "related_sale": "Buscar operación por número o cliente...",
             "related_document": "Buscar documento...",
         }

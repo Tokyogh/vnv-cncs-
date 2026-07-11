@@ -38,3 +38,14 @@ Permisos:
 - Escritura: `inventory.manage_stock`.
 
 Los movimientos creados por API actualizan stock mediante servicios de negocio; no deben insertarse directamente en la base porque se perdería trazabilidad.
+
+## Auditoría v0.16
+
+Endpoints de solo lectura protegidos por autenticación y `audit.view`:
+
+- `GET /api/audit-logs/`
+- `GET /api/audit-logs/<event_uuid>/`
+- `GET /api/security-alerts/`
+- `GET /api/security-alerts/<alert_uuid>/`
+
+Filtros principales: acción, categoría, severidad, resultado, usuario, sucursal, tipo de objeto y estado de alerta. No existen operaciones POST/PATCH/DELETE para logs o alertas en la API v0.16.

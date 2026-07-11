@@ -117,6 +117,8 @@ class User(AbstractUser):
                 "sri.manage",
                 "approvals.manage",
                 "audit.view",
+                "audit.export",
+                "audit.manage_alerts",
             ],
         ).exists()
 
@@ -246,6 +248,14 @@ class User(AbstractUser):
     @property
     def can_view_audit(self):
         return self.has_perm_code("audit.view")
+
+    @property
+    def can_export_audit(self):
+        return self.has_perm_code("audit.export")
+
+    @property
+    def can_manage_audit_alerts(self):
+        return self.has_perm_code("audit.manage_alerts")
 
 
 class UserRole(TimeStampedModel):

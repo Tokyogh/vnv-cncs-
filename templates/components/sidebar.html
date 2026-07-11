@@ -38,11 +38,12 @@
 
     {% if request.user.can_view_audit %}
       <span class="side-nav-label">Control</span>
-      <a href="#" class="side-nav-disabled">Auditoría <span>Próximo</span></a>
+      <a href="{% url 'audit_internal:list' %}">Auditoría avanzada</a>
+      <a href="{% url 'audit_internal:alerts' %}">Alertas de seguridad</a>
     {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.15 Importaciones</span>
-    <small>Datos, carga masiva y BI base</small>
+    <span>v0.16 Auditoría</span>
+    <small>Trazabilidad, integridad y seguridad</small>
   </div>
 </aside>

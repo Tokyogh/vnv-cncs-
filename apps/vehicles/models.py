@@ -1,3 +1,6 @@
+import re
+import unicodedata
+
 from django.db import models
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
@@ -74,7 +77,8 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
     branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.SET_NULL, related_name="vehicles")
     year = models.PositiveSmallIntegerField(db_index=True)
     version = models.CharField(max_length=120, blank=True)
-    vin = models.CharField(max_length=40, unique=True, db_index=True)
+    internal_code = models.CharField(max_length=80, unique=True, db_index=True, editable=False, blank=True)
+    vin = models.CharField(max_length=40, unique=True, db_index=True, null=True, blank=True)
     plate = models.CharField(max_length=20, blank=True, db_index=True)
     color = models.CharField(max_length=80, blank=True)
     mileage = models.PositiveIntegerField(default=0)
@@ -94,6 +98,38 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
 
     def __str__(self):
         return f"{self.year} {self.brand} {self.model} {self.version}".strip()
+
+    @staticmethod
+    def _normalize_internal_code(value: str) -> str:
+        value = unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode("ascii")
+        return re.sub(r"[^A-Z0-9]+", "-", value.upper()).strip("-")
+
+    def generate_internal_code(self) -> str:
+        """Genera una referencia Vinova estable inspirada en Vinova Lite.
+
+        No reemplaza el VIN real del fabricante. El código se crea una sola vez
+        y se mantiene aunque después cambien datos comerciales del vehículo.
+        """
+        brand_name = getattr(self.brand, "name", "")
+        model_name = getattr(self.model, "name", "")
+        base = self._normalize_internal_code(f"VIN-{brand_name}-{model_name}-{self.year}")[:70].strip("-")
+        base = base or "VIN-VEHICULO"
+        candidate = base
+        counter = 2
+        qs = type(self).objects.all()
+        if self.pk:
+            qs = qs.exclude(pk=self.pk)
+        while qs.filter(internal_code__iexact=candidate).exists():
+            suffix = f"-{counter:02d}"
+            candidate = f"{base[:80-len(suffix)]}{suffix}"
+            counter += 1
+        return candidate
+
+    def save(self, *args, **kwargs):
+        self.vin = (self.vin or "").strip().upper() or None
+        if not self.internal_code and self.brand_id and self.model_id and self.year:
+            self.internal_code = self.generate_internal_code()
+        return super().save(*args, **kwargs)
 
     @property
     def hero_media(self):

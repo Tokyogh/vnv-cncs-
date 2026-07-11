@@ -49,7 +49,7 @@
           <tr>
             <td><strong>{{ sale.number }}</strong><span class="table-subtext">{{ sale.get_kind_display }} · {{ sale.created_at|date:'d/m/Y H:i' }}</span></td>
             <td>{{ sale.customer.display_name }}<span class="table-subtext">{{ sale.customer.primary_contact }}</span></td>
-            <td>{% if sale.vehicle %}{{ sale.vehicle }}<span class="table-subtext">VIN {{ sale.vehicle.vin }}</span>{% else %}<span class="muted">Sin vehículo</span>{% endif %}</td>
+            <td>{% if sale.vehicle %}{{ sale.vehicle }}<span class="table-subtext">{{ sale.vehicle.internal_code }}{% if sale.vehicle.vin %} · VIN {{ sale.vehicle.vin }}{% endif %}</span>{% else %}<span class="muted">Sin vehículo</span>{% endif %}</td>
             <td>{{ sale.branch.name }}{% if sale.advisor %}<span class="table-subtext">{{ sale.advisor.get_full_name|default:sale.advisor.username }}</span>{% endif %}</td>
             <td><strong>${{ sale.total }}</strong><span class="table-subtext">Saldo: ${{ sale.balance_due }}</span></td>
             <td><span class="state state-sale-{{ sale.status }}">{{ sale.get_status_display }}</span></td>

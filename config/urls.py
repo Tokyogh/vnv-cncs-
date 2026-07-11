@@ -21,6 +21,7 @@ urlpatterns = [
     path("dashboard/invoices/", include("apps.invoices.urls")),
     path("dashboard/notifications/", include("apps.notifications.urls")),
     path("dashboard/reports/", include("apps.reports.urls")),
+    path("dashboard/audit/", include("apps.audit.urls")),
     path("dashboard/imports/", include("apps.imports.urls")),
     path("dashboard/company/", include("apps.enterprise.urls")),
     path("dashboard/company/sri/", include("apps.sri_integration.urls")),

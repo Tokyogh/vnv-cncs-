@@ -69,8 +69,8 @@ def rows_for_report(report_type, filters, user):
         ]
     elif report_type == "vehicles":
         rows = selectors.vehicles_queryset(filters, user)
-        headers = ["Marca", "Modelo", "Año", "Versión", "VIN", "Placa", "Estado", "Sucursal", "Precio", "Destacado"]
-        data = [[v.brand.name, v.model.name, v.year, v.version, v.vin, v.plate, v.get_status_display(), v.branch.name if v.branch else "", v.price or "", "Sí" if v.is_featured else "No"] for v in rows[:5000]]
+        headers = ["Marca", "Modelo", "Año", "Versión", "Código interno", "VIN real", "Placa", "Estado", "Sucursal", "Precio", "Destacado"]
+        data = [[v.brand.name, v.model.name, v.year, v.version, v.internal_code, v.vin or "", v.plate, v.get_status_display(), v.branch.name if v.branch else "", v.price or "", "Sí" if v.is_featured else "No"] for v in rows[:5000]]
     elif report_type == "inventory":
         rows = selectors.low_stock_queryset(filters, user)
         headers = ["SKU", "Artículo", "Categoría", "Sucursal", "Stock", "Reservado", "Disponible", "Mínimo", "Ubicación"]

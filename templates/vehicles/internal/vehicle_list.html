@@ -39,13 +39,13 @@
   <div class="responsive-table">
     <table class="data-table">
       <thead>
-        <tr><th>Vehículo</th><th>VIN / Placa</th><th>Sucursal</th><th>Precio</th><th>Estado</th><th>Destacado</th><th></th></tr>
+        <tr><th>Vehículo</th><th>Código / VIN / Placa</th><th>Sucursal</th><th>Precio</th><th>Estado</th><th>Destacado</th><th></th></tr>
       </thead>
       <tbody>
         {% for vehicle in vehicles %}
           <tr>
             <td><strong>{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}</strong><span class="table-subtext">{{ vehicle.version|default:'Versión no indicada' }}</span></td>
-            <td>{{ vehicle.vin }}{% if vehicle.plate %}<span class="table-subtext">{{ vehicle.plate }}</span>{% endif %}</td>
+            <td>{{ vehicle.internal_code }}{% if vehicle.vin %}<span class="table-subtext">VIN: {{ vehicle.vin }}</span>{% endif %}{% if vehicle.plate %}<span class="table-subtext">Placa: {{ vehicle.plate }}</span>{% endif %}</td>
             <td>{% if vehicle.branch %}{{ vehicle.branch.name }}<span class="table-subtext">{{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}</span>{% else %}<span class="state state-warning">Sin sucursal</span>{% endif %}</td>
             <td>{% if vehicle.price %}${{ vehicle.price }}{% else %}<span class="table-subtext">No definido</span>{% endif %}</td>
             <td><span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></td>

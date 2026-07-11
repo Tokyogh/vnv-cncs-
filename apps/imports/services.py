@@ -31,7 +31,7 @@ MAX_PREVIEW_ROWS = 20
 MIN_VEHICLE_YEAR = 1886
 MAX_VEHICLE_YEAR_OFFSET = 2
 
-VEHICLE_REQUIRED_HEADERS = {"marca", "modelo", "año", "vin"}
+VEHICLE_REQUIRED_HEADERS = {"marca", "modelo", "año"}
 
 HEADER_ALIASES = {
     "año": "year",
@@ -46,6 +46,10 @@ HEADER_ALIASES = {
     "versión": "version",
     "vin": "vin",
     "chasis": "vin",
+    "numero_chasis": "vin",
+    "codigo_interno": "internal_code",
+    "codigo_catalogo": "internal_code",
+    "referencia_vehiculo": "internal_code",
     "placa": "plate",
     "plate": "plate",
     "color": "color",
@@ -384,18 +388,23 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
     errors = []
     brand = payload.get("brand", "")
     model = payload.get("model", "")
-    vin = payload.get("vin", "").upper()
+    vin = payload.get("vin", "").strip().upper() or None
+    internal_code = payload.get("internal_code", "").strip().upper()
     year = None
     if not brand:
         errors.append("La marca es obligatoria.")
     if not model:
         errors.append("El modelo es obligatorio.")
-    if not vin:
-        errors.append("El VIN es obligatorio.")
-    elif len(vin) > 40:
+    if vin and len(vin) > 40:
         errors.append("El VIN no puede superar 40 caracteres.")
-    elif Vehicle.objects.filter(vin__iexact=vin, is_deleted=True).exists():
+    elif vin and Vehicle.objects.filter(vin__iexact=vin, is_deleted=True).exists():
         errors.append("El VIN pertenece a un vehículo eliminado. Debe restaurarse o revisarse manualmente antes de importar.")
+    if internal_code and len(internal_code) > 80:
+        errors.append("El código interno no puede superar 80 caracteres.")
+    elif internal_code and Vehicle.objects.filter(internal_code__iexact=internal_code, is_deleted=True).exists():
+        errors.append("El código interno pertenece a un vehículo eliminado. Debe restaurarse o revisarse manualmente.")
+    elif internal_code and not Vehicle.objects.filter(internal_code__iexact=internal_code, is_deleted=False).exists():
+        errors.append("El código interno indicado no existe. Para un vehículo nuevo déjalo vacío y Vinova Pro lo generará automáticamente.")
     if len(brand) > 120:
         errors.append("La marca no puede superar 120 caracteres.")
     if len(model) > 120:
@@ -463,6 +472,7 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
         "model": model,
         "year": year,
         "version": payload.get("version", ""),
+        "internal_code": internal_code,
         "vin": vin,
         "plate": payload.get("plate", "").upper(),
         "color": payload.get("color", ""),
@@ -609,17 +619,18 @@ def validate_import_batch(*, batch: ImportBatch, actor=None) -> ImportBatch:
         )
 
     if batch.import_type == ImportBatch.ImportType.VEHICLES:
-        vin_rows: dict[str, list[dict[str, Any]]] = {}
-        for item in normalized_rows:
-            vin = (item["normalized"].get("vin") or "").strip().upper()
-            if vin:
-                vin_rows.setdefault(vin, []).append(item)
-        for vin, duplicated in vin_rows.items():
-            if len(duplicated) > 1:
-                row_numbers = ", ".join(str(item["index"]) for item in duplicated)
-                message = f"VIN duplicado dentro del archivo ({vin}) en las filas {row_numbers}. Cada VIN debe aparecer una sola vez."
-                for item in duplicated:
-                    item["errors"].append(message)
+        for field_name, label in (("vin", "VIN"), ("internal_code", "código interno")):
+            grouped: dict[str, list[dict[str, Any]]] = {}
+            for item in normalized_rows:
+                value = (item["normalized"].get(field_name) or "").strip().upper()
+                if value:
+                    grouped.setdefault(value, []).append(item)
+            for value, duplicated in grouped.items():
+                if len(duplicated) > 1:
+                    row_numbers = ", ".join(str(item["index"]) for item in duplicated)
+                    message = f"{label.upper() if label == 'VIN' else label.capitalize()} duplicado dentro del archivo ({value}) en las filas {row_numbers}. Debe aparecer una sola vez."
+                    for item in duplicated:
+                        item["errors"].append(message)
 
     for item in normalized_rows:
         index = item["index"]
@@ -685,8 +696,8 @@ def validate_import_batch(*, batch: ImportBatch, actor=None) -> ImportBatch:
     return batch
 
 
-def _vehicle_slug(*, brand: VehicleBrand, model: VehicleModel, year: int, version: str, vin: str) -> str:
-    base = slugify(f"{year}-{brand.name}-{model.name}-{version or vin}")[:150] or f"vehiculo-{vin.lower()}"
+def _vehicle_slug(*, brand: VehicleBrand, model: VehicleModel, year: int, version: str, reference: str = "") -> str:
+    base = slugify(f"{year}-{brand.name}-{model.name}-{version or reference or 'vehiculo'}")[:150] or "vehiculo"
     candidate = base
     counter = 2
     while Vehicle.objects.filter(public_slug=candidate).exists():
@@ -723,6 +734,7 @@ def _import_vehicle_snapshot(vehicle: Vehicle) -> dict[str, Any]:
         "branch": vehicle.branch_id,
         "year": vehicle.year,
         "version": vehicle.version,
+        "internal_code": vehicle.internal_code,
         "vin": vehicle.vin,
         "plate": vehicle.plate,
         "color": vehicle.color,
@@ -787,7 +799,13 @@ def _apply_vehicle(row: ImportRow, actor) -> tuple[str, Vehicle]:
         "description": data.get("description", ""),
         "is_featured": data.get("is_featured", False),
     }
-    vehicle = Vehicle.objects.filter(vin__iexact=data["vin"], is_deleted=False).first()
+    if data.get("vin"):
+        defaults["vin"] = data["vin"]
+    vehicle = None
+    if data.get("internal_code"):
+        vehicle = Vehicle.objects.filter(internal_code__iexact=data["internal_code"], is_deleted=False).first()
+    if vehicle is None and data.get("vin"):
+        vehicle = Vehicle.objects.filter(vin__iexact=data["vin"], is_deleted=False).first()
     if vehicle:
         before = _import_vehicle_snapshot(vehicle)
         defaults["published_at"] = (
@@ -809,7 +827,20 @@ def _apply_vehicle(row: ImportRow, actor) -> tuple[str, Vehicle]:
         )
         return "updated", vehicle
     defaults["published_at"] = timezone.now() if data.get("publish_catalog") and status == Vehicle.Status.AVAILABLE else None
-    vehicle = Vehicle.objects.create(vin=data["vin"], public_slug=_vehicle_slug(brand=brand, model=model, year=data["year"], version=data.get("version", ""), vin=data["vin"]), **defaults)
+    vehicle = Vehicle(
+        internal_code=data.get("internal_code", ""),
+        public_slug="pending",
+        **defaults,
+    )
+    vehicle.save()  # genera automáticamente internal_code cuando viene vacío
+    vehicle.public_slug = _vehicle_slug(
+        brand=brand,
+        model=model,
+        year=data["year"],
+        version=data.get("version", ""),
+        reference=vehicle.internal_code,
+    )
+    vehicle.save(update_fields=["public_slug", "updated_at"])
     _sync_vehicle_catalog_details(vehicle, data)
     audit_log(
         user=actor,
@@ -954,11 +985,11 @@ def confirm_import_batch(*, batch: ImportBatch, actor) -> ImportBatch:
 def sample_template_rows(import_type: str) -> tuple[list[str], list[list[Any]]]:
     if import_type == ImportBatch.ImportType.VEHICLES:
         return [
-            "marca", "modelo", "año", "vin", "placa", "version", "color", "kilometraje", "precio", "estado",
+            "marca", "modelo", "año", "codigo_interno", "vin", "placa", "version", "color", "kilometraje", "precio", "estado",
             "sucursal_codigo", "publicar_en_catalogo", "destacado", "resumen", "descripcion_publica",
             "motor", "transmision", "seguridad", "interior", "tecnologia", "garantia", "consumo", "capacidad", "etiquetas",
         ], [[
-            "Chevrolet", "Camaro", 2024, "VINDEMOIMPORT001", "ABC1234", "RS", "Negro", 0, "65000.00", "Disponible",
+            "Chevrolet", "Camaro", 2024, "", "1G1FH1R79R0100001", "ABC1234", "RS", "Negro", 0, "65000.00", "Disponible",
             "quito-norte", "si", "si", "Coupé deportivo listo para catálogo", "Ficha comercial del vehículo visible en el catálogo público.",
             "Motor V8 6.2L", "Automática", "Airbags y control de estabilidad", "Asientos deportivos", "Pantalla táctil y conectividad", "3 años", "Según versión", "4 pasajeros", "deportivo, premium",
         ]]
@@ -978,6 +1009,8 @@ def template_instructions(import_type: str) -> list[str]:
     ]
     if import_type == ImportBatch.ImportType.VEHICLES:
         return common + [
+            "El código interno Vinova se genera automáticamente. codigo_interno solo se usa al reimportar para actualizar una unidad que ya existe.",
+            "El VIN real del fabricante es opcional y nunca se inventa automáticamente. Para actualizar una importación anterior usa su codigo_interno o su VIN real.",
             "Los vehículos confirmados alimentan el módulo interno y el catálogo público si quedan como Disponible/publicar_en_catalogo=si.",
             "La sucursal se toma de sucursal_codigo/sucursal; si falta, el formulario puede aplicar una sucursal por defecto.",
             "La multimedia NO se importa por plantilla: fotos, galería, modelo 3D, videos y manuales se suben desde la ficha del vehículo.",

@@ -11,4 +11,4 @@ class VehiclePartSpecificationSerializer(serializers.ModelSerializer):
 class VehicleSerializer(serializers.ModelSerializer):
     brand_name=serializers.CharField(source='brand.name', read_only=True); model_name=serializers.CharField(source='model.name', read_only=True)
     media=VehicleMediaSerializer(many=True, read_only=True); part_specs=VehiclePartSpecificationSerializer(many=True, read_only=True)
-    class Meta: model=Vehicle; fields=['id','brand','brand_name','model','model_name','branch','year','version','vin','plate','color','mileage','price','status','short_description','description','public_slug','is_featured','media','part_specs']
+    class Meta: model=Vehicle; fields=['id','brand','brand_name','model','model_name','branch','year','version','internal_code','vin','plate','color','mileage','price','status','short_description','description','public_slug','is_featured','media','part_specs']

@@ -8,7 +8,7 @@ from apps.common.form_widgets import make_searchable_select
 
 
 class VehicleSearchForm(forms.Form):
-    q = forms.CharField(required=False, label="Buscar", widget=forms.TextInput(attrs={"placeholder": "Marca, modelo, VIN, placa, versión..."}))
+    q = forms.CharField(required=False, label="Buscar", widget=forms.TextInput(attrs={"placeholder": "Marca, modelo, código interno, VIN, placa..."}))
     status = forms.ChoiceField(required=False, label="Estado")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
 
@@ -68,7 +68,7 @@ class VehicleForm(forms.ModelForm):
             "branch": "Sucursal / concesionaria",
             "year": "Año",
             "version": "Versión",
-            "vin": "VIN",
+            "vin": "VIN real / número de chasis",
             "plate": "Placa",
             "color": "Color",
             "mileage": "Kilometraje",
@@ -83,7 +83,7 @@ class VehicleForm(forms.ModelForm):
             "short_description": forms.Textarea(attrs={"rows": 2, "maxlength": 220}),
         }
         help_texts = {
-            "vin": "Debe ser único. Se usa para trazabilidad interna.",
+            "vin": "Opcional. Registra el VIN real asignado por el fabricante; Vinova Pro no inventa números de chasis.",
             "branch": "Puede quedar vacío si todavía no se asigna a una sucursal.",
             "status": "Solo Disponible aparece en el catálogo público.",
             "is_featured": "Los destacados aparecen primero en la portada y catálogo público.",

@@ -22,7 +22,7 @@ PERMISSIONS = [
     ('sales', 'sales.reserve', 'Crear reservas'), ('sales', 'sales.sell', 'Registrar ventas'),
     ('invoices', 'invoices.view', 'Ver facturación'), ('invoices', 'invoices.issue', 'Emitir facturas'), ('invoices', 'invoices.manage', 'Gestionar facturación'), ('invoices', 'invoices.void', 'Anular comprobantes'), ('documents', 'documents.view', 'Ver biblioteca documental'),
     ('documents', 'documents.manage', 'Gestionar documentos y recursos'), ('documents', 'documents.download_private', 'Descargar documentos privados'),
-    ('notifications', 'notifications.view', 'Ver notificaciones'), ('notifications', 'notifications.send', 'Enviar notificaciones'), ('notifications', 'notifications.manage_templates', 'Gestionar plantillas de notificación'), ('reports', 'reports.view', 'Ver reportes'), ('imports', 'imports.manage', 'Gestionar importaciones masivas'), ('data', 'data.export', 'Exportar datasets y datos operativos'), ('enterprise', 'enterprise.manage', 'Gestionar centro empresarial'), ('sri', 'sri.manage', 'Gestionar configuración SRI'), ('approvals', 'approvals.manage', 'Gestionar políticas de aprobación'), ('audit', 'audit.view', 'Ver auditoría'),
+    ('notifications', 'notifications.view', 'Ver notificaciones'), ('notifications', 'notifications.send', 'Enviar notificaciones'), ('notifications', 'notifications.manage_templates', 'Gestionar plantillas de notificación'), ('reports', 'reports.view', 'Ver reportes'), ('imports', 'imports.manage', 'Gestionar importaciones masivas'), ('data', 'data.export', 'Exportar datasets y datos operativos'), ('enterprise', 'enterprise.manage', 'Gestionar centro empresarial'), ('sri', 'sri.manage', 'Gestionar configuración SRI'), ('approvals', 'approvals.manage', 'Gestionar políticas de aprobación'), ('audit', 'audit.view', 'Ver auditoría'), ('audit', 'audit.export', 'Exportar auditoría'), ('audit', 'audit.manage_alerts', 'Gestionar alertas de seguridad'),
 ]
 ROLE_PERMISSION_MAP = {
     'admin_general': [p[1] for p in PERMISSIONS],
@@ -33,7 +33,7 @@ ROLE_PERMISSION_MAP = {
     'asesor_postventa': ['dashboard.view','customers.view','documents.view','documents.download_private','notifications.view','notifications.send'],
     'facturacion': ['dashboard.view','sales.sell','invoices.view','invoices.issue','invoices.manage','invoices.void','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send'],
     'bodega': ['dashboard.view','inventory.view','inventory.manage_stock'], 'marketing': ['dashboard.view','vehicles.view','vehicles.manage','vehicles.publish','imports.manage'],
-    'soporte_cliente': ['dashboard.view','customers.view','documents.view','notifications.view','notifications.send'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','sales.quote','invoices.view','documents.view','notifications.view','reports.view','data.export','audit.view'],
+    'soporte_cliente': ['dashboard.view','customers.view','documents.view','notifications.view','notifications.send'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','sales.quote','invoices.view','documents.view','notifications.view','reports.view','data.export','audit.view','audit.export'],
     'cliente': [],
 }
 class Command(BaseCommand):

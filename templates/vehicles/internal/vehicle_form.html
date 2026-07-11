@@ -1,13 +1,14 @@
 {% extends 'base/base.html' %}
 {% block title %}{{ page_heading }} | Vinova Pro{% endblock %}
 {% block page_title %}{{ page_heading }}{% endblock %}
-{% block page_subtitle %}<p class="page-lead">Ficha base del vehículo. Las galerías, documentos y especificaciones por partes se ampliarán sobre esta estructura.</p>{% endblock %}
+{% block page_subtitle %}<p class="page-lead">El código interno se genera automáticamente. El VIN real del fabricante puede registrarse cuando esté disponible.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'vehicles_internal:list' %}">Volver a vehículos</a>{% endblock %}
 {% block content %}
 <section class="panel-card form-panel-wide">
   {% if not form.fields.brand.queryset.exists or not form.fields.model.queryset.exists %}
     <div class="message message-warning">Antes de crear vehículos debes registrar al menos una marca y un modelo.</div>
   {% endif %}
+  <div class="message message-info">Vinova Pro generará una referencia interna única con formato <strong>VIN-MARCA-MODELO-AÑO</strong>. No necesitas escribirla manualmente.</div>
   <form method="post" class="form-grid vehicle-form-grid">
     {% csrf_token %}
     {% for field in form %}

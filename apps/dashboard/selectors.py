@@ -3,6 +3,8 @@ from __future__ import annotations
 from django.core.cache import cache
 from django.db.models import F, Sum
 
+from apps.audit.models import SecurityAlert
+from apps.audit.selectors import scoped_alert_queryset, scoped_audit_queryset
 from apps.accounts.models import User
 from apps.branches.models import Branch
 from apps.companies.models import Company
@@ -201,15 +203,21 @@ def marketing_dashboard_context(user):
 
 
 def auditor_dashboard_context(user):
+    audit_qs = scoped_audit_queryset(user)
+    alert_qs = scoped_alert_queryset(user)
     return {
         "metrics": {
             "vehicles": Vehicle.objects.filter(is_deleted=False).count(),
             "customers": Customer.objects.filter(is_deleted=False).count(),
             "sales": SaleRecord.objects.filter(is_deleted=False).count(),
             "documents": PrivateDocument.objects.filter(is_deleted=False).count(),
+            "audit_events": audit_qs.count(),
+            "open_alerts": alert_qs.filter(status__in=[SecurityAlert.Status.OPEN, SecurityAlert.Status.IN_REVIEW]).count(),
         },
         "recent_sales": SaleRecord.objects.filter(is_deleted=False).select_related("customer", "branch", "vehicle")[:8],
         "recent_documents": PrivateDocument.objects.filter(is_deleted=False).select_related("customer", "sale")[:8],
+        "recent_audit_logs": audit_qs[:8],
+        "recent_security_alerts": alert_qs[:6],
     }
 
 

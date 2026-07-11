@@ -67,7 +67,8 @@
               {% if batch.import_type == 'vehicles' %}
                 <div class="imported-vehicle-summary">
                   <strong>{{ row.normalized_payload.year }} {{ row.normalized_payload.brand }} {{ row.normalized_payload.model }}</strong>
-                  <span>VIN: {{ row.normalized_payload.vin|default:'-' }}</span>
+                  <span>Código interno: {{ row.normalized_payload.internal_code|default:'Se generará al confirmar' }}</span>
+                  <span>VIN real: {{ row.normalized_payload.vin|default:'No registrado' }}</span>
                   <span>Estado: {{ row.normalized_payload.status|default:'-' }} · Sucursal: {{ row.normalized_payload.branch_source|default:'-' }}</span>
                   <span>Catálogo: {% if row.normalized_payload.publish_catalog %}Sí{% else %}No{% endif %} · Destacado: {% if row.normalized_payload.is_featured %}Sí{% else %}No{% endif %}</span>
                 </div>
