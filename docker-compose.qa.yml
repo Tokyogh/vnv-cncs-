@@ -1,0 +1,125 @@
+services:
+  web:
+    volumes:
+      - qa_reports:/app/private/qa_reports
+    environment:
+      VINOVA_QA_EXECUTION_ENABLED: "True"
+      VINOVA_QA_REPORT_ROOT: /app/private/qa_reports
+
+  celery_worker:
+    environment:
+      VINOVA_QA_EXECUTION_ENABLED: "True"
+
+  celery_beat:
+    environment:
+      VINOVA_QA_EXECUTION_ENABLED: "True"
+
+  qa_db:
+    image: postgres:16-alpine
+    profiles: ["qa"]
+    network_mode: "service:redis"
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: vinova_qa
+      POSTGRES_PASSWORD: vinova_qa
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vinova_qa -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  qa_redis:
+    image: redis:7-alpine
+    profiles: ["qa"]
+    network_mode: "service:redis"
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: redis-server --port 6380 --save "" --appendonly no
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6380", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  qa_runner:
+    build:
+      context: .
+      dockerfile: docker/qa/Dockerfile
+    profiles: ["qa"]
+    env_file:
+      - .env
+    environment:
+      VINOVA_QA_EXECUTION_ENABLED: "True"
+      VINOVA_QA_DATABASE_ADMIN_URL: postgresql://vinova_qa:vinova_qa@127.0.0.1:5432/postgres
+      VINOVA_QA_ALLOWED_DB_HOSTS: 127.0.0.1
+      VINOVA_QA_REDIS_URL: redis://127.0.0.1:6380/0
+      VINOVA_QA_REPORT_ROOT: /app/private/qa_reports
+    command: python manage.py run_quality_checks --profile ${VINOVA_QA_PROFILE:-quick}
+    network_mode: "service:redis"
+    volumes:
+      - .:/app:ro
+      - qa_reports:/app/private/qa_reports
+      - qa_runtime:/app/run/qa
+    depends_on:
+      redis:
+        condition: service_healthy
+      qa_db:
+        condition: service_healthy
+      qa_redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  qa_worker:
+    build:
+      context: .
+      dockerfile: docker/qa/Dockerfile
+    profiles: ["qa"]
+    env_file:
+      - .env
+    environment:
+      VINOVA_QA_EXECUTION_ENABLED: "True"
+      VINOVA_QA_DATABASE_ADMIN_URL: postgresql://vinova_qa:vinova_qa@127.0.0.1:5432/postgres
+      VINOVA_QA_ALLOWED_DB_HOSTS: 127.0.0.1
+      VINOVA_QA_REDIS_URL: redis://127.0.0.1:6380/0
+      VINOVA_QA_REPORT_ROOT: /app/private/qa_reports
+    command: celery -A config worker -l info -Q qa --hostname=qa@%h --concurrency=1
+    network_mode: "service:redis"
+    volumes:
+      - .:/app:ro
+      - qa_reports:/app/private/qa_reports
+      - qa_runtime:/app/run/qa
+    depends_on:
+      redis:
+        condition: service_healthy
+      qa_db:
+        condition: service_healthy
+      qa_redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d qa@$${HOSTNAME} --timeout=10 | grep -q pong"]
+      interval: 30s
+      timeout: 15s
+      start_period: 45s
+      retries: 5
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  qa_reports:
+  qa_runtime:

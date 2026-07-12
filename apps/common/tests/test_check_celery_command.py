@@ -33,6 +33,8 @@ def test_check_celery_accepts_registered_task_metadata():
             "apps.continuity.tasks.run_backup_task [rate_limit=2/h]",
             "apps.continuity.tasks.schedule_policy_backups",
             "apps.api.tasks.deliver_webhook_task",
+            "apps.quality.tasks.run_quality_profile_task",
+            "apps.quality.tasks.schedule_automated_quality_run",
         ]
     }
     output = StringIO()
@@ -44,7 +46,7 @@ def test_check_celery_accepts_registered_task_metadata():
         call_command("check_celery", stdout=output)
 
     connection.ensure_connection.assert_called_once_with(max_retries=1)
-    assert "Tareas críticas verificadas: 4" in output.getvalue()
+    assert "Tareas críticas verificadas: 6" in output.getvalue()
 
 
 def test_check_celery_requires_each_critical_task_somewhere_in_cluster():

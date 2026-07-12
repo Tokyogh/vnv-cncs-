@@ -11,7 +11,7 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-DEFAULT_ROOT_NAME = "vinova_pro_v0_23_release_stabilization"
+DEFAULT_ROOT_NAME = "vinova_pro_v0_23_1_qa_automation"
 EXCLUDED_DIRECTORY_NAMES = {
     ".git",
     ".mypy_cache",
@@ -45,7 +45,7 @@ EXCLUDED_SUFFIXES = {
     ".sqlite",
     ".sqlite3",
 }
-PRIVATE_TOP_LEVEL = {"media", "private"}
+PRIVATE_TOP_LEVEL = {"media", "private", "run"}
 ALLOWED_PLACEHOLDERS = {".gitkeep"}
 
 

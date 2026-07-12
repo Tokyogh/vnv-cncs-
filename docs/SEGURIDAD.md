@@ -64,3 +64,15 @@ El Centro de ayuda no concede permisos sobre módulos. `help.view` permite entra
 - Se agregan `Cross-Origin-Resource-Policy: same-site` y `X-Permitted-Cross-Domain-Policies: none`.
 - `style-src 'unsafe-inline'` se conserva temporalmente por estilos empresariales dinámicos; retirarlo requiere una migración visual controlada.
 - `check_release_readiness` detecta scripts/eventos inline, rutas de plantilla inexistentes y exposición de `/private/` en Nginx.
+
+## Seguridad del QA Bot
+
+- No recibe ni ejecuta comandos arbitrarios.
+- La API de ejecución acepta solo sesiones internas con CSRF, 2FA y permiso `quality.run`.
+- Los clientes API y tokens de integración no pueden iniciar pruebas.
+- El código se monta como solo lectura en el runner.
+- La base y Redis de QA son temporales y distintos de producción.
+- Los reportes se guardan en `private/qa_reports/` y se descargan mediante vistas autorizadas.
+- Cada descarga queda auditada y se entrega como adjunto con caché desactivada y una CSP de sandbox.
+- La salida se limita y sanea para reducir exposición de secretos.
+- Nunca se debe montar `/var/run/docker.sock` dentro de la aplicación.

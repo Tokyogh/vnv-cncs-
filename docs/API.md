@@ -130,3 +130,13 @@ GET /api/v1/meta/
 ```
 
 Devuelve versión de API/producto, tipo de autenticación y hora del servidor sin exponer secretos.
+
+## API interna de calidad
+
+La automatización QA expone endpoints administrativos bajo `/api/v1/quality/` para consultar ejecuciones y, mediante sesión interna, solicitar un perfil cerrado. No admite autenticación por clientes API, comandos personalizados ni rutas de archivos.
+
+- `GET /api/v1/quality/runs/`
+- `GET /api/v1/quality/runs/<uuid>/`
+- `POST /api/v1/quality/runs/execute/` con `{ "profile": "quick|full|release" }`
+
+La ejecución requiere el permiso `quality.run`, CSRF válido y el runner QA habilitado. Los reportes completos se descargan desde el panel protegido, no desde una URL pública.

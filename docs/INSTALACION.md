@@ -56,3 +56,21 @@ docker compose exec celery_worker celery -A config inspect registered
 ```
 
 El Worker v0.23 debe consumir `default,backups,webhooks`.
+
+## Preparar la automatización QA
+
+La instalación normal no activa el QA Bot. Para validaciones empresariales use el Compose adicional y los scripts de un solo comando:
+
+```powershell
+.\scripts\vinova-qa.ps1 quick
+.\scripts\vinova-qa.ps1 full
+.\scripts\vinova-qa.ps1 release
+```
+
+En Linux/WSL:
+
+```bash
+./scripts/vinova-qa.sh quick
+```
+
+Los perfiles levantan recursos QA aislados y no deben apuntar a la base de datos empresarial.

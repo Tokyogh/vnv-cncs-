@@ -13,6 +13,8 @@ CRITICAL_TASKS = {
     "apps.continuity.tasks.run_backup_task",
     "apps.continuity.tasks.schedule_policy_backups",
     "apps.api.tasks.deliver_webhook_task",
+    "apps.quality.tasks.run_quality_profile_task",
+    "apps.quality.tasks.schedule_automated_quality_run",
 }
 
 CRITICAL_ROUTES = {
@@ -44,6 +46,8 @@ CRITICAL_ROUTES = {
     "enterprise:home": "/dashboard/company/",
     "api_internal:dashboard": "/dashboard/integrations/",
     "help_center:home": "/dashboard/help/",
+    "quality:run_list": "/dashboard/quality/",
+    "api_v1:quality-api:run_list": "/api/v1/quality/runs/",
     "schema": "/api/schema/",
     "swagger-ui": "/api/docs/",
     "schema-v1": "/api/v1/schema/",
@@ -57,14 +61,29 @@ REQUIRED_RELEASE_FILES = {
     "Dockerfile",
     "docker-compose.yml",
     "docker-compose.prod.yml",
+    "docker-compose.qa.yml",
+    "docker/qa/Dockerfile",
+    "apps/quality/migrations/0001_initial.py",
     "docs/V0_23_RELEASE_STABILIZATION.md",
     "docs/CHECKLIST_V0_23_RELEASE_STABILIZATION.md",
     "docs/UPGRADE_V0_22_TO_V0_23.md",
     "docs/RELEASE_NOTES_V0_23.md",
     "docs/VALIDATION_V0_23.md",
+    "docs/V0_23_1_QA_AUTOMATION.md",
+    "docs/CHECKLIST_V0_23_1_QA_AUTOMATION.md",
+    "docs/UPGRADE_V0_23_TO_V0_23_1.md",
+    "docs/RELEASE_NOTES_V0_23_1.md",
+    "docs/VALIDATION_V0_23_1.md",
     "scripts/build_release_zip.py",
     "scripts/validate_release.sh",
     "scripts/validate_release.ps1",
+    "scripts/vinova-qa.sh",
+    "scripts/vinova-qa.ps1",
+    "scripts/vinova_qa.py",
+    "scripts/check_nginx_templates.py",
+    "scripts/check_javascript.py",
+    "scripts/check_release_package.py",
+    "docs/manuals/manual-qa-bot-release.md",
 }
 
 URL_TAG_RE = re.compile(r"\{%\s*url\s+['\"]([^'\"]+)['\"]")
@@ -192,12 +211,20 @@ def check_celery_configuration() -> list[ReleaseCheckResult]:
     from apps.api.tasks import deliver_webhook_task
     from apps.common.tasks import system_heartbeat
     from apps.continuity.tasks import run_backup_task, schedule_policy_backups
+    from apps.quality.tasks import (
+        cleanup_quality_evidence_task,
+        run_quality_profile_task,
+        schedule_automated_quality_run,
+    )
 
     registered = {
         system_heartbeat.name,
         run_backup_task.name,
         schedule_policy_backups.name,
         deliver_webhook_task.name,
+        run_quality_profile_task.name,
+        schedule_automated_quality_run.name,
+        cleanup_quality_evidence_task.name,
     }
     failures: list[str] = []
     missing = sorted(CRITICAL_TASKS - registered)
@@ -207,6 +234,7 @@ def check_celery_configuration() -> list[ReleaseCheckResult]:
     expected_routes = {
         "apps.continuity.tasks.run_backup_task": settings.CELERY_BACKUP_QUEUE,
         "apps.api.tasks.deliver_webhook_task": settings.CELERY_WEBHOOK_QUEUE,
+        "apps.quality.tasks.run_quality_profile_task": settings.CELERY_QA_QUEUE,
     }
     for task_name, queue in expected_routes.items():
         configured = settings.CELERY_TASK_ROUTES.get(task_name, {}).get("queue")
@@ -217,9 +245,18 @@ def check_celery_configuration() -> list[ReleaseCheckResult]:
     for task_name in {
         "apps.common.tasks.system_heartbeat",
         "apps.continuity.tasks.schedule_policy_backups",
+        "apps.quality.tasks.schedule_automated_quality_run",
+        "apps.quality.tasks.cleanup_quality_evidence_task",
     }:
         if task_name not in beat_tasks:
             failures.append(f"Beat no programa {task_name}")
+
+    if settings.VINOVA_QA_MAX_CONCURRENT_RUNS < 1:
+        failures.append("VINOVA_QA_MAX_CONCURRENT_RUNS debe ser al menos 1")
+    if settings.VINOVA_QA_STALE_AFTER_MINUTES * 60 <= settings.VINOVA_QA_HARD_TIME_LIMIT:
+        failures.append("VINOVA_QA_STALE_AFTER_MINUTES debe superar el límite duro de la tarea QA")
+    if settings.VINOVA_QA_RETENTION_DAYS < 1:
+        failures.append("VINOVA_QA_RETENTION_DAYS debe ser al menos 1")
 
     if failures:
         return [_error("celery.configuration", "Configuración Celery inconsistente: " + "; ".join(failures))]
@@ -236,15 +273,63 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     failures: list[str] = []
     local = _load_yaml(root / "docker-compose.yml")
     production = _load_yaml(root / "docker-compose.prod.yml")
+    qa = _load_yaml(root / "docker-compose.qa.yml")
 
     local_required = {"db", "redis", "mailpit", "web", "celery_worker", "celery_beat"}
     production_required = {"redis", "app_init", "web", "celery_worker", "celery_beat", "nginx"}
+    qa_required = {"qa_db", "qa_redis", "qa_runner", "qa_worker"}
     local_services = set(local.get("services", {}))
     production_services = set(production.get("services", {}))
+    qa_services = set(qa.get("services", {}))
     if missing := sorted(local_required - local_services):
         failures.append(f"Compose local sin servicios {missing}")
     if missing := sorted(production_required - production_services):
         failures.append(f"Compose producción sin servicios {missing}")
+    if missing := sorted(qa_required - qa_services):
+        failures.append(f"Compose QA sin servicios {missing}")
+
+    qa_runner = qa.get("services", {}).get("qa_runner", {})
+    qa_worker = qa.get("services", {}).get("qa_worker", {})
+    for service_name, service in (("qa_runner", qa_runner), ("qa_worker", qa_worker)):
+        if "qa" not in service.get("profiles", []):
+            failures.append(f"{service_name} no está aislado tras el perfil qa")
+        volumes = [str(volume) for volume in service.get("volumes", [])]
+        if not any(volume == ".:/app:ro" for volume in volumes):
+            failures.append(f"{service_name} no monta el código como solo lectura")
+        if any("docker.sock" in volume for volume in volumes):
+            failures.append(f"{service_name} monta el socket de Docker")
+        if "no-new-privileges:true" not in service.get("security_opt", []):
+            failures.append(f"{service_name} no activa no-new-privileges")
+        if "ALL" not in service.get("cap_drop", []):
+            failures.append(f"{service_name} no elimina capacidades Linux")
+        if service.get("network_mode") != "service:redis":
+            failures.append(f"{service_name} no comparte de forma controlada la red del servicio Redis")
+        dependencies = set(service.get("depends_on", {}))
+        if "db" in dependencies:
+            failures.append(f"{service_name} depende del PostgreSQL local y no admite una base externa")
+        for dependency in {"redis", "qa_db", "qa_redis"}:
+            if dependency not in dependencies:
+                failures.append(f"{service_name} no espera el servicio {dependency}")
+
+    qa_worker_command = str(qa_worker.get("command", ""))
+    if "-Q qa" not in qa_worker_command or "--concurrency=1" not in qa_worker_command:
+        failures.append("qa_worker no está limitado a la cola qa con concurrencia uno")
+    qa_db = qa.get("services", {}).get("qa_db", {})
+    qa_redis = qa.get("services", {}).get("qa_redis", {})
+    if "/var/lib/postgresql/data" not in qa_db.get("tmpfs", []):
+        failures.append("qa_db no usa almacenamiento efímero")
+    if "/data" not in qa_redis.get("tmpfs", []):
+        failures.append("qa_redis no usa almacenamiento efímero")
+    for service_name, service in (("qa_db", qa_db), ("qa_redis", qa_redis)):
+        if service.get("network_mode") != "service:redis":
+            failures.append(f"{service_name} no comparte la red interna del servicio Redis")
+    if "--port 6380" not in str(qa_redis.get("command", "")):
+        failures.append("qa_redis no usa el puerto aislado 6380")
+
+    qa_dockerfile = (root / "docker/qa/Dockerfile").read_text(encoding="utf-8")
+    for token in ("FROM python:3.12", "postgresql-client-16", "USER vinovaqa"):
+        if token not in qa_dockerfile:
+            failures.append(f"Dockerfile QA no contiene {token}")
 
     nginx_volumes = production.get("services", {}).get("nginx", {}).get("volumes", [])
     if any("/app/private" in str(volume) for volume in nginx_volumes):

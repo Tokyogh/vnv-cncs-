@@ -15,6 +15,7 @@ app_name = "api_v1"
 router = build_router()
 
 urlpatterns = [
+    path("quality/", include("apps.quality.api.urls")),
     path("", include(router.urls)),
     path("meta/", APIMetadataAPIView.as_view(), name="meta"),
     path("integrations/leads/", ExternalLeadIngestAPIView.as_view(), name="integration-lead-ingest"),

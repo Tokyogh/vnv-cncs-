@@ -61,3 +61,22 @@ El Worker predeterminado debe consumir `default,backups,webhooks`.
 ## SRI
 
 La configuración SRI sigue siendo preparatoria. No guarde claves reales de certificados en el repositorio ni declare integración oficial sin pruebas tributarias y ambientes reales.
+
+## Automatización QA v0.23.1
+
+| Variable | Uso | Valor recomendado |
+|---|---|---|
+| `CELERY_QA_QUEUE` | Cola exclusiva del QA Bot | `qa` |
+| `VINOVA_QA_EXECUTION_ENABLED` | Permite publicar ejecuciones desde panel/API | `False` por defecto |
+| `VINOVA_QA_AUTOMATED_ENABLED` | Habilita comprobación rápida programada | `False` por defecto |
+| `VINOVA_QA_AUTOMATED_MIN_INTERVAL_HOURS` | Intervalo mínimo entre ejecuciones programadas | `24` |
+| `VINOVA_QA_MAX_CONCURRENT_RUNS` | Límite global de ejecuciones activas | `1` |
+| `VINOVA_QA_STALE_AFTER_MINUTES` | Cierra ejecuciones abandonadas | `150` |
+| `VINOVA_QA_RETENTION_DAYS` | Conserva archivos y salida detallada | `90` |
+| `VINOVA_QA_ENVIRONMENT` | Nombre mostrado en reportes | `local` o identificador controlado |
+| `VINOVA_QA_REPORT_ROOT` | Almacenamiento privado de evidencia | `private/qa_reports` |
+| `VINOVA_QA_DATABASE_ADMIN_URL` | PostgreSQL administrativo exclusivo para crear bases efímeras | Solo en runner QA |
+| `VINOVA_QA_ALLOWED_DB_HOSTS` | Allowlist del servidor PostgreSQL QA | `qa_db` |
+| `VINOVA_QA_REDIS_URL` | Redis temporal del runner | Solo en Compose QA |
+
+No apunte `VINOVA_QA_DATABASE_ADMIN_URL` a la base empresarial ni copie sus credenciales a reportes.

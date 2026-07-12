@@ -6,7 +6,7 @@ import environ
 from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-VINOVA_PRODUCT_VERSION = "0.23.0"
+VINOVA_PRODUCT_VERSION = "0.23.1"
 
 env = environ.Env(
     DEBUG=(bool, False),
@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "apps.dashboard.apps.DashboardConfig",
     "apps.api.apps.ApiConfig",
     "apps.help_center.apps.HelpCenterConfig",
+    "apps.quality.apps.QualityConfig",
 ]
 
 MIDDLEWARE = [
@@ -165,9 +166,11 @@ CELERY_RESULT_EXPIRES = env.int("CELERY_RESULT_EXPIRES", default=86400)
 CELERY_TASK_DEFAULT_QUEUE = env("CELERY_TASK_DEFAULT_QUEUE", default="default")
 CELERY_BACKUP_QUEUE = env("CELERY_BACKUP_QUEUE", default="backups")
 CELERY_WEBHOOK_QUEUE = env("CELERY_WEBHOOK_QUEUE", default="webhooks")
+CELERY_QA_QUEUE = env("CELERY_QA_QUEUE", default="qa")
 CELERY_TASK_ROUTES = {
     "apps.continuity.tasks.run_backup_task": {"queue": CELERY_BACKUP_QUEUE},
     "apps.api.tasks.deliver_webhook_task": {"queue": CELERY_WEBHOOK_QUEUE},
+    "apps.quality.tasks.run_quality_profile_task": {"queue": CELERY_QA_QUEUE},
 }
 CELERY_BROKER_TRANSPORT_OPTIONS = {
     "visibility_timeout": env.int("CELERY_VISIBILITY_TIMEOUT", default=14400),
@@ -175,12 +178,19 @@ CELERY_BROKER_TRANSPORT_OPTIONS = {
 }
 VINOVA_BACKUP_SOFT_TIME_LIMIT = env.int("VINOVA_BACKUP_SOFT_TIME_LIMIT", default=3300)
 VINOVA_BACKUP_HARD_TIME_LIMIT = env.int("VINOVA_BACKUP_HARD_TIME_LIMIT", default=3600)
+VINOVA_QA_SOFT_TIME_LIMIT = env.int("VINOVA_QA_SOFT_TIME_LIMIT", default=6900)
+VINOVA_QA_HARD_TIME_LIMIT = env.int("VINOVA_QA_HARD_TIME_LIMIT", default=7200)
 CELERY_TASK_ANNOTATIONS = {
     "apps.continuity.tasks.run_backup_task": {
         "soft_time_limit": VINOVA_BACKUP_SOFT_TIME_LIMIT,
         "time_limit": VINOVA_BACKUP_HARD_TIME_LIMIT,
         "rate_limit": env("VINOVA_BACKUP_TASK_RATE_LIMIT", default="2/h"),
-    }
+    },
+    "apps.quality.tasks.run_quality_profile_task": {
+        "soft_time_limit": VINOVA_QA_SOFT_TIME_LIMIT,
+        "time_limit": VINOVA_QA_HARD_TIME_LIMIT,
+        "rate_limit": env("VINOVA_QA_TASK_RATE_LIMIT", default="4/h"),
+    },
 }
 CELERY_BEAT_SCHEDULE = {
     "vinova-system-heartbeat": {
@@ -195,6 +205,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.common.tasks.system_heartbeat",
         "schedule": crontab(hour=3, minute=0),
     },
+    "vinova-qa-daily-quick-check": {
+        "task": "apps.quality.tasks.schedule_automated_quality_run",
+        "schedule": crontab(hour=2, minute=30),
+    },
+    "vinova-qa-evidence-retention": {
+        "task": "apps.quality.tasks.cleanup_quality_evidence_task",
+        "schedule": crontab(hour=2, minute=50),
+    },
 }
 VINOVA_CELERY_HEALTH_KEY = env("VINOVA_CELERY_HEALTH_KEY", default="vinova:health:celery_pipeline")
 VINOVA_CELERY_HEARTBEAT_MAX_AGE = env.int("VINOVA_CELERY_HEARTBEAT_MAX_AGE", default=180)
@@ -203,6 +221,15 @@ VINOVA_BACKUP_SYNC_FALLBACK = env.bool("VINOVA_BACKUP_SYNC_FALLBACK", default=Fa
 VINOVA_AUTOMATED_BACKUPS_ENABLED = env.bool("VINOVA_AUTOMATED_BACKUPS_ENABLED", default=False)
 VINOVA_BACKUP_PUBLISH_RETRY = env.bool("VINOVA_BACKUP_PUBLISH_RETRY", default=True)
 VINOVA_BACKUP_PUBLISH_MAX_RETRIES = env.int("VINOVA_BACKUP_PUBLISH_MAX_RETRIES", default=3)
+
+VINOVA_QA_EXECUTION_ENABLED = env.bool("VINOVA_QA_EXECUTION_ENABLED", default=False)
+VINOVA_QA_AUTOMATED_ENABLED = env.bool("VINOVA_QA_AUTOMATED_ENABLED", default=False)
+VINOVA_QA_AUTOMATED_MIN_INTERVAL_HOURS = env.int("VINOVA_QA_AUTOMATED_MIN_INTERVAL_HOURS", default=20)
+VINOVA_QA_MAX_CONCURRENT_RUNS = env.int("VINOVA_QA_MAX_CONCURRENT_RUNS", default=1)
+VINOVA_QA_STALE_AFTER_MINUTES = env.int("VINOVA_QA_STALE_AFTER_MINUTES", default=150)
+VINOVA_QA_RETENTION_DAYS = env.int("VINOVA_QA_RETENTION_DAYS", default=90)
+VINOVA_QA_ENVIRONMENT = env("VINOVA_QA_ENVIRONMENT", default="application")
+VINOVA_QA_REPORT_ROOT = Path(env("VINOVA_QA_REPORT_ROOT", default=str(PRIVATE_STORAGE_ROOT / "qa_reports")))
 
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -228,7 +255,7 @@ REST_FRAMEWORK = {
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "Vinova Pro API",
-    "VERSION": "0.23.0",
+    "VERSION": "0.23.1",
     "ENUM_NAME_OVERRIDES": {
         "LeadStatusEnum": "apps.leads.models.Lead.Status",
         "SaleStatusEnum": "apps.sales.models.SaleRecord.Status",
@@ -239,6 +266,8 @@ SPECTACULAR_SETTINGS = {
         "NotificationPriorityEnum": "apps.notifications.models.NotificationMessage.Priority",
         "LeadSourceEnum": "apps.leads.models.Lead.Source",
         "SaleSourceEnum": "apps.sales.models.SaleRecord.Source",
+        "QualityRunStatusEnum": "apps.quality.models.QualityRun.Status",
+        "QualityCheckStatusEnum": "apps.quality.models.QualityCheckResult.Status",
     },
 }
 VINOVA_API_DOCS_PUBLIC = env.bool("VINOVA_API_DOCS_PUBLIC", default=True)

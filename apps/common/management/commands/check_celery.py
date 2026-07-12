@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from config import celery_app
@@ -12,6 +13,8 @@ CRITICAL_TASKS = {
     "apps.continuity.tasks.run_backup_task",
     "apps.continuity.tasks.schedule_policy_backups",
     "apps.api.tasks.deliver_webhook_task",
+    "apps.quality.tasks.run_quality_profile_task",
+    "apps.quality.tasks.schedule_automated_quality_run",
 }
 
 
@@ -73,6 +76,18 @@ class Command(BaseCommand):
                 "Tareas críticas ausentes en todos los workers: "
                 f"{absent}. Tareas registradas por worker: {registered_by_worker}"
             )
+
+        if settings.VINOVA_QA_EXECUTION_ENABLED:
+            active_queues = inspector.active_queues() or {}
+            qa_workers = sorted(
+                worker
+                for worker, queues in active_queues.items()
+                if any(queue.get("name") == settings.CELERY_QA_QUEUE for queue in (queues or []))
+            )
+            if not qa_workers:
+                raise CommandError(
+                    f"VINOVA_QA_EXECUTION_ENABLED=True, pero ningún Worker consume la cola {settings.CELERY_QA_QUEUE!r}."
+                )
 
         self.stdout.write(
             self.style.SUCCESS(

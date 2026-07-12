@@ -35,7 +35,7 @@ def test_seed_help_center_is_idempotent_and_complete():
     first_counts = (HelpCategory.objects.count(), HelpArticle.objects.count(), HelpChecklist.objects.count())
     call_command("seed_help_center")
 
-    assert first_counts == (9, 16, 8)
+    assert first_counts == (9, 17, 9)
     assert (HelpCategory.objects.count(), HelpArticle.objects.count(), HelpChecklist.objects.count()) == first_counts
     assert HelpArticle.objects.filter(slug="manual-administrador-general", is_published=True).exists()
     assert HelpChecklist.objects.get(slug="puesta-en-marcha-administrador").items.count() == 7
@@ -180,7 +180,7 @@ def test_all_seeded_context_routes_are_reversible():
 
     resolved_urls = {route_name: reverse(route_name) for route_name in route_names}
 
-    assert len(resolved_urls) == 27
+    assert len(resolved_urls) == 28
     assert resolved_urls["continuity:dashboard"] == "/dashboard/continuity/"
     assert resolved_urls["api_internal:dashboard"] == "/dashboard/integrations/"
 

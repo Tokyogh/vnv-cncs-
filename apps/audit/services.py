@@ -81,6 +81,7 @@ def _infer_rule(action: str):
         "sri": AuditLog.Category.CONFIGURATION,
         "reports": AuditLog.Category.REPORT,
         "audit": AuditLog.Category.REPORT,
+        "quality": AuditLog.Category.REPORT,
         "security": AuditLog.Category.SECURITY,
     }
     category = category_map.get(prefix, AuditLog.Category.DATA_CHANGE)

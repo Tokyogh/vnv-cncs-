@@ -134,6 +134,8 @@ class User(AbstractUser):
                 "integrations.view",
                 "integrations.manage",
                 "help.view",
+                "quality.view",
+                "quality.run",
             ],
         ).exists()
 
@@ -339,6 +341,14 @@ class User(AbstractUser):
     @property
     def can_manage_integrations(self):
         return self.has_perm_code("integrations.manage")
+
+    @property
+    def can_view_quality(self):
+        return self.has_perm_code("quality.view") or self.has_perm_code("quality.run")
+
+    @property
+    def can_run_quality(self):
+        return self.has_perm_code("quality.run")
 
     @property
     def can_view_help(self):

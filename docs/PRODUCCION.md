@@ -186,3 +186,15 @@ python manage.py check_release_readiness --database --with-celery --strict
 ```
 
 La comprobación valida configuración y conectividad, pero no sustituye la prueba visual, el ensayo de restauración ni el monitoreo posterior al despliegue.
+
+## QA Bot empresarial (v0.23.1)
+
+Las validaciones automáticas se ejecutan en el perfil Docker QA, separado de los servicios de producción. No habilite `VINOVA_QA_EXECUTION_ENABLED` en el contenedor web de producción ni monte el socket de Docker dentro de Vinova Pro. El runner acepta únicamente los perfiles cerrados `quick`, `full` y `release`, usa una base PostgreSQL temporal y conserva los reportes en almacenamiento privado.
+
+```bash
+docker compose -f docker-compose.prod.yml -f docker-compose.qa.yml --profile qa up -d web celery_worker celery_beat qa_worker
+docker compose -f docker-compose.prod.yml -f docker-compose.qa.yml --profile qa run --rm qa_runner \
+  python manage.py run_quality_checks --profile release
+```
+
+El worker `qa_worker` consume exclusivamente la cola `qa`, usa concurrencia uno y debe permanecer aislado del tráfico HTTP público.

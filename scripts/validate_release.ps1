@@ -1,7 +1,7 @@
 param(
     [string]$PythonBin = "python",
     [string]$Settings = "config.settings.test",
-    [string]$SchemaOutput = "$env:TEMP\vinova-pro-v0.23-openapi.yaml"
+    [string]$SchemaOutput = "$env:TEMP\vinova-pro-v0.23.1-openapi.yaml"
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,5 +24,5 @@ Invoke-Checked -CommandArgs @(
 )
 Invoke-Checked -CommandArgs @("-m", "pytest", "-q")
 
-Write-Host "Validación estática y Django/Pytest de Vinova Pro v0.23 completada."
+Write-Host "Validación estática y Django/Pytest de Vinova Pro v0.23.1 completada."
 Write-Host "Esquema OpenAPI temporal: $SchemaOutput"

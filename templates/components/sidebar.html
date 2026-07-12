@@ -39,12 +39,13 @@
       {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>{% endif %}
     {% endif %}
 
-    {% if request.user.can_view_audit or request.user.can_view_continuity or request.user.can_view_privacy or request.user.can_view_security %}
+    {% if request.user.can_view_audit or request.user.can_view_continuity or request.user.can_view_privacy or request.user.can_view_security or request.user.can_view_quality %}
       <span class="side-nav-label">Control y cumplimiento</span>
       {% if request.user.can_view_audit %}<a href="{% url 'audit_internal:list' %}">Auditoría avanzada</a><a href="{% url 'audit_internal:alerts' %}">Alertas de seguridad</a>{% endif %}
       {% if request.user.can_view_continuity %}<a href="{% url 'continuity:dashboard' %}">Backups y recuperación</a>{% endif %}
       {% if request.user.can_view_privacy %}<a href="{% url 'privacy:dashboard' %}">Protección de datos</a>{% endif %}
       {% if request.user.can_view_security %}<a href="{% url 'security_center:dashboard' %}">Seguridad y hardening</a>{% endif %}
+      {% if request.user.can_view_quality %}<a href="{% url 'quality:run_list' %}">QA Bot y release</a>{% endif %}
     {% endif %}
 
     {% if request.user.can_view_help %}
@@ -53,7 +54,7 @@
     {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.23 Estabilización de release</span>
-    <small>Manuales por rol, capacitación y checklists</small>
+    <span>v0.23.1 Automatización QA</span>
+    <small>Pruebas automáticas, evidencia y preparación de release</small>
   </div>
 </aside>

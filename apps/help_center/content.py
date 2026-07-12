@@ -584,3 +584,65 @@ CHECKLISTS = [
         ],
     },
 ]
+
+# v0.23.1 — Automatización QA. Se añade sobre el contenido acumulado sin alterar
+# los identificadores de artículos y checklists anteriores.
+ARTICLES.append(
+    {
+        "category": "continuidad",
+        "slug": "manual-qa-bot-release",
+        "title": "Manual del QA Bot y preparación de release",
+        "summary": "Ejecución segura de perfiles quick, full y release con evidencia privada y PostgreSQL aislado.",
+        "article_type": "manual",
+        "route_name": "quality:run_list",
+        "permission_code": "quality.view",
+        "role_codes": ["superadmin", "admin_general", "auditor"],
+        "keywords": "qa pruebas automatizadas release pytest ruff openapi docker nginx",
+        "estimated_minutes": 10,
+        "order": 90,
+        "is_featured": True,
+        "content": manual(
+            "Manual del QA Bot y preparación de release",
+            "Reducir la validación manual mediante controles repetibles, aislados y auditables.",
+            [
+                "Inicia el perfil Docker QA antes de usar los botones del panel.",
+                "Usa quick durante el desarrollo, full antes de actualizar y release antes de publicar una versión.",
+                "Espera a que finalice la ejecución; el sistema limita la concurrencia para evitar sobrecarga.",
+                "Abre el detalle y revisa cualquier control marcado como fallido o advertencia.",
+                "Descarga los reportes JSON o HTML únicamente cuando necesites conservar evidencia externa.",
+                "Corrige los hallazgos y repite el mismo perfil para confirmar el resultado.",
+            ],
+            [
+                "El QA Bot no acepta comandos personalizados desde el panel o la API.",
+                "El perfil release exige una base PostgreSQL temporal autorizada.",
+                "Los reportes se almacenan en private y nunca deben servirse directamente por Nginx.",
+                "Una ejecución aprobada no reemplaza la validación visual y operativa final en el entorno destino.",
+            ],
+            [
+                "Worker QA activo.",
+                "Perfil adecuado seleccionado.",
+                "Cero controles fallidos.",
+                "Reporte y versión revisados.",
+            ],
+        ),
+    }
+)
+
+CHECKLISTS.append(
+    {
+        "slug": "validacion-automatizada-release",
+        "title": "Validación automatizada antes de un release",
+        "summary": "Secuencia mínima para validar una actualización sin revisar manualmente decenas de comandos.",
+        "permission_code": "quality.run",
+        "role_codes": ["superadmin", "admin_general"],
+        "order": 90,
+        "items": [
+            ("Iniciar infraestructura QA", "Activa qa_db, qa_redis y qa_worker mediante el Compose QA.", "quality:run_list"),
+            ("Ejecutar perfil quick", "Confirma rutas, Ruff, migraciones y smoke tests.", "quality:run_list"),
+            ("Ejecutar perfil full", "Confirma OpenAPI, dependencias y Pytest completo.", "quality:run_list"),
+            ("Ejecutar perfil release", "Valida PostgreSQL aislado, seeds, Nginx, JavaScript y ZIP limpio.", "quality:run_list"),
+            ("Revisar evidencia", "Abre el detalle y descarga el reporte HTML o JSON si corresponde.", "quality:run_list"),
+            ("Registrar pendientes reales", "No declares listo un release con controles fallidos o validaciones humanas pendientes.", "quality:run_list"),
+        ],
+    }
+)
