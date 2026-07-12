@@ -2,13 +2,12 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.invoices.forms import InvoiceActionForm, InvoiceFromSaleForm, InvoiceLineForm, InvoicePaymentApplicationForm, InvoiceSearchForm
-from apps.invoices.models import InvoiceRecord
 from apps.invoices.selectors import invoice_detail_queryset, invoice_list_queryset, invoice_metrics, invoice_payments_queryset, ready_sales_for_invoicing_queryset
 from apps.invoices.services import add_invoice_line, apply_confirmed_sale_payments, apply_payment, create_invoice_from_sale, issue_invoice, void_invoice
 

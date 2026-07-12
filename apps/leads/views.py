@@ -7,7 +7,6 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
@@ -18,13 +17,31 @@ from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction
 from apps.leads.forms import (
-    InternalLeadForm, LeadActivityForm, LeadAssignmentForm, LeadSearchForm, LeadStatusForm, PublicLeadForm, TestDriveForm,
+    InternalLeadForm,
+    LeadActivityForm,
+    LeadAssignmentForm,
+    LeadSearchForm,
+    LeadStatusForm,
+    PublicLeadForm,
+    TestDriveForm,
 )
 from apps.leads.models import Lead
-from apps.leads.selectors import filtered_lead_queryset, lead_detail_queryset, lead_metrics, pipeline_columns, scoped_lead_queryset
+from apps.leads.selectors import (
+    filtered_lead_queryset,
+    lead_detail_queryset,
+    lead_metrics,
+    pipeline_columns,
+)
 from apps.leads.services import (
-    add_lead_activity, assign_lead, change_lead_status, convert_lead_to_customer, create_internal_lead,
-    create_public_lead, create_quote_from_lead, schedule_test_drive, update_lead,
+    add_lead_activity,
+    assign_lead,
+    change_lead_status,
+    convert_lead_to_customer,
+    create_internal_lead,
+    create_public_lead,
+    create_quote_from_lead,
+    schedule_test_drive,
+    update_lead,
 )
 from apps.vehicles.selectors import public_vehicle_queryset
 
@@ -44,7 +61,9 @@ class PublicLeadRequestView(View):
             initial["request_type"] = request.GET["type"]
         form = PublicLeadForm(vehicle=vehicle, initial=initial)
         if vehicle:
-            record_vehicle_interaction(request=request, event_type=VehicleInteraction.EventType.INFO_CLICK, vehicle=vehicle)
+            record_vehicle_interaction(
+                request=request, event_type=VehicleInteraction.EventType.INFO_CLICK, vehicle=vehicle
+            )
         return render(request, self.template_name, {"form": form, "vehicle": vehicle})
 
     def post(self, request, vehicle_id=None):
@@ -64,7 +83,11 @@ class PublicLeadSuccessView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         public_id = str(kwargs["public_id"])
         if self.request.session.get("last_public_lead") == public_id:
-            ctx["lead"] = Lead.objects.filter(public_id=public_id).select_related("vehicle", "vehicle__brand", "vehicle__model").first()
+            ctx["lead"] = (
+                Lead.objects.filter(public_id=public_id)
+                .select_related("vehicle", "vehicle__brand", "vehicle__model")
+                .first()
+            )
         return ctx
 
 
@@ -87,7 +110,8 @@ class InternalLeadListView(LeadAccessMixin, ListView):
         ctx["filter_form"] = self.filter_form
         ctx["now"] = timezone.now()
         ctx["metrics"] = lead_metrics(self.request.user)
-        query = self.request.GET.copy(); query.pop("page", None)
+        query = self.request.GET.copy()
+        query.pop("page", None)
         ctx["filter_query"] = query.urlencode()
         return ctx
 
@@ -112,8 +136,12 @@ class InternalLeadDetailView(LeadAccessMixin, DetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["activity_form"] = LeadActivityForm()
-        ctx["status_form"] = LeadStatusForm(initial={"status": self.object.status, "next_follow_up_at": self.object.next_follow_up_at})
-        ctx["assignment_form"] = LeadAssignmentForm(initial={"branch": self.object.branch, "assigned_advisor": self.object.assigned_advisor})
+        ctx["status_form"] = LeadStatusForm(
+            initial={"status": self.object.status, "next_follow_up_at": self.object.next_follow_up_at}
+        )
+        ctx["assignment_form"] = LeadAssignmentForm(
+            initial={"branch": self.object.branch, "assigned_advisor": self.object.assigned_advisor}
+        )
         ctx["test_drive_form"] = TestDriveForm(lead=self.object)
         return ctx
 
@@ -137,7 +165,9 @@ class InternalLeadCreateView(PermissionCodeRequiredMixin, CreateView):
         return redirect("leads_internal:detail", pk=self.object.pk)
 
     def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs); ctx["mode"] = "create"; ctx["page_heading"] = "Crear lead"
+        ctx = super().get_context_data(**kwargs)
+        ctx["mode"] = "create"
+        ctx["page_heading"] = "Crear lead"
         return ctx
 
 
@@ -151,7 +181,11 @@ class InternalLeadUpdateView(PermissionCodeRequiredMixin, DetailView):
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
-        return self.render_to_response(self.get_context_data(form=InternalLeadForm(instance=self.object), mode="update", page_heading="Editar lead"))
+        return self.render_to_response(
+            self.get_context_data(
+                form=InternalLeadForm(instance=self.object), mode="update", page_heading="Editar lead"
+            )
+        )
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
@@ -198,7 +232,13 @@ class InternalLeadAssignmentView(PermissionCodeRequiredMixin, View):
         lead = get_object_or_404(lead_detail_queryset(request.user), pk=pk)
         form = LeadAssignmentForm(request.POST)
         if form.is_valid():
-            assign_lead(actor=request.user, lead=lead, branch=form.cleaned_data["branch"], advisor=form.cleaned_data["assigned_advisor"], note=form.cleaned_data["note"])
+            assign_lead(
+                actor=request.user,
+                lead=lead,
+                branch=form.cleaned_data["branch"],
+                advisor=form.cleaned_data["assigned_advisor"],
+                note=form.cleaned_data["note"],
+            )
             messages.success(request, "Asignación actualizada.")
         else:
             messages.error(request, "No se pudo actualizar la asignación.")
@@ -252,28 +292,82 @@ class InternalLeadExportView(LeadAccessMixin, View):
     def get(self, request):
         form = LeadSearchForm(request.GET or None)
         qs = filtered_lead_queryset(request.user, form.cleaned_data if form.is_valid() else {})[:20000]
-        headers = ["Código", "Fecha", "Nombre", "Correo", "Teléfono", "WhatsApp", "Ciudad", "Provincia", "Solicitud", "Estado", "Prioridad", "Origen", "Sucursal", "Asesor", "Vehículo", "Puntaje", "Seguimiento", "Cliente", "Cotización/Venta"]
-        rows = [[
-            lead.code, lead.created_at.isoformat(), lead.full_name, lead.email, lead.phone, lead.whatsapp, lead.city, lead.province,
-            lead.get_request_type_display(), lead.get_status_display(), lead.get_priority_display(), lead.get_source_display(),
-            lead.branch.name if lead.branch else "", lead.assigned_advisor.get_full_name() or lead.assigned_advisor.username if lead.assigned_advisor else "",
-            lead.vehicle.internal_code if lead.vehicle else lead.vehicle_interest_label, lead.score,
-            lead.next_follow_up_at.isoformat() if lead.next_follow_up_at else "", lead.customer.display_name if lead.customer else "", lead.linked_sale.number if lead.linked_sale else "",
-        ] for lead in qs]
+        headers = [
+            "Código",
+            "Fecha",
+            "Nombre",
+            "Correo",
+            "Teléfono",
+            "WhatsApp",
+            "Ciudad",
+            "Provincia",
+            "Solicitud",
+            "Estado",
+            "Prioridad",
+            "Origen",
+            "Sucursal",
+            "Asesor",
+            "Vehículo",
+            "Puntaje",
+            "Seguimiento",
+            "Cliente",
+            "Cotización/Venta",
+        ]
+        rows = [
+            [
+                lead.code,
+                lead.created_at.isoformat(),
+                lead.full_name,
+                lead.email,
+                lead.phone,
+                lead.whatsapp,
+                lead.city,
+                lead.province,
+                lead.get_request_type_display(),
+                lead.get_status_display(),
+                lead.get_priority_display(),
+                lead.get_source_display(),
+                lead.branch.name if lead.branch else "",
+                lead.assigned_advisor.get_full_name() or lead.assigned_advisor.username
+                if lead.assigned_advisor
+                else "",
+                lead.vehicle.internal_code if lead.vehicle else lead.vehicle_interest_label,
+                lead.score,
+                lead.next_follow_up_at.isoformat() if lead.next_follow_up_at else "",
+                lead.customer.display_name if lead.customer else "",
+                lead.linked_sale.number if lead.linked_sale else "",
+            ]
+            for lead in qs
+        ]
         export_format = request.GET.get("format", "csv")
         if export_format == "xlsx":
-            wb = Workbook(); ws = wb.active; ws.title = "leads"; ws.append(headers)
+            wb = Workbook()
+            ws = wb.active
+            ws.title = "leads"
+            ws.append(headers)
             for cell in ws[1]:
-                cell.font = Font(bold=True, color="FFFFFF"); cell.fill = PatternFill("solid", fgColor="1F4E78")
-            for row in rows: ws.append(row)
-            ws.freeze_panes = "A2"; ws.auto_filter.ref = ws.dimensions
+                cell.font = Font(bold=True, color="FFFFFF")
+                cell.fill = PatternFill("solid", fgColor="1F4E78")
+            for row in rows:
+                ws.append(row)
+            ws.freeze_panes = "A2"
+            ws.auto_filter.ref = ws.dimensions
             for column in ws.columns:
-                ws.column_dimensions[column[0].column_letter].width = min(max(len(str(c.value or "")) for c in column) + 2, 42)
-            output = BytesIO(); wb.save(output)
-            response = HttpResponse(output.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                ws.column_dimensions[column[0].column_letter].width = min(
+                    max(len(str(c.value or "")) for c in column) + 2, 42
+                )
+            output = BytesIO()
+            wb.save(output)
+            response = HttpResponse(
+                output.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
             filename = "vinova_pro_leads.xlsx"
         else:
-            response = HttpResponse(content_type="text/csv; charset=utf-8"); response.write("\ufeff")
-            writer = csv.writer(response); writer.writerow(headers); writer.writerows(rows); filename = "vinova_pro_leads.csv"
+            response = HttpResponse(content_type="text/csv; charset=utf-8")
+            response.write("\ufeff")
+            writer = csv.writer(response)
+            writer.writerow(headers)
+            writer.writerows(rows)
+            filename = "vinova_pro_leads.csv"
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response

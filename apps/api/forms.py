@@ -8,7 +8,16 @@ from apps.api.validators import validate_webhook_url
 class APIClientForm(forms.ModelForm):
     class Meta:
         model = APIClient
-        fields = ["name", "description", "service_user", "branch", "scopes", "expires_at", "allowed_ip_networks", "rate_limit"]
+        fields = [
+            "name",
+            "description",
+            "service_user",
+            "branch",
+            "scopes",
+            "expires_at",
+            "allowed_ip_networks",
+            "rate_limit",
+        ]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
             "scopes": forms.SelectMultiple(attrs={"size": 12}),
@@ -44,6 +53,7 @@ class APIClientForm(forms.ModelForm):
 
 
 class WebhookEndpointForm(forms.ModelForm):
+    url = forms.URLField(label="URL", assume_scheme="https")
     event_types_text = forms.CharField(
         label="Eventos",
         help_text="Uno por línea o separados por coma. Ej.: lead.created, sale.updated, invoice.updated o *.",

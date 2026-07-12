@@ -15,7 +15,6 @@ from openpyxl.styles import Font, PatternFill
 
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.audit.forms import AuditFilterForm, SecurityAlertFilterForm, SecurityAlertResolutionForm
-from apps.audit.models import AuditLog, SecurityAlert
 from apps.audit.selectors import (
     audit_dashboard_metrics,
     filtered_alert_queryset,

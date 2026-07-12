@@ -170,3 +170,19 @@ docker compose -f docker-compose.prod.yml logs -f nginx
 ```
 
 Compose rota logs con `max-size=10m` y `max-file=5`. En instalaciones reguladas use un colector central con retención definida y acceso restringido.
+
+## 12. Comprobación de preparación v0.23
+
+Antes y después de una actualización, ejecute:
+
+```bash
+python manage.py check_release_readiness --database --strict
+```
+
+Con Redis y Workers activos:
+
+```bash
+python manage.py check_release_readiness --database --with-celery --strict
+```
+
+La comprobación valida configuración y conectividad, pero no sustituye la prueba visual, el ensayo de restauración ni el monitoreo posterior al despliegue.

@@ -94,21 +94,4 @@
   </aside>
 </section>
 
-<script>
-(function () {
-  const typeSelect = document.getElementById('id_import_type');
-  const vehicleFields = document.querySelectorAll('.vehicle-only-field');
-  if (!typeSelect) return;
-  function updateVehicleFields() {
-    const visible = typeSelect.value === 'vehicles';
-    vehicleFields.forEach((field) => {
-      field.hidden = !visible;
-      const checkbox = field.querySelector('input[type="checkbox"]');
-      if (checkbox && !visible) checkbox.checked = false;
-    });
-  }
-  typeSelect.addEventListener('change', updateVehicleFields);
-  updateVehicleFields();
-})();
-</script>
 {% endblock %}

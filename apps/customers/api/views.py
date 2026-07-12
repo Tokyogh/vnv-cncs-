@@ -6,7 +6,6 @@ from apps.audit.services import audit_log
 from apps.customers.api.serializers import CustomerNoteSerializer, CustomerSerializer, CustomerVehicleInterestSerializer
 from apps.customers.models import CustomerNote, CustomerVehicleInterest
 from apps.customers.selectors import customer_list_queryset
-from apps.customers.services import create_customer, update_customer
 
 
 class CustomerViewSet(viewsets.ModelViewSet):

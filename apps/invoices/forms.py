@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
-from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceRecord
+from apps.invoices.models import InvoiceLine, InvoiceRecord
 from apps.sales.models import SalePayment, SaleRecord
 from apps.invoices.selectors import ready_sales_for_invoicing_queryset
 

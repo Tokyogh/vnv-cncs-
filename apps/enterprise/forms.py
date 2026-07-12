@@ -11,7 +11,17 @@ TEXTAREA = {"class": "form-control", "rows": 4}
 class CompanyCoreForm(forms.ModelForm):
     class Meta:
         model = Company
-        fields = ["legal_name", "commercial_name", "ruc", "email", "phone", "address", "logo", "primary_color", "secondary_color"]
+        fields = [
+            "legal_name",
+            "commercial_name",
+            "ruc",
+            "email",
+            "phone",
+            "address",
+            "logo",
+            "primary_color",
+            "secondary_color",
+        ]
         labels = {
             "legal_name": "Razón social",
             "commercial_name": "Nombre comercial",
@@ -36,6 +46,22 @@ class CompanyCoreForm(forms.ModelForm):
 
 
 class PublicContactForm(forms.ModelForm):
+    website = forms.URLField(
+        label="Sitio web", required=False, assume_scheme="https", widget=forms.URLInput(attrs=FORM_CONTROL)
+    )
+    facebook_url = forms.URLField(
+        label="Facebook", required=False, assume_scheme="https", widget=forms.URLInput(attrs=FORM_CONTROL)
+    )
+    instagram_url = forms.URLField(
+        label="Instagram", required=False, assume_scheme="https", widget=forms.URLInput(attrs=FORM_CONTROL)
+    )
+    linkedin_url = forms.URLField(
+        label="LinkedIn", required=False, assume_scheme="https", widget=forms.URLInput(attrs=FORM_CONTROL)
+    )
+    youtube_url = forms.URLField(
+        label="YouTube", required=False, assume_scheme="https", widget=forms.URLInput(attrs=FORM_CONTROL)
+    )
+
     class Meta:
         model = CompanyPublicSettings
         fields = [
@@ -66,8 +92,10 @@ class PublicContactForm(forms.ModelForm):
             "show_social_links": "Mostrar redes sociales",
             "enable_public_contact_cta": "Mostrar llamados de contacto",
         }
-        widgets = {field: forms.TextInput(attrs=FORM_CONTROL) for field in ["website", "whatsapp", "public_email", "public_phone", "facebook_url", "instagram_url", "linkedin_url", "youtube_url"]}
-        widgets.update({"public_address": forms.Textarea(attrs=TEXTAREA), "opening_hours": forms.Textarea(attrs=TEXTAREA)})
+        widgets = {field: forms.TextInput(attrs=FORM_CONTROL) for field in ["whatsapp", "public_email", "public_phone"]}
+        widgets.update(
+            {"public_address": forms.Textarea(attrs=TEXTAREA), "opening_hours": forms.Textarea(attrs=TEXTAREA)}
+        )
 
 
 class PublicSiteForm(forms.ModelForm):
@@ -124,13 +152,26 @@ class LegalSettingsForm(forms.ModelForm):
             "terms_and_conditions": "Términos y condiciones",
             "data_processing_summary": "Resumen de tratamiento de datos",
         }
-        widgets = {"privacy_policy": forms.Textarea(attrs={"class": "form-control", "rows": 8}), "terms_and_conditions": forms.Textarea(attrs={"class": "form-control", "rows": 8}), "data_processing_summary": forms.Textarea(attrs={"class": "form-control", "rows": 6})}
+        widgets = {
+            "privacy_policy": forms.Textarea(attrs={"class": "form-control", "rows": 8}),
+            "terms_and_conditions": forms.Textarea(attrs={"class": "form-control", "rows": 8}),
+            "data_processing_summary": forms.Textarea(attrs={"class": "form-control", "rows": 6}),
+        }
 
 
 class ApprovalPolicyForm(forms.ModelForm):
     class Meta:
         model = ApprovalPolicy
-        fields = ["mode", "threshold_amount", "threshold_percent", "applies_to_roles", "requires_reason", "notify_supervisors", "is_active", "notes"]
+        fields = [
+            "mode",
+            "threshold_amount",
+            "threshold_percent",
+            "applies_to_roles",
+            "requires_reason",
+            "notify_supervisors",
+            "is_active",
+            "notes",
+        ]
         labels = {
             "mode": "Modo de autorización",
             "threshold_amount": "Umbral por monto",

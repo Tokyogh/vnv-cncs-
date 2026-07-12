@@ -13,7 +13,6 @@ from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
 from apps.inventory.models import BranchStock, InventoryItem, StockMovement
 from apps.invoices.models import InvoiceRecord
-from apps.notifications.models import NotificationMessage
 from apps.sales.models import SaleLine, SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
 

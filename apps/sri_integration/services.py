@@ -3,7 +3,7 @@ from __future__ import annotations
 from django.db import transaction
 
 from apps.audit.services import audit_log
-from apps.sri_integration.models import SriConfiguration, SriEstablishment, SriSequence
+from apps.sri_integration.models import SriEstablishment
 
 
 @transaction.atomic

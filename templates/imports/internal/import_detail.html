@@ -33,7 +33,7 @@
     <div class="form-actions">
       <form method="post" action="{% url 'imports_internal:revalidate' batch.pk %}">{% csrf_token %}<button class="btn btn-light">Revalidar</button></form>
       {% if batch.can_confirm %}
-        <form method="post" action="{% url 'imports_internal:confirm' batch.pk %}" onsubmit="return confirm('¿Confirmar importación? Esto aplicará cambios reales.');">{% csrf_token %}<button class="btn btn-primary">Confirmar importación</button></form>
+        <form method="post" action="{% url 'imports_internal:confirm' batch.pk %}" data-confirm="¿Confirmar importación? Esto aplicará cambios reales.">{% csrf_token %}<button class="btn btn-primary">Confirmar importación</button></form>
       {% else %}
         <button class="btn btn-light" disabled>Confirmación no disponible</button>
       {% endif %}

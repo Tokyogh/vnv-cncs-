@@ -110,7 +110,6 @@ def create_model(*, actor, form) -> VehicleModel:
 
 def _uploaded_file_metadata(uploaded_file):
     import hashlib
-    from pathlib import Path
     if not uploaded_file:
         return {"file_hash": "", "mime_type": ""}
     if hasattr(uploaded_file, "seek"):

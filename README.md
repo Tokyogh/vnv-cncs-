@@ -1,32 +1,34 @@
-# Vinova Pro v0.22 — Ayuda interna y documentación final
+# Vinova Pro v0.23 — Estabilización previa al release
 
-Vinova Pro es una plataforma empresarial modular para gestión automotriz. Esta entrega conserva todo lo construido hasta v0.21 e incorpora un Centro de ayuda integrado, manuales por rol, ayuda contextual, modo capacitación, checklists operativos y documentación versionada.
+Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.0` estabiliza la base acumulada hasta v0.22 antes del release v1.0: corrige deuda técnica segura, refuerza rutas, rendimiento, accesibilidad, CSP, documentación y validaciones de entrega. No agrega un módulo empresarial grande ni inicia Postventa.
 
 ## Versión actual
 
-`v0.22_help_center_documentation`
-
-Base utilizada: `v0.21_api_integrations_bi`.
+- Identificador: `v0.23_release_stabilization`.
+- Base de actualización: `v0.22_help_center_documentation`.
+- Python objetivo: 3.12.
+- Django: `>=5.2,<5.3`.
+- Despliegue: Docker Compose con PostgreSQL 16, Redis 7, Celery, Gunicorn y Nginx.
 
 ## Cambios principales
 
-- Nueva app `apps/help_center/`.
-- Centro interno en `/dashboard/help/`.
-- 9 categorías, 16 artículos y 8 checklists iniciales.
-- Manuales de administrador, vendedor, inventario, facturación, importaciones, CRM, seguridad, auditoría, privacidad, backups e integraciones.
-- Búsqueda que respeta permisos y roles.
-- Ayuda contextual conectada a nombres de URL reales.
-- Modo capacitación individual.
-- Progreso de checklists independiente por usuario.
-- Auditoría de preferencias y progreso.
-- Vista imprimible para guardar manuales como PDF desde el navegador.
-- Documentación Markdown en `docs/manuals/`.
-- Permisos `help.view` y `help.manage`.
-- Actualización idempotente mediante `seed_help_center`.
+- Comando `check_release_readiness` para comprobar rutas críticas, enlaces literales de plantillas, política de scripts, versiones, Celery, Compose, Nginx, archivos de release y separación del storage privado.
+- Scripts equivalentes de validación para Bash y PowerShell.
+- Constructor de ZIP limpio con verificación de entradas y checksum SHA-256.
+- Eliminación de scripts inline y de la dependencia de Alpine en las plantillas base; interacciones cubiertas por JavaScript propio compatible con CSP estricta.
+- CSP reforzada sin `script-src 'unsafe-inline'`, scripts externos fijados a versión y nuevos headers defensivos.
+- Mejoras de teclado, foco, roles ARIA, enlace para saltar al contenido y comportamiento accesible del modal vehicular.
+- Corrección del índice de galería cuando el vehículo contiene recursos no fotográficos.
+- Prefetch de roles activos en API de usuarios y aprovechamiento del prefetch de multimedia vehicular para reducir consultas repetidas.
+- Normalización segura de formato/imports y eliminación de una clave duplicada en la configuración OpenAPI.
+- Campos URL editables con esquema HTTPS asumido explícitamente, sin depender de ajustes transitorios de Django.
+- Versión coherente `0.23.0` en Django, OpenAPI, assets, Sentry e imágenes de producción.
 
-## Actualización local desde v0.21
+El detalle técnico y los límites de la entrega están en `docs/V0_23_RELEASE_STABILIZATION.md`.
 
-Conserva `.env`, `media/`, `private/`, certificados y volúmenes:
+## Actualización desde v0.22
+
+Conserva el `.env` real, `media/`, `private/`, certificados y volúmenes. No copies el `.env.example` encima de tu `.env`.
 
 ```bash
 docker compose down
@@ -39,86 +41,93 @@ docker compose up -d --remove-orphans
 docker compose ps
 ```
 
-No uses `docker compose down -v` salvo que quieras borrar deliberadamente la base y los volúmenes.
+No uses `docker compose down -v` durante una actualización normal. Revisa el procedimiento y rollback en `docs/UPGRADE_V0_22_TO_V0_23.md`.
 
-## Pruebas iniciales
+## Validación del release
+
+En un entorno Python local con las dependencias de `requirements/local.txt`:
 
 ```bash
-docker compose exec web python manage.py check
+./scripts/validate_release.sh
+```
+
+En Windows PowerShell:
+
+```powershell
+.\scripts\validate_release.ps1
+```
+
+Comprobación específica de preparación:
+
+```bash
+python manage.py check_release_readiness --strict --settings=config.settings.test
+```
+
+Con una base migrada:
+
+```bash
+python manage.py check_release_readiness --database --strict --settings=config.settings.test
+```
+
+Con Redis y Workers activos:
+
+```bash
+python manage.py check_release_readiness --database --with-celery --strict
+```
+
+## Operación después de actualizar
+
+```bash
+docker compose logs --tail=200 redis
+docker compose logs --tail=200 celery_worker
+docker compose logs --tail=200 celery_beat
+docker compose exec celery_worker celery -A config inspect ping
+docker compose exec celery_worker celery -A config inspect registered
+docker compose exec celery_worker celery -A config inspect active_queues
 docker compose exec web python manage.py check_celery
-docker compose exec web python manage.py seed_help_center
 ```
 
-Abre:
+Comprueba además:
 
 ```text
+/health/live/
+/health/ready/
+/health/dependencies/
 /dashboard/help/
-/dashboard/help/search/
+/api/v1/docs/
 ```
 
-Activa el modo capacitación y visita alguno de estos módulos:
+La documentación API puede estar protegida en producción mediante `VINOVA_API_DOCS_PUBLIC=False`.
 
-```text
-/dashboard/vehicles/
-/dashboard/leads/
-/dashboard/inventory/
-/dashboard/invoices/
-/dashboard/security/
-/dashboard/continuity/
-/dashboard/integrations/
-```
-
-## Permisos
-
-- `help.view`: consultar el Centro de ayuda.
-- `help.manage`: administrar contenido editorial.
-
-Los roles internos reciben `help.view` mediante `seed_roles`. El rol `cliente` no recibe acceso. Además, cada artículo puede exigir permisos funcionales y códigos de rol específicos.
-
-## Contenido y edición
+## Construcción del ZIP limpio
 
 ```bash
-docker compose exec web python manage.py seed_help_center
+python scripts/build_release_zip.py
 ```
 
-El comando es idempotente y puede ejecutarse después de cada actualización. Los administradores pueden adaptar artículos y checklists desde Django Admin; una ejecución posterior del seed restablece el contenido base de los slugs incluidos en la versión.
+El script excluye secretos, repositorios Git, entornos virtuales, cachés, SQLite, logs, backups, certificados y contenido real de `media/` o `private/`; luego vuelve a abrir el ZIP, valida sus rutas y genera `.sha256`.
 
-## Producción
+## Documentación relevante
 
-```bash
-docker compose -f docker-compose.prod.yml build
-docker compose -f docker-compose.prod.yml up -d --remove-orphans
-docker compose -f docker-compose.prod.yml ps
-docker compose -f docker-compose.prod.yml exec web python manage.py seed_roles
-docker compose -f docker-compose.prod.yml exec web python manage.py seed_api_scopes
-docker compose -f docker-compose.prod.yml exec web python manage.py seed_help_center
-```
-
-`app_init` ejecuta checks, migraciones y `collectstatic` una sola vez antes de Web, Worker y Beat. Los seeds se ejecutan de forma explícita y son idempotentes.
-
-## Validación
-
-```bash
-python manage.py check --settings=config.settings.test
-python manage.py makemigrations --check --dry-run --settings=config.settings.test
-pytest -q
-python manage.py check --deploy --settings=config.settings.production
-```
-
-## Documentación
-
-- `docs/V0_22_HELP_CENTER_DOCUMENTATION.md`
-- `docs/CHECKLIST_V0_22_HELP_DOCUMENTATION.md`
-- `docs/manuals/README.md`
+- `docs/V0_23_RELEASE_STABILIZATION.md`
+- `docs/CHECKLIST_V0_23_RELEASE_STABILIZATION.md`
+- `docs/UPGRADE_V0_22_TO_V0_23.md`
+- `docs/RELEASE_NOTES_V0_23.md`
+- `docs/VALIDATION_V0_23.md`
 - `docs/INSTALACION.md`
 - `docs/PRODUCCION.md`
 - `docs/SEGURIDAD.md`
 - `docs/API.md`
 - `docs/BACKUPS.md`
+- `docs/EMERGENCY_RECOVERY.md`
+
+## Alcance pendiente
+
+v0.23 sigue pendiente de validación visual y operativa completa en el Docker Desktop/WSL de destino. No es v1.0 y no incluye Postventa, Taller, Mantenimiento, Agenda técnica ni integración oficial real con el SRI.
 
 ## Commit sugerido
 
 ```bash
 git add .
-git commit -m "feat(help): agregar centro de ayuda y documentacion v0.22"
+git commit -m "chore(release): estabilizar Vinova Pro v0.23"
 ```

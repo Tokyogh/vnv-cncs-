@@ -3,10 +3,9 @@ from __future__ import annotations
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.shortcuts import redirect
-from django.urls import reverse
 from django.utils import timezone
 
-from apps.security_center.models import ActiveSession, SecurityPolicy
+from apps.security_center.models import SecurityPolicy
 from apps.security_center.services import get_security_profile, password_is_expired, register_session
 
 
@@ -19,18 +18,51 @@ class SecurityHeadersMiddleware:
         response.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
         response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
-        response.setdefault("Content-Security-Policy", "default-src 'self'; script-src 'self' https://unpkg.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+        response.setdefault("Cross-Origin-Resource-Policy", "same-site")
+        response.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        response.setdefault(
+            "Content-Security-Policy",
+            "; ".join(
+                [
+                    "default-src 'self'",
+                    "script-src 'self' https://unpkg.com",
+                    "style-src 'self' 'unsafe-inline'",
+                    "img-src 'self' data: blob:",
+                    "font-src 'self'",
+                    "connect-src 'self'",
+                    "media-src 'self' blob:",
+                    "worker-src 'self' blob:",
+                    "object-src 'none'",
+                    "frame-src 'none'",
+                    "frame-ancestors 'none'",
+                    "base-uri 'self'",
+                    "form-action 'self'",
+                ]
+            ),
+        )
         return response
 
 
 class SecurityEnforcementMiddleware:
-    EXEMPT_PREFIXES = ("/static/", "/media/", "/accounts/login/", "/accounts/logout/", "/security/2fa/challenge/", "/security/2fa/setup/", "/security/password/change/")
+    EXEMPT_PREFIXES = (
+        "/static/",
+        "/media/",
+        "/accounts/login/",
+        "/accounts/logout/",
+        "/security/2fa/challenge/",
+        "/security/2fa/setup/",
+        "/security/password/change/",
+    )
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        if not getattr(request, "user", None) or not request.user.is_authenticated or request.path.startswith(self.EXEMPT_PREFIXES):
+        if (
+            not getattr(request, "user", None)
+            or not request.user.is_authenticated
+            or request.path.startswith(self.EXEMPT_PREFIXES)
+        ):
             return self.get_response(request)
 
         policy = SecurityPolicy.current()

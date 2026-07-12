@@ -1,5 +1,8 @@
 from django.contrib import admin
 from apps.companies.models import Company
+
+
 @admin.register(Company)
 class CompanyAdmin(admin.ModelAdmin):
-    list_display=['commercial_name','ruc','email','is_active']; search_fields=['commercial_name','legal_name','ruc']
+    list_display = ["commercial_name", "ruc", "email", "is_active"]
+    search_fields = ["commercial_name", "legal_name", "ruc"]

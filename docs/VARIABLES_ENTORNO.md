@@ -1,4 +1,4 @@
-# Variables de entorno v0.22
+# Variables de entorno v0.23
 
 Use `.env.example` para desarrollo y `.env.production.example` para servidor. Nunca suba `.env` real.
 

@@ -29,7 +29,9 @@ def _redis_check() -> tuple[bool, str]:
         key = "vinova:health:readiness"
         marker = f"{time():.6f}"
         cache.set(key, marker, timeout=15)
-        return (cache.get(key) == marker, "ok" if cache.get(key) == marker else "cache_mismatch")
+        cached_marker = cache.get(key)
+        matches = cached_marker == marker
+        return matches, "ok" if matches else "cache_mismatch"
     except Exception as exc:  # noqa: BLE001
         return False, exc.__class__.__name__
 

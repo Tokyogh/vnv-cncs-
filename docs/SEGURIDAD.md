@@ -56,3 +56,11 @@
 ## Centro de ayuda v0.22
 
 El Centro de ayuda no concede permisos sobre módulos. `help.view` permite entrar a la biblioteca, pero cada artículo puede exigir además un permiso funcional y roles específicos. La búsqueda y el acceso directo aplican el mismo filtro; un artículo no autorizado responde 404 para no revelar su contenido. El progreso de checklists es privado por usuario y sus cambios se registran en auditoría.
+
+## Estabilización v0.23
+
+- `script-src` ya no requiere `'unsafe-inline'`; las interacciones revisadas viven en `static/js/vinova.js`.
+- HTMX y `model-viewer` usan URLs con versiones explícitas.
+- Se agregan `Cross-Origin-Resource-Policy: same-site` y `X-Permitted-Cross-Domain-Policies: none`.
+- `style-src 'unsafe-inline'` se conserva temporalmente por estilos empresariales dinámicos; retirarlo requiere una migración visual controlada.
+- `check_release_readiness` detecta scripts/eventos inline, rutas de plantilla inexistentes y exposición de `/private/` en Nginx.

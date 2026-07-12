@@ -1,5 +1,9 @@
 from django.contrib import admin
 from apps.branches.models import Branch
+
+
 @admin.register(Branch)
 class BranchAdmin(admin.ModelAdmin):
-    list_display=['name','company','city','branch_type','is_public','is_active']; search_fields=['name','code','city']; list_filter=['branch_type','city','is_active']
+    list_display = ["name", "company", "city", "branch_type", "is_public", "is_active"]
+    search_fields = ["name", "code", "city"]
+    list_filter = ["branch_type", "city", "is_active"]

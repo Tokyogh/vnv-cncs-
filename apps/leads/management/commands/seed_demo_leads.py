@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.analytics.models import VehicleInteraction
 from apps.branches.models import Branch
-from apps.leads.models import Lead, LeadActivity, TestDrive
+from apps.leads.models import Lead, LeadActivity
 from apps.leads.services import refresh_lead_score
 from apps.vehicles.models import Vehicle
 

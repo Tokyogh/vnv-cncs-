@@ -12,7 +12,7 @@ from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction
 from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleMediaUploadForm, VehicleModelForm, VehicleSearchForm
-from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+from apps.vehicles.models import Vehicle
 from apps.vehicles.selectors import (
     brand_list_queryset,
     internal_vehicle_queryset,

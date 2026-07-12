@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.generic import DetailView, TemplateView, UpdateView
+from django.views.generic import TemplateView, UpdateView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.enterprise.forms import ApprovalPolicyForm, CompanyCoreForm, LegalSettingsForm, PublicContactForm, PublicSiteForm

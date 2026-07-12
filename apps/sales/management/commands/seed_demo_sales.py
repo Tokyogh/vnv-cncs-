@@ -11,7 +11,7 @@ from apps.branches.models import Branch
 from apps.customers.models import Customer
 from apps.inventory.models import InventoryItem
 from apps.sales.models import SaleLine, SalePayment, SaleRecord
-from apps.sales.services import add_sale_line, add_sale_payment, create_status_history, recalculate_sale_totals, reserve_sale
+from apps.sales.services import create_status_history, recalculate_sale_totals, reserve_sale
 from apps.vehicles.models import Vehicle
 
 

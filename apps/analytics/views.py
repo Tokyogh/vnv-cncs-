@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-import csv
 from io import BytesIO
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Sum
+from django.db.models import Sum
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
 from django.views import View
 from django.views.generic import DetailView, TemplateView
 from openpyxl import Workbook
@@ -50,32 +48,92 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
         cleaned = form.cleaned_data if form.is_valid() else {}
         leads = filtered_commercial_leads(request.user, cleaned)[:50000]
         data = commercial_dashboard_data(request.user, cleaned)
-        wb = Workbook(); ws = wb.active; ws.title = "leads_dataset"
-        headers = ["lead_code", "created_at", "status", "priority", "source", "request_type", "city", "province", "branch", "advisor", "vehicle_code", "brand", "model", "year", "score", "customer_id", "sale_number", "won"]
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "leads_dataset"
+        headers = [
+            "lead_code",
+            "created_at",
+            "status",
+            "priority",
+            "source",
+            "request_type",
+            "city",
+            "province",
+            "branch",
+            "advisor",
+            "vehicle_code",
+            "brand",
+            "model",
+            "year",
+            "score",
+            "customer_id",
+            "sale_number",
+            "won",
+        ]
         ws.append(headers)
-        for cell in ws[1]: cell.font = Font(bold=True, color="FFFFFF"); cell.fill = PatternFill("solid", fgColor="1F4E78")
+        for cell in ws[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="1F4E78")
         for lead in leads:
-            ws.append([
-                lead.code, lead.created_at.isoformat(), lead.status, lead.priority, lead.source, lead.request_type, lead.city, lead.province,
-                lead.branch.name if lead.branch else "", lead.assigned_advisor.username if lead.assigned_advisor else "",
-                lead.vehicle.internal_code if lead.vehicle else "", lead.vehicle.brand.name if lead.vehicle else lead.interested_brand,
-                lead.vehicle.model.name if lead.vehicle else lead.interested_model, lead.vehicle.year if lead.vehicle else "", lead.score,
-                lead.customer_id or "", lead.linked_sale.number if lead.linked_sale else "", 1 if lead.status == Lead.Status.WON else 0,
-            ])
-        ws.freeze_panes = "A2"; ws.auto_filter.ref = ws.dimensions
+            ws.append(
+                [
+                    lead.code,
+                    lead.created_at.isoformat(),
+                    lead.status,
+                    lead.priority,
+                    lead.source,
+                    lead.request_type,
+                    lead.city,
+                    lead.province,
+                    lead.branch.name if lead.branch else "",
+                    lead.assigned_advisor.username if lead.assigned_advisor else "",
+                    lead.vehicle.internal_code if lead.vehicle else "",
+                    lead.vehicle.brand.name if lead.vehicle else lead.interested_brand,
+                    lead.vehicle.model.name if lead.vehicle else lead.interested_model,
+                    lead.vehicle.year if lead.vehicle else "",
+                    lead.score,
+                    lead.customer_id or "",
+                    lead.linked_sale.number if lead.linked_sale else "",
+                    1 if lead.status == Lead.Status.WON else 0,
+                ]
+            )
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = ws.dimensions
         for title, rows, fields in [
             ("funnel", data["funnel"], ["code", "label", "count"]),
-            ("vehicles", data["vehicles"], ["vehicle__internal_code", "vehicle__brand__name", "vehicle__model__name", "vehicle__year", "leads", "clicks", "won", "conversion"]),
+            (
+                "vehicles",
+                data["vehicles"],
+                [
+                    "vehicle__internal_code",
+                    "vehicle__brand__name",
+                    "vehicle__model__name",
+                    "vehicle__year",
+                    "leads",
+                    "clicks",
+                    "won",
+                    "conversion",
+                ],
+            ),
             ("cities", data["cities"], ["city", "province", "leads", "won"]),
             ("sources", data["sources"], ["source", "label", "leads", "won", "conversion"]),
             ("advisors", data["advisors"], ["display", "leads", "quotes", "won", "conversion"]),
         ]:
-            sheet = wb.create_sheet(title); sheet.append(fields)
-            for cell in sheet[1]: cell.font = Font(bold=True, color="FFFFFF"); cell.fill = PatternFill("solid", fgColor="1F4E78")
-            for row in rows: sheet.append([row.get(field, "") for field in fields])
-            sheet.freeze_panes = "A2"; sheet.auto_filter.ref = sheet.dimensions
-        output = BytesIO(); wb.save(output)
-        response = HttpResponse(output.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            sheet = wb.create_sheet(title)
+            sheet.append(fields)
+            for cell in sheet[1]:
+                cell.font = Font(bold=True, color="FFFFFF")
+                cell.fill = PatternFill("solid", fgColor="1F4E78")
+            for row in rows:
+                sheet.append([row.get(field, "") for field in fields])
+            sheet.freeze_panes = "A2"
+            sheet.auto_filter.ref = sheet.dimensions
+        output = BytesIO()
+        wb.save(output)
+        response = HttpResponse(
+            output.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
         response["Content-Disposition"] = 'attachment; filename="vinova_pro_commercial_bi.xlsx"'
         return response
 
@@ -92,15 +150,24 @@ class CustomerExecutiveProfileView(AnalyticsAccessMixin, DetailView):
         customer = self.object
         leads = scoped_lead_queryset(self.request.user).filter(customer=customer)
         sales = customer.sales.filter(is_deleted=False).select_related("branch", "advisor", "vehicle")
-        ctx.update({
-            "leads": leads[:20], "sales": sales[:20], "interests": customer.vehicle_interests.select_related("vehicle")[:20],
-            "notes": customer.notes.select_related("created_by")[:20],
-            "metrics": {
-                "leads": leads.count(), "active_leads": leads.exclude(status__in=[Lead.Status.WON, Lead.Status.LOST]).count(),
-                "quotes": sales.filter(kind=SaleRecord.Kind.QUOTE).count(), "sales": sales.filter(status=SaleRecord.Status.SOLD).count(),
-                "purchased_total": sales.filter(status=SaleRecord.Status.SOLD).aggregate(total=Sum("total"))["total"] or 0,
-            },
-        })
+        ctx.update(
+            {
+                "leads": leads[:20],
+                "sales": sales[:20],
+                "interests": customer.vehicle_interests.select_related("vehicle")[:20],
+                "notes": customer.notes.select_related("created_by")[:20],
+                "metrics": {
+                    "leads": leads.count(),
+                    "active_leads": leads.exclude(status__in=[Lead.Status.WON, Lead.Status.LOST]).count(),
+                    "quotes": sales.filter(kind=SaleRecord.Kind.QUOTE).count(),
+                    "sales": sales.filter(status=SaleRecord.Status.SOLD).count(),
+                    "purchased_total": sales.filter(status=SaleRecord.Status.SOLD).aggregate(total=Sum("total"))[
+                        "total"
+                    ]
+                    or 0,
+                },
+            }
+        )
         return ctx
 
 
@@ -116,16 +183,29 @@ class UserCommercialProfileView(AnalyticsAccessMixin, DetailView):
         ctx = super().get_context_data(**kwargs)
         advisor = self.object
         leads = scoped_lead_queryset(self.request.user).filter(assigned_advisor=advisor)
-        sales = SaleRecord.objects.filter(advisor=advisor, is_deleted=False).select_related("customer", "branch", "vehicle")
-        total = leads.count(); won = leads.filter(status=Lead.Status.WON).count()
-        ctx.update({
-            "leads": leads[:20], "sales": sales[:20],
-            "pipeline": [{"code": code, "label": label, "count": leads.filter(status=code).count()} for code, label in Lead.Status.choices],
-            "metrics": {
-                "leads": total, "open": leads.exclude(status__in=[Lead.Status.WON, Lead.Status.LOST]).count(), "won": won,
-                "conversion": round(won / total * 100, 1) if total else 0,
-                "quotes": sales.filter(kind=SaleRecord.Kind.QUOTE).count(), "sales": sales.filter(status=SaleRecord.Status.SOLD).count(),
-                "sales_total": sales.filter(status=SaleRecord.Status.SOLD).aggregate(total=Sum("total"))["total"] or 0,
-            },
-        })
+        sales = SaleRecord.objects.filter(advisor=advisor, is_deleted=False).select_related(
+            "customer", "branch", "vehicle"
+        )
+        total = leads.count()
+        won = leads.filter(status=Lead.Status.WON).count()
+        ctx.update(
+            {
+                "leads": leads[:20],
+                "sales": sales[:20],
+                "pipeline": [
+                    {"code": code, "label": label, "count": leads.filter(status=code).count()}
+                    for code, label in Lead.Status.choices
+                ],
+                "metrics": {
+                    "leads": total,
+                    "open": leads.exclude(status__in=[Lead.Status.WON, Lead.Status.LOST]).count(),
+                    "won": won,
+                    "conversion": round(won / total * 100, 1) if total else 0,
+                    "quotes": sales.filter(kind=SaleRecord.Kind.QUOTE).count(),
+                    "sales": sales.filter(status=SaleRecord.Status.SOLD).count(),
+                    "sales_total": sales.filter(status=SaleRecord.Status.SOLD).aggregate(total=Sum("total"))["total"]
+                    or 0,
+                },
+            }
+        )
         return ctx

@@ -4,7 +4,6 @@ from django.db.models import Count
 
 from apps.companies.models import Company
 from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
-from apps.sri_integration.models import SriConfiguration
 
 
 def get_primary_company():

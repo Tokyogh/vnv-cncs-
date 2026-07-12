@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from apps.accounts.permissions import require_perm_code
 from apps.audit.services import audit_log
 from apps.inventory.api.serializers import BranchStockSerializer, InventoryCategorySerializer, InventoryItemSerializer, StockMovementSerializer
-from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
+from apps.inventory.models import BranchStock, InventoryCategory, StockMovement
 from apps.inventory.selectors import inventory_item_queryset, low_stock_queryset, stock_movements_queryset
 from apps.inventory.services import record_stock_movement, transfer_stock
 

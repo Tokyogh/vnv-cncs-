@@ -8,7 +8,6 @@ from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
 from apps.customers.models import Customer
 from apps.leads.models import Lead, LeadActivity, TestDrive
-from apps.sales.models import SaleRecord
 from apps.vehicles.models import Vehicle
 
 

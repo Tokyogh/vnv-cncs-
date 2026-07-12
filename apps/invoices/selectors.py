@@ -3,7 +3,7 @@ from __future__ import annotations
 from django.db.models import Q, Sum
 from django.utils import timezone
 
-from apps.invoices.models import InvoicePaymentApplication, InvoiceRecord
+from apps.invoices.models import InvoiceRecord
 from apps.sales.models import SaleRecord
 
 

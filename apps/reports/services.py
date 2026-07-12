@@ -137,7 +137,7 @@ def export_csv_response(report_type, filters, user):
 def export_xlsx_response(report_type, filters, user):
     try:
         from openpyxl import Workbook
-    except Exception as exc:  # pragma: no cover - depends on optional runtime package
+    except Exception:  # pragma: no cover - depends on optional runtime package
         response = HttpResponse(
             "La exportación Excel requiere instalar openpyxl. Ejecuta: pip install openpyxl o agrega openpyxl a requirements/base.txt.",
             status=501,

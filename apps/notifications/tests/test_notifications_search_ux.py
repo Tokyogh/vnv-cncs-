@@ -8,7 +8,7 @@ from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.notifications.forms import NotificationMessageForm
 from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
-from apps.notifications.services import create_notification_message, mark_recipient_read
+from apps.notifications.services import create_notification_message
 
 
 @pytest.fixture

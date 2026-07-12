@@ -1,4 +1,3 @@
-from django.db.models import Count
 from django.utils import timezone
 
 from apps.privacy.models import ConsentRecord, DataExportJob, DataSubjectRequest, RetentionPolicy

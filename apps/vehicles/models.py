@@ -47,11 +47,15 @@ class VehicleResource(TimeStampedModel):
 
     title = models.CharField(max_length=160)
     resource_type = models.CharField(max_length=30, choices=ResourceType.choices, db_index=True)
-    file = models.FileField(upload_to="vehicles/resources/", validators=[validate_upload_extension, validate_upload_size])
+    file = models.FileField(
+        upload_to="vehicles/resources/", validators=[validate_upload_extension, validate_upload_size]
+    )
     file_hash = models.CharField(max_length=128, blank=True, db_index=True)
     mime_type = models.CharField(max_length=100, blank=True)
     is_reusable = models.BooleanField(default=True)
-    uploaded_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="uploaded_vehicle_resources")
+    uploaded_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="uploaded_vehicle_resources"
+    )
 
     class Meta:
         indexes = [models.Index(fields=["resource_type", "file_hash"])]
@@ -74,7 +78,9 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
 
     brand = models.ForeignKey(VehicleBrand, on_delete=models.PROTECT, related_name="vehicles")
     model = models.ForeignKey(VehicleModel, on_delete=models.PROTECT, related_name="vehicles")
-    branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.SET_NULL, related_name="vehicles")
+    branch = models.ForeignKey(
+        "branches.Branch", null=True, blank=True, on_delete=models.SET_NULL, related_name="vehicles"
+    )
     year = models.PositiveSmallIntegerField(db_index=True)
     version = models.CharField(max_length=120, blank=True)
     internal_code = models.CharField(max_length=80, unique=True, db_index=True, editable=False, blank=True)
@@ -91,7 +97,11 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
     published_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        indexes = [models.Index(fields=["status", "branch"]), models.Index(fields=["brand", "model", "year"]), models.Index(fields=["created_at"])]
+        indexes = [
+            models.Index(fields=["status", "branch"]),
+            models.Index(fields=["brand", "model", "year"]),
+            models.Index(fields=["created_at"]),
+        ]
         ordering = ["-is_featured", "-created_at"]
         verbose_name = "Vehículo"
         verbose_name_plural = "Vehículos"
@@ -121,7 +131,7 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
             qs = qs.exclude(pk=self.pk)
         while qs.filter(internal_code__iexact=candidate).exists():
             suffix = f"-{counter:02d}"
-            candidate = f"{base[:80-len(suffix)]}{suffix}"
+            candidate = f"{base[: 80 - len(suffix)]}{suffix}"
             counter += 1
         return candidate
 
@@ -131,13 +141,33 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
             self.internal_code = self.generate_internal_code()
         return super().save(*args, **kwargs)
 
+    def _prefetched_public_media(self) -> list["VehicleMedia"] | None:
+        prefetched = getattr(self, "_prefetched_objects_cache", {}).get("media")
+        if prefetched is None:
+            return None
+        return sorted(
+            (item for item in prefetched if item.is_public),
+            key=lambda item: (item.order, item.id),
+        )
+
     @property
     def hero_media(self):
-        return self.media.filter(is_public=True, media_type__in=[VehicleMedia.MediaType.HERO, VehicleMedia.MediaType.IMAGE]).order_by("order", "id").first()
+        prefetched = self._prefetched_public_media()
+        media_types = {VehicleMedia.MediaType.HERO, VehicleMedia.MediaType.IMAGE}
+        if prefetched is not None:
+            return next((item for item in prefetched if item.media_type in media_types), None)
+        return self.media.filter(is_public=True, media_type__in=media_types).order_by("order", "id").first()
 
     @property
     def active_model_3d(self):
-        return self.media.filter(is_public=True, media_type=VehicleMedia.MediaType.MODEL_3D).order_by("order", "id").first()
+        prefetched = self._prefetched_public_media()
+        if prefetched is not None:
+            return next((item for item in prefetched if item.media_type == VehicleMedia.MediaType.MODEL_3D), None)
+        return (
+            self.media.filter(is_public=True, media_type=VehicleMedia.MediaType.MODEL_3D)
+            .order_by("order", "id")
+            .first()
+        )
 
 
 class VehicleMedia(TimeStampedModel):
@@ -184,7 +214,9 @@ class VehiclePartSpecification(TimeStampedModel):
     title = models.CharField(max_length=140)
     summary = models.CharField(max_length=220, blank=True)
     description = models.TextField(blank=True)
-    image = models.ForeignKey(VehicleResource, null=True, blank=True, on_delete=models.PROTECT, related_name="vehicle_part_images")
+    image = models.ForeignKey(
+        VehicleResource, null=True, blank=True, on_delete=models.PROTECT, related_name="vehicle_part_images"
+    )
     specs = models.JSONField(default=dict, blank=True)
     hotspot_label = models.CharField(max_length=80, blank=True)
     hotspot_x = models.DecimalField(max_digits=6, decimal_places=3, null=True, blank=True)

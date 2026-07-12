@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+from io import StringIO
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+from django.core.management import call_command
+from django.http import HttpResponse
+from django.test import RequestFactory
+from django.utils import timezone
+
+from apps.accounts.api.serializers import UserSerializer
+from apps.accounts.api.views import UserViewSet
+from apps.accounts.models import Role, User, UserRole
+from apps.common.release_checks import run_static_release_checks
+from apps.security_center.middleware import SecurityHeadersMiddleware
+from apps.vehicles.models import Vehicle, VehicleBrand, VehicleMedia, VehicleModel, VehicleResource
+from apps.vehicles.selectors import public_vehicle_queryset
+from scripts.build_release_zip import should_include
+
+
+def test_release_readiness_static_checks_have_no_failures():
+    failures = [result for result in run_static_release_checks() if result.level != "ok"]
+    assert failures == []
+
+
+@pytest.mark.django_db
+def test_release_readiness_management_command_runs_in_strict_mode():
+    output = StringIO()
+    call_command("check_release_readiness", "--strict", stdout=output)
+    assert "Release listo a nivel estático" in output.getvalue()
+
+
+def test_security_headers_do_not_require_inline_scripts():
+    request = RequestFactory().get("/")
+    response = SecurityHeadersMiddleware(lambda _request: HttpResponse("ok"))(request)
+    csp = response["Content-Security-Policy"]
+
+    script_directive = next(part.strip() for part in csp.split(";") if part.strip().startswith("script-src"))
+    assert "'unsafe-inline'" not in script_directive
+    assert "https://unpkg.com" in script_directive
+    assert "object-src 'none'" in csp
+    assert "frame-ancestors 'none'" in csp
+    assert response["Cross-Origin-Resource-Policy"] == "same-site"
+    assert response["X-Permitted-Cross-Domain-Policies"] == "none"
+
+
+def test_base_templates_keep_accessibility_and_pinned_scripts():
+    root = Path(settings.BASE_DIR)
+    internal = (root / "templates/base/base.html").read_text(encoding="utf-8")
+    public = (root / "templates/base/public.html").read_text(encoding="utf-8")
+    modal = (root / "templates/vehicles/partials/vehicle_detail_modal.html").read_text(encoding="utf-8")
+
+    for template in (internal, public):
+        assert 'href="#main-content"' in template
+        assert 'id="main-content"' in template
+        assert "alpinejs" not in template.lower()
+        assert "htmx.org@2.0.4" in template
+
+    assert 'role="dialog"' in modal
+    assert 'aria-modal="true"' in modal
+    assert 'role="tablist"' in modal
+    assert "x-data" not in modal
+
+
+@pytest.mark.django_db
+def test_user_api_serializer_reuses_active_role_prefetch(django_assert_num_queries):
+    user = User.objects.create_user(username="api-user", email="api-user@example.com", password="test-password")
+    role = Role.objects.create(code="api-role", name="API Role", level=40)
+    UserRole.objects.create(user=user, role=role, is_active=True)
+
+    instance = UserViewSet.queryset.get(pk=user.pk)
+    with django_assert_num_queries(0):
+        payload = UserSerializer(instance).data
+
+    assert payload["roles"][0]["role"]["code"] == "api-role"
+
+
+@pytest.mark.django_db
+def test_vehicle_media_properties_reuse_catalog_prefetch(django_assert_num_queries):
+    brand = VehicleBrand.objects.create(name="Marca Release")
+    model = VehicleModel.objects.create(brand=brand, name="Modelo Release")
+    vehicle = Vehicle.objects.create(
+        brand=brand,
+        model=model,
+        year=2026,
+        public_slug="marca-release-modelo-release-2026",
+        published_at=timezone.now(),
+    )
+    hero_resource = VehicleResource.objects.create(
+        title="Imagen principal",
+        resource_type=VehicleResource.ResourceType.IMAGE,
+        file="vehicles/resources/release-hero.jpg",
+    )
+    model_resource = VehicleResource.objects.create(
+        title="Modelo 3D",
+        resource_type=VehicleResource.ResourceType.MODEL_3D,
+        file="vehicles/resources/release-model.glb",
+    )
+    hero = VehicleMedia.objects.create(
+        vehicle=vehicle,
+        resource=hero_resource,
+        media_type=VehicleMedia.MediaType.HERO,
+        order=1,
+    )
+    model_3d = VehicleMedia.objects.create(
+        vehicle=vehicle,
+        resource=model_resource,
+        media_type=VehicleMedia.MediaType.MODEL_3D,
+        order=2,
+    )
+
+    instance = public_vehicle_queryset().get(pk=vehicle.pk)
+    with django_assert_num_queries(0):
+        selected_hero = instance.hero_media
+        selected_model = instance.active_model_3d
+
+    assert selected_hero.pk == hero.pk
+    assert selected_model.pk == model_3d.pk
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        (Path(".env"), False),
+        (Path(".env.example"), True),
+        (Path("private/customer/document.pdf"), False),
+        (Path("private/.gitkeep"), True),
+        (Path("media/vehicle/photo.jpg"), False),
+        (Path("docker/nginx/certs/privkey.pem"), False),
+        (Path("apps/common/release_checks.py"), True),
+        (Path("__pycache__/module.pyc"), False),
+    ],
+)
+def test_release_zip_exclusion_policy(path: Path, expected: bool):
+    assert should_include(path) is expected

@@ -1,0 +1,307 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+from django.conf import settings
+from django.urls import NoReverseMatch, Resolver404, URLPattern, URLResolver, get_resolver, resolve, reverse
+
+CRITICAL_TASKS = {
+    "apps.common.tasks.system_heartbeat",
+    "apps.continuity.tasks.run_backup_task",
+    "apps.continuity.tasks.schedule_policy_backups",
+    "apps.api.tasks.deliver_webhook_task",
+}
+
+CRITICAL_ROUTES = {
+    "health-live": "/health/live/",
+    "health-ready": "/health/ready/",
+    "health-dependencies": "/health/dependencies/",
+    "dashboard:home": "/",
+    "dashboard:staff_home": "/dashboard/",
+    "accounts:login": "/accounts/login/",
+    "accounts:profile": "/accounts/profile/",
+    "security_center:dashboard": "/dashboard/security/",
+    "vehicles:catalog": "/vehicles/",
+    "leads:public_request": "/leads/request/",
+    "privacy_public:request": "/privacy/request/",
+    "vehicles_internal:list": "/dashboard/vehicles/",
+    "customers_internal:list": "/dashboard/customers/",
+    "inventory_internal:list": "/dashboard/inventory/",
+    "sales_internal:list": "/dashboard/sales/",
+    "documents_internal:list": "/dashboard/documents/",
+    "invoices_internal:list": "/dashboard/invoices/",
+    "notifications_internal:inbox": "/dashboard/notifications/",
+    "reports_internal:home": "/dashboard/reports/",
+    "leads_internal:list": "/dashboard/leads/",
+    "analytics_internal:home": "/dashboard/analytics/",
+    "audit_internal:list": "/dashboard/audit/",
+    "continuity:dashboard": "/dashboard/continuity/",
+    "privacy:dashboard": "/dashboard/privacy/",
+    "imports_internal:home": "/dashboard/imports/",
+    "enterprise:home": "/dashboard/company/",
+    "api_internal:dashboard": "/dashboard/integrations/",
+    "help_center:home": "/dashboard/help/",
+    "schema": "/api/schema/",
+    "swagger-ui": "/api/docs/",
+    "schema-v1": "/api/v1/schema/",
+    "swagger-ui-v1": "/api/v1/docs/",
+}
+
+REQUIRED_RELEASE_FILES = {
+    "README.md",
+    ".env.example",
+    ".env.production.example",
+    "Dockerfile",
+    "docker-compose.yml",
+    "docker-compose.prod.yml",
+    "docs/V0_23_RELEASE_STABILIZATION.md",
+    "docs/CHECKLIST_V0_23_RELEASE_STABILIZATION.md",
+    "docs/UPGRADE_V0_22_TO_V0_23.md",
+    "docs/RELEASE_NOTES_V0_23.md",
+    "docs/VALIDATION_V0_23.md",
+    "scripts/build_release_zip.py",
+    "scripts/validate_release.sh",
+    "scripts/validate_release.ps1",
+}
+
+URL_TAG_RE = re.compile(r"\{%\s*url\s+['\"]([^'\"]+)['\"]")
+INLINE_SCRIPT_RE = re.compile(r"<script\b(?![^>]*\bsrc\s*=)[^>]*>", re.IGNORECASE)
+INLINE_EVENT_RE = re.compile(r"\son[a-z]+\s*=", re.IGNORECASE)
+EXTERNAL_SCRIPT_RE = re.compile(r"<script\b[^>]*\bsrc=['\"](https://[^'\"]+)['\"]", re.IGNORECASE)
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseCheckResult:
+    code: str
+    level: str
+    message: str
+
+    @property
+    def ok(self) -> bool:
+        return self.level == "ok"
+
+
+def _ok(code: str, message: str) -> ReleaseCheckResult:
+    return ReleaseCheckResult(code=code, level="ok", message=message)
+
+
+def _error(code: str, message: str) -> ReleaseCheckResult:
+    return ReleaseCheckResult(code=code, level="error", message=message)
+
+
+def _warning(code: str, message: str) -> ReleaseCheckResult:
+    return ReleaseCheckResult(code=code, level="warning", message=message)
+
+
+def _iter_named_patterns(patterns, namespaces: tuple[str, ...] = ()):
+    for pattern in patterns:
+        if isinstance(pattern, URLPattern):
+            if pattern.name:
+                yield ":".join((*namespaces, pattern.name))
+            continue
+        if isinstance(pattern, URLResolver):
+            child_namespaces = namespaces + ((pattern.namespace,) if pattern.namespace else ())
+            yield from _iter_named_patterns(pattern.url_patterns, child_namespaces)
+
+
+def check_critical_routes() -> list[ReleaseCheckResult]:
+    failures: list[str] = []
+    for route_name, expected_path in CRITICAL_ROUTES.items():
+        try:
+            actual_path = reverse(route_name)
+            match = resolve(actual_path)
+        except (NoReverseMatch, Resolver404) as exc:
+            failures.append(f"{route_name}: {exc.__class__.__name__}")
+            continue
+        if actual_path != expected_path:
+            failures.append(f"{route_name}: {actual_path} (esperada {expected_path})")
+        elif match.view_name != route_name:
+            failures.append(f"{route_name}: resolve devolvió {match.view_name}")
+    if failures:
+        return [_error("routes.critical", "Rutas críticas inconsistentes: " + "; ".join(failures))]
+    return [_ok("routes.critical", f"{len(CRITICAL_ROUTES)} rutas críticas revierten y resuelven correctamente.")]
+
+
+def check_template_routes() -> list[ReleaseCheckResult]:
+    root = Path(settings.BASE_DIR)
+    known_names = set(_iter_named_patterns(get_resolver().url_patterns))
+    missing: list[str] = []
+    references = 0
+    for template in sorted(root.glob("templates/**/*.html")):
+        text = template.read_text(encoding="utf-8")
+        for route_name in URL_TAG_RE.findall(text):
+            references += 1
+            if route_name not in known_names:
+                missing.append(f"{template.relative_to(root)} -> {route_name}")
+    if missing:
+        return [_error("routes.templates", "Referencias de plantilla inexistentes: " + "; ".join(missing))]
+    return [_ok("routes.templates", f"{references} referencias URL literales apuntan a nombres registrados.")]
+
+
+def check_template_script_policy() -> list[ReleaseCheckResult]:
+    root = Path(settings.BASE_DIR)
+    inline: list[str] = []
+    unpinned: list[str] = []
+    for template in sorted(root.glob("templates/**/*.html")):
+        text = template.read_text(encoding="utf-8")
+        relative = template.relative_to(root)
+        if INLINE_SCRIPT_RE.search(text) or INLINE_EVENT_RE.search(text):
+            inline.append(str(relative))
+        for url in EXTERNAL_SCRIPT_RE.findall(text):
+            package = url.split("/", 3)[-1]
+            if "@" not in package:
+                unpinned.append(f"{relative}: {url}")
+    results: list[ReleaseCheckResult] = []
+    if inline:
+        results.append(_error("security.inline_scripts", "Scripts o eventos inline: " + ", ".join(inline)))
+    else:
+        results.append(_ok("security.inline_scripts", "Las plantillas no requieren script-src 'unsafe-inline'."))
+    if unpinned:
+        results.append(_error("security.external_scripts", "Scripts externos sin versión fija: " + "; ".join(unpinned)))
+    else:
+        results.append(_ok("security.external_scripts", "Los scripts externos usan versiones explícitas."))
+    return results
+
+
+def check_version_consistency() -> list[ReleaseCheckResult]:
+    root = Path(settings.BASE_DIR)
+    version = settings.VINOVA_PRODUCT_VERSION
+    failures: list[str] = []
+    if settings.SPECTACULAR_SETTINGS.get("VERSION") != version:
+        failures.append("SPECTACULAR_SETTINGS.VERSION")
+
+    expected_tokens = {
+        "docker-compose.prod.yml": [f"vinova-pro:{version}", f"vinova-pro-nginx:{version}"],
+        "templates/base/base.html": [f"?v={version}"],
+        "templates/base/public.html": [f"?v={version}"],
+        ".env.example": [f"SENTRY_RELEASE=vinova-pro@{version}"],
+        ".env.production.example": [f"SENTRY_RELEASE=vinova-pro@{version}"],
+    }
+    for filename, tokens in expected_tokens.items():
+        text = (root / filename).read_text(encoding="utf-8")
+        failures.extend(f"{filename}: falta {token}" for token in tokens if token not in text)
+    if failures:
+        return [_error("version.consistency", "Versiones inconsistentes: " + "; ".join(failures))]
+    return [_ok("version.consistency", f"Versión {version} coherente en Django, OpenAPI, Docker y assets.")]
+
+
+def check_celery_configuration() -> list[ReleaseCheckResult]:
+    from apps.api.tasks import deliver_webhook_task
+    from apps.common.tasks import system_heartbeat
+    from apps.continuity.tasks import run_backup_task, schedule_policy_backups
+
+    registered = {
+        system_heartbeat.name,
+        run_backup_task.name,
+        schedule_policy_backups.name,
+        deliver_webhook_task.name,
+    }
+    failures: list[str] = []
+    missing = sorted(CRITICAL_TASKS - registered)
+    if missing:
+        failures.append(f"tareas no importables: {missing}")
+
+    expected_routes = {
+        "apps.continuity.tasks.run_backup_task": settings.CELERY_BACKUP_QUEUE,
+        "apps.api.tasks.deliver_webhook_task": settings.CELERY_WEBHOOK_QUEUE,
+    }
+    for task_name, queue in expected_routes.items():
+        configured = settings.CELERY_TASK_ROUTES.get(task_name, {}).get("queue")
+        if configured != queue:
+            failures.append(f"{task_name} usa cola {configured!r}, esperada {queue!r}")
+
+    beat_tasks = {entry.get("task") for entry in settings.CELERY_BEAT_SCHEDULE.values()}
+    for task_name in {
+        "apps.common.tasks.system_heartbeat",
+        "apps.continuity.tasks.schedule_policy_backups",
+    }:
+        if task_name not in beat_tasks:
+            failures.append(f"Beat no programa {task_name}")
+
+    if failures:
+        return [_error("celery.configuration", "Configuración Celery inconsistente: " + "; ".join(failures))]
+    return [_ok("celery.configuration", "Tareas críticas, colas y programación Beat son coherentes.")]
+
+
+def _load_yaml(path: Path) -> dict:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
+def check_docker_configuration() -> list[ReleaseCheckResult]:
+    root = Path(settings.BASE_DIR)
+    failures: list[str] = []
+    local = _load_yaml(root / "docker-compose.yml")
+    production = _load_yaml(root / "docker-compose.prod.yml")
+
+    local_required = {"db", "redis", "mailpit", "web", "celery_worker", "celery_beat"}
+    production_required = {"redis", "app_init", "web", "celery_worker", "celery_beat", "nginx"}
+    local_services = set(local.get("services", {}))
+    production_services = set(production.get("services", {}))
+    if missing := sorted(local_required - local_services):
+        failures.append(f"Compose local sin servicios {missing}")
+    if missing := sorted(production_required - production_services):
+        failures.append(f"Compose producción sin servicios {missing}")
+
+    nginx_volumes = production.get("services", {}).get("nginx", {}).get("volumes", [])
+    if any("/app/private" in str(volume) for volume in nginx_volumes):
+        failures.append("Nginx monta almacenamiento private")
+
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    for token in ("FROM python:3.12", "postgresql-client-16", "USER vinova"):
+        if token not in dockerfile:
+            failures.append(f"Dockerfile no contiene {token}")
+
+    for nginx_template in ("docker/nginx/templates/http.conf.template", "docker/nginx/templates/https.conf.template"):
+        text = (root / nginx_template).read_text(encoding="utf-8")
+        if "location ^~ /private/ { return 404; }" not in text:
+            failures.append(f"{nginx_template} no bloquea /private/")
+
+    if failures:
+        return [_error("docker.configuration", "Configuración Docker/Nginx inconsistente: " + "; ".join(failures))]
+    return [_ok("docker.configuration", "Compose, Dockerfile y Nginx conservan los controles operativos requeridos.")]
+
+
+def check_release_files() -> list[ReleaseCheckResult]:
+    root = Path(settings.BASE_DIR)
+    missing = sorted(filename for filename in REQUIRED_RELEASE_FILES if not (root / filename).is_file())
+    if missing:
+        return [_error("release.files", f"Faltan archivos de release: {missing}")]
+    return [_ok("release.files", f"{len(REQUIRED_RELEASE_FILES)} archivos de entrega requeridos están presentes.")]
+
+
+def check_storage_layout() -> list[ReleaseCheckResult]:
+    private_root = Path(settings.PRIVATE_STORAGE_ROOT).resolve()
+    public_roots = {Path(settings.MEDIA_ROOT).resolve(), Path(settings.STATIC_ROOT).resolve()}
+    overlaps = [
+        root
+        for root in public_roots
+        if private_root == root or root in private_root.parents or private_root in root.parents
+    ]
+    if overlaps:
+        return [_error("storage.private", f"PRIVATE_STORAGE_ROOT se solapa con rutas públicas: {overlaps}")]
+    return [_ok("storage.private", "El almacenamiento privado está separado de media y staticfiles.")]
+
+
+def run_static_release_checks() -> list[ReleaseCheckResult]:
+    results: list[ReleaseCheckResult] = []
+    for check in (
+        check_critical_routes,
+        check_template_routes,
+        check_template_script_policy,
+        check_version_consistency,
+        check_celery_configuration,
+        check_docker_configuration,
+        check_release_files,
+        check_storage_layout,
+    ):
+        try:
+            results.extend(check())
+        except Exception as exc:  # noqa: BLE001 - release command must report the failing check
+            results.append(_error(check.__name__, f"{exc.__class__.__name__}: {exc}"))
+    if not results:
+        results.append(_warning("release.empty", "No se ejecutaron verificaciones."))
+    return results
