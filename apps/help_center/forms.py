@@ -1,0 +1,16 @@
+from django import forms
+
+
+class HelpSearchForm(forms.Form):
+    q = forms.CharField(
+        required=False,
+        max_length=120,
+        label="Buscar",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Busca por módulo, tarea o palabra clave",
+                "autocomplete": "off",
+            }
+        ),
+    )

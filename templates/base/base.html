@@ -5,10 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}Vinova Pro{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v=0.20.0">
+  <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v=0.22.0">
   <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
   <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-  <script defer src="{% static 'js/vinova.js' %}?v=0.20.0"></script>
+  <script defer src="{% static 'js/vinova.js' %}?v=0.22.0"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -22,6 +22,13 @@
         </div>
         <div class="topbar-actions">
           {% block topbar_actions %}{% endblock %}
+          {% if request.user.is_authenticated and request.user.can_view_help %}
+            {% if contextual_help_article %}
+              <a class="btn btn-light" href="{% url 'help_center:article' contextual_help_article.slug %}">Ayuda de esta pantalla</a>
+            {% else %}
+              <a class="btn btn-light" href="{% url 'help_center:home' %}">Ayuda</a>
+            {% endif %}
+          {% endif %}
           {% if request.user.is_authenticated %}
             <a class="user-pill" href="{% url 'accounts:profile' %}">{{ request.user.get_full_name|default:request.user.username }}</a>
             <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="btn btn-light">Salir</button></form>
@@ -33,6 +40,7 @@
           {% for message in messages %}<div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
         </section>
       {% endif %}
+      {% include 'help_center/_context_tip.html' %}
       {% block content %}{% endblock %}
     </main>
   </div>

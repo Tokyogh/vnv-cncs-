@@ -14,7 +14,7 @@
 cp .env.production.example .env
 ```
 
-Edite todos los valores `CHANGE-*`. `COMPOSE_PROFILES=local-db` activa PostgreSQL en Compose. Para una base administrada, elimine esa variable y apunte `DATABASE_URL` al servicio externo. Genere `SECRET_KEY` una sola vez y consérvela. Cambiarla invalida sesiones, firmas y secretos 2FA cifrados.
+Edite todos los valores `CHANGE-*`. `COMPOSE_PROFILES=local-db` activa PostgreSQL en Compose. Para una base administrada, elimine esa variable y apunte `DATABASE_URL` al servicio externo. Genere `SECRET_KEY` una sola vez y consérvela. Cambiarla invalida sesiones, firmas y secretos 2FA cifrados. Genere también `VINOVA_API_TOKEN_PEPPER` como un secreto diferente de al menos 32 caracteres; cambiarlo invalida todos los tokens API.
 
 Para TLS nativo coloque, fuera del control de versiones:
 
@@ -41,7 +41,7 @@ Para conservar la IP real, configure además `NGINX_TRUSTED_PROXY_CIDR` con la I
 
 ```bash
 docker compose -f docker-compose.prod.yml build
-docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
 docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs app_init
 ```
@@ -50,6 +50,8 @@ docker compose -f docker-compose.prod.yml logs app_init
 
 ```bash
 docker compose -f docker-compose.prod.yml exec web python manage.py seed_roles
+docker compose -f docker-compose.prod.yml exec web python manage.py seed_api_scopes
+docker compose -f docker-compose.prod.yml exec web python manage.py seed_help_center
 docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser
 docker compose -f docker-compose.prod.yml exec web python manage.py check_celery
 ```
@@ -69,7 +71,10 @@ No ejecute seeds de demostración en producción sin revisar su idempotencia y n
 docker compose -f docker-compose.prod.yml exec web python manage.py create_vinova_backup --type full
 docker compose -f docker-compose.prod.yml down
 docker compose -f docker-compose.prod.yml build
-docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
+docker compose -f docker-compose.prod.yml exec web python manage.py seed_roles
+docker compose -f docker-compose.prod.yml exec web python manage.py seed_api_scopes
+docker compose -f docker-compose.prod.yml exec web python manage.py seed_help_center
 ```
 
 ## 5. Rollback lógico
@@ -95,7 +100,9 @@ docker compose -f docker-compose.prod.yml exec celery_worker celery -A config in
 docker compose -f docker-compose.prod.yml exec web python manage.py check_celery
 ```
 
-Solo debe existir una instancia de Beat. Puede escalar Workers, pero asegure que todos consuman `default,backups` o separe workers por cola de forma deliberada.
+Solo debe existir una instancia de Beat. Puede escalar Workers, pero asegure que todos consuman `default,backups,webhooks` o separe workers por cola de forma deliberada.
+
+Celery 5.6 puede mostrar anotaciones como `apps.continuity.tasks.run_backup_task [rate_limit=2/h]`. v0.21 normaliza ese formato en `check_celery`; la anotación no significa que la tarea esté ausente. `task events: OFF` solo indica que el stream opcional de eventos está desactivado.
 
 ## 7. Backups
 
@@ -150,6 +157,8 @@ Supervise:
 - eventos de auditoría e integridad.
 
 Sentry es opcional. Mantenga `send_default_pii=False` y no adjunte payloads sensibles.
+
+Supervise también entregas webhook fallidas, crecimiento de `IntegrationLog`, tokens próximos a vencer y errores 401/403 anómalos. No registre cabeceras `Authorization` ni secretos de firma.
 
 ## 11. Logs
 

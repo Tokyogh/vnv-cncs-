@@ -131,6 +131,9 @@ class User(AbstractUser):
                 "privacy.anonymize",
                 "security.view",
                 "security.manage",
+                "integrations.view",
+                "integrations.manage",
+                "help.view",
             ],
         ).exists()
 
@@ -328,6 +331,22 @@ class User(AbstractUser):
     @property
     def can_manage_security(self):
         return self.has_perm_code("security.manage")
+
+    @property
+    def can_view_integrations(self):
+        return self.has_perm_code("integrations.view") or self.has_perm_code("integrations.manage")
+
+    @property
+    def can_manage_integrations(self):
+        return self.has_perm_code("integrations.manage")
+
+    @property
+    def can_view_help(self):
+        return self.has_perm_code("help.view") or self.has_perm_code("help.manage")
+
+    @property
+    def can_manage_help(self):
+        return self.has_perm_code("help.manage")
 
 
 class UserRole(TimeStampedModel):

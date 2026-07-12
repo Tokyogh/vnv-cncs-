@@ -1,112 +1,132 @@
-# API REST
+# API REST de Vinova Pro
 
-Endpoints iniciales: `/api/users/`, `/api/roles/`, `/api/vehicles/`. Documentación Swagger en `/api/docs/`.
+## Versiones
 
+- `/api/`: compatibilidad con endpoints acumulados anteriores.
+- `/api/v1/`: contrato recomendado para integraciones nuevas desde v0.21.
+- `/api/v1/schema/`: OpenAPI de v1.
+- `/api/v1/docs/`: Swagger UI de v1.
 
-## Clientes v0.6
+En producción la documentación requiere administrador cuando `VINOVA_API_DOCS_PUBLIC=False`.
 
-Endpoints internos protegidos por permisos:
+## Autenticación
 
-```txt
-/api/customers/
-/api/customer-notes/
-/api/customer-interests/
+La API admite sesión Django para usuarios internos y Bearer Token para integraciones:
+
+```http
+Authorization: Bearer vnp_<public_id>.<secreto>
 ```
 
-Permisos requeridos:
+El token se muestra una sola vez. Se vincula a un usuario de servicio y puede tener sucursal, vencimiento, allowlist IP y rate limit. La autorización combina alcance API y permiso funcional; ninguno sustituye al otro.
 
-```txt
-customers.view para listar/ver clientes.
-customers.manage para crear, editar, notas e intereses.
-```
+## Administración de integraciones
 
-## v0.7 Inventario
-
-Endpoints internos protegidos por sesión y permisos:
-
-```txt
-/api/inventory-categories/
-/api/inventory-items/
-/api/inventory-stock/
-/api/inventory-stock/low-stock/
-/api/inventory-movements/
-```
-
-Permisos:
-
-- Lectura: `inventory.view` o `inventory.manage_stock`.
-- Escritura: `inventory.manage_stock`.
-
-Los movimientos creados por API actualizan stock mediante servicios de negocio; no deben insertarse directamente en la base porque se perdería trazabilidad.
-
-## Auditoría v0.16
-
-Endpoints de solo lectura protegidos por autenticación y `audit.view`:
-
-- `GET /api/audit-logs/`
-- `GET /api/audit-logs/<event_uuid>/`
-- `GET /api/security-alerts/`
-- `GET /api/security-alerts/<alert_uuid>/`
-
-Filtros principales: acción, categoría, severidad, resultado, usuario, sucursal, tipo de objeto y estado de alerta. No existen operaciones POST/PATCH/DELETE para logs o alertas en la API v0.16.
-
-## CRM y analítica v0.17
-
-Endpoints CRM protegidos por sesión:
+Solo mediante sesión interna con `integrations.manage`:
 
 ```text
-GET/POST /api/leads/
-GET/PATCH /api/leads/<id>/
-GET/POST /api/lead-activities/
-GET/POST /api/test-drives/
-GET /api/vehicle-interactions/
+GET/POST /api/v1/api-clients/
+POST     /api/v1/api-clients/<uuid>/rotate-secret/
+POST     /api/v1/api-clients/<uuid>/revoke/
+GET      /api/v1/api-scopes/
+GET/POST /api/v1/webhook-endpoints/
+POST     /api/v1/webhook-endpoints/<uuid>/rotate-secret/
+POST     /api/v1/webhook-endpoints/<uuid>/test/
 ```
 
-Permisos:
-
-- lectura CRM: `leads.view`;
-- escritura CRM: `leads.manage`;
-- analítica: `analytics.view`;
-- dataset BI: `analytics.export`.
-
-Endpoints analíticos:
+Consulta operacional:
 
 ```text
-GET /api/commercial-analytics/summary/
-GET /api/commercial-analytics/leads-dataset/
+GET /api/v1/webhook-events/
+GET /api/v1/webhook-deliveries/
+POST /api/v1/webhook-deliveries/<uuid>/retry/
+GET /api/v1/integration-logs/
 ```
 
-El dataset BI evita correo, teléfono, WhatsApp, mensajes y notas internas. Para exportar información de contacto se usa el módulo CRM con `leads.export`.
+Un token API no puede administrar credenciales ni secretos, aunque tenga un alcance amplio.
 
-## v0.18 Continuidad y protección de datos
+## Entrada de leads con idempotencia
 
-Endpoints de solo lectura protegidos por permisos:
+```text
+POST /api/v1/integrations/leads/
+Authorization: Bearer ...
+Idempotency-Key: <clave única>
+Content-Type: application/json
+```
 
-- `GET /api/backup-policies/`
-- `GET /api/backups/`
-- `GET /api/restore-drills/`
-- `GET /api/privacy-consents/`
-- `GET /api/data-subject-requests/`
-- `GET /api/data-exports/`
-- `GET /api/retention-policies/`
+Requiere `leads:write` y permisos funcionales de CRM. La misma clave y el mismo cuerpo devuelven la respuesta almacenada; la misma clave con otro cuerpo devuelve conflicto.
 
-Los archivos de backup y exportaciones personales no se exponen mediante estos endpoints. Las descargas utilizan vistas privadas con permisos específicos y auditoría.
+## Webhooks
 
-## v0.19 Seguridad y hardening
+Eventos actuales:
 
-Endpoints de solo lectura protegidos por `security.view`:
+```text
+lead.created, lead.updated
+sale.created, sale.updated
+invoice.created, invoice.updated
+vehicle.created, vehicle.updated
+integration.test
+```
 
-- `GET /api/security-policies/`
-- `GET /api/security-sessions/`
+Firma:
 
-Las referencias de sesión e IP se devuelven truncadas o transformadas; no se expone la clave real de sesión ni la dirección IP en texto claro. La API aplica throttling global por usuario y por cliente anónimo.
+```text
+X-Vinova-Signature: v1=<HMAC-SHA256>
+```
 
-## v0.20 Producción y DevOps
+Se firma `<timestamp>.<cuerpo_json_exacto>`. El receptor debe validar además `X-Vinova-Timestamp` y rechazar solicitudes antiguas.
 
-Endpoints operativos:
+## BI v0.21
 
-- `GET /health/live/`: liveness público y mínimo.
-- `GET /health/ready/`: readiness público sin detalles.
-- `GET /health/dependencies/`: diagnóstico para usuarios staff.
+Catálogo:
 
-En producción, `GET /api/schema/` y `GET /api/docs/` requieren usuario administrador cuando `VINOVA_API_DOCS_PUBLIC=False`.
+```text
+GET /api/v1/bi/
+```
+
+Datasets:
+
+```text
+GET /api/v1/bi/sales/
+GET /api/v1/bi/invoices/
+GET /api/v1/bi/inventory/
+GET /api/v1/bi/customers/
+GET /api/v1/bi/leads/
+GET /api/v1/bi/vehicles/
+```
+
+Filtros:
+
+```text
+start_date=YYYY-MM-DD
+end_date=YYYY-MM-DD
+updated_since=<ISO-8601>
+branch=<id>
+limit=1..5000
+offset=0..
+output=json|csv
+```
+
+`customers` y `leads` están diseñados para análisis y no incluyen correo, teléfono, WhatsApp, documento, mensajes ni notas internas.
+
+## Exportación contable
+
+```text
+GET /api/v1/integrations/accounting/export/?output=json
+GET /api/v1/integrations/accounting/export/?output=csv
+```
+
+Contiene información tributaria sensible y exige alcance/permisos específicos. No constituye integración oficial completa con el SRI.
+
+## Endpoints acumulados
+
+El router v1 incluye los recursos construidos previamente: usuarios, roles, empresa, sucursales, vehículos, clientes, inventario, ventas, facturación, documentos, notificaciones, importaciones, empresa avanzada, auditoría, CRM, continuidad, privacidad y seguridad. Cada recurso mantiene sus permisos de negocio y ahora también aplica alcance API y sucursal cuando la autenticación es técnica.
+
+Los archivos privados, backups y exportaciones personales no se sirven desde la API. Sus descargas permanecen en vistas protegidas y auditadas.
+
+## Metadatos
+
+```text
+GET /api/v1/meta/
+```
+
+Devuelve versión de API/producto, tipo de autenticación y hora del servidor sin exponer secretos.

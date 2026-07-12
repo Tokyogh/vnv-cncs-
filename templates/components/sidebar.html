@@ -23,11 +23,12 @@
       {% if request.user.can_view_notifications %}<a href="{% url 'notifications_internal:inbox' %}">Notificaciones</a>{% endif %}
     {% endif %}
 
-    {% if request.user.can_view_reports or request.user.can_manage_imports or request.user.can_export_data or request.user.can_view_analytics %}
+    {% if request.user.can_view_reports or request.user.can_manage_imports or request.user.can_export_data or request.user.can_view_analytics or request.user.can_view_integrations %}
       <span class="side-nav-label">Datos</span>
       {% if request.user.can_view_reports %}<a href="{% url 'reports_internal:home' %}">Reportes</a>{% endif %}
       {% if request.user.can_view_analytics %}<a href="{% url 'analytics_internal:home' %}">Analítica comercial</a>{% endif %}
       {% if request.user.can_manage_imports %}<a href="{% url 'imports_internal:home' %}">Importaciones</a>{% endif %}
+      {% if request.user.can_view_integrations %}<a href="{% url 'api_internal:dashboard' %}">Integraciones y BI</a>{% endif %}
     {% endif %}
 
     {% if request.user.can_manage_enterprise_settings or request.user.can_manage_companies or request.user.can_manage_branches or request.user.can_manage_users %}
@@ -45,9 +46,14 @@
       {% if request.user.can_view_privacy %}<a href="{% url 'privacy:dashboard' %}">Protección de datos</a>{% endif %}
       {% if request.user.can_view_security %}<a href="{% url 'security_center:dashboard' %}">Seguridad y hardening</a>{% endif %}
     {% endif %}
+
+    {% if request.user.can_view_help %}
+      <span class="side-nav-label">Soporte</span>
+      <a href="{% url 'help_center:home' %}">Ayuda y capacitación</a>
+    {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v0.20 Producción y DevOps</span>
-    <small>Docker, Celery, healthchecks y observabilidad</small>
+    <span>v0.22 Ayuda y documentación</span>
+    <small>Manuales por rol, capacitación y checklists</small>
   </div>
 </aside>

@@ -175,7 +175,7 @@ def execute_backup(record: BackupRecord) -> BackupRecord:
             manifest = {
                 "format_version": 2,
                 "product": "Vinova Pro",
-                "product_version": "0.20.0",
+                "product_version": settings.VINOVA_PRODUCT_VERSION,
                 "generated_at": timezone.now().isoformat(),
                 "backup_id": str(record.public_id),
                 "backup_type": record.backup_type,

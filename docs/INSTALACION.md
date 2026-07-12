@@ -1,35 +1,58 @@
-# Vinova Pro v0.1 Base
+# Instalación local de Vinova Pro v0.22
 
-Base empresarial Django para Vinova Pro.
+## Requisitos
 
-## Incluye
+- Docker Desktop con WSL2 en Windows, o Docker Engine/Compose.
+- Git opcional.
+- Puertos libres: 8000, 5432, 6379, 8025 y 1025.
 
-- Django, DRF, PostgreSQL, Redis, Celery, Docker Compose, Mailpit y MinIO.
-- Estructura modular por apps.
-- Usuario personalizado.
-- Roles múltiples por usuario mediante `UserRole`.
-- Permisos granulares mediante `PermissionCode`.
-- Dashboard base.
-- Catálogo de vehículos.
-- Modal de vehículo con galería, vista 3D opcional, fallback tipo slide y especificaciones por partes con imagen.
-- API REST inicial para usuarios, roles y vehículos.
-- Auditoría base.
-
-## Inicio local
+## Primera instalación
 
 ```bash
 cp .env.example .env
+# Editar SECRET_KEY y VINOVA_API_TOKEN_PEPPER antes de usar datos reales.
 docker compose build
-docker compose up -d db redis mailpit
-docker compose run --rm web python manage.py makemigrations accounts companies branches vehicles audit
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py seed_roles
+docker compose run --rm web python manage.py seed_api_scopes
+docker compose run --rm web python manage.py seed_help_center
 docker compose run --rm web python manage.py createsuperuser
-docker compose up
+docker compose up -d --remove-orphans
+docker compose ps
 ```
 
-App: http://localhost:8000  
-Swagger: http://localhost:8000/api/docs/  
-Mailpit: http://localhost:8025
+Accesos:
 
-El ZIP de Vinova base se usa como referencia funcional, no como base directa.
+```text
+Aplicación: http://localhost:8000
+Swagger v1: http://localhost:8000/api/v1/docs/
+Swagger compatible: http://localhost:8000/api/docs/
+Mailpit: http://localhost:8025
+```
+
+## Actualización de una instalación existente
+
+Conserva `.env`, `media/`, `private/` y volúmenes:
+
+```bash
+docker compose down
+docker compose build
+docker compose run --rm web python manage.py migrate
+docker compose run --rm web python manage.py seed_roles
+docker compose run --rm web python manage.py seed_api_scopes
+docker compose run --rm web python manage.py seed_help_center
+docker compose up -d --remove-orphans
+docker compose ps
+```
+
+No uses `docker compose down -v` en una actualización normal.
+
+## Verificación
+
+```bash
+docker compose exec web python manage.py check
+docker compose exec web python manage.py check_celery
+docker compose exec celery_worker celery -A config inspect registered
+```
+
+El Worker v0.22 debe consumir `default,backups,webhooks`.

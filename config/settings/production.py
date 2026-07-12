@@ -20,6 +20,19 @@ VINOVA_API_DOCS_PUBLIC = env.bool("VINOVA_API_DOCS_PUBLIC", default=False)  # no
 if not SECRET_KEY or SECRET_KEY.startswith("unsafe-"):  # noqa: F405
     raise RuntimeError("SECRET_KEY debe configurarse en producción")
 
+VINOVA_API_TOKEN_PEPPER = env("VINOVA_API_TOKEN_PEPPER", default="")  # noqa: F405
+if (
+    len(VINOVA_API_TOKEN_PEPPER) < 32
+    or VINOVA_API_TOKEN_PEPPER.startswith("change-me")
+    or VINOVA_API_TOKEN_PEPPER == SECRET_KEY  # noqa: F405
+):
+    raise RuntimeError(
+        "VINOVA_API_TOKEN_PEPPER debe ser un secreto aleatorio de al menos 32 caracteres "
+        "y distinto de SECRET_KEY en producción"
+    )
+if VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS:  # noqa: F405
+    raise RuntimeError("VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS debe ser False en producción")
+
 SENTRY_DSN = env("SENTRY_DSN", default="")  # noqa: F405
 if SENTRY_DSN:
     import sentry_sdk
@@ -31,7 +44,7 @@ if SENTRY_DSN:
         dsn=SENTRY_DSN,
         integrations=[DjangoIntegration(), CeleryIntegration(), RedisIntegration()],
         environment=env("SENTRY_ENVIRONMENT", default="production"),  # noqa: F405
-        release=env("SENTRY_RELEASE", default="vinova-pro@0.20.0"),  # noqa: F405
+        release=env("SENTRY_RELEASE", default="vinova-pro@0.22.0"),  # noqa: F405
         traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),  # noqa: F405
         send_default_pii=False,
     )

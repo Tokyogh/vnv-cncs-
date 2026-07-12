@@ -1,4 +1,4 @@
-# Variables de entorno v0.20
+# Variables de entorno v0.22
 
 Use `.env.example` para desarrollo y `.env.production.example` para servidor. Nunca suba `.env` real.
 
@@ -12,15 +12,28 @@ Use `.env.example` para desarrollo y `.env.production.example` para servidor. Nu
 - `REDIS_URL`, `REDIS_CONNECT_TIMEOUT`, `REDIS_SOCKET_TIMEOUT`.
 - `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`.
 
+## API e integraciones
+
+- `VINOVA_API_TOKEN_PEPPER`: secreto HMAC independiente y estable. Cambiarlo invalida todos los tokens API.
+- `VINOVA_API_CLIENT_DEFAULT_RATE`: límite predeterminado, por ejemplo `600/hour`.
+- `VINOVA_IDEMPOTENCY_TTL_HOURS`: tiempo de conservación de respuestas idempotentes.
+- `VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS`: mantener `False` en producción para bloquear SSRF hacia redes internas.
+- `CELERY_WEBHOOK_QUEUE`: cola para entregas webhook; predeterminado `webhooks`.
+
+Los secretos de clientes API y webhooks se generan desde la aplicación y no deben escribirse en `.env` ni en el repositorio.
+
 ## Celery y backups
 
 - `CELERY_WORKER_CONCURRENCY`.
 - `CELERY_BACKUP_QUEUE`.
+- `CELERY_WEBHOOK_QUEUE`.
 - `VINOVA_REQUIRE_CELERY_READY`.
 - `VINOVA_BACKUP_SYNC_FALLBACK`: `False` en producción.
 - `VINOVA_AUTOMATED_BACKUPS_ENABLED`: `False` hasta validar política y capacidad.
 - `VINOVA_BACKUP_SOFT_TIME_LIMIT`, `VINOVA_BACKUP_HARD_TIME_LIMIT`.
 - `VINOVA_BACKUP_PUBLISH_MAX_RETRIES`.
+
+El Worker predeterminado debe consumir `default,backups,webhooks`.
 
 ## Seguridad web
 

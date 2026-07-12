@@ -1,8 +1,45 @@
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
+
 from django.core.management.base import BaseCommand, CommandError
 
 from config import celery_app
+
+
+CRITICAL_TASKS = {
+    "apps.common.tasks.system_heartbeat",
+    "apps.continuity.tasks.run_backup_task",
+    "apps.continuity.tasks.schedule_policy_backups",
+    "apps.api.tasks.deliver_webhook_task",
+}
+
+
+def normalize_registered_tasks(tasks: object) -> set[str]:
+    """Return canonical task names from Celery inspect output.
+
+    ``inspect registered`` may return plain names or names followed by task
+    metadata, for example ``task.name [rate_limit=2/h]``. Depending on the
+    Celery version/serializer it can also be represented as a mapping.
+    """
+    if isinstance(tasks, Mapping):
+        values: Iterable[object] = tasks.keys()
+    elif isinstance(tasks, Iterable) and not isinstance(tasks, (str, bytes)):
+        values = tasks
+    elif tasks:
+        values = (tasks,)
+    else:
+        values = ()
+
+    normalized: set[str] = set()
+    for value in values:
+        name = str(value).strip()
+        if not name:
+            continue
+        # Celery appends annotations such as ``[rate_limit=2/h]`` after a
+        # whitespace separator. The canonical task name never contains spaces.
+        normalized.add(name.split(maxsplit=1)[0])
+    return normalized
 
 
 class Command(BaseCommand):
@@ -25,17 +62,22 @@ class Command(BaseCommand):
             raise CommandError("No respondió ningún Celery Worker.")
 
         registered = inspector.registered() or {}
-        required = {
-            "apps.common.tasks.system_heartbeat",
-            "apps.continuity.tasks.run_backup_task",
-            "apps.continuity.tasks.schedule_policy_backups",
+        registered_by_worker = {
+            worker: normalize_registered_tasks(tasks)
+            for worker, tasks in registered.items()
         }
-        missing = {}
-        for worker, tasks in registered.items():
-            absent = sorted(required.difference(tasks or []))
-            if absent:
-                missing[worker] = absent
-        if missing:
-            raise CommandError(f"Workers sin tareas críticas registradas: {missing}")
+        all_registered = set().union(*registered_by_worker.values()) if registered_by_worker else set()
+        absent = sorted(CRITICAL_TASKS.difference(all_registered))
+        if absent:
+            raise CommandError(
+                "Tareas críticas ausentes en todos los workers: "
+                f"{absent}. Tareas registradas por worker: {registered_by_worker}"
+            )
 
-        self.stdout.write(self.style.SUCCESS(f"Broker disponible. Workers activos: {', '.join(sorted(replies))}"))
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Broker disponible. "
+                f"Workers activos: {', '.join(sorted(replies))}. "
+                f"Tareas críticas verificadas: {len(CRITICAL_TASKS)}."
+            )
+        )

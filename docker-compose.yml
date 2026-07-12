@@ -80,7 +80,7 @@ services:
       context: .
       args:
         REQUIREMENTS_FILE: local.txt
-    command: celery -A config worker -l info -Q default,backups --hostname=worker@%h
+    command: celery -A config worker -l info -Q default,backups,webhooks --hostname=worker@%h
     volumes:
       - .:/app
     env_file:

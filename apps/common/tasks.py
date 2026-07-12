@@ -15,7 +15,7 @@ def system_heartbeat() -> dict[str, object]:
     payload = {
         "timestamp": timezone.now().timestamp(),
         "worker": socket.gethostname(),
-        "version": "0.20.0",
+        "version": settings.VINOVA_PRODUCT_VERSION,
     }
     cache.set(settings.VINOVA_CELERY_HEALTH_KEY, payload, timeout=settings.VINOVA_CELERY_HEARTBEAT_MAX_AGE * 2)
     return payload

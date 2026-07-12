@@ -48,9 +48,18 @@ urlpatterns = [
     path("dashboard/imports/", include("apps.imports.urls")),
     path("dashboard/company/", include("apps.enterprise.urls")),
     path("dashboard/company/sri/", include("apps.sri_integration.urls")),
+    path("dashboard/integrations/", include("apps.api.internal_urls")),
+    path("dashboard/help/", include("apps.help_center.urls")),
     path("dashboard/", include("apps.common.urls")),
     path("api/schema/", VinovaSpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", VinovaSpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path(
+        "api/v1/schema/",
+        VinovaSpectacularAPIView.as_view(urlconf="apps.api.schema_urls"),
+        name="schema-v1",
+    ),
+    path("api/v1/docs/", VinovaSpectacularSwaggerView.as_view(url_name="schema-v1"), name="swagger-ui-v1"),
+    path("api/v1/", include("apps.api.v1_urls")),
     path("api/", include("apps.api.urls")),
 ]
 

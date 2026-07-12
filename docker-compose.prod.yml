@@ -3,7 +3,7 @@ x-app: &app
     context: .
     args:
       REQUIREMENTS_FILE: production.txt
-  image: vinova-pro:0.20.0
+  image: vinova-pro:0.22.0
   env_file:
     - .env
   environment: &app-environment
@@ -106,7 +106,7 @@ services:
 
   celery_worker:
     <<: *app
-    command: celery -A config worker -l info -Q default,backups --hostname=celery@%h --concurrency=${CELERY_WORKER_CONCURRENCY:-2}
+    command: celery -A config worker -l info -Q default,backups,webhooks --hostname=celery@%h --concurrency=${CELERY_WORKER_CONCURRENCY:-2}
     depends_on:
       app_init:
         condition: service_completed_successfully
@@ -139,7 +139,7 @@ services:
   nginx:
     build:
       context: docker/nginx
-    image: vinova-pro-nginx:0.20.0
+    image: vinova-pro-nginx:0.22.0
     environment:
       NGINX_TLS_ENABLED: ${NGINX_TLS_ENABLED:-false}
       NGINX_SERVER_NAME: ${NGINX_SERVER_NAME:-_}

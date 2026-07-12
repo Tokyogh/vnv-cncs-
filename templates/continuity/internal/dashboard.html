@@ -13,7 +13,7 @@
 </section>
 <section class="detail-grid two-columns">
   <article class="panel-card">
-    <div class="panel-header"><div><h2>Crear backup</h2><p>Se publica en la cola <code>backups</code>. PostgreSQL requiere <code>pg_dump</code>, incluido en la imagen v0.20.</p></div></div>
+    <div class="panel-header"><div><h2>Crear backup</h2><p>Se publica en la cola <code>backups</code>. PostgreSQL requiere <code>pg_dump</code>, incluido en la imagen v0.21.</p></div></div>
     {% if request.user.can_manage_continuity %}<form method="post" action="{% url 'continuity:backup_create' %}" class="stacked-form">{% csrf_token %}{% for field in backup_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}<button class="btn btn-primary">Enviar backup a Celery</button></form>{% else %}<p>Tu rol puede consultar continuidad, pero no ejecutar backups.</p>{% endif %}
   </article>
   <article class="panel-card">

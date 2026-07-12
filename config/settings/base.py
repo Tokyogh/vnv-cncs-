@@ -6,6 +6,7 @@ import environ
 from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+VINOVA_PRODUCT_VERSION = "0.22.0"
 
 env = environ.Env(
     DEBUG=(bool, False),
@@ -57,6 +58,7 @@ INSTALLED_APPS = [
     "apps.security_center.apps.SecurityCenterConfig",
     "apps.dashboard.apps.DashboardConfig",
     "apps.api.apps.ApiConfig",
+    "apps.help_center.apps.HelpCenterConfig",
 ]
 
 MIDDLEWARE = [
@@ -68,6 +70,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.audit.middleware.AuditRequestMiddleware",
+    "apps.api.middleware.APIIntegrationLogMiddleware",
     "apps.security_center.middleware.SecurityEnforcementMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -85,6 +88,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.enterprise.context_processors.enterprise_public_context",
+                "apps.help_center.context_processors.help_center_context",
             ]
         },
     }
@@ -160,8 +164,10 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = env.int("CELERY_WORKER_PREFETCH_MULTIPLIER",
 CELERY_RESULT_EXPIRES = env.int("CELERY_RESULT_EXPIRES", default=86400)
 CELERY_TASK_DEFAULT_QUEUE = env("CELERY_TASK_DEFAULT_QUEUE", default="default")
 CELERY_BACKUP_QUEUE = env("CELERY_BACKUP_QUEUE", default="backups")
+CELERY_WEBHOOK_QUEUE = env("CELERY_WEBHOOK_QUEUE", default="webhooks")
 CELERY_TASK_ROUTES = {
     "apps.continuity.tasks.run_backup_task": {"queue": CELERY_BACKUP_QUEUE},
+    "apps.api.tasks.deliver_webhook_task": {"queue": CELERY_WEBHOOK_QUEUE},
 }
 CELERY_BROKER_TRANSPORT_OPTIONS = {
     "visibility_timeout": env.int("CELERY_VISIBILITY_TIMEOUT", default=14400),
@@ -201,8 +207,12 @@ VINOVA_BACKUP_PUBLISH_MAX_RETRIES = env.int("VINOVA_BACKUP_PUBLISH_MAX_RETRIES",
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.api.authentication.APIClientAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
     "DEFAULT_FILTER_BACKENDS": [
+        "apps.api.filtering.APIClientBranchScopeFilterBackend",
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
@@ -212,19 +222,31 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
+        "apps.api.throttling.APIClientRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "60/hour", "user": "1200/hour"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "60/hour", "user": "1200/hour", "api_client": "600/hour"},
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "Vinova Pro API",
-    "VERSION": "0.20.0",
+    "VERSION": "0.22.0",
     "ENUM_NAME_OVERRIDES": {
         "LeadStatusEnum": "apps.leads.models.Lead.Status",
         "SaleStatusEnum": "apps.sales.models.SaleRecord.Status",
         "InvoiceStatusEnum": "apps.invoices.models.InvoiceRecord.Status",
+        "LeadRequestTypeEnum": "apps.leads.models.Lead.RequestType",
+        "PrivacyRequestTypeEnum": "apps.privacy.models.DataSubjectRequest.RequestType",
+        "LeadPriorityEnum": "apps.leads.models.Lead.Priority",
+        "NotificationPriorityEnum": "apps.notifications.models.NotificationMessage.Priority",
+        "LeadSourceEnum": "apps.leads.models.Lead.Source",
+        "SaleSourceEnum": "apps.sales.models.SaleRecord.Source",
     },
 }
 VINOVA_API_DOCS_PUBLIC = env.bool("VINOVA_API_DOCS_PUBLIC", default=True)
+
+VINOVA_API_TOKEN_PEPPER = env("VINOVA_API_TOKEN_PEPPER", default=SECRET_KEY)
+VINOVA_API_CLIENT_DEFAULT_RATE = env("VINOVA_API_CLIENT_DEFAULT_RATE", default="600/hour")
+VINOVA_IDEMPOTENCY_TTL_HOURS = env.int("VINOVA_IDEMPOTENCY_TTL_HOURS", default=24)
+VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS = env.bool("VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS", default=False)
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
@@ -256,5 +278,6 @@ LOGGING = {
         "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
         "celery": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
         "apps.continuity": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+        "apps.api": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
     },
 }

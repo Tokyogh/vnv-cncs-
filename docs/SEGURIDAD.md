@@ -37,3 +37,22 @@
 - Los documentos privados se filtran por alcance de sucursal; los roles globales deben ser explícitos.
 - La obligatoriedad de 2FA queda desactivada al instalar y debe habilitarse después del enrolamiento administrativo.
 - La clave de cifrado TOTP depende de `SECRET_KEY`; no rotarla sin procedimiento.
+
+
+## API e integraciones v0.21
+
+- Los tokens API se muestran una sola vez y se almacenan como HMAC-SHA-256 con `VINOVA_API_TOKEN_PEPPER`.
+- El pepper debe ser distinto de `SECRET_KEY`; su rotación exige renovar todos los clientes API.
+- Cada operación requiere token activo, alcance, permiso del usuario de servicio y sucursal compatible.
+- Puede limitarse cada cliente por vencimiento, CIDR y rate limit.
+- Los endpoints de administración de credenciales solo aceptan sesión interna; un token no puede crear o rotar otros secretos.
+- La idempotencia almacena hashes de claves y evita duplicados sin persistir la clave original.
+- Los webhooks usan HMAC-SHA-256, timestamp, reintentos controlados y no siguen redirecciones.
+- Por defecto se bloquean localhost, redes privadas, link-local, reservadas y destinos DNS no públicos.
+- Los logs de integración guardan hashes y metadatos mínimos; no guardan tokens, cookies ni payloads completos.
+- Los datasets BI de clientes y leads omiten datos de contacto y documentos personales.
+
+
+## Centro de ayuda v0.22
+
+El Centro de ayuda no concede permisos sobre módulos. `help.view` permite entrar a la biblioteca, pero cada artículo puede exigir además un permiso funcional y roles específicos. La búsqueda y el acceso directo aplican el mismo filtro; un artículo no autorizado responde 404 para no revelar su contenido. El progreso de checklists es privado por usuario y sus cambios se registran en auditoría.
