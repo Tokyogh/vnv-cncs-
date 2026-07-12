@@ -1,25 +1,36 @@
-# Vinova Pro v0.23.1 — Automatización QA empresarial
+# Vinova Pro v0.23.2 — QA funcional E2E
 
-Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.1` conserva la estabilización de v0.23 e incorpora un QA Bot seguro para automatizar las verificaciones previas a una actualización o release. No agrega un módulo empresarial grande, no inicia Postventa y no avanza a v1.0.
+Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.2` amplía el QA Bot de v0.23.1 con recorridos funcionales Playwright por módulo y corrige el arranque del Compose QA en Windows. No agrega un módulo empresarial grande, no inicia Postventa y no avanza a v1.0.
 
 ## Versión actual
 
-- Identificador: `v0.23.1_qa_automation`.
-- Base de actualización: `v0.23_release_stabilization`.
+- Identificador: `v0.23.2_functional_e2e`.
+- Base de actualización: `v0.23.1_qa_automation`.
 - Python objetivo: 3.12.
 - Django: `>=5.2,<5.3`.
 - Despliegue: Docker Compose, PostgreSQL 16, Redis 7, Celery, Gunicorn y Nginx.
-- QA: contenedores aislados, PostgreSQL temporal, Redis temporal y cola Celery `qa`.
+- QA funcional: Playwright 1.60 con Chromium, Firefox y WebKit.
 
-## QA Bot
+## Qué automatiza el QA Bot
 
-La automatización ofrece tres perfiles cerrados:
+- `quick`: Django check, Ruff, deriva de migraciones, rutas críticas y pruebas esenciales.
+- `full`: añade OpenAPI, dependencias, Pytest completo y 10 recorridos E2E en Chromium.
+- `release`: añade PostgreSQL temporal, seeds idempotentes, Nginx, JavaScript, ZIP/checksum y repite los recorridos en Firefox y WebKit.
 
-- `quick`: Django check, Ruff, migraciones no generadas, rutas/preparación estática y pruebas esenciales.
-- `full`: añade OpenAPI, dependencias instaladas y Pytest completo.
-- `release`: añade `check --deploy`, PostgreSQL temporal, migraciones reales, seeds idempotentes, Nginx HTTP/HTTPS, JavaScript y ZIP limpio con SHA-256.
+La validación funcional cubre:
 
-El panel y la API interna no aceptan comandos personalizados. Los resultados se sanean antes de almacenarse y los reportes JSON/HTML permanecen en `private/qa_reports` mediante un volumen dedicado.
+1. portada, catálogo y solicitudes públicas;
+2. autenticación y navegación interna;
+3. alta de vehículos;
+4. alta de clientes;
+5. artículos y movimientos de inventario;
+6. CRM, cotización e inicio de facturación;
+7. documentos, reportes, importaciones, integraciones y ayuda;
+8. privacidad, seguridad, continuidad y auditoría;
+9. límites por rol y permiso;
+10. responsive, teclado y etiquetado básico de formularios.
+
+Los reportes guardan una matriz por módulo. La evidencia E2E se entrega como ZIP privado con JUnit XML, capturas, trazas Playwright y videos cuando el perfil `release` lo solicita.
 
 ## Un solo comando
 
@@ -39,32 +50,36 @@ Linux o WSL:
 ./scripts/vinova-qa.sh release
 ```
 
-Los scripts preparan la instalación local con el overlay QA, levantan el panel y los Workers requeridos, crean una base PostgreSQL temporal autorizada, ejecutan el perfil y eliminan la base temporal al finalizar.
+Los scripts:
 
-## Panel empresarial
+- funcionan desde cualquier carpeta;
+- comprueban Docker antes de iniciar;
+- validan el Compose;
+- construyen la imagen QA;
+- levantan solo PostgreSQL y Redis temporales;
+- no levantan `web`, Worker general ni Beat para una prueba de consola;
+- no publican puertos QA en el host;
+- muestran `docker compose ps` y logs reales si el arranque falla;
+- no ejecutan `down -v` ni eliminan datos empresariales.
 
-Para habilitar ejecuciones desde el panel:
+## Panel empresarial permanente
+
+Para permitir ejecuciones desde `/dashboard/quality/`:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.qa.yml --profile qa up -d web celery_worker celery_beat qa_worker
-```
-
-Después abre:
-
-```text
-/dashboard/quality/
+docker compose \
+  -f docker-compose.yml \
+  -f docker-compose.qa.yml \
+  --profile qa \
+  up -d qa_db qa_redis qa_worker web celery_worker celery_beat
 ```
 
 Permisos:
 
-- `quality.view`: consulta historial y evidencia.
-- `quality.run`: inicia perfiles predefinidos.
+- `quality.view`: consulta historial, matriz y evidencia.
+- `quality.run`: inicia perfiles cerrados.
 
-El auditor recibe solo lectura. El administrador general y superadmin pueden ejecutar. Cada solicitud y resultado relevante queda auditado. Las ejecuciones abandonadas se cierran automáticamente y la evidencia detallada tiene retención configurable sin eliminar el historial resumido.
-
-## API interna
-
-La API es exclusivamente de sesión, requiere CSRF en escritura y no admite clientes API de servicio:
+La API interna continúa disponible mediante sesión y CSRF:
 
 ```text
 GET  /api/v1/quality/runs/
@@ -72,17 +87,22 @@ POST /api/v1/quality/runs/execute/
 GET  /api/v1/quality/runs/<uuid>/
 ```
 
-El único cuerpo aceptado para ejecución es:
+No acepta comandos personalizados, rutas ejecutables ni clientes API de servicio.
 
-```json
-{"profile": "quick"}
-```
+## Aislamiento
 
-También se aceptan `full` y `release`.
+- `qa_db` y `qa_redis` usan una red Docker marcada como interna.
+- No publican puertos.
+- El runner se construye desde un contexto que excluye `.env` y datos locales.
+- `VINOVA_QA_IGNORE_PROJECT_ENV=True` impide leer el `.env` del proyecto dentro del runner.
+- El código se copia en la imagen y no se monta con escritura.
+- No se monta `docker.sock`.
+- Los procesos usan usuario no root, `no-new-privileges` y capacidades Linux eliminadas.
+- La base PostgreSQL creada para cada ejecución se elimina al terminar.
 
-## Actualización desde v0.23
+## Actualización desde v0.23.1
 
-Conserva `.env`, base PostgreSQL, `media/`, `private/`, certificados y volúmenes:
+Conserva `.env`, PostgreSQL, `media/`, `private/`, certificados y volúmenes:
 
 ```bash
 docker compose down
@@ -95,36 +115,26 @@ docker compose up -d --remove-orphans
 docker compose ps
 ```
 
-No uses `docker compose down -v` en una actualización normal. El procedimiento completo y rollback están en `docs/UPGRADE_V0_23_TO_V0_23_1.md`.
-
-## Controles heredados de v0.23
-
-- `check_release_readiness` para rutas, plantillas, CSP, versiones, Celery, Compose, Nginx, documentación y almacenamiento privado.
-- ZIP limpio con verificación de entradas y SHA-256.
-- CSP sin scripts inline, accesibilidad de teclado y foco.
-- OpenAPI versionado, API segura, webhooks con protección SSRF y colas separadas.
-- Backups privados, Celery, Redis, healthchecks y hardening de producción.
+No uses `docker compose down -v`. v0.23.2 no añade migraciones de negocio.
 
 ## Documentación relevante
 
-- `docs/V0_23_1_QA_AUTOMATION.md`
-- `docs/CHECKLIST_V0_23_1_QA_AUTOMATION.md`
-- `docs/UPGRADE_V0_23_TO_V0_23_1.md`
-- `docs/RELEASE_NOTES_V0_23_1.md`
-- `docs/VALIDATION_V0_23_1.md`
+- `docs/V0_23_2_FUNCTIONAL_E2E.md`
+- `docs/CHECKLIST_V0_23_2_FUNCTIONAL_E2E.md`
+- `docs/UPGRADE_V0_23_1_TO_V0_23_2.md`
+- `docs/RELEASE_NOTES_V0_23_2.md`
+- `docs/VALIDATION_V0_23_2.md`
 - `docs/manuals/manual-qa-bot-release.md`
-- `docs/V0_23_RELEASE_STABILIZATION.md`
-- `docs/PRODUCCION.md`
-- `docs/SEGURIDAD.md`
-- `docs/API.md`
 
-## Alcance pendiente
+## Límite honesto
 
-v0.23.1 sigue siendo una versión previa al release empresarial. El siguiente hito continúa siendo v1.0, después de validar esta base en Docker Desktop/WSL. Postventa, Taller, Mantenimiento y Agenda técnica permanecen posteriores a v1.0 y requieren autorización explícita.
+El QA Bot reduce drásticamente la revisión manual, pero no sustituye la aceptación final de la empresa. Una persona todavía debe juzgar claridad visual, lenguaje comercial, comodidad del flujo y adecuación a la operación real.
+
+v0.23.2 sigue siendo previa al release. El siguiente hito continúa siendo v1.0 únicamente cuando el usuario lo autorice.
 
 ## Commit sugerido
 
 ```bash
 git add .
-git commit -m "chore(qa): automatizar validaciones empresariales en Vinova Pro v0.23.1"
+git commit -m "test(e2e): automatizar flujos funcionales en Vinova Pro v0.23.2"
 ```

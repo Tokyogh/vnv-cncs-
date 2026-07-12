@@ -94,14 +94,14 @@ class QualityRunDetailView(QualityAccessMixin, DetailView):
 
 class QualityReportDownloadView(QualityAccessMixin, View):
     def get(self, request, public_id, report_format, *args, **kwargs):
-        if report_format not in {"json", "html"}:
+        if report_format not in {"json", "html", "e2e"}:
             raise Http404("Formato no válido.")
         run = get_object_or_404(QualityRun, public_id=public_id)
         try:
             path = quality_report_path(run, report_format)
         except FileNotFoundError as exc:
             raise Http404(str(exc)) from exc
-        content_type = "application/json" if report_format == "json" else "text/html; charset=utf-8"
+        content_type = {"json": "application/json", "html": "text/html; charset=utf-8", "e2e": "application/zip"}[report_format]
         response = FileResponse(path.open("rb"), content_type=content_type, as_attachment=True, filename=path.name)
         response["X-Content-Type-Options"] = "nosniff"
         response["Cache-Control"] = "private, no-store"

@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+import zipfile
+from pathlib import Path
+
+import yaml
+from django.conf import settings
+
+from apps.quality.runner import _collect_e2e_evidence, _selected_steps
+
+
+def _load_e2e_script():
+    path = Path(settings.BASE_DIR) / "scripts" / "run_e2e.py"
+    spec = importlib.util.spec_from_file_location("vinova_run_e2e", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_profiles_include_functional_browser_coverage():
+    root = Path(settings.BASE_DIR)
+    quick = {step.code for step in _selected_steps(root, "quick")}
+    full = {step.code for step in _selected_steps(root, "full")}
+    release = {step.code for step in _selected_steps(root, "release")}
+    assert "e2e.chromium" not in quick
+    assert "e2e.chromium" in full
+    assert "e2e.cross_browser" in release
+    assert full < release
+
+
+def test_e2e_module_matrix_parser_reads_junit(tmp_path):
+    module = _load_e2e_script()
+    junit = tmp_path / "junit.xml"
+    junit.write_text(
+        """<?xml version='1.0' encoding='utf-8'?>
+        <testsuites><testsuite tests='2'>
+          <testcase name='test_03_vehicle_creation_flow' time='1.5'/>
+          <testcase name='test_05_inventory_item_and_stock_flow' time='2.0'><failure message='fallo'/></testcase>
+        </testsuite></testsuites>""",
+        encoding="utf-8",
+    )
+    results = module.parse_junit(junit, "chromium")
+    assert results[0]["module"] == "Vehículos"
+    assert results[0]["status"] == "passed"
+    assert results[1]["module"] == "Inventario"
+    assert results[1]["status"] == "failed"
+
+
+def test_collect_e2e_evidence_aggregates_and_zips(tmp_path):
+    root = tmp_path / "project"
+    report_dir = tmp_path / "reports"
+    for relative, browser in (("e2e-full", "chromium"), ("e2e-release", "firefox")):
+        directory = root / "run" / "qa" / relative
+        directory.mkdir(parents=True)
+        (directory / "summary.json").write_text(
+            json.dumps(
+                {
+                    "browsers": [browser],
+                    "counts": {"passed": 1, "failed": 0, "skipped": 0},
+                    "module_matrix": {
+                        "Vehículos": {"passed": 1, "failed": 0, "error": 0, "skipped": 0, "total": 1}
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        (directory / f"{browser}.txt").write_text("evidencia", encoding="utf-8")
+
+    summary, archive_name = _collect_e2e_evidence(root, report_dir, "abc123")
+    assert summary["status"] == "passed"
+    assert summary["browsers"] == ["chromium", "firefox"]
+    assert summary["module_matrix"]["Vehículos"]["total"] == 2
+    archive = report_dir / archive_name
+    assert archive.is_file()
+    with zipfile.ZipFile(archive) as package:
+        assert any(name.endswith("chromium.txt") for name in package.namelist())
+
+
+def test_qa_compose_uses_private_network_and_no_host_ports():
+    compose = yaml.safe_load((Path(settings.BASE_DIR) / "docker-compose.qa.yml").read_text(encoding="utf-8"))
+    assert compose["networks"]["qa_internal"]["internal"] is True
+    for service_name in ("qa_db", "qa_redis"):
+        service = compose["services"][service_name]
+        assert service.get("ports") in (None, [])
+        assert "qa_internal" in service["networks"]
+    runner = compose["services"]["qa_runner"]
+    assert runner["environment"]["VINOVA_QA_IGNORE_PROJECT_ENV"] == "True"
+    assert "web" not in runner["depends_on"]
+    assert "celery_worker" not in runner["depends_on"]
+
+
+def test_powershell_hotfix_preserves_docker_diagnostics():
+    script = (Path(settings.BASE_DIR) / "scripts" / "vinova-qa.ps1").read_text(encoding="utf-8")
+    assert "docker info" in script
+    assert "config --quiet" in script
+    assert "logs --tail=120 qa_db qa_redis" in script
+    assert "up -d --wait qa_db qa_redis" in script
+    assert "up -d web celery_worker celery_beat qa_worker" not in script
+
+
+def test_playwright_docker_image_is_pinned_and_non_root():
+    dockerfile = (Path(settings.BASE_DIR) / "docker" / "qa" / "Dockerfile").read_text(encoding="utf-8")
+    assert "mcr.microsoft.com/playwright:v1.60.0-noble" in dockerfile
+    assert "USER vinovaqa" in dockerfile
+    assert "postgresql-client-16" in dockerfile
+
+
+def test_product_version_is_v0232():
+    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2"
+
+
+def test_e2e_suite_has_ten_explicit_business_scenarios():
+    path = Path(settings.BASE_DIR) / "tests" / "e2e" / "test_functional_flows.py"
+    source = path.read_text(encoding="utf-8")
+    assert source.count("    def test_") == 10
+    for module_name in (
+        "vehicle_creation_flow",
+        "customer_creation_flow",
+        "inventory_item_and_stock_flow",
+        "crm_sales_and_invoice_flow",
+        "role_and_permission_boundaries",
+        "responsive_keyboard_and_accessibility_basics",
+    ):
+        assert module_name in source

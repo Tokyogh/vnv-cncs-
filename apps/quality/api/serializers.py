@@ -44,10 +44,11 @@ class QualityRunListSerializer(serializers.ModelSerializer):
 
 
 class QualityRunSerializer(QualityRunListSerializer):
+    summary = serializers.JSONField(read_only=True)
     checks = QualityCheckResultSerializer(many=True, read_only=True)
 
     class Meta(QualityRunListSerializer.Meta):
-        fields = (*QualityRunListSerializer.Meta.fields, "checks")
+        fields = (*QualityRunListSerializer.Meta.fields, "summary", "checks")
 
 
 class QualityRunCreateSerializer(serializers.Serializer):

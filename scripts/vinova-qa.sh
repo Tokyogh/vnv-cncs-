@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 PROFILE="${1:-quick}"
-case "$PROFILE" in
-  quick|full|release) ;;
-  *) echo "Uso: $0 [quick|full|release]" >&2; exit 2 ;;
-esac
-
-export VINOVA_QA_PROFILE="$PROFILE"
+case "$PROFILE" in quick|full|release) ;; *) echo "Uso: $0 [quick|full|release]" >&2; exit 2 ;; esac
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.qa.yml --profile qa)
+cleanup(){ "${COMPOSE[@]}" stop qa_db qa_redis >/dev/null 2>&1 || true; }
+trap cleanup EXIT
 
-# Mantiene el panel, Worker general, Beat y Worker QA con la misma configuración.
-"${COMPOSE[@]}" up -d web celery_worker celery_beat qa_worker
-"${COMPOSE[@]}" run --rm qa_runner   python manage.py run_quality_checks --profile "$PROFILE"
+docker info >/dev/null || { echo "Docker Desktop/Engine no responde." >&2; exit 1; }
+"${COMPOSE[@]}" config --quiet
+"${COMPOSE[@]}" build qa_runner
+if ! "${COMPOSE[@]}" up -d --wait qa_db qa_redis; then
+  "${COMPOSE[@]}" ps --all || true
+  "${COMPOSE[@]}" logs --tail=120 qa_db qa_redis || true
+  echo "No se pudo iniciar la infraestructura QA. Revisa el diagnóstico anterior." >&2
+  exit 1
+fi
+export VINOVA_QA_PROFILE="$PROFILE"
+"${COMPOSE[@]}" run --rm qa_runner python manage.py run_quality_checks --profile "$PROFILE"

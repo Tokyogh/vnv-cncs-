@@ -136,6 +136,8 @@ def apply_quality_report(run: QualityRun, report: dict[str, Any]) -> QualityRun:
     run.summary = {
         "release_ready": bool(report.get("release_ready")),
         "database": report.get("database") or {},
+        "functional_e2e": report.get("functional_e2e") or {},
+        "e2e_artifact_path": _safe_report_relative_path(str(report.get("e2e_artifact_path") or "")),
         "started_at": report.get("started_at"),
         "completed_at": report.get("completed_at"),
     }
@@ -156,7 +158,14 @@ def mark_quality_run_error(run: QualityRun, message: str) -> QualityRun:
 
 
 def quality_report_path(run: QualityRun, report_format: str) -> Path:
-    relative = run.report_json_path if report_format == "json" else run.report_html_path
+    if report_format == "json":
+        relative = run.report_json_path
+    elif report_format == "html":
+        relative = run.report_html_path
+    elif report_format == "e2e":
+        relative = str((run.summary or {}).get("e2e_artifact_path") or "")
+    else:
+        relative = ""
     if not relative:
         raise FileNotFoundError("La ejecución no tiene ese reporte.")
     root = Path(settings.VINOVA_QA_REPORT_ROOT).resolve()
@@ -182,7 +191,11 @@ def cleanup_expired_quality_evidence(*, now=None) -> int:
         return 0
 
     for run in runs:
-        for relative in (run.report_json_path, run.report_html_path):
+        for relative in (
+            run.report_json_path,
+            run.report_html_path,
+            str((run.summary or {}).get("e2e_artifact_path") or ""),
+        ):
             if not relative:
                 continue
             candidate = (root / relative).resolve()
@@ -192,6 +205,7 @@ def cleanup_expired_quality_evidence(*, now=None) -> int:
         run.report_html_path = ""
         summary = dict(run.summary or {})
         summary["evidence_purged_at"] = now.isoformat()
+        summary["e2e_artifact_path"] = ""
         run.summary = summary
         run.save(update_fields=["report_json_path", "report_html_path", "summary", "updated_at"])
 

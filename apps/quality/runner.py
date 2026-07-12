@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 import uuid
+import zipfile
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -172,6 +173,22 @@ def quality_steps(root: Path) -> tuple[QualityStep, ...]:
             180,
         ),
         QualityStep(
+            "e2e.chromium",
+            "Flujos funcionales",
+            "Recorridos E2E en Chromium",
+            "full",
+            (python, "scripts/run_e2e.py", "--browsers", "chromium", "--output", "run/qa/e2e-full"),
+            2400,
+        ),
+        QualityStep(
+            "e2e.cross_browser",
+            "Flujos funcionales",
+            "Recorridos E2E en Firefox y WebKit",
+            "release",
+            (python, "scripts/run_e2e.py", "--browsers", "firefox,webkit", "--output", "run/qa/e2e-release", "--record-video"),
+            4800,
+        ),
+        QualityStep(
             "django.deploy",
             "Seguridad",
             "Django check --deploy",
@@ -282,7 +299,7 @@ def _safe_environment(root: Path, *, profile: str, test_database_url: str = "") 
             "VINOVA_AUTOMATED_BACKUPS_ENABLED": "False",
             "VINOVA_QA_AUTOMATED_ENABLED": "False",
             "SENTRY_DSN": "",
-            "SENTRY_RELEASE": "vinova-pro@0.23.1",
+            "SENTRY_RELEASE": "vinova-pro@0.23.2",
         }
     )
     qa_redis_url = os.getenv("VINOVA_QA_REDIS_URL", "").strip()
@@ -442,6 +459,49 @@ def write_reports(report: dict, *, report_dir: Path, run_id: str) -> tuple[Path,
     return json_path, html_path
 
 
+def _collect_e2e_evidence(root: Path, report_dir: Path, run_id: str) -> tuple[dict, str]:
+    summaries = []
+    evidence_dirs = []
+    for relative in (Path("run/qa/e2e-full"), Path("run/qa/e2e-release")):
+        directory = root / relative
+        summary_path = directory / "summary.json"
+        if summary_path.is_file():
+            try:
+                summaries.append(json.loads(summary_path.read_text(encoding="utf-8")))
+                evidence_dirs.append(directory)
+            except (OSError, json.JSONDecodeError):
+                continue
+    if not summaries:
+        return {}, ""
+
+    matrix: dict[str, dict[str, int]] = {}
+    browsers = []
+    counts = {"passed": 0, "failed": 0, "skipped": 0}
+    for summary in summaries:
+        browsers.extend(summary.get("browsers") or [])
+        for key in counts:
+            counts[key] += int((summary.get("counts") or {}).get(key) or 0)
+        for module, row in (summary.get("module_matrix") or {}).items():
+            target = matrix.setdefault(module, {"passed": 0, "failed": 0, "error": 0, "skipped": 0, "total": 0})
+            for key in target:
+                target[key] += int(row.get(key) or 0)
+
+    archive_name = f"qa-{run_id}-e2e-evidence.zip"
+    archive_path = report_dir / archive_name
+    report_dir.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for directory in evidence_dirs:
+            for path in directory.rglob("*"):
+                if path.is_file():
+                    archive.write(path, arcname=path.relative_to(root).as_posix())
+    return {
+        "status": "passed" if counts["failed"] == 0 else "failed",
+        "browsers": sorted(set(browsers)),
+        "counts": counts,
+        "module_matrix": dict(sorted(matrix.items())),
+    }, archive_name
+
+
 def run_quality_profile(
     *,
     profile: str,
@@ -506,6 +566,8 @@ def run_quality_profile(
     }
     status = "passed" if counts["failed"] == 0 else "failed"
     completed_at = datetime.now(UTC)
+    e2e_summary, e2e_artifact_path = _collect_e2e_evidence(root, report_dir, run_id)
+    e2e_release_complete = set(e2e_summary.get("browsers") or []) >= {"chromium", "firefox", "webkit"}
     report = {
         "schema_version": 1,
         "run_id": run_id,
@@ -516,8 +578,10 @@ def run_quality_profile(
             and status == "passed"
             and counts["warning"] == 0
             and bool(test_database_url)
+            and e2e_release_complete
+            and e2e_summary.get("status") == "passed"
         ),
-        "source_version": "0.23.1",
+        "source_version": "0.23.2",
         "source_commit": _git_commit(root),
         "environment": os.getenv("VINOVA_QA_ENVIRONMENT", "qa-isolated"),
         "started_at": started_at.isoformat(),
@@ -529,6 +593,8 @@ def run_quality_profile(
             "isolated": bool(test_database_url),
             "retained": bool(test_database_url and keep_database),
         },
+        "functional_e2e": e2e_summary,
+        "e2e_artifact_path": e2e_artifact_path,
         "checks": [asdict(item) for item in results],
     }
     json_path, html_path = write_reports(report, report_dir=report_dir, run_id=run_id)

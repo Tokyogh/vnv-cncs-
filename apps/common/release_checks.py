@@ -294,20 +294,20 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
         if "qa" not in service.get("profiles", []):
             failures.append(f"{service_name} no está aislado tras el perfil qa")
         volumes = [str(volume) for volume in service.get("volumes", [])]
-        if not any(volume == ".:/app:ro" for volume in volumes):
-            failures.append(f"{service_name} no monta el código como solo lectura")
+        if any(volume.endswith(":/app") or volume.endswith(":/app:rw") for volume in volumes):
+            failures.append(f"{service_name} monta el código de la empresa con escritura")
         if any("docker.sock" in volume for volume in volumes):
             failures.append(f"{service_name} monta el socket de Docker")
         if "no-new-privileges:true" not in service.get("security_opt", []):
             failures.append(f"{service_name} no activa no-new-privileges")
         if "ALL" not in service.get("cap_drop", []):
             failures.append(f"{service_name} no elimina capacidades Linux")
-        if service.get("network_mode") != "service:redis":
-            failures.append(f"{service_name} no comparte de forma controlada la red del servicio Redis")
+        if "qa_internal" not in service.get("networks", []):
+            failures.append(f"{service_name} no usa la red QA interna")
         dependencies = set(service.get("depends_on", {}))
         if "db" in dependencies:
-            failures.append(f"{service_name} depende del PostgreSQL local y no admite una base externa")
-        for dependency in {"redis", "qa_db", "qa_redis"}:
+            failures.append(f"{service_name} depende del PostgreSQL empresarial")
+        for dependency in {"qa_db", "qa_redis"}:
             if dependency not in dependencies:
                 failures.append(f"{service_name} no espera el servicio {dependency}")
 
@@ -321,13 +321,16 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     if "/data" not in qa_redis.get("tmpfs", []):
         failures.append("qa_redis no usa almacenamiento efímero")
     for service_name, service in (("qa_db", qa_db), ("qa_redis", qa_redis)):
-        if service.get("network_mode") != "service:redis":
-            failures.append(f"{service_name} no comparte la red interna del servicio Redis")
-    if "--port 6380" not in str(qa_redis.get("command", "")):
-        failures.append("qa_redis no usa el puerto aislado 6380")
+        if "qa_internal" not in service.get("networks", []):
+            failures.append(f"{service_name} no usa la red QA interna")
+        if service.get("ports"):
+            failures.append(f"{service_name} publica puertos en el host")
+    qa_network = qa.get("networks", {}).get("qa_internal", {})
+    if not qa_network.get("internal"):
+        failures.append("La red qa_internal no está marcada como interna")
 
     qa_dockerfile = (root / "docker/qa/Dockerfile").read_text(encoding="utf-8")
-    for token in ("FROM python:3.12", "postgresql-client-16", "USER vinovaqa"):
+    for token in ("FROM mcr.microsoft.com/playwright:v1.60.0-noble", "postgresql-client-16", "USER vinovaqa"):
         if token not in qa_dockerfile:
             failures.append(f"Dockerfile QA no contiene {token}")
 

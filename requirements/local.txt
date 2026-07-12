@@ -4,3 +4,5 @@ pytest-django>=4.8
 factory-boy>=3.3
 coverage>=7.6
 ruff>=0.6
+pytest-playwright>=0.7,<0.8
+playwright>=1.60,<1.61

@@ -1,43 +1,31 @@
-# Manual del QA Bot y preparación de release
-
-## Objetivo
-
-Ejecutar las validaciones técnicas de Vinova Pro mediante perfiles cerrados, repetibles y auditables, evitando una lista manual de comandos.
+# Manual del QA Bot y recorridos funcionales
 
 ## Perfiles
 
-- **quick:** Django check, Ruff, migraciones pendientes, rutas críticas y pruebas esenciales.
-- **full:** añade OpenAPI, dependencias y Pytest completo.
-- **release:** añade PostgreSQL temporal, migraciones reales, seeds idempotentes, Nginx, JavaScript y construcción de un ZIP limpio.
+- `quick`: controles rápidos de código y configuración.
+- `full`: añade pruebas completas y recorridos funcionales en Chromium.
+- `release`: añade PostgreSQL temporal, controles de entrega y recorridos en Firefox/WebKit.
 
-## Uso desde Windows
+## Ejecución en Windows
 
 ```powershell
-.\scripts\vinova-qa.ps1 -Profile quick
 .\scripts\vinova-qa.ps1 -Profile full
-.\scripts\vinova-qa.ps1 -Profile release
 ```
 
-## Uso desde Linux o WSL
+El script muestra la causa real cuando Docker falla. No elimina volúmenes empresariales.
 
-```bash
-./scripts/vinova-qa.sh quick
-./scripts/vinova-qa.sh full
-./scripts/vinova-qa.sh release
-```
+## Lectura del resultado
 
-## Panel empresarial
+En `/dashboard/quality/` abre la ejecución y revisa:
 
-Inicia el worker aislado:
+- estado técnico;
+- matriz funcional por módulo;
+- navegadores ejecutados;
+- fallos y paso exacto;
+- descarga `Evidencia E2E`.
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.qa.yml --profile qa up -d web celery_worker celery_beat qa_worker
-```
+La evidencia contiene capturas y trazas. El perfil release también puede conservar videos.
 
-Después abre `/dashboard/quality/`. Solo los permisos `quality.view` y `quality.run` permiten consultar o ejecutar controles.
+## Qué sigue siendo humano
 
-## Seguridad
-
-El panel y la API interna aceptan únicamente `quick`, `full` o `release`. No reciben comandos del sistema. El perfil release crea una base PostgreSQL temporal cuyo host debe estar incluido en `VINOVA_QA_ALLOWED_DB_HOSTS`, y la elimina al finalizar salvo que se habilite expresamente su conservación para diagnóstico.
-
-Los reportes se guardan en almacenamiento privado, se sanea la salida y Nginx no expone `/private/`.
+Revisa finalmente apariencia, claridad de textos, comodidad, coherencia comercial y adaptación a la operación de la empresa.

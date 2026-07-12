@@ -199,18 +199,19 @@ def test_quality_routes_and_qa_compose_are_connected():
     assert services["qa_worker"]["command"].endswith("--concurrency=1")
     for service_name in ("qa_runner", "qa_worker"):
         service = services[service_name]
-        assert ".:/app:ro" in service["volumes"]
         assert all("docker.sock" not in str(volume) for volume in service["volumes"])
         assert "no-new-privileges:true" in service["security_opt"]
         assert "ALL" in service["cap_drop"]
-        assert service["network_mode"] == "service:redis"
+        assert "qa_internal" in service["networks"]
         assert "db" not in service["depends_on"]
-        assert {"redis", "qa_db", "qa_redis"} <= set(service["depends_on"])
+        assert {"qa_db", "qa_redis"} <= set(service["depends_on"])
     assert "/var/lib/postgresql/data" in services["qa_db"]["tmpfs"]
     assert "/data" in services["qa_redis"]["tmpfs"]
-    assert services["qa_db"]["network_mode"] == "service:redis"
-    assert services["qa_redis"]["network_mode"] == "service:redis"
-    assert "--port 6380" in services["qa_redis"]["command"]
+    assert "qa_internal" in services["qa_db"]["networks"]
+    assert "qa_internal" in services["qa_redis"]["networks"]
+    assert not services["qa_db"].get("ports")
+    assert not services["qa_redis"].get("ports")
+    assert compose["networks"]["qa_internal"]["internal"] is True
 
 
 def test_quality_task_has_dedicated_queue(settings):
