@@ -1,15 +1,50 @@
-# Variables de entorno
+# Variables de entorno v0.20
 
-Ver `.env.example`. Nunca subir `.env` real.
+Use `.env.example` para desarrollo y `.env.production.example` para servidor. Nunca suba `.env` real.
 
-## v0.14 — Notas SRI y secretos
+## Núcleo
 
-La configuración SRI base se administra visualmente desde `/dashboard/company/sri/`.
+- `SECRET_KEY`: estable y secreta; su rotación afecta 2FA, sesiones y firmas.
+- `DEBUG`: siempre `False` en producción.
+- `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`.
+- `VINOVA_HEALTHCHECK_HOST`: dominio incluido en `ALLOWED_HOSTS` usado por el probe interno.
+- `DATABASE_URL`, `DB_CONN_MAX_AGE`.
+- `REDIS_URL`, `REDIS_CONNECT_TIMEOUT`, `REDIS_SOCKET_TIMEOUT`.
+- `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`.
 
-Recomendación para producción:
+## Celery y backups
 
-```env
-SRI_CERTIFICATE_PASSWORD_SECRET_REF=
-```
+- `CELERY_WORKER_CONCURRENCY`.
+- `CELERY_BACKUP_QUEUE`.
+- `VINOVA_REQUIRE_CELERY_READY`.
+- `VINOVA_BACKUP_SYNC_FALLBACK`: `False` en producción.
+- `VINOVA_AUTOMATED_BACKUPS_ENABLED`: `False` hasta validar política y capacidad.
+- `VINOVA_BACKUP_SOFT_TIME_LIMIT`, `VINOVA_BACKUP_HARD_TIME_LIMIT`.
+- `VINOVA_BACKUP_PUBLISH_MAX_RETRIES`.
 
-No guardar claves reales de certificados en el repositorio ni en texto plano. Usar gestor de secretos, variable de entorno segura o mecanismo aprobado por el equipo de infraestructura de la empresa.
+## Seguridad web
+
+- `SECURE_SSL_REDIRECT`.
+- `SECURE_HSTS_SECONDS`.
+- `VINOVA_TRUST_PROXY_HEADERS`: solo si Nginx/LB controlado es el único acceso al web.
+- `VINOVA_API_DOCS_PUBLIC`: `False` en producción.
+- `VINOVA_MAX_UPLOAD_MB` y `NGINX_CLIENT_MAX_BODY_SIZE` deben ser coherentes.
+
+## Gunicorn/Nginx
+
+- `GUNICORN_WORKERS`, `GUNICORN_THREADS`, timeouts y `max_requests`.
+- `NGINX_TLS_ENABLED`, `NGINX_SERVER_NAME` y rutas de certificados.
+- `NGINX_FORWARDED_PROTO`: `http` directo; `https` solo detrás de un terminador TLS controlado.
+- `NGINX_TRUSTED_PROXY_CIDR`: IP/CIDR literal del proxy anterior; vacío por defecto.
+
+## Correo, storage y observabilidad
+
+- variables `EMAIL_*`.
+- `PRIVATE_STORAGE_ROOT`.
+- variables S3/R2/GCS cuando se habilite el backend.
+- `SENTRY_DSN`, entorno, release y sample rate.
+- `LOG_LEVEL`, `DJANGO_LOG_LEVEL`.
+
+## SRI
+
+La configuración SRI sigue siendo preparatoria. No guarde claves reales de certificados en el repositorio ni declare integración oficial sin pruebas tributarias y ambientes reales.

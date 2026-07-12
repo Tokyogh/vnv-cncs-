@@ -1,8 +1,68 @@
-FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+FROM python:3.12-slim-bookworm AS builder
+
+ARG REQUIREMENTS_FILE=production.txt
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+COPY requirements ./requirements
+RUN python -m pip install --upgrade pip \
+    && python -m pip wheel --wheel-dir /wheels -r "requirements/${REQUIREMENTS_FILE}"
+
+FROM python:3.12-slim-bookworm AS runtime
+
+ARG APP_UID=10001
+ARG APP_GID=10001
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    DJANGO_SETTINGS_MODULE=config.settings.production \
+    PATH="/home/vinova/.local/bin:${PATH}"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl --fail --silent --show-error \
+        -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+        https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && . /etc/os-release \
+    && printf '%s\n' \
+        'Types: deb' \
+        'URIs: https://apt.postgresql.org/pub/repos/apt' \
+        "Suites: ${VERSION_CODENAME}-pgdg" \
+        "Architectures: $(dpkg --print-architecture)" \
+        'Components: main' \
+        'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' \
+        > /etc/apt/sources.list.d/pgdg.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libjpeg62-turbo \
+        postgresql-client-16 \
+        zlib1g \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid "${APP_GID}" vinova \
+    && useradd --uid "${APP_UID}" --gid vinova --create-home --shell /usr/sbin/nologin vinova
+
+COPY --from=builder /wheels /wheels
+RUN python -m pip install --no-cache-dir /wheels/* && rm -rf /wheels
+
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev postgresql-client curl && rm -rf /var/lib/apt/lists/*
-COPY requirements /app/requirements
-RUN pip install --upgrade pip && pip install -r requirements/local.txt
-COPY . /app
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+COPY --chown=vinova:vinova . /app
+COPY --chown=root:root docker/entrypoint.sh /usr/local/bin/vinova-entrypoint
+RUN chmod 0755 /usr/local/bin/vinova-entrypoint \
+    && mkdir -p /app/staticfiles /app/media /app/private /app/logs /app/run \
+    && chown -R vinova:vinova /app/staticfiles /app/media /app/private /app/logs /app/run
+
+USER vinova
+EXPOSE 8000
+ENTRYPOINT ["/usr/local/bin/vinova-entrypoint"]
+CMD ["gunicorn", "-c", "config/gunicorn.conf.py", "config.wsgi:application"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+        --header "Host: ${VINOVA_HEALTHCHECK_HOST:-localhost}" \
+        --header "X-Forwarded-Proto: https" \
+        http://127.0.0.1:8000/health/live/)" = "200"

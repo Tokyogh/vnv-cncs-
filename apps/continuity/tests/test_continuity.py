@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 from django.test import override_settings
 
@@ -12,9 +10,11 @@ pytestmark = pytest.mark.django_db
 
 
 def make_user(django_user_model, *permissions):
-    user = django_user_model.objects.create_user(username="continuity-admin", email="continuity@example.com", password="test12345")
+    user = django_user_model.objects.create_user(
+        username="continuity-admin", email="continuity@example.com", password="test12345"
+    )
     role = Role.objects.create(code="continuity-test", name="Continuity test", level=2)
-    perms = [PermissionCode.objects.create(module=code.split('.')[0], code=code, name=code) for code in permissions]
+    perms = [PermissionCode.objects.create(module=code.split(".")[0], code=code, name=code) for code in permissions]
     role.permissions.set(perms)
     UserRole.objects.create(user=user, role=role)
     return user
@@ -55,3 +55,75 @@ def test_continuity_dashboard_visible_with_permission(client, django_user_model)
     response = client.get("/dashboard/continuity/")
     assert response.status_code == 200
     assert "Continuidad y recuperación" in response.content.decode()
+
+
+def test_backup_is_queued_with_celery_task_id(monkeypatch, django_user_model):
+    from apps.continuity.dispatch import enqueue_backup
+
+    user = make_user(django_user_model, "continuity.view", "continuity.manage")
+    record = create_backup_record(actor=user, backup_type=BackupRecord.BackupType.FILES)
+
+    class Result:
+        id = "task-123"
+
+    monkeypatch.setattr("apps.continuity.dispatch.run_backup_task.apply_async", lambda *args, **kwargs: Result())
+    result = enqueue_backup(record, allow_sync_fallback=False)
+
+    record.refresh_from_db()
+    assert result.queued is True
+    assert result.used_sync_fallback is False
+    assert record.status == BackupRecord.Status.PENDING
+    assert record.execution_mode == BackupRecord.ExecutionMode.ASYNC
+    assert record.celery_task_id == "task-123"
+    assert record.queued_at is not None
+
+
+def test_backup_queue_failure_fails_closed_without_fallback(monkeypatch, django_user_model):
+    from apps.continuity.dispatch import enqueue_backup
+
+    user = make_user(django_user_model, "continuity.view", "continuity.manage")
+    record = create_backup_record(actor=user, backup_type=BackupRecord.BackupType.FILES)
+
+    def unavailable(*args, **kwargs):
+        raise ConnectionError("redis://user:secret@redis:6379/0")
+
+    monkeypatch.setattr("apps.continuity.dispatch.run_backup_task.apply_async", unavailable)
+    result = enqueue_backup(record, allow_sync_fallback=False)
+
+    record.refresh_from_db()
+    assert result.queued is False
+    assert result.used_sync_fallback is False
+    assert record.status == BackupRecord.Status.FAILED
+    assert "secret" not in record.queue_error
+    assert "Redis" in record.error_message
+
+
+def test_backup_queue_failure_can_use_explicit_local_fallback(monkeypatch, django_user_model):
+    from apps.continuity.dispatch import enqueue_backup
+
+    user = make_user(django_user_model, "continuity.view", "continuity.manage")
+    record = create_backup_record(actor=user, backup_type=BackupRecord.BackupType.FILES)
+
+    def unavailable(*args, **kwargs):
+        raise ConnectionError("broker unavailable")
+
+    def fake_execute(current):
+        current.status = BackupRecord.Status.COMPLETED
+        current.save(update_fields=["status", "updated_at"])
+        return current
+
+    monkeypatch.setattr("apps.continuity.dispatch.run_backup_task.apply_async", unavailable)
+    monkeypatch.setattr("apps.continuity.dispatch.execute_backup", fake_execute)
+    result = enqueue_backup(record, allow_sync_fallback=True)
+
+    record.refresh_from_db()
+    assert result.used_sync_fallback is True
+    assert record.status == BackupRecord.Status.COMPLETED
+    assert record.execution_mode == BackupRecord.ExecutionMode.SYNC_FALLBACK
+
+
+def test_policy_scheduler_is_disabled_by_default(settings):
+    from apps.continuity.tasks import schedule_policy_backups
+
+    settings.VINOVA_AUTOMATED_BACKUPS_ENABLED = False
+    assert schedule_policy_backups() == {"enabled": False, "scheduled": False}

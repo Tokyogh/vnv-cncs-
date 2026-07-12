@@ -23,3 +23,7 @@ Flujo principal:
 ```text
 Catálogo público → Lead → Seguimiento/Test drive → Cliente → Cotización/Venta → Analítica
 ```
+
+## Topología de producción v0.20
+
+Nginx es el único servicio expuesto. Web, PostgreSQL, Redis, Celery Worker y Celery Beat comparten una red interna. `app_init` ejecuta una sola vez checks, migraciones y collectstatic. El volumen privado no se monta en Nginx.

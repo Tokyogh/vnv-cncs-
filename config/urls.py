@@ -3,11 +3,15 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.analytics.views import CustomerExecutiveProfileView, UserCommercialProfileView
+from apps.api.docs import VinovaSpectacularAPIView, VinovaSpectacularSwaggerView
+from apps.common.health import dependencies, live, ready
 
 urlpatterns = [
+    path("health/live/", live, name="health-live"),
+    path("health/ready/", ready, name="health-ready"),
+    path("health/dependencies/", dependencies, name="health-dependencies"),
     path("admin/", admin.site.urls),
     path("", include("apps.dashboard.urls")),
     path("accounts/", include("apps.accounts.urls")),
@@ -17,9 +21,17 @@ urlpatterns = [
     path("vehicles/", include("apps.vehicles.urls")),
     path("leads/", include("apps.leads.urls")),
     path("privacy/", include("apps.privacy.public_urls")),
-    path("vehiculos/", RedirectView.as_view(pattern_name="vehicles:catalog", permanent=False), name="vehiculos_public_redirect"),
+    path(
+        "vehiculos/",
+        RedirectView.as_view(pattern_name="vehicles:catalog", permanent=False),
+        name="vehiculos_public_redirect",
+    ),
     path("dashboard/vehicles/", include("apps.vehicles.internal_urls")),
-    path("dashboard/customers/<int:pk>/profile/", CustomerExecutiveProfileView.as_view(), name="analytics_customer_profile"),
+    path(
+        "dashboard/customers/<int:pk>/profile/",
+        CustomerExecutiveProfileView.as_view(),
+        name="analytics_customer_profile",
+    ),
     path("dashboard/users/<int:pk>/profile/", UserCommercialProfileView.as_view(), name="analytics_user_profile"),
     path("dashboard/customers/", include("apps.customers.urls")),
     path("dashboard/inventory/", include("apps.inventory.urls")),
@@ -37,8 +49,8 @@ urlpatterns = [
     path("dashboard/company/", include("apps.enterprise.urls")),
     path("dashboard/company/sri/", include("apps.sri_integration.urls")),
     path("dashboard/", include("apps.common.urls")),
-    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
-    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path("api/schema/", VinovaSpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", VinovaSpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/", include("apps.api.urls")),
 ]
 

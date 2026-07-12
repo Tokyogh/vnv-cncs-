@@ -10,9 +10,9 @@ class BackupPolicyAdmin(admin.ModelAdmin):
 
 @admin.register(BackupRecord)
 class BackupRecordAdmin(admin.ModelAdmin):
-    list_display = ("public_id", "backup_type", "status", "size_bytes", "created_at", "initiated_by")
-    list_filter = ("backup_type", "status")
-    readonly_fields = ("public_id", "sha256", "manifest", "archive_path", "size_bytes")
+    list_display = ("public_id", "backup_type", "status", "execution_mode", "size_bytes", "created_at", "initiated_by")
+    list_filter = ("backup_type", "status", "execution_mode")
+    readonly_fields = ("public_id", "sha256", "manifest", "archive_path", "size_bytes", "celery_task_id", "queue_error")
 
 
 @admin.register(RestoreDrill)

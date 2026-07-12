@@ -23,7 +23,9 @@ class BackupPolicy(TimeStampedModel):
     include_media = models.BooleanField(default=True)
     include_private = models.BooleanField(default=True)
     external_copy_required = models.BooleanField(default=True)
-    destination_hint = models.CharField(max_length=240, blank=True, help_text="Ej.: R2/S3/GCS o almacenamiento externo administrado por la empresa.")
+    destination_hint = models.CharField(
+        max_length=240, blank=True, help_text="Ej.: R2/S3/GCS o almacenamiento externo administrado por la empresa."
+    )
     last_success_at = models.DateTimeField(null=True, blank=True)
     next_review_at = models.DateField(null=True, blank=True)
     notes = models.TextField(blank=True)
@@ -44,16 +46,28 @@ class BackupRecord(TimeStampedModel):
         FILES = "files", "Archivos"
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Pendiente"
+        PENDING = "pending", "En cola"
         RUNNING = "running", "En ejecución"
         COMPLETED = "completed", "Completado"
         FAILED = "failed", "Fallido"
         VERIFIED = "verified", "Verificado"
 
+    class ExecutionMode(models.TextChoices):
+        ASYNC = "async", "Celery asíncrono"
+        SYNC_FALLBACK = "sync_fallback", "Fallback síncrono"
+        COMMAND = "command", "Comando administrativo"
+        SCHEDULED = "scheduled", "Programado por Celery Beat"
+
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     policy = models.ForeignKey(BackupPolicy, null=True, blank=True, on_delete=models.SET_NULL, related_name="backups")
     backup_type = models.CharField(max_length=16, choices=BackupType.choices, default=BackupType.FULL, db_index=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING, db_index=True)
+    execution_mode = models.CharField(
+        max_length=24, choices=ExecutionMode.choices, default=ExecutionMode.ASYNC, db_index=True
+    )
+    queued_at = models.DateTimeField(null=True, blank=True)
+    celery_task_id = models.CharField(max_length=64, blank=True, db_index=True)
+    queue_error = models.TextField(blank=True)
     archive_path = models.CharField(max_length=500, blank=True)
     filename = models.CharField(max_length=240, blank=True)
     size_bytes = models.PositiveBigIntegerField(default=0)
@@ -62,8 +76,12 @@ class BackupRecord(TimeStampedModel):
     started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     verified_at = models.DateTimeField(null=True, blank=True)
-    initiated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="initiated_backups")
-    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="verified_backups")
+    initiated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="initiated_backups"
+    )
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="verified_backups"
+    )
     error_message = models.TextField(blank=True)
     notes = models.TextField(blank=True)
 
@@ -100,7 +118,9 @@ class RestoreDrill(TimeStampedModel):
     planned_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
-    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="restore_drills")
+    performed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="restore_drills"
+    )
     checklist = models.JSONField(default=list, blank=True)
     result_summary = models.TextField(blank=True)
     evidence_hash = models.CharField(max_length=64, blank=True)

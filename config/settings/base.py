@@ -1,132 +1,260 @@
+from __future__ import annotations
+
 from pathlib import Path
+
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env(
     DEBUG=(bool, False),
-    SECRET_KEY=(str, 'unsafe-local-dev-key-change-me'),
-    ALLOWED_HOSTS=(list, ['localhost', '127.0.0.1']),
+    SECRET_KEY=(str, "unsafe-local-dev-key-change-me"),
+    ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
     CSRF_TRUSTED_ORIGINS=(list, []),
-    DATABASE_URL=(str, 'postgres://vinova:vinova@db:5432/vinova_pro'),
-    REDIS_URL=(str, 'redis://redis:6379/0'),
+    DATABASE_URL=(str, "postgres://vinova:vinova@db:5432/vinova_pro"),
+    REDIS_URL=(str, "redis://redis:6379/0"),
     EMAIL_PORT=(int, 1025),
 )
-if (BASE_DIR / '.env').exists():
-    environ.Env.read_env(BASE_DIR / '.env')
+if (BASE_DIR / ".env").exists():
+    environ.Env.read_env(BASE_DIR / ".env")
 
-SECRET_KEY = env('SECRET_KEY')
-DEBUG = env('DEBUG')
-ALLOWED_HOSTS = env('ALLOWED_HOSTS')
-CSRF_TRUSTED_ORIGINS = env('CSRF_TRUSTED_ORIGINS')
+SECRET_KEY = env("SECRET_KEY")
+DEBUG = env("DEBUG")
+ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
-    'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions',
-    'django.contrib.messages', 'django.contrib.staticfiles', 'rest_framework', 'django_filters', 'drf_spectacular',
-    'apps.common.apps.CommonConfig', 'apps.accounts.apps.AccountsConfig', 'apps.companies.apps.CompaniesConfig', 'apps.branches.apps.BranchesConfig', 'apps.vehicles.apps.VehiclesConfig', 'apps.inventory.apps.InventoryConfig',
-    'apps.customers.apps.CustomersConfig', 'apps.sales.apps.SalesConfig', 'apps.invoices.apps.InvoicesConfig', 'apps.documents.apps.DocumentsConfig', 'apps.notifications.apps.NotificationsConfig', 'apps.reports.apps.ReportsConfig',
-    'apps.enterprise.apps.EnterpriseConfig', 'apps.sri_integration.apps.SriIntegrationConfig', 'apps.imports.apps.ImportsConfig',
-    'apps.leads.apps.LeadsConfig', 'apps.analytics.apps.AnalyticsConfig', 'apps.audit.apps.AuditConfig',
-    'apps.continuity.apps.ContinuityConfig', 'apps.privacy.apps.PrivacyConfig', 'apps.security_center.apps.SecurityCenterConfig', 'apps.dashboard.apps.DashboardConfig', 'apps.api.apps.ApiConfig',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "rest_framework",
+    "django_filters",
+    "drf_spectacular",
+    "apps.common.apps.CommonConfig",
+    "apps.accounts.apps.AccountsConfig",
+    "apps.companies.apps.CompaniesConfig",
+    "apps.branches.apps.BranchesConfig",
+    "apps.vehicles.apps.VehiclesConfig",
+    "apps.inventory.apps.InventoryConfig",
+    "apps.customers.apps.CustomersConfig",
+    "apps.sales.apps.SalesConfig",
+    "apps.invoices.apps.InvoicesConfig",
+    "apps.documents.apps.DocumentsConfig",
+    "apps.notifications.apps.NotificationsConfig",
+    "apps.reports.apps.ReportsConfig",
+    "apps.enterprise.apps.EnterpriseConfig",
+    "apps.sri_integration.apps.SriIntegrationConfig",
+    "apps.imports.apps.ImportsConfig",
+    "apps.leads.apps.LeadsConfig",
+    "apps.analytics.apps.AnalyticsConfig",
+    "apps.audit.apps.AuditConfig",
+    "apps.continuity.apps.ContinuityConfig",
+    "apps.privacy.apps.PrivacyConfig",
+    "apps.security_center.apps.SecurityCenterConfig",
+    "apps.dashboard.apps.DashboardConfig",
+    "apps.api.apps.ApiConfig",
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'apps.security_center.middleware.SecurityHeadersMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'apps.audit.middleware.AuditRequestMiddleware',
-    'apps.security_center.middleware.SecurityEnforcementMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "apps.security_center.middleware.SecurityHeadersMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.audit.middleware.AuditRequestMiddleware",
+    "apps.security_center.middleware.SecurityEnforcementMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'config.urls'
-TEMPLATES = [{
-    'BACKEND': 'django.template.backends.django.DjangoTemplates',
-    'DIRS': [BASE_DIR / 'templates'],
-    'APP_DIRS': True,
-    'OPTIONS': {'context_processors': [
-        'django.template.context_processors.debug', 'django.template.context_processors.request',
-        'django.contrib.auth.context_processors.auth', 'django.contrib.messages.context_processors.messages',
-        'apps.enterprise.context_processors.enterprise_public_context',
-    ]},
-}]
-WSGI_APPLICATION = 'config.wsgi.application'
-ASGI_APPLICATION = 'config.asgi.application'
-DATABASES = {'default': env.db('DATABASE_URL')}
-AUTH_USER_MODEL = 'accounts.User'
-AUTHENTICATION_BACKENDS = ['apps.accounts.backends.EmailOrUsernameBackend']
-VINOVA_LOGIN_MAX_ATTEMPTS = env.int('VINOVA_LOGIN_MAX_ATTEMPTS', default=5)
-VINOVA_LOGIN_LOCK_MINUTES = env.int('VINOVA_LOGIN_LOCK_MINUTES', default=15)
-LOGIN_URL = 'accounts:login'
-LOGIN_REDIRECT_URL = 'accounts:profile'
-LOGOUT_REDIRECT_URL = 'accounts:login'
+ROOT_URLCONF = "config.urls"
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "apps.enterprise.context_processors.enterprise_public_context",
+            ]
+        },
+    }
+]
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+DATABASES = {"default": env.db("DATABASE_URL")}
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.EmailOrUsernameBackend"]
+VINOVA_LOGIN_MAX_ATTEMPTS = env.int("VINOVA_LOGIN_MAX_ATTEMPTS", default=5)
+VINOVA_LOGIN_LOCK_MINUTES = env.int("VINOVA_LOGIN_LOCK_MINUTES", default=15)
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "accounts:profile"
+LOGOUT_REDIRECT_URL = "accounts:login"
 
 AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
-    {'NAME': 'apps.security_center.passwords.VinovaPasswordPolicyValidator'},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "apps.security_center.passwords.VinovaPasswordPolicyValidator"},
 ]
 
-LANGUAGE_CODE = 'es-ec'
-TIME_ZONE = 'America/Guayaquil'
+LANGUAGE_CODE = "es-ec"
+TIME_ZONE = "America/Guayaquil"
 USE_I18N = True
 USE_TZ = True
-STATIC_URL = '/static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [BASE_DIR / 'static']
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-PRIVATE_STORAGE_ROOT = Path(env('PRIVATE_STORAGE_ROOT', default=str(BASE_DIR / 'private')))
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+PRIVATE_STORAGE_ROOT = Path(env("PRIVATE_STORAGE_ROOT", default=str(BASE_DIR / "private")))
+STORAGE_BACKEND = env("STORAGE_BACKEND", default="local").lower()
+PRIVATE_STORAGE_BACKEND = env("PRIVATE_STORAGE_BACKEND", default="local").lower()
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = env('EMAIL_HOST', default='mailpit')
-EMAIL_PORT = env('EMAIL_PORT')
-EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
-EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
-EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=False)
-DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='Vinova Pro <no-reply@localhost>')
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env("EMAIL_HOST", default="mailpit")
+EMAIL_PORT = env("EMAIL_PORT")
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Vinova Pro <no-reply@localhost>")
+SERVER_EMAIL = env("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
 
-CACHES = {'default': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': env('REDIS_URL')}}
-CELERY_BROKER_URL = env('REDIS_URL')
-CELERY_RESULT_BACKEND = env('REDIS_URL')
-CELERY_TIMEZONE = TIME_ZONE
-
-REST_FRAMEWORK = {
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
-    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
-    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
-    'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend', 'rest_framework.filters.SearchFilter', 'rest_framework.filters.OrderingFilter'],
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 25,
-    'DEFAULT_THROTTLE_CLASSES': [
-        'rest_framework.throttling.AnonRateThrottle',
-        'rest_framework.throttling.UserRateThrottle',
-    ],
-    'DEFAULT_THROTTLE_RATES': {'anon': '60/hour', 'user': '1200/hour'},
+REDIS_URL = env("REDIS_URL")
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "OPTIONS": {
+            "socket_connect_timeout": env.int("REDIS_CONNECT_TIMEOUT", default=5),
+            "socket_timeout": env.int("REDIS_SOCKET_TIMEOUT", default=5),
+            "retry_on_timeout": True,
+        },
+    }
 }
-SPECTACULAR_SETTINGS = {
-    'TITLE': 'Vinova Pro API',
-    'VERSION': '0.19.0',
-    'ENUM_NAME_OVERRIDES': {
-        'LeadStatusEnum': 'apps.leads.models.Lead.Status',
-        'SaleStatusEnum': 'apps.sales.models.SaleRecord.Status',
-        'InvoiceStatusEnum': 'apps.invoices.models.InvoiceRecord.Status',
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL)
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=REDIS_URL)
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_ENABLE_UTC = True
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_CONNECTION_MAX_RETRIES = env.int("CELERY_BROKER_CONNECTION_MAX_RETRIES", default=20)
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = env.int("CELERY_WORKER_PREFETCH_MULTIPLIER", default=1)
+CELERY_RESULT_EXPIRES = env.int("CELERY_RESULT_EXPIRES", default=86400)
+CELERY_TASK_DEFAULT_QUEUE = env("CELERY_TASK_DEFAULT_QUEUE", default="default")
+CELERY_BACKUP_QUEUE = env("CELERY_BACKUP_QUEUE", default="backups")
+CELERY_TASK_ROUTES = {
+    "apps.continuity.tasks.run_backup_task": {"queue": CELERY_BACKUP_QUEUE},
+}
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    "visibility_timeout": env.int("CELERY_VISIBILITY_TIMEOUT", default=14400),
+    "health_check_interval": 30,
+}
+VINOVA_BACKUP_SOFT_TIME_LIMIT = env.int("VINOVA_BACKUP_SOFT_TIME_LIMIT", default=3300)
+VINOVA_BACKUP_HARD_TIME_LIMIT = env.int("VINOVA_BACKUP_HARD_TIME_LIMIT", default=3600)
+CELERY_TASK_ANNOTATIONS = {
+    "apps.continuity.tasks.run_backup_task": {
+        "soft_time_limit": VINOVA_BACKUP_SOFT_TIME_LIMIT,
+        "time_limit": VINOVA_BACKUP_HARD_TIME_LIMIT,
+        "rate_limit": env("VINOVA_BACKUP_TASK_RATE_LIMIT", default="2/h"),
+    }
+}
+CELERY_BEAT_SCHEDULE = {
+    "vinova-system-heartbeat": {
+        "task": "apps.common.tasks.system_heartbeat",
+        "schedule": env.int("VINOVA_CELERY_HEARTBEAT_INTERVAL", default=60),
+    },
+    "vinova-backup-policy-scheduler": {
+        "task": "apps.continuity.tasks.schedule_policy_backups",
+        "schedule": env.int("VINOVA_BACKUP_SCHEDULER_INTERVAL", default=300),
+    },
+    "vinova-daily-operational-checkpoint": {
+        "task": "apps.common.tasks.system_heartbeat",
+        "schedule": crontab(hour=3, minute=0),
     },
 }
+VINOVA_CELERY_HEALTH_KEY = env("VINOVA_CELERY_HEALTH_KEY", default="vinova:health:celery_pipeline")
+VINOVA_CELERY_HEARTBEAT_MAX_AGE = env.int("VINOVA_CELERY_HEARTBEAT_MAX_AGE", default=180)
+VINOVA_REQUIRE_CELERY_READY = env.bool("VINOVA_REQUIRE_CELERY_READY", default=False)
+VINOVA_BACKUP_SYNC_FALLBACK = env.bool("VINOVA_BACKUP_SYNC_FALLBACK", default=False)
+VINOVA_AUTOMATED_BACKUPS_ENABLED = env.bool("VINOVA_AUTOMATED_BACKUPS_ENABLED", default=False)
+VINOVA_BACKUP_PUBLISH_RETRY = env.bool("VINOVA_BACKUP_PUBLISH_RETRY", default=True)
+VINOVA_BACKUP_PUBLISH_MAX_RETRIES = env.int("VINOVA_BACKUP_PUBLISH_MAX_RETRIES", default=3)
+
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.SearchFilter",
+        "rest_framework.filters.OrderingFilter",
+    ],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 25,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"anon": "60/hour", "user": "1200/hour"},
+}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Vinova Pro API",
+    "VERSION": "0.20.0",
+    "ENUM_NAME_OVERRIDES": {
+        "LeadStatusEnum": "apps.leads.models.Lead.Status",
+        "SaleStatusEnum": "apps.sales.models.SaleRecord.Status",
+        "InvoiceStatusEnum": "apps.invoices.models.InvoiceRecord.Status",
+    },
+}
+VINOVA_API_DOCS_PUBLIC = env.bool("VINOVA_API_DOCS_PUBLIC", default=True)
 
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = 'Lax'
-CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
-X_FRAME_OPTIONS = 'DENY'
-VINOVA_MAX_UPLOAD_MB = 25
-
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "DENY"
+VINOVA_MAX_UPLOAD_MB = env.int("VINOVA_MAX_UPLOAD_MB", default=25)
 VINOVA_TRUST_PROXY_HEADERS = env.bool("VINOVA_TRUST_PROXY_HEADERS", default=False)
+
+LOG_LEVEL = env("LOG_LEVEL", default="INFO").upper()
+DJANGO_LOG_LEVEL = env("DJANGO_LOG_LEVEL", default=LOG_LEVEL).upper()
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"redact_sensitive": {"()": "apps.common.logging.SensitiveDataFilter"}},
+    "formatters": {"json": {"()": "apps.common.logging.JsonFormatter"}},
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "json",
+            "filters": ["redact_sensitive"],
+        }
+    },
+    "root": {"handlers": ["console"], "level": LOG_LEVEL},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": DJANGO_LOG_LEVEL, "propagate": False},
+        "django.server": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "celery": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+        "apps.continuity": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+    },
+}

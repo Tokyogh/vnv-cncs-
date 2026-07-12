@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -16,7 +17,7 @@ from django.utils import timezone
 from apps.audit.services import audit_log
 from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill
 
-
+logger = logging.getLogger(__name__)
 BACKUP_FOLDER = "backups"
 
 
@@ -28,12 +29,20 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _safe_add_directory(archive: tarfile.TarFile, source: Path, arcname: str, *, exclude: set[Path] | None = None) -> int:
+def _safe_add_directory(
+    archive: tarfile.TarFile,
+    source: Path,
+    arcname: str,
+    *,
+    exclude: set[Path] | None = None,
+) -> int:
     if not source.exists():
         return 0
     excluded = {item.resolve() for item in (exclude or set())}
     count = 0
     for path in source.rglob("*"):
+        if path.is_symlink():
+            continue
         resolved = path.resolve()
         if any(resolved == item or item in resolved.parents for item in excluded):
             continue
@@ -61,28 +70,64 @@ def _database_snapshot(destination: Path) -> dict:
     cfg = connection.settings_dict
     target = destination / "database.dump"
     command = [
-        "pg_dump", "--format=custom", "--no-owner", "--no-acl", "--file", str(target),
-        "--host", str(cfg.get("HOST") or "db"), "--port", str(cfg.get("PORT") or "5432"),
-        "--username", str(cfg.get("USER") or ""), str(cfg.get("NAME") or ""),
+        "pg_dump",
+        "--format=custom",
+        "--no-owner",
+        "--no-acl",
+        "--file",
+        str(target),
+        "--host",
+        str(cfg.get("HOST") or "db"),
+        "--port",
+        str(cfg.get("PORT") or "5432"),
+        "--username",
+        str(cfg.get("USER") or ""),
+        str(cfg.get("NAME") or ""),
     ]
     environment = os.environ.copy()
     if cfg.get("PASSWORD"):
         environment["PGPASSWORD"] = str(cfg["PASSWORD"])
     try:
-        result = subprocess.run(command, capture_output=True, text=True, env=environment, timeout=3600, check=False)
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            env=environment,
+            timeout=settings.VINOVA_BACKUP_SOFT_TIME_LIMIT,
+            check=False,
+        )
     except FileNotFoundError as exc:
-        raise RuntimeError("No se encontró pg_dump en el contenedor web.") from exc
+        raise RuntimeError("No se encontró pg_dump en el contenedor de aplicación.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("pg_dump excedió el tiempo máximo configurado.") from exc
     if result.returncode != 0:
         raise RuntimeError((result.stderr or "pg_dump terminó con error.").strip()[:2000])
     return {"engine": "postgresql", "filename": target.name, "format": "custom"}
 
 
-def create_backup_record(*, actor, backup_type: str, notes: str = "") -> BackupRecord:
+def create_backup_record(
+    *,
+    actor,
+    backup_type: str,
+    notes: str = "",
+    execution_mode: str = BackupRecord.ExecutionMode.ASYNC,
+) -> BackupRecord:
     policy = BackupPolicy.objects.filter(is_active=True).order_by("created_at").first()
     if not policy:
         policy = BackupPolicy.objects.create()
-    record = BackupRecord.objects.create(policy=policy, backup_type=backup_type, initiated_by=actor, notes=notes)
-    audit_log(user=actor, action="continuity.backup.requested", target=record, after={"backup_type": backup_type})
+    record = BackupRecord.objects.create(
+        policy=policy,
+        backup_type=backup_type,
+        initiated_by=actor,
+        notes=notes,
+        execution_mode=execution_mode,
+    )
+    audit_log(
+        user=actor,
+        action="continuity.backup.requested",
+        target=record,
+        after={"backup_type": backup_type, "execution_mode": execution_mode},
+    )
     return record
 
 
@@ -92,21 +137,34 @@ def mark_backup_failed(record: BackupRecord, message: str) -> BackupRecord:
     record.error_message = message[:5000]
     record.completed_at = timezone.now()
     record.save(update_fields=["status", "error_message", "completed_at", "updated_at"])
-    audit_log(user=record.initiated_by, action="continuity.backup.failed", target=record, after={"error": record.error_message}, severity="high", result="failure")
+    audit_log(
+        user=record.initiated_by,
+        action="continuity.backup.failed",
+        target=record,
+        after={"error": record.error_message},
+        severity="high",
+        result="failure",
+    )
     return record
 
 
 def execute_backup(record: BackupRecord) -> BackupRecord:
+    record.refresh_from_db()
+    if record.status in {BackupRecord.Status.COMPLETED, BackupRecord.Status.VERIFIED}:
+        return record
+
     record.status = BackupRecord.Status.RUNNING
     record.started_at = timezone.now()
+    record.completed_at = None
     record.error_message = ""
-    record.save(update_fields=["status", "started_at", "error_message", "updated_at"])
+    record.save(update_fields=["status", "started_at", "completed_at", "error_message", "updated_at"])
 
     backup_root = Path(settings.PRIVATE_STORAGE_ROOT) / BACKUP_FOLDER
     backup_root.mkdir(parents=True, exist_ok=True)
-    stamp = timezone.localtime().strftime("%Y%m%d_%H%M%S")
+    stamp = timezone.localtime().strftime("%Y%m%d_%H%M%S_%f")
     filename = f"vinova_pro_{record.backup_type}_{stamp}_{record.public_id.hex[:8]}.tar.gz"
     destination = backup_root / filename
+    partial_destination = backup_root / f".{filename}.partial"
 
     try:
         with tempfile.TemporaryDirectory(prefix="vinova_backup_") as temp_name:
@@ -115,16 +173,18 @@ def execute_backup(record: BackupRecord) -> BackupRecord:
             if record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.DATABASE}:
                 components["database"] = _database_snapshot(temp)
             manifest = {
-                "format_version": 1,
+                "format_version": 2,
                 "product": "Vinova Pro",
+                "product_version": "0.20.0",
                 "generated_at": timezone.now().isoformat(),
                 "backup_id": str(record.public_id),
                 "backup_type": record.backup_type,
+                "execution_mode": record.execution_mode,
                 "components": components,
                 "files": {},
                 "restore_note": "Restaurar solamente en un entorno aislado y validar antes de reemplazar producción.",
             }
-            with tarfile.open(destination, "w:gz") as archive:
+            with tarfile.open(partial_destination, "w:gz") as archive:
                 for snapshot in temp.iterdir():
                     archive.add(snapshot, arcname=snapshot.name)
                 if record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.FILES}:
@@ -136,6 +196,7 @@ def execute_backup(record: BackupRecord) -> BackupRecord:
                 manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
                 archive.add(manifest_path, arcname="manifest.json")
 
+        os.replace(partial_destination, destination)
         record.archive_path = str(destination.relative_to(Path(settings.PRIVATE_STORAGE_ROOT)))
         record.filename = filename
         record.size_bytes = destination.stat().st_size
@@ -143,14 +204,32 @@ def execute_backup(record: BackupRecord) -> BackupRecord:
         record.manifest = manifest
         record.status = BackupRecord.Status.COMPLETED
         record.completed_at = timezone.now()
-        record.save(update_fields=[
-            "archive_path", "filename", "size_bytes", "sha256", "manifest", "status", "completed_at", "updated_at",
-        ])
+        record.save(
+            update_fields=[
+                "archive_path",
+                "filename",
+                "size_bytes",
+                "sha256",
+                "manifest",
+                "status",
+                "completed_at",
+                "updated_at",
+            ]
+        )
         if record.policy_id:
             BackupPolicy.objects.filter(pk=record.policy_id).update(last_success_at=record.completed_at)
-        audit_log(user=record.initiated_by, action="continuity.backup.completed", target=record, after={"sha256": record.sha256, "size_bytes": record.size_bytes})
+        audit_log(
+            user=record.initiated_by,
+            action="continuity.backup.completed",
+            target=record,
+            after={"sha256": record.sha256, "size_bytes": record.size_bytes},
+        )
+        logger.info("Backup %s completado (%s bytes)", record.public_id, record.size_bytes)
         return record
     except Exception as exc:  # noqa: BLE001 - se registra la causa operacional
+        partial_destination.unlink(missing_ok=True)
+        destination.unlink(missing_ok=True)
+        logger.exception("Falló el backup %s", record.public_id)
         return mark_backup_failed(record, str(exc))
 
 
@@ -183,7 +262,12 @@ def verify_backup(record: BackupRecord, *, actor=None) -> dict:
         record.verified_by = actor if getattr(actor, "is_authenticated", False) else None
         record.save(update_fields=["status", "verified_at", "verified_by", "updated_at"])
         audit_log(user=actor, action="continuity.backup.verified", target=record, after={"sha256": current_hash})
-    return {"valid": valid, "reason": "OK" if valid else "El manifiesto no pertenece al registro.", "sha256": current_hash, "manifest": manifest}
+    return {
+        "valid": valid,
+        "reason": "OK" if valid else "El manifiesto no pertenece al registro.",
+        "sha256": current_hash,
+        "manifest": manifest,
+    }
 
 
 def create_restore_drill(*, actor, backup: BackupRecord, environment: str, planned_at=None) -> RestoreDrill:
@@ -197,10 +281,19 @@ def create_restore_drill(*, actor, backup: BackupRecord, environment: str, plann
         {"step": "Eliminar de forma segura el entorno temporal", "done": False},
     ]
     drill = RestoreDrill.objects.create(
-        backup=backup, environment=environment, planned_at=planned_at, performed_by=actor,
-        checklist=checklist, result_summary="Backup verificado." if verification["valid"] else verification["reason"],
+        backup=backup,
+        environment=environment,
+        planned_at=planned_at,
+        performed_by=actor,
+        checklist=checklist,
+        result_summary="Backup verificado." if verification["valid"] else verification["reason"],
     )
-    audit_log(user=actor, action="continuity.restore_drill.created", target=drill, after={"backup": str(backup.public_id), "verified": verification["valid"]})
+    audit_log(
+        user=actor,
+        action="continuity.restore_drill.created",
+        target=drill,
+        after={"backup": str(backup.public_id), "verified": verification["valid"]},
+    )
     return drill
 
 
@@ -209,9 +302,27 @@ def complete_restore_drill(*, actor, drill: RestoreDrill, status: str, result_su
     drill.status = status
     drill.result_summary = result_summary
     drill.completed_at = timezone.now()
-    evidence = json.dumps({"backup": drill.backup.sha256, "status": status, "summary": result_summary}, sort_keys=True).encode()
+    evidence = json.dumps(
+        {"backup": drill.backup.sha256, "status": status, "summary": result_summary},
+        sort_keys=True,
+    ).encode()
     drill.evidence_hash = hashlib.sha256(evidence).hexdigest()
     drill.performed_by = actor
-    drill.save(update_fields=["status", "result_summary", "completed_at", "evidence_hash", "performed_by", "updated_at"])
-    audit_log(user=actor, action="continuity.restore_drill.completed", target=drill, before=before, after={"status": status, "evidence_hash": drill.evidence_hash})
+    drill.save(
+        update_fields=[
+            "status",
+            "result_summary",
+            "completed_at",
+            "evidence_hash",
+            "performed_by",
+            "updated_at",
+        ]
+    )
+    audit_log(
+        user=actor,
+        action="continuity.restore_drill.completed",
+        target=drill,
+        before=before,
+        after={"status": status, "evidence_hash": drill.evidence_hash},
+    )
     return drill

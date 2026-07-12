@@ -10,8 +10,14 @@ from apps.audit.services import audit_log
 from apps.continuity.forms import BackupCreateForm, BackupPolicyForm, RestoreDrillForm, RestoreDrillResultForm
 from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill
 from apps.continuity.selectors import continuity_metrics
-from apps.continuity.services import backup_archive_path, complete_restore_drill, create_backup_record, create_restore_drill, verify_backup
-from apps.continuity.tasks import run_backup_task
+from apps.continuity.services import (
+    backup_archive_path,
+    complete_restore_drill,
+    create_backup_record,
+    create_restore_drill,
+    verify_backup,
+)
+from apps.continuity.dispatch import enqueue_backup
 
 
 class ContinuityAccessMixin(PermissionCodeRequiredMixin):
@@ -55,18 +61,20 @@ class BackupCreateView(ContinuityAccessMixin, View):
         if not form.is_valid():
             messages.error(request, "Revisa los datos del backup.")
             return redirect("continuity:dashboard")
-        record = create_backup_record(actor=request.user, backup_type=form.cleaned_data["backup_type"], notes=form.cleaned_data["notes"])
-        try:
-            run_backup_task.delay(record.pk)
-            messages.success(request, "Backup registrado. El proceso fue enviado a la cola de tareas.")
-        except Exception:  # Redis/Celery no disponible: respaldo operativo local
-            from apps.continuity.services import execute_backup
-            execute_backup(record)
-            record.refresh_from_db()
-            if record.status == BackupRecord.Status.FAILED:
-                messages.error(request, f"Celery no estaba disponible y el backup local falló: {record.error_message}")
-            else:
-                messages.warning(request, "Celery no estaba disponible; el backup se ejecutó de forma síncrona.")
+        record = create_backup_record(
+            actor=request.user,
+            backup_type=form.cleaned_data["backup_type"],
+            notes=form.cleaned_data["notes"],
+        )
+        result = enqueue_backup(record)
+        if result.queued:
+            messages.success(request, "Backup en cola. Celery Worker actualizará el estado al comenzar.")
+        elif result.used_sync_fallback and result.record.status == BackupRecord.Status.FAILED:
+            messages.error(request, f"El fallback síncrono falló: {result.record.error_message}")
+        elif result.used_sync_fallback:
+            messages.warning(request, "Celery no respondió; se usó el fallback síncrono permitido por este entorno.")
+        else:
+            messages.error(request, "No se pudo encolar el backup. Revisa Redis y Celery Worker.")
         return redirect("continuity:backup_detail", public_id=record.public_id)
 
 
@@ -76,7 +84,9 @@ class BackupVerifyView(ContinuityAccessMixin, View):
             raise PermissionDenied("No tienes permiso para verificar backups.")
         record = get_object_or_404(BackupRecord, public_id=public_id)
         result = verify_backup(record, actor=request.user)
-        messages.success(request, "Backup íntegro y verificado.") if result["valid"] else messages.error(request, result["reason"])
+        messages.success(request, "Backup íntegro y verificado.") if result["valid"] else messages.error(
+            request, result["reason"]
+        )
         return redirect("continuity:backup_detail", public_id=record.public_id)
 
 
@@ -84,12 +94,20 @@ class BackupDownloadView(ContinuityAccessMixin, View):
     def get(self, request, public_id):
         if not request.user.has_perm_code("continuity.manage"):
             raise PermissionDenied("No tienes permiso para descargar backups.")
-        record = get_object_or_404(BackupRecord, public_id=public_id, status__in=[BackupRecord.Status.COMPLETED, BackupRecord.Status.VERIFIED])
+        record = get_object_or_404(
+            BackupRecord, public_id=public_id, status__in=[BackupRecord.Status.COMPLETED, BackupRecord.Status.VERIFIED]
+        )
         path = backup_archive_path(record)
         if not path.exists():
             messages.error(request, "El archivo de backup no está disponible.")
             return redirect("continuity:backup_detail", public_id=record.public_id)
-        audit_log(user=request.user, action="continuity.backup.download", target=record, after={"sha256": record.sha256, "size_bytes": record.size_bytes}, is_sensitive=True)
+        audit_log(
+            user=request.user,
+            action="continuity.backup.download",
+            target=record,
+            after={"sha256": record.sha256, "size_bytes": record.size_bytes},
+            is_sensitive=True,
+        )
         return FileResponse(path.open("rb"), as_attachment=True, filename=record.filename)
 
 
@@ -145,7 +163,12 @@ class RestoreDrillCompleteView(ContinuityAccessMixin, View):
         drill = get_object_or_404(RestoreDrill, public_id=public_id)
         form = RestoreDrillResultForm(request.POST, instance=drill)
         if form.is_valid():
-            complete_restore_drill(actor=request.user, drill=drill, status=form.cleaned_data["status"], result_summary=form.cleaned_data["result_summary"])
+            complete_restore_drill(
+                actor=request.user,
+                drill=drill,
+                status=form.cleaned_data["status"],
+                result_summary=form.cleaned_data["result_summary"],
+            )
             messages.success(request, "Resultado del simulacro registrado.")
         else:
             messages.error(request, "Revisa el resultado del simulacro.")

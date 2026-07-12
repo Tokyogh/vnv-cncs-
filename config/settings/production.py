@@ -1,13 +1,37 @@
-from .base import *  # noqa
+from __future__ import annotations
+
+from .base import *  # noqa: F403
+
 DEBUG = False
-SECURE_SSL_REDIRECT = env.bool('SECURE_SSL_REDIRECT', default=True)
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)  # noqa: F405
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=31536000)
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
-if not SECRET_KEY or SECRET_KEY.startswith('unsafe-'):
-    raise RuntimeError('SECRET_KEY debe configurarse en producción')
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=31536000)  # noqa: F405
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=True)  # noqa: F405
+SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=True)  # noqa: F405
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if VINOVA_TRUST_PROXY_HEADERS else None  # noqa: F405
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE", default=28800)  # noqa: F405
+SESSION_SAVE_EVERY_REQUEST = True
+VINOVA_BACKUP_SYNC_FALLBACK = env.bool("VINOVA_BACKUP_SYNC_FALLBACK", default=False)  # noqa: F405
+VINOVA_REQUIRE_CELERY_READY = env.bool("VINOVA_REQUIRE_CELERY_READY", default=True)  # noqa: F405
+VINOVA_API_DOCS_PUBLIC = env.bool("VINOVA_API_DOCS_PUBLIC", default=False)  # noqa: F405
 
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if VINOVA_TRUST_PROXY_HEADERS else None
-SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+if not SECRET_KEY or SECRET_KEY.startswith("unsafe-"):  # noqa: F405
+    raise RuntimeError("SECRET_KEY debe configurarse en producción")
+
+SENTRY_DSN = env("SENTRY_DSN", default="")  # noqa: F405
+if SENTRY_DSN:
+    import sentry_sdk
+    from sentry_sdk.integrations.celery import CeleryIntegration
+    from sentry_sdk.integrations.django import DjangoIntegration
+    from sentry_sdk.integrations.redis import RedisIntegration
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        integrations=[DjangoIntegration(), CeleryIntegration(), RedisIntegration()],
+        environment=env("SENTRY_ENVIRONMENT", default="production"),  # noqa: F405
+        release=env("SENTRY_RELEASE", default="vinova-pro@0.20.0"),  # noqa: F405
+        traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),  # noqa: F405
+        send_default_pii=False,
+    )

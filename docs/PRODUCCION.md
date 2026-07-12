@@ -1,3 +1,163 @@
-# Producción
+# Operación en producción
 
-La empresa debe configurar servidor, dominio, SMTP, PostgreSQL, Redis, storage privado, backups, monitoreo y HTTPS.
+## 1. Requisitos
+
+- Docker Engine/Compose actual o Docker Desktop.
+- Dominio y DNS.
+- Certificados TLS o proxy/balanceador TLS controlado.
+- 4 GB RAM mínimos recomendados para una instalación pequeña; ajustar Worker y PostgreSQL según carga.
+- Copia externa para backups.
+
+## 2. Preparación
+
+```bash
+cp .env.production.example .env
+```
+
+Edite todos los valores `CHANGE-*`. `COMPOSE_PROFILES=local-db` activa PostgreSQL en Compose. Para una base administrada, elimine esa variable y apunte `DATABASE_URL` al servicio externo. Genere `SECRET_KEY` una sola vez y consérvela. Cambiarla invalida sesiones, firmas y secretos 2FA cifrados.
+
+Para TLS nativo coloque, fuera del control de versiones:
+
+```text
+docker/nginx/certs/fullchain.pem
+docker/nginx/certs/privkey.pem
+```
+
+Configure:
+
+```env
+NGINX_TLS_ENABLED=True
+NGINX_SERVER_NAME=vinova.example.com
+ALLOWED_HOSTS=vinova.example.com
+CSRF_TRUSTED_ORIGINS=https://vinova.example.com
+VINOVA_HEALTHCHECK_HOST=vinova.example.com
+VINOVA_TRUST_PROXY_HEADERS=True
+```
+
+Si un balanceador **controlado** termina TLS antes de Nginx, use `NGINX_TLS_ENABLED=False` y `NGINX_FORWARDED_PROTO=https`. Es un valor fijo de infraestructura; Nginx no reutiliza el header enviado libremente por el cliente. No configure `https` cuando el acceso directo al servidor sea HTTP.
+Para conservar la IP real, configure además `NGINX_TRUSTED_PROXY_CIDR` con la IP o red exacta del balanceador, por ejemplo `10.20.0.0/24`. Si queda vacío, Nginx ignora la cadena de IP enviada por el cliente y usa la dirección que observa directamente.
+
+## 3. Primera puesta en marcha
+
+```bash
+docker compose -f docker-compose.prod.yml build
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs app_init
+```
+
+`app_init` debe terminar correctamente. Luego:
+
+```bash
+docker compose -f docker-compose.prod.yml exec web python manage.py seed_roles
+docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser
+docker compose -f docker-compose.prod.yml exec web python manage.py check_celery
+```
+
+No ejecute seeds de demostración en producción sin revisar su idempotencia y necesidad.
+
+## 4. Actualización entre versiones
+
+1. Cree y verifique un backup.
+2. Conserve `.env`, `media`, `private` y volúmenes.
+3. Registre la imagen/versión actual para rollback.
+4. Detenga servicios sin borrar volúmenes.
+5. Reemplace el código.
+6. Construya y levante.
+
+```bash
+docker compose -f docker-compose.prod.yml exec web python manage.py create_vinova_backup --type full
+docker compose -f docker-compose.prod.yml down
+docker compose -f docker-compose.prod.yml build
+docker compose -f docker-compose.prod.yml up -d
+```
+
+## 5. Rollback lógico
+
+Un rollback de código no siempre puede deshacer migraciones. Procedimiento:
+
+1. no borrar volúmenes;
+2. detener la versión nueva;
+3. restaurar la imagen/código anterior;
+4. revisar compatibilidad de esquema;
+5. si es necesario, restaurar una copia verificada en un entorno aislado y documentar la decisión.
+
+Nunca aplique `migrate app zero` o `docker compose down -v` como rollback improvisado.
+
+## 6. Celery
+
+```bash
+docker compose -f docker-compose.prod.yml logs --tail=200 redis
+docker compose -f docker-compose.prod.yml logs --tail=200 celery_worker
+docker compose -f docker-compose.prod.yml logs --tail=200 celery_beat
+docker compose -f docker-compose.prod.yml exec celery_worker celery -A config inspect ping
+docker compose -f docker-compose.prod.yml exec celery_worker celery -A config inspect registered
+docker compose -f docker-compose.prod.yml exec web python manage.py check_celery
+```
+
+Solo debe existir una instancia de Beat. Puede escalar Workers, pero asegure que todos consuman `default,backups` o separe workers por cola de forma deliberada.
+
+## 7. Backups
+
+Producción no usa fallback síncrono. Si Redis o Worker están caídos, el backup web falla de forma visible y auditada.
+
+```bash
+docker compose -f docker-compose.prod.yml exec web python manage.py create_vinova_backup --type full
+docker compose -f docker-compose.prod.yml exec web python manage.py verify_vinova_backup UUID
+```
+
+El comando administrativo es síncrono a propósito y es útil durante incidentes, siempre que PostgreSQL y el storage estén disponibles.
+
+Para activar programación:
+
+```env
+VINOVA_AUTOMATED_BACKUPS_ENABLED=True
+```
+
+Revise primero frecuencia, capacidad de disco, retención y copia externa. La activación puede crear el primer backup cuando Beat detecte una política vencida o sin éxitos previos.
+
+## 8. SMTP
+
+Use TLS o SSL según el proveedor, nunca ambos:
+
+```env
+EMAIL_HOST=smtp.example.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
+EMAIL_HOST_USER=...
+EMAIL_HOST_PASSWORD=...
+```
+
+Supervise errores del logger `django` y pruebe restablecimiento de contraseña antes de abrir el sistema.
+
+## 9. Almacenamiento
+
+La configuración local usa volúmenes para `media` y `private`. Para S3/R2/GCS se incluyen `django-storages` y `boto3`, pero el cambio debe probarse con políticas privadas, URLs firmadas, ciclo de vida, CORS y recuperación. No cambie el backend de documentos sensibles sin una migración de archivos validada.
+
+## 10. Monitoreo
+
+Supervise:
+
+- estado Docker y reinicios;
+- `/health/ready/`;
+- espacio de PostgreSQL, media, private y backups;
+- duración/fallos de backups;
+- cola Redis;
+- errores 5xx y latencia;
+- expiración TLS;
+- SMTP;
+- eventos de auditoría e integridad.
+
+Sentry es opcional. Mantenga `send_default_pii=False` y no adjunte payloads sensibles.
+
+## 11. Logs
+
+```bash
+docker compose -f docker-compose.prod.yml logs -f web
+docker compose -f docker-compose.prod.yml logs -f celery_worker
+docker compose -f docker-compose.prod.yml logs -f celery_beat
+docker compose -f docker-compose.prod.yml logs -f nginx
+```
+
+Compose rota logs con `max-size=10m` y `max-file=5`. En instalaciones reguladas use un colector central con retención definida y acceso restringido.

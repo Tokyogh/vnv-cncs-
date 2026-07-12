@@ -100,3 +100,13 @@ Endpoints de solo lectura protegidos por `security.view`:
 - `GET /api/security-sessions/`
 
 Las referencias de sesión e IP se devuelven truncadas o transformadas; no se expone la clave real de sesión ni la dirección IP en texto claro. La API aplica throttling global por usuario y por cliente anónimo.
+
+## v0.20 Producción y DevOps
+
+Endpoints operativos:
+
+- `GET /health/live/`: liveness público y mínimo.
+- `GET /health/ready/`: readiness público sin detalles.
+- `GET /health/dependencies/`: diagnóstico para usuarios staff.
+
+En producción, `GET /api/schema/` y `GET /api/docs/` requieren usuario administrador cuando `VINOVA_API_DOCS_PUBLIC=False`.
