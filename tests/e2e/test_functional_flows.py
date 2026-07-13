@@ -92,6 +92,7 @@ class VinovaFunctionalFlowsE2E(StaticLiveServerTestCase):
             vin="VINQA000000000001",
             public_slug="foton-tunland-qa",
             status=Vehicle.Status.AVAILABLE,
+            published_at=timezone.now(),
             price=Decimal("35000.00"),
             short_description="Vehículo QA disponible",
         )
@@ -137,8 +138,14 @@ class VinovaFunctionalFlowsE2E(StaticLiveServerTestCase):
         self.page.locator("input[name='username']").fill(user.username)
         self.page.locator("input[name='password']").fill(self.password)
         self.page.get_by_role("button", name="Ingresar").click()
+        self.page.wait_for_function("() => window.location.pathname.startsWith('/dashboard/')")
         self.page.wait_for_load_state("networkidle")
-        assert "/accounts/profile/" in self.page.url
+
+        assert self.page.locator("#main-content").is_visible()
+        assert self.page.locator("nav[aria-label='Navegación interna']").is_visible()
+        assert self.page.get_by_role("button", name="Salir").is_visible()
+        assert self.page.locator("input[name='username']").count() == 0
+        assert self.page.locator("input[name='password']").count() == 0
 
     def test_01_public_catalog_and_requests(self):
         self.page.goto(f"{self.live_server_url}/")

@@ -11,7 +11,7 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-DEFAULT_ROOT_NAME = "vinova_pro_v0_23_2_4_playwright_runtime_hotfix"
+DEFAULT_ROOT_NAME = "vinova_pro_v0_23_2_5_e2e_expectation_stabilization"
 EXCLUDED_DIRECTORY_NAMES = {
     ".git",
     ".mypy_cache",

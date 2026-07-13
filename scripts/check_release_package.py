@@ -10,7 +10,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.build_release_zip import sha256_file, verify_zip, write_zip  # noqa: E402
-ROOT_NAME = "vinova_pro_v0_23_2_4_playwright_runtime_hotfix"
+ROOT_NAME = "vinova_pro_v0_23_2_5_e2e_expectation_stabilization"
 
 
 def main() -> int:

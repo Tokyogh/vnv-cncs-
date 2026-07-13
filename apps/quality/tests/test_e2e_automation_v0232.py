@@ -146,9 +146,9 @@ def test_windows_cmd_launcher_scopes_execution_policy_bypass():
     assert "quick" in launcher and "full" in launcher and "release" in launcher
 
 
-def test_product_version_is_v02324():
-    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2.4"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2.4"
+def test_product_version_is_v02325():
+    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2.5"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2.5"
 
 
 def test_e2e_suite_has_ten_explicit_business_scenarios():

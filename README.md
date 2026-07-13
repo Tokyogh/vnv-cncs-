@@ -1,11 +1,11 @@
-# Vinova Pro v0.23.2.4 — Hotfix del runtime Playwright
+# Vinova Pro v0.23.2.5 — Estabilización de expectativas E2E
 
-Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.2.4` conserva la automatización E2E, el aislamiento del QA CLI y corrige la resolución de Chromium, Firefox y WebKit dentro de la imagen oficial de Playwright. v0.23.2 amplía el QA Bot de v0.23.1 con recorridos funcionales Playwright por módulo y corrige el arranque del Compose QA en Windows. No agrega un módulo empresarial grande, no inicia Postventa y no avanza a v1.0.
+Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.2.5` conserva la automatización E2E y el aislamiento del QA CLI, pero alinea dos expectativas de prueba con el comportamiento real del producto: el acceso interno autenticado usa `/dashboard/` y el vehículo ficticio del catálogo se crea como publicado. No agrega módulos, no inicia Postventa y no avanza a v1.0.
 
 ## Versión actual
 
-- Identificador: `v0.23.2.4_playwright_runtime_hotfix`.
-- Base de actualización: `v0.23.2.1_qa_runtime_hotfix`.
+- Identificador: `v0.23.2.5_e2e_expectation_stabilization`.
+- Base de actualización: `v0.23.2.4_playwright_runtime_hotfix`.
 - Python objetivo: 3.12.
 - Django: `>=5.2,<5.3`.
 - Despliegue: Docker Compose, PostgreSQL 16, Redis 7, Celery, Gunicorn y Nginx.
@@ -107,7 +107,7 @@ No acepta comandos personalizados, rutas ejecutables ni clientes API de servicio
 - Los procesos usan usuario no root, `no-new-privileges` y capacidades Linux eliminadas.
 - La base PostgreSQL creada para cada ejecución se elimina al terminar.
 
-## Actualización desde v0.23.2
+## Actualización desde v0.23.2.4
 
 Conserva `.env`, PostgreSQL, `media/`, `private/`, certificados y volúmenes:
 
@@ -122,10 +122,14 @@ docker compose up -d --remove-orphans
 docker compose ps
 ```
 
-No uses `docker compose down -v`. v0.23.2.4 no añade migraciones ni modifica datos empresariales.
+No uses `docker compose down -v`. v0.23.2.5 no añade migraciones ni modifica datos empresariales.
 
 ## Documentación relevante
 
+- `docs/V0_23_2_5_E2E_EXPECTATION_STABILIZATION.md`
+- `docs/UPGRADE_V0_23_2_4_TO_V0_23_2_5.md`
+- `docs/RELEASE_NOTES_V0_23_2_5.md`
+- `docs/VALIDATION_V0_23_2_5.md`
 - `docs/V0_23_2_4_PLAYWRIGHT_BROWSER_STORE_HOTFIX.md`
 - `docs/UPGRADE_V0_23_2_3_TO_V0_23_2_4.md`
 - `docs/RELEASE_NOTES_V0_23_2_4.md`
@@ -145,11 +149,11 @@ No uses `docker compose down -v`. v0.23.2.4 no añade migraciones ni modifica da
 
 El QA Bot reduce drásticamente la revisión manual, pero no sustituye la aceptación final de la empresa. Una persona todavía debe juzgar claridad visual, lenguaje comercial, comodidad del flujo y adecuación a la operación real.
 
-v0.23.2.4 sigue siendo previa al release. El siguiente hito continúa siendo v1.0 únicamente cuando el usuario lo autorice.
+v0.23.2.5 sigue siendo previa al release. El siguiente hito continúa siendo v1.0 únicamente cuando el usuario lo autorice.
 
 ## Commit sugerido
 
 ```bash
 git add .
-git commit -m "fix(qa): preservar navegadores Playwright en v0.23.2.4"
+git commit -m "fix(qa): alinear expectativas E2E con flujos reales en v0.23.2.5"
 ```
