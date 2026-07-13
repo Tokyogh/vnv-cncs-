@@ -1,11 +1,11 @@
-# Vinova Pro v0.23.2 — QA funcional E2E
+# Vinova Pro v0.23.2.4 — Hotfix del runtime Playwright
 
-Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.2` amplía el QA Bot de v0.23.1 con recorridos funcionales Playwright por módulo y corrige el arranque del Compose QA en Windows. No agrega un módulo empresarial grande, no inicia Postventa y no avanza a v1.0.
+Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.2.4` conserva la automatización E2E, el aislamiento del QA CLI y corrige la resolución de Chromium, Firefox y WebKit dentro de la imagen oficial de Playwright. v0.23.2 amplía el QA Bot de v0.23.1 con recorridos funcionales Playwright por módulo y corrige el arranque del Compose QA en Windows. No agrega un módulo empresarial grande, no inicia Postventa y no avanza a v1.0.
 
 ## Versión actual
 
-- Identificador: `v0.23.2_functional_e2e`.
-- Base de actualización: `v0.23.1_qa_automation`.
+- Identificador: `v0.23.2.4_playwright_runtime_hotfix`.
+- Base de actualización: `v0.23.2.1_qa_runtime_hotfix`.
 - Python objetivo: 3.12.
 - Django: `>=5.2,<5.3`.
 - Despliegue: Docker Compose, PostgreSQL 16, Redis 7, Celery, Gunicorn y Nginx.
@@ -34,12 +34,19 @@ Los reportes guardan una matriz por módulo. La evidencia E2E se entrega como ZI
 
 ## Un solo comando
 
-Windows PowerShell:
+Windows recomendado, sin cambiar permanentemente la directiva de ejecución:
+
+```bat
+scripts\vinova-qa.cmd quick
+scripts\vinova-qa.cmd full
+scripts\vinova-qa.cmd release
+```
+
+También puedes usar PowerShell directamente. Si Windows bloquea scripts no firmados, habilítalo solo para la ventana actual:
 
 ```powershell
-.\scripts\vinova-qa.ps1 -Profile quick
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\scripts\vinova-qa.ps1 -Profile full
-.\scripts\vinova-qa.ps1 -Profile release
 ```
 
 Linux o WSL:
@@ -100,7 +107,7 @@ No acepta comandos personalizados, rutas ejecutables ni clientes API de servicio
 - Los procesos usan usuario no root, `no-new-privileges` y capacidades Linux eliminadas.
 - La base PostgreSQL creada para cada ejecución se elimina al terminar.
 
-## Actualización desde v0.23.1
+## Actualización desde v0.23.2
 
 Conserva `.env`, PostgreSQL, `media/`, `private/`, certificados y volúmenes:
 
@@ -115,13 +122,21 @@ docker compose up -d --remove-orphans
 docker compose ps
 ```
 
-No uses `docker compose down -v`. v0.23.2 no añade migraciones de negocio.
+No uses `docker compose down -v`. v0.23.2.4 no añade migraciones ni modifica datos empresariales.
 
 ## Documentación relevante
 
+- `docs/V0_23_2_4_PLAYWRIGHT_BROWSER_STORE_HOTFIX.md`
+- `docs/UPGRADE_V0_23_2_3_TO_V0_23_2_4.md`
+- `docs/RELEASE_NOTES_V0_23_2_4.md`
+- `docs/VALIDATION_V0_23_2_4.md`
+- `docs/V0_23_2_2_QA_CLI_ISOLATION_HOTFIX.md`
+- `docs/V0_23_2_1_QA_RUNTIME_HOTFIX.md`
 - `docs/V0_23_2_FUNCTIONAL_E2E.md`
 - `docs/CHECKLIST_V0_23_2_FUNCTIONAL_E2E.md`
 - `docs/UPGRADE_V0_23_1_TO_V0_23_2.md`
+- `docs/RELEASE_NOTES_V0_23_2_2.md`
+- `docs/VALIDATION_V0_23_2_2.md`
 - `docs/RELEASE_NOTES_V0_23_2.md`
 - `docs/VALIDATION_V0_23_2.md`
 - `docs/manuals/manual-qa-bot-release.md`
@@ -130,11 +145,11 @@ No uses `docker compose down -v`. v0.23.2 no añade migraciones de negocio.
 
 El QA Bot reduce drásticamente la revisión manual, pero no sustituye la aceptación final de la empresa. Una persona todavía debe juzgar claridad visual, lenguaje comercial, comodidad del flujo y adecuación a la operación real.
 
-v0.23.2 sigue siendo previa al release. El siguiente hito continúa siendo v1.0 únicamente cuando el usuario lo autorice.
+v0.23.2.4 sigue siendo previa al release. El siguiente hito continúa siendo v1.0 únicamente cuando el usuario lo autorice.
 
 ## Commit sugerido
 
 ```bash
 git add .
-git commit -m "test(e2e): automatizar flujos funcionales en Vinova Pro v0.23.2"
+git commit -m "fix(qa): preservar navegadores Playwright en v0.23.2.4"
 ```

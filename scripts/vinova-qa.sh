@@ -2,21 +2,41 @@
 set -Eeuo pipefail
 
 PROFILE="${1:-quick}"
-case "$PROFILE" in quick|full|release) ;; *) echo "Uso: $0 [quick|full|release]" >&2; exit 2 ;; esac
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT"
-COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.qa.yml --profile qa)
-cleanup(){ "${COMPOSE[@]}" stop qa_db qa_redis >/dev/null 2>&1 || true; }
+case "$PROFILE" in
+  quick|full|release) ;;
+  *) echo "Uso: ./scripts/vinova-qa.sh [quick|full|release]" >&2; exit 2 ;;
+esac
+
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_NAME="${VINOVA_QA_PROJECT_NAME:-vinova-qa-cli}"
+COMPOSE=(docker compose --project-name "$PROJECT_NAME" -f "$PROJECT_ROOT/docker-compose.qa-cli.yml")
+
+mkdir -p "$PROJECT_ROOT/private/qa_reports"
+cd "$PROJECT_ROOT"
+
+cleanup() {
+  "${COMPOSE[@]}" down --remove-orphans >/dev/null 2>&1 || true
+}
 trap cleanup EXIT
 
-docker info >/dev/null || { echo "Docker Desktop/Engine no responde." >&2; exit 1; }
+if ! docker info >/dev/null 2>&1; then
+  echo "Docker no esta iniciado o el motor no responde." >&2
+  exit 1
+fi
+
 "${COMPOSE[@]}" config --quiet
+
+echo "Construyendo el runner QA aislado..."
 "${COMPOSE[@]}" build qa_runner
+
+echo "Iniciando PostgreSQL y Redis temporales..."
 if ! "${COMPOSE[@]}" up -d --wait qa_db qa_redis; then
   "${COMPOSE[@]}" ps --all || true
   "${COMPOSE[@]}" logs --tail=120 qa_db qa_redis || true
-  echo "No se pudo iniciar la infraestructura QA. Revisa el diagnóstico anterior." >&2
+  echo "No se pudo iniciar la infraestructura QA. Revisa el diagnostico anterior." >&2
   exit 1
 fi
+
 export VINOVA_QA_PROFILE="$PROFILE"
-"${COMPOSE[@]}" run --rm qa_runner python manage.py run_quality_checks --profile "$PROFILE"
+"${COMPOSE[@]}" run --rm -e VINOVA_QA_PROFILE="$PROFILE" qa_runner \
+  python scripts/vinova_qa.py --profile "$PROFILE"

@@ -94,9 +94,18 @@ class IsolatedPostgresDatabase:
         return False
 
 
+def _runtime_root(root: Path) -> Path:
+    configured = os.getenv("VINOVA_QA_RUNTIME_ROOT", "").strip()
+    path = Path(configured) if configured else root / "run" / "qa"
+    if not path.is_absolute():
+        path = root / path
+    return path.resolve()
+
+
 def quality_steps(root: Path) -> tuple[QualityStep, ...]:
     python = sys.executable
-    schema_output = str(root / "run" / "qa" / "openapi.yaml")
+    runtime_root = _runtime_root(root)
+    schema_output = str(runtime_root / "openapi.yaml")
     return (
         QualityStep("static.ruff", "Código", "Ruff", "quick", (python, "-m", "ruff", "check", "."), 300),
         QualityStep(
@@ -135,6 +144,8 @@ def quality_steps(root: Path) -> tuple[QualityStep, ...]:
                 "-q",
                 "apps/common/tests/test_release_stabilization_v023.py",
                 "apps/quality/tests/test_quality_automation_v0231.py",
+                "apps/quality/tests/test_qa_writable_runtime_hotfix_v02323.py",
+                "apps/quality/tests/test_playwright_runtime_hotfix_v02324.py",
             ),
             900,
         ),
@@ -177,7 +188,7 @@ def quality_steps(root: Path) -> tuple[QualityStep, ...]:
             "Flujos funcionales",
             "Recorridos E2E en Chromium",
             "full",
-            (python, "scripts/run_e2e.py", "--browsers", "chromium", "--output", "run/qa/e2e-full"),
+            (python, "scripts/run_e2e.py", "--browsers", "chromium", "--output", str(runtime_root / "e2e-full")),
             2400,
         ),
         QualityStep(
@@ -185,7 +196,7 @@ def quality_steps(root: Path) -> tuple[QualityStep, ...]:
             "Flujos funcionales",
             "Recorridos E2E en Firefox y WebKit",
             "release",
-            (python, "scripts/run_e2e.py", "--browsers", "firefox,webkit", "--output", "run/qa/e2e-release", "--record-video"),
+            (python, "scripts/run_e2e.py", "--browsers", "firefox,webkit", "--output", str(runtime_root / "e2e-release"), "--record-video"),
             4800,
         ),
         QualityStep(
@@ -262,6 +273,27 @@ def _selected_steps(root: Path, profile: str) -> list[QualityStep]:
     return [step for step in quality_steps(root) if PROFILE_ORDER[step.minimum_profile] <= level]
 
 
+def _playwright_browsers_path() -> str:
+    """Return a trusted existing Playwright browser directory for QA.
+
+    The official Playwright Docker image stores browsers in /ms-playwright.
+    We intentionally do not reuse arbitrary relative paths from the host.
+    """
+
+    candidates = (
+        os.environ.get("VINOVA_QA_PLAYWRIGHT_BROWSERS_PATH", "").strip(),
+        os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "").strip(),
+        "/ms-playwright",
+    )
+    for raw in candidates:
+        if not raw:
+            continue
+        path = Path(raw)
+        if path.is_absolute() and path.is_dir():
+            return str(path.resolve())
+    return ""
+
+
 def _safe_environment(root: Path, *, profile: str, test_database_url: str = "") -> dict[str, str]:
     inherited_names = {
         "PATH",
@@ -299,9 +331,18 @@ def _safe_environment(root: Path, *, profile: str, test_database_url: str = "") 
             "VINOVA_AUTOMATED_BACKUPS_ENABLED": "False",
             "VINOVA_QA_AUTOMATED_ENABLED": "False",
             "SENTRY_DSN": "",
-            "SENTRY_RELEASE": "vinova-pro@0.23.2",
+            "SENTRY_RELEASE": "vinova-pro@0.23.2.4",
+            "VINOVA_QA_RUNTIME_ROOT": str(_runtime_root(root)),
+            "RUFF_CACHE_DIR": str(_runtime_root(root) / "cache" / "ruff"),
+            "XDG_CACHE_HOME": str(_runtime_root(root) / "cache"),
+            "PYTEST_ADDOPTS": f"-o cache_dir={_runtime_root(root) / 'cache' / 'pytest'}",
         }
     )
+    playwright_browsers_path = _playwright_browsers_path()
+    if playwright_browsers_path:
+        env["PLAYWRIGHT_BROWSERS_PATH"] = playwright_browsers_path
+        env["PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD"] = "1"
+
     qa_redis_url = os.getenv("VINOVA_QA_REDIS_URL", "").strip()
     if qa_redis_url:
         env["REDIS_URL"] = qa_redis_url
@@ -462,8 +503,9 @@ def write_reports(report: dict, *, report_dir: Path, run_id: str) -> tuple[Path,
 def _collect_e2e_evidence(root: Path, report_dir: Path, run_id: str) -> tuple[dict, str]:
     summaries = []
     evidence_dirs = []
-    for relative in (Path("run/qa/e2e-full"), Path("run/qa/e2e-release")):
-        directory = root / relative
+    runtime_root = _runtime_root(root)
+    for name in ("e2e-full", "e2e-release"):
+        directory = runtime_root / name
         summary_path = directory / "summary.json"
         if summary_path.is_file():
             try:
@@ -493,7 +535,7 @@ def _collect_e2e_evidence(root: Path, report_dir: Path, run_id: str) -> tuple[di
         for directory in evidence_dirs:
             for path in directory.rglob("*"):
                 if path.is_file():
-                    archive.write(path, arcname=path.relative_to(root).as_posix())
+                    archive.write(path, arcname=(Path("e2e") / path.relative_to(runtime_root)).as_posix())
     return {
         "status": "passed" if counts["failed"] == 0 else "failed",
         "browsers": sorted(set(browsers)),
@@ -512,6 +554,10 @@ def run_quality_profile(
 ) -> dict:
     root = root.resolve()
     report_dir = report_dir.resolve()
+    runtime_root = _runtime_root(root)
+    runtime_root.mkdir(parents=True, exist_ok=True)
+    (runtime_root / "cache" / "ruff").mkdir(parents=True, exist_ok=True)
+    (runtime_root / "cache" / "pytest").mkdir(parents=True, exist_ok=True)
     run_id = run_id or uuid.uuid4().hex
     if profile not in VALID_PROFILES:
         raise ValueError(f"Perfil QA no válido: {profile!r}.")
@@ -581,7 +627,7 @@ def run_quality_profile(
             and e2e_release_complete
             and e2e_summary.get("status") == "passed"
         ),
-        "source_version": "0.23.2",
+        "source_version": "0.23.2.4",
         "source_commit": _git_commit(root),
         "environment": os.getenv("VINOVA_QA_ENVIRONMENT", "qa-isolated"),
         "started_at": started_at.isoformat(),

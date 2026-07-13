@@ -193,8 +193,8 @@ Las validaciones automáticas se ejecutan en el perfil Docker QA, separado de lo
 
 ```bash
 docker compose -f docker-compose.prod.yml -f docker-compose.qa.yml --profile qa up -d web celery_worker celery_beat qa_worker
-docker compose -f docker-compose.prod.yml -f docker-compose.qa.yml --profile qa run --rm qa_runner \
-  python manage.py run_quality_checks --profile release
+docker compose --project-name vinova-qa-cli -f docker-compose.qa-cli.yml run --rm qa_runner \
+  python scripts/vinova_qa.py --profile release
 ```
 
 El worker `qa_worker` consume exclusivamente la cola `qa`, usa concurrencia uno y debe permanecer aislado del tráfico HTTP público.

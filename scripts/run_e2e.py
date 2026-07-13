@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
+from playwright.sync_api import sync_playwright
+
 MODULE_BY_TEST = {
     "test_01": "Público y solicitudes",
     "test_02": "Autenticación y navegación",
@@ -61,6 +63,66 @@ def parse_junit(path: Path, browser: str) -> list[dict]:
     return results
 
 
+def browser_preflight(browsers: list[str]) -> tuple[dict[str, str], dict[str, str]]:
+    """Resolve installed browser executables before running the functional suite."""
+
+    resolved: dict[str, str] = {}
+    missing: dict[str, str] = {}
+    try:
+        with sync_playwright() as playwright:
+            for browser in browsers:
+                explicit = os.getenv(f"VINOVA_E2E_{browser.upper()}_EXECUTABLE_PATH", "").strip()
+                if not explicit and len(browsers) == 1:
+                    explicit = os.getenv("VINOVA_E2E_EXECUTABLE_PATH", "").strip()
+                executable = Path(explicit) if explicit else Path(getattr(playwright, browser).executable_path)
+                if executable.is_file():
+                    resolved[browser] = str(executable.resolve())
+                else:
+                    missing[browser] = str(executable)
+    except Exception as exc:  # pragma: no cover - defensive infrastructure guard
+        missing["playwright"] = f"{type(exc).__name__}: {exc}"
+    return resolved, missing
+
+
+def write_infrastructure_failure(output: Path, browsers: list[str], missing: dict[str, str], started: float) -> int:
+    message = "Playwright no encontró los navegadores instalados: " + ", ".join(
+        f"{name}={path}" for name, path in sorted(missing.items())
+    )
+    results = [
+        {
+            "browser": browser,
+            "module": "Infraestructura E2E",
+            "test": "browser_preflight",
+            "status": "error",
+            "duration_seconds": 0.0,
+            "message": message,
+        }
+        for browser in browsers
+    ]
+    summary = {
+        "schema_version": 1,
+        "browsers": browsers,
+        "duration_seconds": round(time.monotonic() - started, 3),
+        "status": "failed",
+        "counts": {"passed": 0, "failed": len(results), "skipped": 0},
+        "module_matrix": {
+            "Infraestructura E2E": {
+                "passed": 0,
+                "failed": 0,
+                "error": len(results),
+                "skipped": 0,
+                "total": len(results),
+            }
+        },
+        "results": results,
+        "commands": [],
+    }
+    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(message, file=sys.stderr)
+    print(json.dumps({"status": "failed", "counts": summary["counts"], "module_matrix": summary["module_matrix"]}, ensure_ascii=False, indent=2))
+    return 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Ejecuta recorridos E2E de Vinova Pro con Playwright.")
     parser.add_argument("--browsers", default="chromium", help="Lista separada por comas: chromium,firefox,webkit")
@@ -74,15 +136,20 @@ def main() -> int:
         parser.error(f"Navegadores no permitidos: {', '.join(invalid)}")
 
     root = Path(__file__).resolve().parent.parent
-    output = (root / args.output).resolve()
+    requested_output = Path(args.output)
+    output = requested_output.resolve() if requested_output.is_absolute() else (root / requested_output).resolve()
     if output.exists():
         shutil.rmtree(output)
     output.mkdir(parents=True, exist_ok=True)
 
+    started = time.monotonic()
+    resolved_browsers, missing_browsers = browser_preflight(browsers)
+    if missing_browsers:
+        return write_infrastructure_failure(output, browsers, missing_browsers, started)
+
     all_results: list[dict] = []
     commands = []
     return_code = 0
-    started = time.monotonic()
     for browser in browsers:
         browser_dir = output / browser
         browser_dir.mkdir(parents=True, exist_ok=True)
@@ -95,6 +162,7 @@ def main() -> int:
                 "VINOVA_E2E_ARTIFACT_ROOT": str(output),
                 "VINOVA_E2E_RECORD_VIDEO": "True" if args.record_video else "False",
                 "DJANGO_ALLOW_ASYNC_UNSAFE": "true",
+                "VINOVA_E2E_EXECUTABLE_PATH": resolved_browsers[browser],
             }
         )
         command = [

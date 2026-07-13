@@ -605,7 +605,9 @@ ARTICLES.append(
             "Manual del QA Bot y preparación de release",
             "Reducir la validación manual mediante controles técnicos y recorridos funcionales repetibles, aislados y auditables.",
             [
-                "Inicia el perfil Docker QA antes de usar los botones del panel.",
+                "En Windows usa scripts\\vinova-qa.cmd; el launcher aplica Bypass únicamente al proceso hijo y configura UTF-8.",
+                "Para consola, el script usa docker-compose.qa-cli.yml y crea PostgreSQL/Redis temporales sin cargar el .env empresarial.",
+                "Para usar los botones del panel, inicia el perfil Docker QA empresarial y su Worker dedicado.",
                 "Usa quick durante el desarrollo, full para recorrer los flujos principales en Chromium y release para exigir además Firefox y WebKit.",
                 "Espera a que finalice la ejecución; el sistema limita la concurrencia para evitar sobrecarga.",
                 "Abre el detalle y revisa la matriz por módulo, las capturas, trazas, videos y cualquier control fallido o advertencia.",

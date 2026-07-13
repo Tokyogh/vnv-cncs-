@@ -62,6 +62,7 @@ REQUIRED_RELEASE_FILES = {
     "docker-compose.yml",
     "docker-compose.prod.yml",
     "docker-compose.qa.yml",
+    "docker-compose.qa-cli.yml",
     "docker/qa/Dockerfile",
     "apps/quality/migrations/0001_initial.py",
     "docs/V0_23_RELEASE_STABILIZATION.md",
@@ -79,11 +80,24 @@ REQUIRED_RELEASE_FILES = {
     "scripts/validate_release.ps1",
     "scripts/vinova-qa.sh",
     "scripts/vinova-qa.ps1",
+    "scripts/vinova-qa.cmd",
     "scripts/vinova_qa.py",
     "scripts/check_nginx_templates.py",
     "scripts/check_javascript.py",
     "scripts/check_release_package.py",
     "docs/manuals/manual-qa-bot-release.md",
+    "docs/V0_23_2_2_QA_CLI_ISOLATION_HOTFIX.md",
+    "docs/UPGRADE_V0_23_2_1_TO_V0_23_2_2.md",
+    "docs/RELEASE_NOTES_V0_23_2_2.md",
+    "docs/VALIDATION_V0_23_2_2.md",
+    "docs/V0_23_2_3_QA_WRITABLE_RUNTIME_HOTFIX.md",
+    "docs/UPGRADE_V0_23_2_2_TO_V0_23_2_3.md",
+    "docs/RELEASE_NOTES_V0_23_2_3.md",
+    "docs/VALIDATION_V0_23_2_3.md",
+    "docs/V0_23_2_4_PLAYWRIGHT_BROWSER_STORE_HOTFIX.md",
+    "docs/UPGRADE_V0_23_2_3_TO_V0_23_2_4.md",
+    "docs/RELEASE_NOTES_V0_23_2_4.md",
+    "docs/VALIDATION_V0_23_2_4.md",
 }
 
 URL_TAG_RE = re.compile(r"\{%\s*url\s+['\"]([^'\"]+)['\"]")
@@ -274,6 +288,7 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     local = _load_yaml(root / "docker-compose.yml")
     production = _load_yaml(root / "docker-compose.prod.yml")
     qa = _load_yaml(root / "docker-compose.qa.yml")
+    qa_cli = _load_yaml(root / "docker-compose.qa-cli.yml")
 
     local_required = {"db", "redis", "mailpit", "web", "celery_worker", "celery_beat"}
     production_required = {"redis", "app_init", "web", "celery_worker", "celery_beat", "nginx"}
@@ -281,12 +296,44 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     local_services = set(local.get("services", {}))
     production_services = set(production.get("services", {}))
     qa_services = set(qa.get("services", {}))
+    qa_cli_services = set(qa_cli.get("services", {}))
     if missing := sorted(local_required - local_services):
         failures.append(f"Compose local sin servicios {missing}")
     if missing := sorted(production_required - production_services):
         failures.append(f"Compose producción sin servicios {missing}")
     if missing := sorted(qa_required - qa_services):
         failures.append(f"Compose QA sin servicios {missing}")
+    if qa_cli_services != {"qa_db", "qa_redis", "qa_runner"}:
+        failures.append("Compose QA CLI debe contener únicamente qa_db, qa_redis y qa_runner")
+
+
+    cli_runner = qa_cli.get("services", {}).get("qa_runner", {})
+    if "env_file" in cli_runner:
+        failures.append("qa_runner CLI no debe cargar el .env empresarial")
+    cli_command = str(cli_runner.get("command", ""))
+    if "scripts/vinova_qa.py" not in cli_command or "run_quality_checks" in cli_command:
+        failures.append("qa_runner CLI no usa el ejecutor standalone")
+    if set(cli_runner.get("depends_on", {})) != {"qa_db", "qa_redis"}:
+        failures.append("qa_runner CLI tiene dependencias distintas de qa_db y qa_redis")
+    if "qa_internal" not in cli_runner.get("networks", []):
+        failures.append("qa_runner CLI no usa la red QA interna")
+    cli_network = qa_cli.get("networks", {}).get("qa_internal", {})
+    if not cli_network.get("internal"):
+        failures.append("La red qa_internal del Compose CLI no está marcada como interna")
+    cli_environment = cli_runner.get("environment", {})
+    for variable in ("VINOVA_QA_RUNTIME_ROOT", "RUFF_CACHE_DIR", "XDG_CACHE_HOME"):
+        if not str(cli_environment.get(variable, "")).startswith("/tmp/"):
+            failures.append(f"qa_runner CLI no dirige {variable} a un runtime temporal")
+    if "cache_dir=/tmp/" not in str(cli_environment.get("PYTEST_ADDOPTS", "")):
+        failures.append("qa_runner CLI no dirige la caché Pytest a /tmp")
+    if cli_environment.get("VINOVA_QA_PLAYWRIGHT_BROWSERS_PATH") != "/ms-playwright":
+        failures.append("qa_runner CLI no fija el almacén oficial de navegadores Playwright")
+    if any("/app/run/qa" in str(item) for item in cli_runner.get("tmpfs", [])):
+        failures.append("qa_runner CLI monta /app/run/qa con permisos no deterministas")
+    for service_name in ("qa_db", "qa_redis"):
+        service = qa_cli.get("services", {}).get(service_name, {})
+        if service.get("ports"):
+            failures.append(f"{service_name} del Compose CLI publica puertos")
 
     qa_runner = qa.get("services", {}).get("qa_runner", {})
     qa_worker = qa.get("services", {}).get("qa_worker", {})
@@ -304,6 +351,17 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
             failures.append(f"{service_name} no elimina capacidades Linux")
         if "qa_internal" not in service.get("networks", []):
             failures.append(f"{service_name} no usa la red QA interna")
+        service_environment = service.get("environment", {})
+        if not str(service_environment.get("VINOVA_QA_RUNTIME_ROOT", "")).startswith("/tmp/"):
+            failures.append(f"{service_name} no usa runtime temporal escribible")
+        if not str(service_environment.get("RUFF_CACHE_DIR", "")).startswith("/tmp/"):
+            failures.append(f"{service_name} no usa caché Ruff temporal")
+        if "cache_dir=/tmp/" not in str(service_environment.get("PYTEST_ADDOPTS", "")):
+            failures.append(f"{service_name} no usa caché Pytest temporal")
+        if service_environment.get("VINOVA_QA_PLAYWRIGHT_BROWSERS_PATH") != "/ms-playwright":
+            failures.append(f"{service_name} no fija el almacén oficial de navegadores Playwright")
+        if any("/app/run/qa" in str(volume) for volume in service.get("volumes", [])):
+            failures.append(f"{service_name} monta el runtime bajo /app")
         dependencies = set(service.get("depends_on", {}))
         if "db" in dependencies:
             failures.append(f"{service_name} depende del PostgreSQL empresarial")
@@ -330,9 +388,20 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
         failures.append("La red qa_internal no está marcada como interna")
 
     qa_dockerfile = (root / "docker/qa/Dockerfile").read_text(encoding="utf-8")
-    for token in ("FROM mcr.microsoft.com/playwright:v1.60.0-noble", "postgresql-client-16", "USER vinovaqa"):
+    for token in (
+        "FROM mcr.microsoft.com/playwright:v1.60.0-noble",
+        "postgresql-client-16",
+        "USER vinovaqa",
+        "/tmp/vinova-qa-runtime",
+        "/tmp/vinova-qa-cache/ruff",
+        "QA Playwright browsers OK",
+    ):
         if token not in qa_dockerfile:
             failures.append(f"Dockerfile QA no contiene {token}")
+
+    dockerignore = (root / ".dockerignore").read_text(encoding="utf-8")
+    if "!.env.production.example" not in dockerignore:
+        failures.append(".dockerignore excluye .env.production.example del contexto QA")
 
     nginx_volumes = production.get("services", {}).get("nginx", {}).get("volumes", [])
     if any("/app/private" in str(volume) for volume in nginx_volumes):

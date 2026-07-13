@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import zipfile
+from types import SimpleNamespace
 from pathlib import Path
 
 import yaml
@@ -49,11 +51,13 @@ def test_e2e_module_matrix_parser_reads_junit(tmp_path):
     assert results[1]["status"] == "failed"
 
 
-def test_collect_e2e_evidence_aggregates_and_zips(tmp_path):
+def test_collect_e2e_evidence_aggregates_and_zips(tmp_path, monkeypatch):
     root = tmp_path / "project"
     report_dir = tmp_path / "reports"
+    runtime = tmp_path / "runtime-outside-source"
+    monkeypatch.setenv("VINOVA_QA_RUNTIME_ROOT", str(runtime))
     for relative, browser in (("e2e-full", "chromium"), ("e2e-release", "firefox")):
-        directory = root / "run" / "qa" / relative
+        directory = runtime / relative
         directory.mkdir(parents=True)
         (directory / "summary.json").write_text(
             json.dumps(
@@ -79,6 +83,29 @@ def test_collect_e2e_evidence_aggregates_and_zips(tmp_path):
         assert any(name.endswith("chromium.txt") for name in package.namelist())
 
 
+def test_e2e_script_accepts_absolute_writable_output(tmp_path, monkeypatch):
+    module = _load_e2e_script()
+    output = tmp_path / "runtime" / "e2e-full"
+
+    def fake_run(command, cwd, env, check):
+        junit = Path(command[command.index("--junitxml") + 1])
+        junit.parent.mkdir(parents=True, exist_ok=True)
+        junit.write_text(
+            "<?xml version='1.0' encoding='utf-8'?><testsuites><testsuite tests='1'>"
+            "<testcase name='test_03_vehicle_creation_flow' time='0.1'/></testsuite></testsuites>",
+            encoding="utf-8",
+        )
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(module, "browser_preflight", lambda browsers: ({"chromium": "/tmp/chromium"}, {}))
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    monkeypatch.setattr(sys, "argv", ["run_e2e.py", "--browsers", "chromium", "--output", str(output)])
+    assert module.main() == 0
+    summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
+    assert summary["status"] == "passed"
+    assert summary["counts"]["passed"] == 1
+
+
 def test_qa_compose_uses_private_network_and_no_host_ports():
     compose = yaml.safe_load((Path(settings.BASE_DIR) / "docker-compose.qa.yml").read_text(encoding="utf-8"))
     assert compose["networks"]["qa_internal"]["internal"] is True
@@ -101,16 +128,27 @@ def test_powershell_hotfix_preserves_docker_diagnostics():
     assert "up -d web celery_worker celery_beat qa_worker" not in script
 
 
-def test_playwright_docker_image_is_pinned_and_non_root():
+def test_playwright_docker_image_is_pinned_non_root_and_has_python_runtime():
     dockerfile = (Path(settings.BASE_DIR) / "docker" / "qa" / "Dockerfile").read_text(encoding="utf-8")
     assert "mcr.microsoft.com/playwright:v1.60.0-noble" in dockerfile
+    assert "python3 python3-venv" in dockerfile
+    assert 'VIRTUAL_ENV=/opt/venv' in dockerfile
+    assert 'python3 -m venv "${VIRTUAL_ENV}"' in dockerfile
+    assert "QA Python runtime OK" in dockerfile
     assert "USER vinovaqa" in dockerfile
     assert "postgresql-client-16" in dockerfile
 
 
-def test_product_version_is_v0232():
-    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2"
+def test_windows_cmd_launcher_scopes_execution_policy_bypass():
+    launcher = (Path(settings.BASE_DIR) / "scripts" / "vinova-qa.cmd").read_text(encoding="utf-8")
+    assert "-ExecutionPolicy Bypass" in launcher
+    assert "vinova-qa.ps1" in launcher
+    assert "quick" in launcher and "full" in launcher and "release" in launcher
+
+
+def test_product_version_is_v02324():
+    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2.4"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2.4"
 
 
 def test_e2e_suite_has_ten_explicit_business_scenarios():

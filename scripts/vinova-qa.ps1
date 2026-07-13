@@ -1,36 +1,50 @@
-param(
+﻿param(
     [ValidateSet("quick", "full", "release")]
     [string]$Profile = "quick"
 )
 
 $ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Console]::OutputEncoding
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
+
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$ProjectName = if ($env:VINOVA_QA_PROJECT_NAME) { $env:VINOVA_QA_PROJECT_NAME } else { "vinova-qa-cli" }
+$ComposeFile = Join-Path $ProjectRoot "docker-compose.qa-cli.yml"
+$ReportsDirectory = Join-Path $ProjectRoot "private\qa_reports"
+$Compose = @("compose", "--project-name", $ProjectName, "-f", $ComposeFile)
+
 Push-Location $ProjectRoot
 try {
-    docker info *> $null
-    if ($LASTEXITCODE -ne 0) { throw "Docker Desktop no está iniciado o el motor Docker no responde." }
+    New-Item -ItemType Directory -Force -Path $ReportsDirectory | Out-Null
 
-    $Compose = @("compose", "-f", "docker-compose.yml", "-f", "docker-compose.qa.yml", "--profile", "qa")
+    & docker info *> $null
+    if ($LASTEXITCODE -ne 0) { throw "Docker Desktop no esta iniciado o el motor Docker no responde." }
+
     & docker @Compose config --quiet
-    if ($LASTEXITCODE -ne 0) { throw "La configuración de Docker Compose no es válida." }
+    if ($LASTEXITCODE -ne 0) { throw "La configuracion de Docker Compose QA no es valida." }
 
     Write-Host "Construyendo el runner QA aislado..."
     & docker @Compose build qa_runner
-    if ($LASTEXITCODE -ne 0) { throw "No se pudo construir la imagen QA." }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "La construccion fallo. El error real aparece en las lineas anteriores." -ForegroundColor Red
+        throw "No se pudo construir la imagen QA."
+    }
 
     Write-Host "Iniciando PostgreSQL y Redis temporales..."
     & docker @Compose up -d --wait qa_db qa_redis
     if ($LASTEXITCODE -ne 0) {
         & docker @Compose ps --all
         & docker @Compose logs --tail=120 qa_db qa_redis
-        throw "No se pudo iniciar la infraestructura QA. Revisa el diagnóstico anterior."
+        throw "No se pudo iniciar la infraestructura QA. Revisa el diagnostico anterior."
     }
 
     $env:VINOVA_QA_PROFILE = $Profile
-    & docker @Compose run --rm qa_runner python manage.py run_quality_checks --profile $Profile
-    if ($LASTEXITCODE -ne 0) { throw "La validación QA '$Profile' terminó con errores." }
+    & docker @Compose run --rm -e "VINOVA_QA_PROFILE=$Profile" qa_runner python scripts/vinova_qa.py --profile $Profile
+    if ($LASTEXITCODE -ne 0) { throw "La validacion QA '$Profile' termino con errores." }
 }
 finally {
-    try { & docker compose -f docker-compose.yml -f docker-compose.qa.yml --profile qa stop qa_db qa_redis *> $null } catch {}
+    try { & docker @Compose down --remove-orphans *> $null } catch {}
     Pop-Location
 }
