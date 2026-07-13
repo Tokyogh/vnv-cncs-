@@ -15,6 +15,7 @@ from apps.accounts.models import PermissionCode, Role, User, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
+from apps.documents.models import PrivateDocument
 from apps.inventory.models import InventoryCategory, InventoryItem
 from apps.leads.models import Lead
 from apps.sales.models import SaleRecord
@@ -164,9 +165,13 @@ class VinovaFunctionalFlowsE2E(StaticLiveServerTestCase):
         consent = self.page.locator("input[name='consent_data_processing']")
         if consent.count():
             consent.check()
-        self.page.get_by_role("button").last.click()
+        self.page.get_by_role("button", name="Enviar solicitud").click()
+        self.page.wait_for_function("() => window.location.pathname.startsWith('/leads/request/success/')")
         self.page.wait_for_load_state("networkidle")
-        assert "Solicitud registrada" in self.page.locator("body").inner_text()
+
+        assert Lead.objects.filter(email="publico.qa@example.com", full_name="Cliente Público QA").exists()
+        assert self.page.locator('[data-testid="lead-request-success"]').is_visible()
+        assert self.page.get_by_role("heading", name="Gracias por contactarnos").is_visible()
 
     def test_02_authentication_and_internal_navigation(self):
         self.login()
@@ -291,8 +296,13 @@ class VinovaFunctionalFlowsE2E(StaticLiveServerTestCase):
 
     def test_07_documents_reports_imports_and_help(self):
         self.login()
-        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as handle:
-            handle.write(b"Vinova QA private document")
+        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as handle:
+            handle.write(
+                b"%PDF-1.4\n"
+                b"1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+                b"2 0 obj<</Type/Pages/Count 0>>endobj\n"
+                b"trailer<</Root 1 0 R>>\n%%EOF\n"
+            )
             upload_path = handle.name
         try:
             self.page.goto(f"{self.live_server_url}/dashboard/documents/upload/")
@@ -300,9 +310,12 @@ class VinovaFunctionalFlowsE2E(StaticLiveServerTestCase):
             self.page.locator("select[name='document_type']").select_option("other")
             self.page.locator("input[name='file']").set_input_files(upload_path)
             self.page.locator("select[name='branch']").select_option(str(self.branch.pk))
-            self.page.get_by_role("button").last.click()
+            self.page.get_by_role("button", name="Guardar documento").click()
             self.page.wait_for_load_state("networkidle")
-            assert "Documento E2E" in self.page.locator("body").inner_text()
+            document = PrivateDocument.objects.get(title="Documento E2E")
+            assert document.branch_id == self.branch.pk
+            assert f"/dashboard/documents/{document.pk}/" in self.page.url
+            assert self.page.get_by_role("heading", name="Documento E2E").is_visible()
         finally:
             Path(upload_path).unlink(missing_ok=True)
 
@@ -357,7 +370,26 @@ class VinovaFunctionalFlowsE2E(StaticLiveServerTestCase):
             for route in pages:
                 self.page.goto(f"{self.live_server_url}{route}")
                 overflow = self.page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 2")
-                assert not overflow, f"Desbordamiento horizontal en {route} con {viewport}"
+                offenders = self.page.evaluate("""
+                    () => {
+                      const viewportWidth = document.documentElement.clientWidth;
+                      return [...document.querySelectorAll('body *')]
+                        .map(element => {
+                          const rect = element.getBoundingClientRect();
+                          return {
+                            tag: element.tagName,
+                            id: element.id,
+                            className: typeof element.className === 'string' ? element.className : '',
+                            left: Math.round(rect.left),
+                            right: Math.round(rect.right),
+                            width: Math.round(rect.width),
+                          };
+                        })
+                        .filter(item => item.right > viewportWidth + 2 || item.left < -2)
+                        .slice(0, 12);
+                    }
+                """)
+                assert not overflow, f"Desbordamiento horizontal en {route} con {viewport}: {offenders}"
                 unlabeled = self.page.evaluate("""
                     [...document.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(el => {
                       if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return false;

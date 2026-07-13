@@ -147,8 +147,8 @@ def test_windows_cmd_launcher_scopes_execution_policy_bypass():
 
 
 def test_product_version_is_v02325():
-    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2.5"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2.5"
+    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2.6"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2.6"
 
 
 def test_e2e_suite_has_ten_explicit_business_scenarios():

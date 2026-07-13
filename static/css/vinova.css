@@ -69,3 +69,17 @@ html{scroll-behavior:smooth}.public-body{min-height:100vh;background:#f5f7fb;col
 /* v0.23.1 · QA Bot empresarial */
 .qa-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.qa-action-grid form{display:grid;gap:8px;padding:16px;border:1px solid var(--border);border-radius:14px;background:#f8fafc}.qa-action-grid small{color:var(--muted);line-height:1.45}.qa-inline-filters{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.qa-inline-filters select{min-width:180px;border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:#fff;color:var(--text)}.alert{margin:16px 0;padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:#f8fafc}.alert p{margin:6px 0 0}.alert-warning{background:#fff7ed;border-color:#fed7aa;color:#7c2d12}.alert-danger{background:#fef2f2;border-color:#fecaca;color:#991b1b}.alert-info{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}.panel-card details summary{cursor:pointer;font-weight:700;color:var(--primary)}.panel-card details pre{margin-top:10px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word}@media(max-width:900px){.qa-action-grid{grid-template-columns:1fr}.qa-inline-filters{display:grid;grid-template-columns:1fr}.qa-inline-filters select{width:100%;min-width:0}}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.btn:disabled{cursor:not-allowed;opacity:.6}
+
+
+/* v0.23.2.6 Final E2E and mobile overflow stabilization */
+@media(max-width:760px){
+  .app-shell,.main-content,.topbar,.toolbar,.panel-card,.table-panel,.responsive-table{min-width:0;max-width:100%}
+  .main-content{padding:18px}
+  .topbar{flex-direction:column;align-items:stretch;gap:16px}
+  .topbar-actions{width:100%;flex-wrap:wrap;align-items:stretch}
+  .topbar-actions>.btn,.topbar-actions>form{max-width:100%}
+  .internal-filter-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;width:100%;gap:10px}
+  .internal-filter-form input,.internal-filter-form select,.internal-filter-form .searchable-select-wrap,.internal-filter-form .btn{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+  .responsive-table{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .data-table{min-width:720px}
+}

@@ -6,7 +6,7 @@ import environ
 from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-VINOVA_PRODUCT_VERSION = "0.23.2.5"
+VINOVA_PRODUCT_VERSION = "0.23.2.6"
 
 env = environ.Env(
     DEBUG=(bool, False),
@@ -255,7 +255,7 @@ REST_FRAMEWORK = {
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "Vinova Pro API",
-    "VERSION": "0.23.2.5",
+    "VERSION": "0.23.2.6",
     "ENUM_NAME_OVERRIDES": {
         "LeadStatusEnum": "apps.leads.models.Lead.Status",
         "SaleStatusEnum": "apps.sales.models.SaleRecord.Status",

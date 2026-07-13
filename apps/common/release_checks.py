@@ -102,6 +102,10 @@ REQUIRED_RELEASE_FILES = {
     "docs/UPGRADE_V0_23_2_4_TO_V0_23_2_5.md",
     "docs/RELEASE_NOTES_V0_23_2_5.md",
     "docs/VALIDATION_V0_23_2_5.md",
+    "docs/V0_23_2_6_FINAL_E2E_RESPONSIVE_STABILIZATION.md",
+    "docs/UPGRADE_V0_23_2_5_TO_V0_23_2_6.md",
+    "docs/RELEASE_NOTES_V0_23_2_6.md",
+    "docs/VALIDATION_V0_23_2_6.md",
 }
 
 URL_TAG_RE = re.compile(r"\{%\s*url\s+['\"]([^'\"]+)['\"]")

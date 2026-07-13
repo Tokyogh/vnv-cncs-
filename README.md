@@ -1,11 +1,11 @@
-# Vinova Pro v0.23.2.5 — Estabilización de expectativas E2E
+# Vinova Pro v0.23.2.6 — Estabilización E2E final y responsive
 
-Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.2.5` conserva la automatización E2E y el aislamiento del QA CLI, pero alinea dos expectativas de prueba con el comportamiento real del producto: el acceso interno autenticado usa `/dashboard/` y el vehículo ficticio del catálogo se crea como publicado. No agrega módulos, no inicia Postventa y no avanza a v1.0.
+Vinova Pro es una plataforma empresarial modular para gestión automotriz. La versión `0.23.2.6` conserva la automatización E2E y el aislamiento del QA CLI, corrige los cuatro hallazgos restantes del perfil `full` de v0.23.2.5 y refuerza la visualización móvil de los filtros internos. No agrega módulos, no inicia Postventa y no avanza a v1.0.
 
 ## Versión actual
 
-- Identificador: `v0.23.2.5_e2e_expectation_stabilization`.
-- Base de actualización: `v0.23.2.4_playwright_runtime_hotfix`.
+- Identificador: `v0.23.2.6_final_e2e_responsive_stabilization`.
+- Base de actualización: `v0.23.2.5_e2e_expectation_stabilization`.
 - Python objetivo: 3.12.
 - Django: `>=5.2,<5.3`.
 - Despliegue: Docker Compose, PostgreSQL 16, Redis 7, Celery, Gunicorn y Nginx.
@@ -107,7 +107,7 @@ No acepta comandos personalizados, rutas ejecutables ni clientes API de servicio
 - Los procesos usan usuario no root, `no-new-privileges` y capacidades Linux eliminadas.
 - La base PostgreSQL creada para cada ejecución se elimina al terminar.
 
-## Actualización desde v0.23.2.4
+## Actualización desde v0.23.2.5
 
 Conserva `.env`, PostgreSQL, `media/`, `private/`, certificados y volúmenes:
 
@@ -122,10 +122,14 @@ docker compose up -d --remove-orphans
 docker compose ps
 ```
 
-No uses `docker compose down -v`. v0.23.2.5 no añade migraciones ni modifica datos empresariales.
+No uses `docker compose down -v`. v0.23.2.6 no añade migraciones ni modifica datos empresariales.
 
 ## Documentación relevante
 
+- `docs/V0_23_2_6_FINAL_E2E_RESPONSIVE_STABILIZATION.md`
+- `docs/UPGRADE_V0_23_2_5_TO_V0_23_2_6.md`
+- `docs/RELEASE_NOTES_V0_23_2_6.md`
+- `docs/VALIDATION_V0_23_2_6.md`
 - `docs/V0_23_2_5_E2E_EXPECTATION_STABILIZATION.md`
 - `docs/UPGRADE_V0_23_2_4_TO_V0_23_2_5.md`
 - `docs/RELEASE_NOTES_V0_23_2_5.md`
@@ -149,11 +153,11 @@ No uses `docker compose down -v`. v0.23.2.5 no añade migraciones ni modifica da
 
 El QA Bot reduce drásticamente la revisión manual, pero no sustituye la aceptación final de la empresa. Una persona todavía debe juzgar claridad visual, lenguaje comercial, comodidad del flujo y adecuación a la operación real.
 
-v0.23.2.5 sigue siendo previa al release. El siguiente hito continúa siendo v1.0 únicamente cuando el usuario lo autorice.
+v0.23.2.6 sigue siendo previa al release. El siguiente hito continúa siendo v1.0 únicamente cuando el usuario lo autorice.
 
 ## Commit sugerido
 
 ```bash
 git add .
-git commit -m "fix(qa): alinear expectativas E2E con flujos reales en v0.23.2.5"
+git commit -m "fix(qa): estabilizar E2E finales y responsive en v0.23.2.6"
 ```
