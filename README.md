@@ -45,3 +45,7 @@ Escenarios permitidos: `public`, `auth`, `vehicles`, `customers`, `inventory`, `
 ## Seguridad de actualización
 
 Conserva siempre `.env`, `media/`, `private/`, backups, certificados y claves externas. No uses `docker compose down -v` durante una actualización. No cambies `SECRET_KEY` ni `VINOVA_API_TOKEN_PEPPER` sin un procedimiento de rotación.
+
+## QA post-despliegue
+
+El runner externo `scripts/qa-deployment-smoke.*` valida instalaciones reales en modos `production`, `staging` y `demo` sin mezclarse con los E2E aislados. Consulte `docs/DEPLOYMENT_SMOKE_BOT.md`.
