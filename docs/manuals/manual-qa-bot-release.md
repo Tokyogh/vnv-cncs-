@@ -1,31 +1,42 @@
-# Manual del QA Bot y recorridos funcionales
+# Manual del bot QA — Vinova Pro v1.0.0
 
-## Perfiles
+## E2E dirigido
 
-- `quick`: controles rápidos de código y configuración.
-- `full`: añade pruebas completas y recorridos funcionales en Chromium.
-- `release`: añade PostgreSQL temporal, controles de entrega y recorridos en Firefox/WebKit.
+Windows:
 
-## Ejecución en Windows
-
-```powershell
-.\scripts\vinova-qa.ps1 -Profile full
+```bat
+scripts\qa-e2e.cmd documents
+scripts\qa-e2e.cmd inventory accessibility
+scripts\qa-e2e.cmd all
 ```
 
-El script muestra la causa real cuando Docker falla. No elimina volúmenes empresariales.
+Linux/WSL:
 
-## Lectura del resultado
+```bash
+./scripts/qa-e2e.sh documents
+./scripts/qa-e2e.sh all
+```
 
-En `/dashboard/quality/` abre la ejecución y revisa:
+Escenarios permitidos: `public`, `auth`, `vehicles`, `customers`, `inventory`, `sales`, `documents`, `security`, `roles`, `accessibility` y `all`.
 
-- estado técnico;
-- matriz funcional por módulo;
-- navegadores ejecutados;
-- fallos y paso exacto;
-- descarga `Evidencia E2E`.
+Los recorridos dirigidos usan fail-fast; `all` ejecuta los diez escenarios completos. La evidencia queda en `private/qa_reports/e2e-targeted-<fecha>/summary.json`.
 
-La evidencia contiene capturas y trazas. El perfil release también puede conservar videos.
+## Perfil completo
 
-## Qué sigue siendo humano
+```bat
+scripts\qa-full.cmd
+```
 
-Revisa finalmente apariencia, claridad de textos, comodidad, coherencia comercial y adaptación a la operación de la empresa.
+Dentro de Pytest general los diez E2E aparecen omitidos intencionalmente; después se ejecutan como bloque Playwright independiente.
+
+## Release
+
+```bat
+scripts\qa-release.cmd
+```
+
+Release ejecuta Chromium, Firefox y WebKit, además de migraciones, seeds, Nginx, JavaScript y empaquetado limpio. Un resultado válido debe terminar con cero fallos y `release_ready=true`.
+
+## Datos y aislamiento
+
+El QA usa PostgreSQL y Redis temporales. No utiliza la base empresarial y no debe borrar volúmenes productivos. Los archivos de prueba se escriben en el runtime temporal QA.

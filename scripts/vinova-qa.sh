@@ -13,21 +13,19 @@ COMPOSE=(docker compose --project-name "$PROJECT_NAME" -f "$PROJECT_ROOT/docker-
 
 mkdir -p "$PROJECT_ROOT/private/qa_reports"
 cd "$PROJECT_ROOT"
-
-cleanup() {
-  "${COMPOSE[@]}" down --remove-orphans >/dev/null 2>&1 || true
-}
+cleanup() { "${COMPOSE[@]}" down --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
-if ! docker info >/dev/null 2>&1; then
-  echo "Docker no esta iniciado o el motor no responde." >&2
-  exit 1
-fi
-
+docker info >/dev/null 2>&1 || { echo "Docker no esta iniciado o el motor no responde." >&2; exit 1; }
 "${COMPOSE[@]}" config --quiet
 
-echo "Construyendo el runner QA aislado..."
-"${COMPOSE[@]}" build qa_runner
+IMAGE_ID="$("${COMPOSE[@]}" images -q qa_runner 2>/dev/null | head -n1 || true)"
+if [[ -z "$IMAGE_ID" ]]; then
+  echo "La imagen QA no existe; construyendo una sola vez..."
+  "${COMPOSE[@]}" build qa_runner
+else
+  echo "Reutilizando la imagen QA existente; el codigo actual se monta en modo solo lectura."
+fi
 
 echo "Iniciando PostgreSQL y Redis temporales..."
 if ! "${COMPOSE[@]}" up -d --wait qa_db qa_redis; then

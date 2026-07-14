@@ -1,0 +1,16 @@
+CORRECCION DEL RUNNER QA E2E - ARGUMENTOS --rebuild
+
+Causa:
+El script scripts/qa-e2e.ps1 procesaba --rebuild dentro de un switch de PowerShell.
+Despues de reconocer la opcion, PowerShell continuaba con la validacion y la trataba
+como si fuera un nombre de escenario.
+
+Aplicacion:
+1. Cierre cualquier ejecucion QA activa.
+2. Extraiga este ZIP en la raiz de Vinova, donde estan manage.py y la carpeta scripts.
+3. Confirme el reemplazo de archivos.
+4. Ejecute:
+
+   scripts\qa-e2e.cmd documents --rebuild
+
+No cambia la version 0.23.2.8 ni elimina datos.

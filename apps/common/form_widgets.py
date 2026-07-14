@@ -13,3 +13,20 @@ def make_searchable_select(field, placeholder="Buscar en la lista..."):
     field.widget.attrs["data-searchable-select"] = "true"
     field.widget.attrs["data-search-placeholder"] = placeholder
     return field
+
+
+def configure_accessible_filter_fields(fields):
+    """Apply consistent styling and accessible names to compact filter forms.
+
+    Internal list templates render filter widgets directly to keep toolbars
+    compact. Because the Django ``label`` element is not rendered there, every
+    control must carry its own accessible name.
+    """
+
+    for name, field in fields.items():
+        field.widget.attrs.setdefault("class", "form-control")
+        field.widget.attrs.setdefault(
+            "aria-label",
+            field.label or name.replace("_", " ").title(),
+        )
+    return fields

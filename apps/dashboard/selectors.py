@@ -99,17 +99,18 @@ def admin_dashboard_context(user):
 def branch_dashboard_context(user):
     branch = _branch_filter(user)
     branch_filter = {"branch": branch} if branch else {}
+    customer_branch_filter = {"assigned_branch": branch} if branch else {}
     return {
         "branch": branch,
         "metrics": {
             "vehicles_available": Vehicle.objects.filter(status=Vehicle.Status.AVAILABLE, is_deleted=False, **branch_filter).count(),
             "vehicles_reserved": Vehicle.objects.filter(status=Vehicle.Status.RESERVED, is_deleted=False, **branch_filter).count(),
-            "customers": Customer.objects.filter(is_deleted=False, **branch_filter).count(),
+            "customers": Customer.objects.filter(is_deleted=False, **customer_branch_filter).count(),
             "sales_open": SaleRecord.objects.filter(is_deleted=False, **branch_filter).exclude(status__in=[SaleRecord.Status.SOLD, SaleRecord.Status.CANCELLED, SaleRecord.Status.VOID, SaleRecord.Status.EXPIRED]).count(),
             "low_stock": BranchStock.objects.filter(**branch_filter, minimum_stock__gt=0, quantity__lte=F("minimum_stock")).count(),
         },
         "recent_sales": SaleRecord.objects.filter(is_deleted=False, **branch_filter).select_related("customer", "vehicle")[:6],
-        "recent_customers": Customer.objects.filter(is_deleted=False, **branch_filter)[:6],
+        "recent_customers": Customer.objects.filter(is_deleted=False, **customer_branch_filter).select_related("assigned_branch", "assigned_advisor")[:6],
     }
 
 
@@ -153,7 +154,7 @@ def seller_dashboard_context(user):
         },
         "my_sales": qs[:8],
         "my_leads": leads[:8],
-        "recent_customers": Customer.objects.filter(is_deleted=False).select_related("branch", "assigned_advisor")[:6],
+        "recent_customers": Customer.objects.filter(is_deleted=False).select_related("assigned_branch", "assigned_advisor")[:6],
     }
 
 
@@ -203,7 +204,7 @@ def support_dashboard_context(user):
             "unread_notifications": unread_qs.count(),
             "new_leads": scoped_lead_queryset(user).filter(status=Lead.Status.NEW).count() if user.can_view_leads else 0,
         },
-        "recent_customers": Customer.objects.filter(is_deleted=False).select_related("branch", "assigned_advisor")[:8],
+        "recent_customers": Customer.objects.filter(is_deleted=False).select_related("assigned_branch", "assigned_advisor")[:8],
         "unread_notifications": unread_qs.select_related("notification")[:6],
     }
 

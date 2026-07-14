@@ -43,6 +43,7 @@ services:
       VINOVA_QA_ENVIRONMENT: docker-cli-isolated
       VINOVA_QA_IGNORE_PROJECT_ENV: "True"
       VINOVA_QA_RUNTIME_ROOT: /tmp/vinova-qa-runtime
+      PRIVATE_STORAGE_ROOT: /tmp/vinova-qa-runtime/private
       VINOVA_QA_PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
       RUFF_CACHE_DIR: /tmp/vinova-qa-cache/ruff
       XDG_CACHE_HOME: /tmp/vinova-qa-cache
@@ -51,6 +52,9 @@ services:
       PYTHONIOENCODING: utf-8
     command: python scripts/vinova_qa.py --profile ${VINOVA_QA_PROFILE:-quick}
     volumes:
+      # Ejecuta siempre el código actual del host sin reconstruir la imagen.
+      # El proyecto permanece de solo lectura y los reportes conservan escritura.
+      - ./:/app:ro
       - ./private/qa_reports:/app/private/qa_reports
     depends_on:
       qa_db:

@@ -1,0 +1,20 @@
+﻿VINOVA PRO v0.23.2.8 - HOTFIX FINAL RESPONSIVE
+
+Este parche NO cambia la versión y NO requiere reconstruir Docker.
+
+1. Extrae este ZIP directamente en la raíz de vinova-cns+.
+2. Acepta reemplazar los archivos.
+3. Ejecuta solamente:
+
+   scripts\vinova-e2e.cmd test_10
+
+4. Si test_10 pasa, ejecuta:
+
+   scripts\vinova-qa.cmd full
+
+La imagen QA existente se reutiliza. docker-compose.qa-cli.yml monta el código
+actual del host como /app:ro, por lo que cambios de Python, plantillas y CSS ya no
+requieren un build de varios minutos. Solo será necesario reconstruir cuando
+cambien dependencias o el Dockerfile.
+
+No ejecutes docker compose down -v.

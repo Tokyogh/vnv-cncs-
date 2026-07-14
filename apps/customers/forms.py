@@ -6,7 +6,7 @@ from apps.branches.models import Branch
 from apps.accounts.models import User
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.vehicles.models import Vehicle
-from apps.common.form_widgets import make_searchable_select
+from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
 
 
 class CustomerSearchForm(forms.Form):
@@ -25,8 +25,7 @@ class CustomerSearchForm(forms.Form):
         self.fields["customer_type"].choices = [("", "Todos los tipos")] + list(Customer.CustomerType.choices)
         self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
         self.fields["branch"].empty_label = "Todas las sucursales"
-        for field in self.fields.values():
-            field.widget.attrs.setdefault("class", "form-control")
+        configure_accessible_filter_fields(self.fields)
 
 
 class CustomerForm(forms.ModelForm):

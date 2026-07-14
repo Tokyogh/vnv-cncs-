@@ -71,7 +71,7 @@ html{scroll-behavior:smooth}.public-body{min-height:100vh;background:#f5f7fb;col
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.btn:disabled{cursor:not-allowed;opacity:.6}
 
 
-/* v0.23.2.6 Final E2E and mobile overflow stabilization */
+/* v1.0.0 Final E2E contract and accessibility stabilization */
 @media(max-width:760px){
   .app-shell,.main-content,.topbar,.toolbar,.panel-card,.table-panel,.responsive-table{min-width:0;max-width:100%}
   .main-content{padding:18px}
@@ -82,4 +82,20 @@ html{scroll-behavior:smooth}.public-body{min-height:100vh;background:#f5f7fb;col
   .internal-filter-form input,.internal-filter-form select,.internal-filter-form .searchable-select-wrap,.internal-filter-form .btn{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
   .responsive-table{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .data-table{min-width:720px}
+}
+
+/* v0.23.2.8 · Hotfix final responsive para tablet y runner QA sin rebuild */
+@media(max-width:900px){
+  .app-shell{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
+  .app-shell>*{min-width:0;max-width:100%}
+  .sidebar{position:static;top:auto;width:100%;height:auto;overflow:visible}
+  .main-content{width:100%;min-width:0;max-width:100%;padding:18px}
+  .topbar{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0;max-width:100%}
+  .topbar>*,.topbar-actions{min-width:0;max-width:100%}
+  .topbar-actions{width:100%;flex-wrap:wrap;align-items:stretch}
+  .topbar-actions>.btn,.topbar-actions>form,.topbar-actions .btn{max-width:100%}
+  .toolbar,.panel-card,.table-panel,.responsive-table,.metric-grid{min-width:0;max-width:100%}
+  .internal-filter-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;width:100%;gap:10px}
+  .internal-filter-form input,.internal-filter-form select,.internal-filter-form .searchable-select-wrap,.internal-filter-form .btn{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+  .responsive-table{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 }

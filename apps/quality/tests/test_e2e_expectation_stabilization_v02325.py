@@ -13,24 +13,29 @@ from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
 
 def _e2e_source() -> str:
-    path = Path(settings.BASE_DIR) / "tests" / "e2e" / "test_functional_flows.py"
-    return path.read_text(encoding="utf-8")
+    root = Path(settings.BASE_DIR)
+    paths = (
+        "tests/e2e/helpers/auth.py",
+        "tests/e2e/helpers/factories.py",
+        "tests/e2e/test_01_public.py",
+    )
+    return "\n".join((root / path).read_text(encoding="utf-8") for path in paths)
 
 
 def test_login_helper_validates_authenticated_internal_contract():
     source = _e2e_source()
 
     assert "window.location.pathname.startsWith('/dashboard/')" in source
-    assert 'locator("#main-content").is_visible()' in source
+    assert 'page.locator("#main-content").is_visible()' in source
     assert "nav[aria-label='Navegación interna']" in source
-    assert 'get_by_role("button", name="Salir").is_visible()' in source
+    assert 'page.get_by_role("button", name="Salir").is_visible()' in source
     assert 'assert "/accounts/profile/" in self.page.url' not in source
 
 
 def test_public_catalog_fixture_meets_real_publication_rule():
     source = _e2e_source()
-    fixture_start = source.index("self.vehicle = Vehicle.objects.create(")
-    fixture_end = source.index("self.customer = Customer.objects.create(", fixture_start)
+    fixture_start = source.index("test_case.vehicle = Vehicle.objects.create(")
+    fixture_end = source.index("test_case.customer = Customer.objects.create(", fixture_start)
     vehicle_fixture = source[fixture_start:fixture_end]
 
     assert "status=Vehicle.Status.AVAILABLE" in vehicle_fixture
@@ -109,5 +114,5 @@ def test_published_e2e_vehicle_is_visible_in_filtered_public_catalog(client):
 
 
 def test_product_version_is_v02325():
-    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2.6"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2.6"
+    assert settings.VINOVA_PRODUCT_VERSION == "1.0.0"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.0"

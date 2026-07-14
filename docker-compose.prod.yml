@@ -3,7 +3,7 @@ x-app: &app
     context: .
     args:
       REQUIREMENTS_FILE: production.txt
-  image: vinova-pro:0.23.2.6
+  image: vinova-pro:1.0.0
   env_file:
     - .env
   environment: &app-environment
@@ -139,7 +139,7 @@ services:
   nginx:
     build:
       context: docker/nginx
-    image: vinova-pro-nginx:0.23.2.6
+    image: vinova-pro-nginx:1.0.0
     environment:
       NGINX_TLS_ENABLED: ${NGINX_TLS_ENABLED:-false}
       NGINX_SERVER_NAME: ${NGINX_SERVER_NAME:-_}

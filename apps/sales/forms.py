@@ -11,7 +11,7 @@ from apps.customers.models import Customer
 from apps.inventory.models import InventoryItem
 from apps.sales.models import SaleLine, SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
-from apps.common.form_widgets import make_searchable_select
+from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
 
 
 class SaleSearchForm(forms.Form):
@@ -26,8 +26,7 @@ class SaleSearchForm(forms.Form):
         self.fields["kind"].choices = [("", "Todos los tipos")] + list(SaleRecord.Kind.choices)
         self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
         self.fields["branch"].empty_label = "Todas las sucursales"
-        for field in self.fields.values():
-            field.widget.attrs.setdefault("class", "form-control")
+        configure_accessible_filter_fields(self.fields)
 
 
 class SaleRecordForm(forms.ModelForm):

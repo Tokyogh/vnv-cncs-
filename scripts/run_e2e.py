@@ -14,27 +14,66 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-MODULE_BY_TEST = {
-    "test_01": "Público y solicitudes",
-    "test_02": "Autenticación y navegación",
-    "test_03": "Vehículos",
-    "test_04": "Clientes",
-    "test_05": "Inventario",
-    "test_06": "CRM, ventas y facturación",
-    "test_07": "Documentos, reportes e importaciones",
-    "test_08": "Privacidad, seguridad y continuidad",
-    "test_09": "Roles y permisos",
-    "test_10": "Responsive y accesibilidad",
+SCENARIOS = {
+    "public": ("tests/e2e/test_01_public.py", "Público y solicitudes"),
+    "auth": ("tests/e2e/test_02_auth.py", "Autenticación y navegación"),
+    "vehicles": ("tests/e2e/test_03_vehicles.py", "Vehículos"),
+    "customers": ("tests/e2e/test_04_customers.py", "Clientes"),
+    "inventory": ("tests/e2e/test_05_inventory.py", "Inventario"),
+    "sales": ("tests/e2e/test_06_sales.py", "CRM, ventas y facturación"),
+    "documents": ("tests/e2e/test_07_documents.py", "Documentos, reportes e importaciones"),
+    "security": ("tests/e2e/test_08_security.py", "Privacidad, seguridad y continuidad"),
+    "roles": ("tests/e2e/test_09_roles.py", "Roles y permisos"),
+    "accessibility": ("tests/e2e/test_10_accessibility.py", "Responsive y accesibilidad"),
+}
+
+LEGACY_ALIASES = {
+    "test_01": "public",
+    "test_02": "auth",
+    "test_03": "vehicles",
+    "test_04": "customers",
+    "test_05": "inventory",
+    "test_06": "sales",
+    "test_07": "documents",
+    "test_08": "security",
+    "test_09": "roles",
+    "test_10": "accessibility",
+}
+
+MODULE_BY_TEST_PREFIX = {
+    "test_01": SCENARIOS["public"][1],
+    "test_02": SCENARIOS["auth"][1],
+    "test_03": SCENARIOS["vehicles"][1],
+    "test_04": SCENARIOS["customers"][1],
+    "test_05": SCENARIOS["inventory"][1],
+    "test_06": SCENARIOS["sales"][1],
+    "test_07": SCENARIOS["documents"][1],
+    "test_08": SCENARIOS["security"][1],
+    "test_09": SCENARIOS["roles"][1],
+    "test_10": SCENARIOS["accessibility"][1],
 }
 
 
+class SafeArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        raise ValueError(message)
+
+
 def module_for(name: str) -> str:
-    return next((module for prefix, module in MODULE_BY_TEST.items() if name.startswith(prefix)), "Otros")
+    return next((module for prefix, module in MODULE_BY_TEST_PREFIX.items() if name.startswith(prefix)), "Otros")
 
 
 def parse_junit(path: Path, browser: str) -> list[dict]:
     if not path.exists():
-        return [{"browser": browser, "module": "Infraestructura E2E", "test": "junit", "status": "error", "message": "No se generó JUnit XML."}]
+        return [
+            {
+                "browser": browser,
+                "module": "Infraestructura E2E",
+                "test": "junit",
+                "status": "error",
+                "message": "No se generó JUnit XML.",
+            }
+        ]
     root = ET.parse(path).getroot()
     results = []
     for case in root.iter("testcase"):
@@ -64,8 +103,6 @@ def parse_junit(path: Path, browser: str) -> list[dict]:
 
 
 def browser_preflight(browsers: list[str]) -> tuple[dict[str, str], dict[str, str]]:
-    """Resolve installed browser executables before running the functional suite."""
-
     resolved: dict[str, str] = {}
     missing: dict[str, str] = {}
     try:
@@ -84,71 +121,148 @@ def browser_preflight(browsers: list[str]) -> tuple[dict[str, str], dict[str, st
     return resolved, missing
 
 
-def write_infrastructure_failure(output: Path, browsers: list[str], missing: dict[str, str], started: float) -> int:
-    message = "Playwright no encontró los navegadores instalados: " + ", ".join(
-        f"{name}={path}" for name, path in sorted(missing.items())
-    )
-    results = [
-        {
-            "browser": browser,
-            "module": "Infraestructura E2E",
-            "test": "browser_preflight",
-            "status": "error",
-            "duration_seconds": 0.0,
-            "message": message,
-        }
-        for browser in browsers
-    ]
-    summary = {
-        "schema_version": 1,
-        "browsers": browsers,
-        "duration_seconds": round(time.monotonic() - started, 3),
-        "status": "failed",
-        "counts": {"passed": 0, "failed": len(results), "skipped": 0},
-        "module_matrix": {
-            "Infraestructura E2E": {
-                "passed": 0,
-                "failed": 0,
-                "error": len(results),
-                "skipped": 0,
-                "total": len(results),
-            }
-        },
-        "results": results,
-        "commands": [],
+def resolve_output(root: Path, value: str) -> Path:
+    requested = Path(value)
+    return requested.resolve() if requested.is_absolute() else (root / requested).resolve()
+
+
+def output_from_raw_args(root: Path, argv: list[str]) -> Path:
+    default = "run/qa/e2e"
+    for index, token in enumerate(argv):
+        if token == "--output" and index + 1 < len(argv):
+            return resolve_output(root, argv[index + 1])
+        if token.startswith("--output="):
+            return resolve_output(root, token.split("=", 1)[1])
+    return resolve_output(root, default)
+
+
+def write_summary(output: Path, payload: dict) -> None:
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "summary.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def failure_summary(
+    output: Path,
+    *,
+    message: str,
+    phase: str,
+    browsers: list[str] | None = None,
+    selected_scenarios: list[str] | None = None,
+    started: float | None = None,
+    exit_code: int = 1,
+) -> int:
+    browsers = browsers or []
+    selected_scenarios = selected_scenarios or []
+    result = {
+        "browser": browsers[0] if browsers else "",
+        "module": "Infraestructura E2E",
+        "test": phase,
+        "status": "error",
+        "duration_seconds": 0.0,
+        "message": message,
     }
-    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    payload = {
+        "schema_version": 1,
+        "status": "failed",
+        "phase": phase,
+        "browsers": browsers,
+        "selected_scenarios": selected_scenarios,
+        "duration_seconds": round(time.monotonic() - started, 3) if started is not None else 0.0,
+        "counts": {"passed": 0, "failed": 1, "skipped": 0},
+        "module_matrix": {
+            "Infraestructura E2E": {"passed": 0, "failed": 0, "error": 1, "skipped": 0, "total": 1}
+        },
+        "results": [result],
+        "commands": [],
+        "exit_code": exit_code,
+    }
+    write_summary(output, payload)
     print(message, file=sys.stderr)
-    print(json.dumps({"status": "failed", "counts": summary["counts"], "module_matrix": summary["module_matrix"]}, ensure_ascii=False, indent=2))
-    return 1
+    print(f"Resumen: {output / 'summary.json'}")
+    return exit_code
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Ejecuta recorridos E2E de Vinova Pro con Playwright.")
-    parser.add_argument("--browsers", default="chromium", help="Lista separada por comas: chromium,firefox,webkit")
+def normalize_scenarios(positional: list[str], legacy_value: str) -> list[str]:
+    raw = list(positional)
+    if legacy_value:
+        if raw:
+            raise ValueError("No combines escenarios posicionales con --tests.")
+        raw = [item.strip() for item in legacy_value.split(",") if item.strip()]
+    if not raw:
+        raw = ["all"]
+
+    normalized = [LEGACY_ALIASES.get(item.lower(), item.lower()) for item in raw]
+    if "all" in normalized and len(normalized) > 1:
+        raise ValueError("Usa 'all' solo o varios nombres de escenario sin comas.")
+    if normalized == ["all"]:
+        return list(SCENARIOS)
+
+    invalid = sorted(set(normalized) - set(SCENARIOS))
+    if invalid:
+        allowed = ", ".join([*SCENARIOS, "all"])
+        raise ValueError(f"Escenarios E2E no permitidos: {', '.join(invalid)}. Usa: {allowed}.")
+    return list(dict.fromkeys(normalized))
+
+
+def build_parser() -> SafeArgumentParser:
+    parser = SafeArgumentParser(description="Ejecuta recorridos E2E aislados de Vinova Pro.")
+    parser.add_argument("scenarios", nargs="*", help="Nombres cerrados: public, auth, ..., accessibility o all")
+    parser.add_argument("--browsers", default="chromium", help="chromium, firefox, webkit o lista por comas")
     parser.add_argument("--output", default="run/qa/e2e")
     parser.add_argument("--record-video", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument("--fail-fast", action="store_true", help="Añade --maxfail=1 durante depuración dirigida")
+    parser.add_argument("--tests", default="", help=argparse.SUPPRESS)  # Compatibilidad v0.23.2.8 anterior
+    return parser
 
-    browsers = [item.strip() for item in args.browsers.split(",") if item.strip()]
-    invalid = sorted(set(browsers) - {"chromium", "firefox", "webkit"})
-    if invalid:
-        parser.error(f"Navegadores no permitidos: {', '.join(invalid)}")
 
+def main(argv: list[str] | None = None) -> int:
     root = Path(__file__).resolve().parent.parent
-    requested_output = Path(args.output)
-    output = requested_output.resolve() if requested_output.is_absolute() else (root / requested_output).resolve()
-    if output.exists():
-        shutil.rmtree(output)
-    output.mkdir(parents=True, exist_ok=True)
-
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    output = output_from_raw_args(root, raw_argv)
     started = time.monotonic()
+
+    try:
+        args = build_parser().parse_args(raw_argv)
+        selected = normalize_scenarios(args.scenarios, args.tests)
+        browsers = [item.strip().lower() for item in args.browsers.split(",") if item.strip()]
+        invalid_browsers = sorted(set(browsers) - {"chromium", "firefox", "webkit"})
+        if not browsers or invalid_browsers:
+            raise ValueError(
+                "Navegadores no permitidos: " + (", ".join(invalid_browsers) if invalid_browsers else "vacío")
+            )
+    except ValueError as exc:
+        return failure_summary(output, message=str(exc), phase="argument-validation", started=started, exit_code=2)
+
+    try:
+        if output.exists():
+            shutil.rmtree(output)
+        output.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return failure_summary(
+            output,
+            message=f"No se pudo preparar la salida E2E: {exc}",
+            phase="output-preparation",
+            browsers=browsers,
+            selected_scenarios=selected,
+            started=started,
+        )
+
     resolved_browsers, missing_browsers = browser_preflight(browsers)
     if missing_browsers:
-        return write_infrastructure_failure(output, browsers, missing_browsers, started)
+        message = "Playwright no encontró los navegadores instalados: " + ", ".join(
+            f"{name}={path}" for name, path in sorted(missing_browsers.items())
+        )
+        return failure_summary(
+            output,
+            message=message,
+            phase="browser_preflight",
+            browsers=browsers,
+            selected_scenarios=selected,
+            started=started,
+        )
 
     all_results: list[dict] = []
-    commands = []
+    commands: list[list[str]] = []
     return_code = 0
     for browser in browsers:
         browser_dir = output / browser
@@ -170,16 +284,34 @@ def main() -> int:
             "-m",
             "pytest",
             "-q",
-            "tests/e2e/test_functional_flows.py",
+            *(SCENARIOS[name][0] for name in selected),
             "--junitxml",
             str(junit),
         ]
+        if args.fail_fast:
+            command.append("--maxfail=1")
         commands.append(command)
-        process = subprocess.run(command, cwd=root, env=env, check=False)
-        return_code = max(return_code, process.returncode)
+        try:
+            process = subprocess.run(command, cwd=root, env=env, check=False)
+            return_code = max(return_code, process.returncode)
+        except OSError as exc:
+            return_code = max(return_code, 1)
+            all_results.append(
+                {
+                    "browser": browser,
+                    "module": "Infraestructura E2E",
+                    "test": "pytest-launch",
+                    "status": "error",
+                    "duration_seconds": 0.0,
+                    "message": str(exc),
+                }
+            )
+            continue
         all_results.extend(parse_junit(junit, browser))
 
-    matrix: dict[str, dict] = defaultdict(lambda: {"passed": 0, "failed": 0, "error": 0, "skipped": 0, "total": 0})
+    matrix: dict[str, dict] = defaultdict(
+        lambda: {"passed": 0, "failed": 0, "error": 0, "skipped": 0, "total": 0}
+    )
     for result in all_results:
         row = matrix[result["module"]]
         row[result["status"]] = row.get(result["status"], 0) + 1
@@ -188,6 +320,8 @@ def main() -> int:
     summary = {
         "schema_version": 1,
         "browsers": browsers,
+        "selected_scenarios": selected,
+        "fail_fast": args.fail_fast,
         "duration_seconds": round(time.monotonic() - started, 3),
         "status": "passed" if return_code == 0 else "failed",
         "counts": {
@@ -199,8 +333,15 @@ def main() -> int:
         "results": all_results,
         "commands": commands,
     }
-    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({"status": summary["status"], "counts": summary["counts"], "module_matrix": summary["module_matrix"]}, ensure_ascii=False, indent=2))
+    write_summary(output, summary)
+    print(
+        json.dumps(
+            {"status": summary["status"], "counts": summary["counts"], "module_matrix": summary["module_matrix"]},
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    print(f"Resumen: {output / 'summary.json'}")
     return return_code
 
 

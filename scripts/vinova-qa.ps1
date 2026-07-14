@@ -25,11 +25,19 @@ try {
     & docker @Compose config --quiet
     if ($LASTEXITCODE -ne 0) { throw "La configuracion de Docker Compose QA no es valida." }
 
-    Write-Host "Construyendo el runner QA aislado..."
-    & docker @Compose build qa_runner
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "La construccion fallo. El error real aparece en las lineas anteriores." -ForegroundColor Red
-        throw "No se pudo construir la imagen QA."
+    $RunnerImageName = "$ProjectName-qa_runner"
+    & docker image inspect $RunnerImageName *> $null
+    $RunnerImageExists = ($LASTEXITCODE -eq 0)
+    if (-not $RunnerImageExists) {
+        Write-Host "La imagen QA no existe; construyendo una sola vez..."
+        & docker @Compose build qa_runner
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "La construccion fallo. El error real aparece en las lineas anteriores." -ForegroundColor Red
+            throw "No se pudo construir la imagen QA."
+        }
+    }
+    else {
+        Write-Host "Reutilizando la imagen QA existente; el codigo actual se monta en modo solo lectura."
     }
 
     Write-Host "Iniciando PostgreSQL y Redis temporales..."

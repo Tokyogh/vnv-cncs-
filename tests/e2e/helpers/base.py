@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from playwright.sync_api import Browser, Page, sync_playwright
+
+from tests.e2e.helpers.auth import login as perform_login
+from tests.e2e.helpers.evidence import create_context, save_context_evidence
+from tests.e2e.helpers.factories import create_core_data
+
+os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
+
+
+class VinovaE2EBase(StaticLiveServerTestCase):
+    """Shared isolated browser/database setup for one business scenario."""
+
+    host = "127.0.0.1"
+    password = "Vinova-QA-Password-2026!"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.browser_name = os.getenv("VINOVA_E2E_BROWSER", "chromium")
+        cls.artifact_root = Path(os.getenv("VINOVA_E2E_ARTIFACT_ROOT", "run/qa/e2e")) / cls.browser_name
+        cls.artifact_root.mkdir(parents=True, exist_ok=True)
+        cls.playwright = sync_playwright().start()
+        browser_type = getattr(cls.playwright, cls.browser_name)
+        launch_kwargs = {"headless": True}
+        if cls.browser_name == "chromium":
+            launch_kwargs["args"] = ["--no-sandbox"]
+        executable_path = os.getenv("VINOVA_E2E_EXECUTABLE_PATH", "").strip()
+        if executable_path:
+            launch_kwargs["executable_path"] = executable_path
+        cls.browser: Browser = browser_type.launch(**launch_kwargs)
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            cls.browser.close()
+            cls.playwright.stop()
+        finally:
+            super().tearDownClass()
+
+    def setUp(self):
+        create_core_data(self)
+        self.context = create_context(self.browser, self.artifact_root)
+        self.page: Page = self.context.new_page()
+
+    def tearDown(self):
+        safe_name = self.id().rsplit(".", 1)[-1]
+        save_context_evidence(self.context, self.page, self.artifact_root / safe_name)
+
+    def login(self, user=None):
+        perform_login(self.page, self.live_server_url, user or self.admin, self.password)

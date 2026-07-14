@@ -1,0 +1,28 @@
+VINOVA PRO v0.23.2.8 — VALIDACIÓN DEL PAQUETE QA RECONSTRUIDO
+================================================================
+Fecha: 13 de julio de 2026
+
+VALIDACIONES EJECUTADAS EN ESTE ENTORNO
+---------------------------------------
+- Ruff: aprobado.
+- Django check: aprobado, 0 problemas.
+- Migraciones: sin cambios pendientes.
+- Pytest completo: 228 aprobadas, 10 E2E omitidas intencionalmente.
+- Pruebas de apps/quality: 69 aprobadas.
+- Escritura real de documento en PRIVATE_STORAGE_ROOT temporal: aprobada.
+- Release readiness estático: 9 verificaciones aprobadas.
+- OpenAPI v1: validado.
+- Dependencias en entorno virtual limpio: sin incompatibilidades.
+- Scripts Bash: sintaxis aprobada con bash -n.
+- Lanzadores CMD: CRLF confirmado.
+
+VALIDACIONES PENDIENTES EN EL EQUIPO DEL USUARIO
+------------------------------------------------
+- Docker Desktop/Windows.
+- PostgreSQL 16 y Redis 7 mediante Compose QA.
+- Los 10 E2E juntos en Chromium, dos veces consecutivas.
+- Perfil full completo.
+- Perfil release.
+- Firefox y WebKit.
+
+Este archivo no declara release_ready=true y no autoriza v1.0.

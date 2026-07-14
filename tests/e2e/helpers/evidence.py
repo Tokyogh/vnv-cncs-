@@ -1,0 +1,25 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from playwright.sync_api import Browser
+
+
+def create_context(browser: Browser, artifact_root: Path):
+    record_video = os.getenv("VINOVA_E2E_RECORD_VIDEO", "False").lower() in {"1", "true", "yes"}
+    kwargs = {"viewport": {"width": 1440, "height": 1000}, "locale": "es-EC"}
+    if record_video:
+        kwargs["record_video_dir"] = str(artifact_root / "videos")
+    context = browser.new_context(**kwargs)
+    context.tracing.start(screenshots=True, snapshots=True, sources=True)
+    return context
+
+
+def save_context_evidence(context, page, destination: Path) -> None:
+    destination.mkdir(parents=True, exist_ok=True)
+    try:
+        page.screenshot(path=str(destination / "final.png"), full_page=True)
+    finally:
+        context.tracing.stop(path=str(destination / "trace.zip"))
+        context.close()

@@ -147,14 +147,15 @@ def test_windows_cmd_launcher_scopes_execution_policy_bypass():
 
 
 def test_product_version_is_v02325():
-    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2.6"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2.6"
+    assert settings.VINOVA_PRODUCT_VERSION == "1.0.0"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.0"
 
 
-def test_e2e_suite_has_ten_explicit_business_scenarios():
-    path = Path(settings.BASE_DIR) / "tests" / "e2e" / "test_functional_flows.py"
-    source = path.read_text(encoding="utf-8")
-    assert source.count("    def test_") == 10
+def test_e2e_suite_has_ten_independent_business_scenarios():
+    directory = Path(settings.BASE_DIR) / "tests" / "e2e"
+    scenario_files = sorted(directory.glob("test_[0-9][0-9]_*.py"))
+    assert len(scenario_files) == 10
+    combined = "\n".join(path.read_text(encoding="utf-8") for path in scenario_files)
     for module_name in (
         "vehicle_creation_flow",
         "customer_creation_flow",
@@ -163,4 +164,4 @@ def test_e2e_suite_has_ten_explicit_business_scenarios():
         "role_and_permission_boundaries",
         "responsive_keyboard_and_accessibility_basics",
     ):
-        assert module_name in source
+        assert module_name in combined

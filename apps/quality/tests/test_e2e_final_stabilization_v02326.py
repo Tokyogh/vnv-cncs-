@@ -12,7 +12,7 @@ def _read(relative: str) -> str:
 
 
 def test_public_request_flow_uses_stable_success_contract():
-    source = _read("tests/e2e/test_functional_flows.py")
+    source = _read("tests/e2e/test_01_public.py")
     template = _read("templates/leads/public/request_success.html")
 
     assert 'get_by_role("button", name="Enviar solicitud")' in source
@@ -43,7 +43,7 @@ def test_public_success_page_renders_confirmation(client):
     assert lead.code.encode("utf-8") in response.content
 
 def test_inventory_action_has_specific_accessible_name():
-    source = _read("tests/e2e/test_functional_flows.py")
+    source = _read("tests/e2e/test_05_inventory.py")
     template = _read("templates/inventory/internal/item_form.html")
 
     assert '>Guardar artículo</button>' in template
@@ -51,7 +51,7 @@ def test_inventory_action_has_specific_accessible_name():
 
 
 def test_document_e2e_uses_allowed_pdf_and_verifies_persistence():
-    source = _read("tests/e2e/test_functional_flows.py")
+    source = _read("tests/e2e/test_07_documents.py")
 
     assert 'NamedTemporaryFile(suffix=".pdf"' in source
     assert r'b"%PDF-1.4\n"' in source
@@ -62,7 +62,7 @@ def test_document_e2e_uses_allowed_pdf_and_verifies_persistence():
 def test_mobile_internal_filters_are_contained():
     css = _read("static/css/vinova.css")
 
-    assert "v0.23.2.6 Final E2E and mobile overflow stabilization" in css
+    assert "v1.0.0 Final E2E contract and accessibility stabilization" in css
     assert ".internal-filter-form{display:grid" in css
     assert ".main-content{padding:18px}" in css
     assert ".responsive-table{overflow-x:auto" in css
@@ -70,13 +70,13 @@ def test_mobile_internal_filters_are_contained():
 
 
 def test_responsive_failure_reports_offending_elements():
-    source = _read("tests/e2e/test_functional_flows.py")
+    source = _read("tests/e2e/helpers/assertions.py")
 
     assert "const viewportWidth = document.documentElement.clientWidth" in source
     assert "item.right > viewportWidth + 2 || item.left < -2" in source
     assert "{offenders}" in source
 
 
-def test_product_version_is_v02326():
-    assert settings.VINOVA_PRODUCT_VERSION == "0.23.2.6"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "0.23.2.6"
+def test_product_version_is_v02327():
+    assert settings.VINOVA_PRODUCT_VERSION == "1.0.0"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.0"

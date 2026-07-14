@@ -2,7 +2,19 @@
 markers = ["e2e: recorridos funcionales Playwright aislados"]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py", "*_test.py"]
+testpaths = ["apps", "tests"]
+norecursedirs = [
+  ".git",
+  ".pytest_cache",
+  ".ruff_cache",
+  "backups",
+  "logs",
+  "media",
+  "private",
+  "run",
+  "staticfiles",
+]
+
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-

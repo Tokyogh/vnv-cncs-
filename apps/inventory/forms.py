@@ -5,7 +5,7 @@ from django.utils.text import slugify
 
 from apps.branches.models import Branch
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
-from apps.common.form_widgets import make_searchable_select
+from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
 
 
 class InventoryItemSearchForm(forms.Form):
@@ -20,8 +20,7 @@ class InventoryItemSearchForm(forms.Form):
         self.fields["item_type"].choices = [("", "Todos los tipos")] + list(InventoryItem.ItemType.choices)
         self.fields["category"].queryset = InventoryCategory.objects.filter(is_active=True).order_by("name")
         self.fields["category"].empty_label = "Todas las categorías"
-        for field in self.fields.values():
-            field.widget.attrs.setdefault("class", "form-control")
+        configure_accessible_filter_fields(self.fields)
         make_searchable_select(self.fields["category"], "Buscar categoría...")
 
 
