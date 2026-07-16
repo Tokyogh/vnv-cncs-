@@ -62,6 +62,7 @@ class SmokeConfig:
     allow_http_local: bool = False
     demo_confirmation: str = ""
     retain_confirmation: str = ""
+    role_credentials_file: Path | None = None
     run_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
 
     @property

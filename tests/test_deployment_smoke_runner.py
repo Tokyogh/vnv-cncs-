@@ -86,3 +86,73 @@ def test_missing_browser_dependency_generates_summary(tmp_path, monkeypatch):
     payload = json.loads(summaries[0].read_text(encoding="utf-8"))
     assert payload["exit_code"] == 3
     assert payload["checks"][0]["code"] == "runner.dependencies"
+
+
+def test_roles_scenario_accepts_manifest_without_primary_credentials(tmp_path):
+    manifest = tmp_path / "roles.json"
+    manifest.write_text("{}", encoding="utf-8")
+    args = runner.build_parser().parse_args(
+        [
+            "http://127.0.0.1:8000",
+            "--allow-http-local",
+            "--scenario",
+            "roles",
+            "--role-credentials-file",
+            str(manifest),
+        ]
+    )
+    config = runner.validate_config(args)
+    assert config.scenarios == ["roles"]
+    assert config.role_credentials_file == manifest.resolve()
+
+
+def test_roles_scenario_requires_manifest():
+    args = runner.build_parser().parse_args(
+        ["http://127.0.0.1:8000", "--allow-http-local", "--scenario", "roles"]
+    )
+    with pytest.raises(runner.ConfigurationError, match="role-credentials-file"):
+        runner.validate_config(args)
+
+
+def test_role_response_classification():
+    from tests.deployment_smoke.test_roles import _is_allowed_response
+
+    assert _is_allowed_response(200, "") is True
+    assert _is_allowed_response(302, "/dashboard/") is True
+    assert _is_allowed_response(302, "/accounts/profile/") is False
+    assert _is_allowed_response(403, "") is False
+
+
+class _CookieContext:
+    def __init__(self, cookies):
+        self._cookies = cookies
+
+    def cookies(self):
+        return self._cookies
+
+
+class _CookieSession:
+    def __init__(self, cookies):
+        self.context = _CookieContext(cookies)
+
+
+def _local_http_cookies():
+    return [
+        {"name": "csrftoken", "secure": False, "httpOnly": False, "sameSite": "Lax"},
+        {"name": "sessionid", "secure": False, "httpOnly": True, "sameSite": "Lax"},
+    ]
+
+
+def test_cookie_security_is_warning_for_explicit_local_http():
+    from tests.deployment_smoke.test_security import _cookies
+
+    result = _cookies(_CookieSession(_local_http_cookies()), "production", allow_http_local=True)
+    assert result["status"] == "warning"
+    assert result["insecure_local_cookies"] == ["csrftoken", "sessionid"]
+
+
+def test_cookie_security_remains_required_for_real_production():
+    from tests.deployment_smoke.test_security import _cookies
+
+    with pytest.raises(AssertionError, match="sin Secure"):
+        _cookies(_CookieSession(_local_http_cookies()), "production", allow_http_local=False)

@@ -44,11 +44,48 @@ def select_value_if_present(page: Page, name: str, value: str) -> bool:
 
 
 def assert_no_overflow(page: Page) -> None:
-    overflow = page.evaluate(
-        "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2"
+    result = page.evaluate(
+        """
+        () => {
+          const root = document.documentElement;
+          const viewportWidth = root.clientWidth;
+          const overflow = root.scrollWidth > viewportWidth + 2;
+          const offenders = [...document.body.querySelectorAll('*')]
+            .filter(el => {
+              const style = getComputedStyle(el);
+              if (style.display === 'none' || style.visibility === 'hidden') return false;
+              const rect = el.getBoundingClientRect();
+              return rect.width > 0 && (rect.right > viewportWidth + 2 || rect.left < -2);
+            })
+            .slice(0, 8)
+            .map(el => {
+              const rect = el.getBoundingClientRect();
+              return {
+                tag: el.tagName.toLowerCase(),
+                id: el.id || '',
+                classes: [...el.classList].slice(0, 4).join('.'),
+                left: Math.round(rect.left),
+                right: Math.round(rect.right),
+                width: Math.round(rect.width),
+                scrollWidth: el.scrollWidth,
+                clientWidth: el.clientWidth,
+              };
+            });
+          return {overflow, viewportWidth, scrollWidth: root.scrollWidth, offenders};
+        }
+        """
     )
-    if overflow:
-        raise AssertionError(f"Se detectó overflow horizontal en {page.url}.")
+    if result["overflow"]:
+        offenders = ", ".join(
+            f"{item['tag']}#{item['id']}.{item['classes']} "
+            f"[{item['left']}..{item['right']}; w={item['width']}]"
+            for item in result["offenders"]
+        ) or "sin elemento identificado"
+        raise AssertionError(
+            "Se detectó overflow horizontal en "
+            f"{page.url} (viewport={result['viewportWidth']}, scroll={result['scrollWidth']}). "
+            f"Elementos: {offenders}."
+        )
 
 
 def unlabeled_controls(page: Page) -> list[str]:

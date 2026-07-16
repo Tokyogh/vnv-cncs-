@@ -102,7 +102,6 @@ AUTH_SCENARIOS = {
     "assets",
     "navigation",
     "security",
-    "roles",
     "customers",
     "vehicles",
     "inventory",
@@ -149,6 +148,7 @@ def build_parser() -> SafeArgumentParser:
     parser.add_argument("--confirm-retain-demo-data", default=os.getenv("VINOVA_SMOKE_RETAIN_CONFIRM", ""))
     parser.add_argument("--confirm-demo-target", default=os.getenv("VINOVA_SMOKE_DEMO_CONFIRM", ""))
     parser.add_argument("--allow-http-local", action="store_true")
+    parser.add_argument("--role-credentials-file", type=Path, default=os.getenv("VINOVA_SMOKE_ROLE_CREDENTIALS_FILE"))
     return parser
 
 
@@ -195,6 +195,9 @@ def validate_config(args: argparse.Namespace) -> SmokeConfig:
             raise ConfigurationError(f"--retain-demo-data requiere --confirm-retain-demo-data {expected!r}.")
     if any(item in AUTH_SCENARIOS for item in scenarios) and (not args.username or not args.password):
         raise PermissionError("Faltan VINOVA_SMOKE_USERNAME y VINOVA_SMOKE_PASSWORD.")
+    role_credentials_file = Path(args.role_credentials_file).resolve() if args.role_credentials_file else None
+    if "roles" in scenarios and (role_credentials_file is None or not role_credentials_file.is_file()):
+        raise ConfigurationError("El escenario roles requiere --role-credentials-file con un manifest existente.")
     report_root = args.report_dir if args.report_dir.is_absolute() else (ROOT / args.report_dir)
     return SmokeConfig(
         base_url=base_url,
@@ -214,6 +217,7 @@ def validate_config(args: argparse.Namespace) -> SmokeConfig:
         allow_http_local=args.allow_http_local,
         demo_confirmation=args.confirm_demo_target,
         retain_confirmation=args.confirm_retain_demo_data,
+        role_credentials_file=role_credentials_file,
     )
 
 

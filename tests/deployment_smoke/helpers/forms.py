@@ -9,7 +9,30 @@ if TYPE_CHECKING:
 
 
 def submit_and_wait(page: Page, button_name: str | re.Pattern[str] | None = None) -> str:
-    button = page.get_by_role("button", name=button_name) if button_name is not None else page.locator("form button[type='submit'], form button:not([type])").last
+    button = (
+        page.get_by_role("button", name=button_name)
+        if button_name is not None
+        else page.locator("form button[type='submit'], form button:not([type])").last
+    )
+    form = button.locator("xpath=ancestor::form[1]")
+    if form.count() == 0:
+        raise AssertionError("El botón de envío no pertenece a un formulario.")
+    invalid_controls = form.evaluate(
+        """
+        form => [...form.elements]
+          .filter(control => typeof control.checkValidity === 'function' && !control.checkValidity())
+          .map(control => ({
+            name: control.name || control.id || control.tagName.toLowerCase(),
+            message: control.validationMessage || 'valor inválido',
+          }))
+        """
+    )
+    if invalid_controls:
+        summary = ", ".join(
+            f"{item['name']}: {item['message']}"
+            for item in invalid_controls
+        )
+        raise AssertionError(f"El formulario no puede enviarse por validación del navegador: {summary}")
     with page.expect_navigation(wait_until="domcontentloaded"):
         button.click()
     return page.url

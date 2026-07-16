@@ -144,7 +144,7 @@ def _inventory(state, session) -> dict:  # noqa: ANN001
     form = page.locator("form.inventory-inline-form")
     if form.count() == 0:
         raise AssertionError("El detalle no contiene el formulario de movimiento de stock.")
-    select_first_nonempty(page, "branch")
+    branch_value = select_first_nonempty(page, "branch")
     select_value_if_present(page, "movement_type", "in")
     fill_if_present(page, "quantity", "2")
     fill_if_present(page, "reference", marker)
@@ -152,6 +152,8 @@ def _inventory(state, session) -> dict:  # noqa: ANN001
     if "2" not in page.locator("body").inner_text():
         raise AssertionError("No se pudo confirmar el movimiento de entrada.")
 
+    if not select_value_if_present(page, "branch", branch_value):
+        raise AssertionError("La sucursal usada en la entrada ya no está disponible para validar la salida.")
     select_value_if_present(page, "movement_type", "out")
     fill_if_present(page, "quantity", "999999")
     fill_if_present(page, "reference", f"NEG-{marker}")

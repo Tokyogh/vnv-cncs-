@@ -69,7 +69,7 @@ services:
       mailpit:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "test \"$$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --header 'Host: $${VINOVA_HEALTHCHECK_HOST:-localhost}' http://127.0.0.1:8000/health/live/)\" = 200"]
+      test: ["CMD-SHELL", "test \"$$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --header Host:$${VINOVA_HEALTHCHECK_HOST:-localhost} http://127.0.0.1:8000/health/live/)\" = 200"]
       interval: 15s
       timeout: 5s
       start_period: 30s

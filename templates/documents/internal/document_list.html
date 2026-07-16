@@ -19,9 +19,13 @@
 
 <section class="toolbar panel-card compact">
   <form method="get" class="search-form internal-filter-form documents-filter-form">
+    <label class="sr-only" for="{{ search_form.q.id_for_label }}">{{ search_form.q.label }}</label>
     {{ search_form.q }}
+    <label class="sr-only" for="{{ search_form.document_type.id_for_label }}">{{ search_form.document_type.label }}</label>
     {{ search_form.document_type }}
+    <label class="sr-only" for="{{ search_form.status.id_for_label }}">{{ search_form.status.label }}</label>
     {{ search_form.status }}
+    <label class="sr-only" for="{{ search_form.branch.id_for_label }}">{{ search_form.branch.label }}</label>
     {{ search_form.branch }}
     <button class="btn btn-primary">Filtrar</button>
     <a class="btn btn-light" href="{% url 'documents_internal:list' %}">Limpiar</a>

@@ -45,12 +45,8 @@ VINOVA_SMOKE_REPORT_DIR
 VINOVA_SMOKE_ALLOW_WRITE
 VINOVA_SMOKE_DEMO_CONFIRM
 VINOVA_SMOKE_RETAIN_CONFIRM
-VINOVA_SMOKE_AUDITOR_USERNAME
-VINOVA_SMOKE_AUDITOR_PASSWORD
-VINOVA_SMOKE_CLIENT_USERNAME
-VINOVA_SMOKE_CLIENT_PASSWORD
-VINOVA_SMOKE_INACTIVE_USERNAME
-VINOVA_SMOKE_INACTIVE_PASSWORD
+VINOVA_SMOKE_ROLE_CREDENTIALS_FILE
+VINOVA_SMOKE_ALLOW_ROLE_PROVISION
 ```
 
 Las contraseñas no se escriben en argumentos en CI; se cargan como secretos del entorno. El bot no registra cookies, tokens ni contraseñas.
@@ -61,7 +57,7 @@ Las contraseñas no se escriben en argumentos en CI; se cargan como secretos del
 scripts\qa-deployment-smoke.cmd https://vinova.empresa.com --mode production
 ```
 
-Comprueba DNS, TLS, redirección a HTTPS, portada, recursos, login, healthchecks, navegación privada, seguridad, roles configurados, responsive y logout. No ejecuta flujos de negocio de escritura.
+Comprueba DNS, TLS, redirección a HTTPS, portada, recursos, login, healthchecks, navegación privada, seguridad, matriz de roles, responsive y logout. No ejecuta flujos de negocio de escritura. El escenario `roles` requiere un manifest técnico previamente preparado; en producción nunca se crean cuentas automáticamente.
 
 Escenario dirigido sin credenciales:
 
@@ -69,6 +65,14 @@ Escenario dirigido sin credenciales:
 scripts\qa-deployment-smoke.cmd https://vinova.empresa.com --scenario tls
 scripts\qa-deployment-smoke.cmd https://vinova.empresa.com --scenario public
 ```
+
+## Matriz automática de roles en local
+
+```powershell
+scripts\qa-deployment-smoke-roles-local.cmd
+```
+
+Crea cuentas temporales, ejecuta la matriz completa y las desactiva en un bloque `finally`. El reporte HTML incluye el resultado permitido/bloqueado por rol y capacidad.
 
 ## Staging con escritura y limpieza
 
@@ -121,7 +125,8 @@ No se aceptan nombres arbitrarios ni listas con comas. Para varios escenarios, r
 - TLS se valida con el almacén de confianza del sistema. No existe `verify=False` ni `ignore-certificate-errors`.
 - Los reintentos se aplican únicamente a DNS, TLS, navegación y recursos potencialmente transitorios.
 - `/health/dependencies/` se consulta solo con una cuenta staff; `/health/live/` y `/health/ready/` son públicos.
-- Las credenciales de auditor, cliente e inactivo son opcionales. Si no se configuran, esos controles quedan omitidos de forma no obligatoria y el reporte lo indica.
+- La matriz de roles usa un manifest efímero con los 13 roles y un usuario inactivo. El manifest se elimina después de la ejecución local automática.
+- La creación automática de cuentas está bloqueada en producción y requiere autorización explícita en local/staging/demo.
 - La cuenta principal de staging/demo debe tener permisos mínimos para los módulos que se ejecuten.
 
 ## CI/CD

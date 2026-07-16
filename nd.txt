@@ -65,3 +65,9 @@ $env:WEASYPRINT_DLL_DIRECTORIES="C:\msys64\ucrt64\bin"
 usuario
 
 VinovaAdmin2026*
+
+"
+
+$env:VINOVA_SMOKE_USERNAME="usuario@vinova.local"
+$env:VINOVA_SMOKE_PASSWORD="VinovaAdmin2026*
+$env:VINOVA_SMOKE_ALLOW_WRITE="true"

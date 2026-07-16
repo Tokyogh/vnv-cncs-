@@ -46,7 +46,7 @@ def run(state, session=None):  # noqa: ANN001
             code="security.cookies",
             scenario="security",
             title="Cookies de sesión seguras",
-            callback=lambda: _cookies(session, config.mode),
+            callback=lambda: _cookies(session, config.mode, config.allow_http_local),
         )
         run_check(
             state,
@@ -107,23 +107,27 @@ def _api_docs(base_url: str, timeout: int, mode: str) -> dict:
     return {"routes": results}
 
 
-def _cookies(session, mode: str) -> dict:  # noqa: ANN001
+def _cookies(session, mode: str, allow_http_local: bool = False) -> dict:  # noqa: ANN001
     assert session.context is not None
     cookies = session.context.cookies()
     session_cookies = [cookie for cookie in cookies if cookie["name"] in {"sessionid", "csrftoken"}]
     if not session_cookies:
         raise AssertionError("No se encontraron cookies de sesión/CSRF tras el login.")
     problems = []
+    insecure_local_cookies = []
+    require_secure = mode == "production" and not allow_http_local
     for cookie in session_cookies:
-        if mode == "production" and not cookie.get("secure"):
+        if require_secure and not cookie.get("secure"):
             problems.append(f"{cookie['name']} sin Secure")
+        elif mode == "production" and allow_http_local and not cookie.get("secure"):
+            insecure_local_cookies.append(cookie["name"])
         if cookie["name"] == "sessionid" and not cookie.get("httpOnly"):
             problems.append("sessionid sin HttpOnly")
         if str(cookie.get("sameSite", "")).lower() not in {"lax", "strict"}:
             problems.append(f"{cookie['name']} SameSite={cookie.get('sameSite')}")
     if problems:
         raise AssertionError("; ".join(problems))
-    return {
+    result = {
         "cookies": [
             {
                 "name": cookie["name"],
@@ -134,6 +138,16 @@ def _cookies(session, mode: str) -> dict:  # noqa: ANN001
             for cookie in session_cookies
         ]
     }
+    if insecure_local_cookies:
+        result.update(
+            status="warning",
+            message=(
+                "Cookies Secure no exigidas por la excepción explícita --allow-http-local; "
+                "deben validarse nuevamente sobre HTTPS en staging o producción."
+            ),
+            insecure_local_cookies=sorted(insecure_local_cookies),
+        )
+    return result
 
 
 def _private_download(session) -> dict:  # noqa: ANN001

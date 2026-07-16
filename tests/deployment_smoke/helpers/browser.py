@@ -23,6 +23,7 @@ class BrowserSession:
         headless: bool,
         output_dir: Path,
         record_video: bool,
+        shared_browser: Browser | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.browser_name = browser_name
@@ -30,32 +31,40 @@ class BrowserSession:
         self.headless = headless
         self.output_dir = output_dir
         self.record_video = record_video
+        self.shared_browser = shared_browser
         self.playwright: Playwright | None = None
         self.browser: Browser | None = None
+        self._owns_playwright = False
+        self._owns_browser = False
         self.context: BrowserContext | None = None
         self.page: Page | None = None
         self.screenshot_count = 0
 
     def __enter__(self) -> "BrowserSession":
         self.output_dir.mkdir(parents=True, exist_ok=True)
-        try:
-            from playwright.sync_api import sync_playwright
-        except ModuleNotFoundError as exc:
-            raise BrowserDependencyError(
-                "Playwright no está instalado. Instala requirements/local.txt y los navegadores requeridos."
-            ) from exc
-        self.playwright = sync_playwright().start()
-        browser_type = getattr(self.playwright, self.browser_name)
-        try:
-            self.browser = browser_type.launch(headless=self.headless)
-        except Exception as exc:  # noqa: BLE001
-            message = str(exc)
-            if "Executable doesn't exist" in message or "playwright install" in message.lower():
+        if self.shared_browser is not None:
+            self.browser = self.shared_browser
+        else:
+            try:
+                from playwright.sync_api import sync_playwright
+            except ModuleNotFoundError as exc:
                 raise BrowserDependencyError(
-                    f"El navegador Playwright {self.browser_name} no está instalado. "
-                    f"Ejecuta: python -m playwright install {self.browser_name}."
+                    "Playwright no está instalado. Instala requirements/local.txt y los navegadores requeridos."
                 ) from exc
-            raise
+            self.playwright = sync_playwright().start()
+            self._owns_playwright = True
+            browser_type = getattr(self.playwright, self.browser_name)
+            try:
+                self.browser = browser_type.launch(headless=self.headless)
+                self._owns_browser = True
+            except Exception as exc:  # noqa: BLE001
+                message = str(exc)
+                if "Executable doesn't exist" in message or "playwright install" in message.lower():
+                    raise BrowserDependencyError(
+                        f"El navegador Playwright {self.browser_name} no está instalado. "
+                        f"Ejecuta: python -m playwright install {self.browser_name}."
+                    ) from exc
+                raise
         context_kwargs: dict[str, object] = {
             "ignore_https_errors": False,
             "viewport": {"width": 1440, "height": 900},
@@ -83,9 +92,9 @@ class BrowserSession:
         finally:
             if self.context:
                 self.context.close()
-            if self.browser:
+            if self.browser and self._owns_browser:
                 self.browser.close()
-            if self.playwright:
+            if self.playwright and self._owns_playwright:
                 self.playwright.stop()
 
     def url(self, path: str) -> str:

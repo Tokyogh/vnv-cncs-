@@ -24,6 +24,13 @@ def company():
 
 
 @pytest.mark.django_db
+def test_anonymous_user_is_redirected_from_enterprise_center(client, company):
+    response = client.get("/dashboard/company/")
+    assert response.status_code == 302
+    assert response.url.startswith("/accounts/login/")
+
+
+@pytest.mark.django_db
 def test_common_user_cannot_access_enterprise_center(client, django_user_model, company):
     user = django_user_model.objects.create_user(username="clientecc", email="clientecc@example.com", password="x")
     client.force_login(user)

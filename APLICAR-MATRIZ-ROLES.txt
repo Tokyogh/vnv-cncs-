@@ -1,0 +1,9 @@
+Extrae el contenido de este ZIP directamente dentro de la raíz de vinova-cns+ y acepta reemplazar los archivos existentes.
+
+Después ejecuta:
+
+scripts\qa-full.cmd
+scripts\qa-release.cmd
+scripts\qa-deployment-smoke-roles-local.cmd
+
+El último comando crea cuentas temporales para los 13 roles, ejecuta la matriz y las desactiva automáticamente.

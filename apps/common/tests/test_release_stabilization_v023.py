@@ -4,6 +4,7 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
+import yaml
 from django.conf import settings
 from django.core.management import call_command
 from django.http import HttpResponse
@@ -135,3 +136,22 @@ def test_vehicle_media_properties_reuse_catalog_prefetch(django_assert_num_queri
 )
 def test_release_zip_exclusion_policy(path: Path, expected: bool):
     assert should_include(path) is expected
+
+
+@pytest.mark.parametrize("compose_filename", ["docker-compose.yml", "docker-compose.prod.yml"])
+def test_web_healthcheck_expands_configured_host(compose_filename: str):
+    compose = yaml.safe_load((Path(settings.BASE_DIR) / compose_filename).read_text(encoding="utf-8"))
+    command = compose["services"]["web"]["healthcheck"]["test"][1]
+
+    assert "--header 'Host: $${VINOVA_HEALTHCHECK_HOST" not in command
+    assert "--header Host:$${VINOVA_HEALTHCHECK_HOST" in command
+
+
+def test_internal_shell_keeps_mobile_single_column_after_inventory_hotfix():
+    css = (Path(settings.BASE_DIR) / "static/css/vinova.css").read_text(encoding="utf-8")
+    marker = "/* v1.0.0 · Contención responsive del inventario para QA local */"
+    hotfix = css.split(marker, maxsplit=1)[1]
+
+    assert "@media(min-width:901px){.app-shell{grid-template-columns:280px minmax(0,1fr)}}" in hotfix
+    assert "\n.app-shell{grid-template-columns:280px minmax(0,1fr)}" not in hotfix
+

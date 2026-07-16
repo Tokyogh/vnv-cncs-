@@ -18,6 +18,8 @@ class EnterpriseManageMixin(PermissionCodeRequiredMixin):
     permission_code = "enterprise.manage"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not request.user.is_superuser and not request.user.has_perm_code("enterprise.manage"):
             raise PermissionDenied("Solo el rango más alto puede administrar el centro empresarial.")
         self.company = get_primary_company()

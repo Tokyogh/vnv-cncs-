@@ -40,6 +40,59 @@ def write_junit(state: RunState) -> Path:
     return path
 
 
+
+def _role_matrix_html(state: RunState) -> str:
+    matrix = state.metadata.get("role_matrix")
+    if not isinstance(matrix, dict) or not matrix:
+        return ""
+    role_rows = []
+    for role, details in matrix.items():
+        if role == "inactive":
+            role_rows.append(
+                f"<tr><td><strong>{html.escape(role)}</strong></td><td colspan='5'>"
+                f"{'BLOQUEADO' if details.get('login_blocked') else 'REVISAR'}</td></tr>"
+            )
+            continue
+        cells = details.get("cells", []) if isinstance(details, dict) else []
+        allowed = sum(cell.get("actual") == "PERMITIDO" for cell in cells)
+        blocked = sum(cell.get("actual") == "BLOQUEADO" for cell in cells)
+        mismatches = sum(not cell.get("matches", False) for cell in cells)
+        role_rows.append(
+            "<tr>"
+            f"<td><strong>{html.escape(role)}</strong></td>"
+            f"<td>{allowed}</td><td>{blocked}</td><td>{len(cells)}</td>"
+            f"<td>{mismatches}</td><td>{html.escape(str(details.get('dashboard_expected', '—')))}</td>"
+            "</tr>"
+        )
+    detail_rows = []
+    for role, details in matrix.items():
+        if role == "inactive" or not isinstance(details, dict):
+            continue
+        for cell in details.get("cells", []):
+            status = "passed" if cell.get("matches") else "failed"
+            detail_rows.append(
+                "<tr>"
+                f"<td>{html.escape(role)}</td><td>{html.escape(str(cell.get('label', '')))}</td>"
+                f"<td><code>{html.escape(str(cell.get('path', '')))}</code></td>"
+                f"<td>{html.escape(str(cell.get('expected', '')))}</td>"
+                f"<td>{html.escape(str(cell.get('actual', '')))}</td>"
+                f"<td>{html.escape(str(cell.get('status_code', '')))}</td>"
+                f"<td><span class='status {status}'>{'OK' if status == 'passed' else 'DIFERENCIA'}</span></td>"
+                "</tr>"
+            )
+    return (
+        "<h2>Matriz de autorización por rol</h2>"
+        "<table><thead><tr><th>Rol</th><th>Permitidos</th><th>Bloqueados</th><th>Pruebas</th>"
+        "<th>Diferencias</th><th>Dashboard esperado</th></tr></thead><tbody>"
+        + "".join(role_rows)
+        + "</tbody></table>"
+        "<h3>Detalle de capacidades</h3>"
+        "<table><thead><tr><th>Rol</th><th>Capacidad</th><th>Ruta</th><th>Esperado</th>"
+        "<th>Real</th><th>HTTP</th><th>Resultado</th></tr></thead><tbody>"
+        + "".join(detail_rows)
+        + "</tbody></table>"
+    )
+
 def write_html(state: RunState) -> Path:
     report = state.summary()
     rows = []
@@ -66,6 +119,7 @@ body{{font-family:Arial,sans-serif;margin:0;background:#f4f7fb;color:#16243a}}ma
 <body><main><header><h1>VINOVA PRO</h1><h2>Validación automatizada post-despliegue</h2><p>Modo {html.escape(report['mode'])} · versión {html.escape(report['source_version'])} · objetivo {html.escape(report['target_url'])}</p></header>
 <section class='grid'><article class='card'><strong>Estado</strong><p>{html.escape(report['status'].upper())}</p></article><article class='card'><strong>Deployment ready</strong><p>{str(report['deployment_ready']).lower()}</p></article><article class='card'><strong>Duración</strong><p>{report['duration_seconds']} s</p></article><article class='card'><strong>Controles</strong><p>{len(state.checks)}</p></article></section>
 <h2>Resultados</h2><table><thead><tr><th>Escenario</th><th>Control</th><th>Estado</th><th>Detalle</th><th>Evidencia</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
+{_role_matrix_html(state)}
 <h2>Capturas</h2><section class='captures'>{''.join(captures) or '<p>Sin capturas.</p>'}</section>
 <h2>Conclusión</h2><p>{'La instalación cumple los controles obligatorios ejecutados.' if report['deployment_ready'] else 'La instalación no cumple uno o más controles obligatorios o quedaron controles requeridos sin ejecutar.'}</p>
 </main></body></html>"""
