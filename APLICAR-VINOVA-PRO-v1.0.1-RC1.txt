@@ -1,0 +1,9 @@
+ACTUALIZACIÓN CONTROLADA — VINOVA PRO v1.0.1 RC1
+
+1. Extraer este ZIP en la raíz de vinova-cns+.
+2. Elegir “Reemplazar los archivos en el destino”.
+3. No reemplazar ni modificar .env, media, private, backups, certificados o volúmenes.
+4. Ejecutar qa-full y qa-release.
+5. Ejecutar dos veces la matriz local de roles.
+6. Repetir el smoke local de lectura y el smoke demo con cleanup.
+7. No generar todavía el ZIP completo final.

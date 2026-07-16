@@ -114,5 +114,5 @@ def test_published_e2e_vehicle_is_visible_in_filtered_public_catalog(client):
 
 
 def test_product_version_is_v02325():
-    assert settings.VINOVA_PRODUCT_VERSION == "1.0.0"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.0"
+    assert settings.VINOVA_PRODUCT_VERSION == "1.0.1"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.1"

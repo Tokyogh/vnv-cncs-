@@ -1,6 +1,6 @@
 # Vinova Deployment Smoke Bot
 
-Estado del código fuente: **Vinova Pro v1.0.0**. Este bot es una capa separada de `qa-full`, `qa-release` y los E2E aislados de Docker. No cambia la versión del producto.
+Estado del código fuente: **Vinova Pro v1.0.1**. Este bot es una capa separada de `qa-full`, `qa-release` y los E2E aislados de Docker.
 
 ## Alcance
 
@@ -65,6 +65,13 @@ Escenario dirigido sin credenciales:
 scripts\qa-deployment-smoke.cmd https://vinova.empresa.com --scenario tls
 scripts\qa-deployment-smoke.cmd https://vinova.empresa.com --scenario public
 ```
+
+
+### Dependencia entre escenarios dirigidos
+
+Cuando se ejecute `health` de forma aislada y se quiera validar `/health/dependencies/`, incluya primero `--scenario auth` en la misma ejecución. El control autenticado requiere una sesión activa y una cuenta `is_staff=True`.
+
+El flujo de Inventario vuelve a seleccionar la sucursal después de cada redirección y valida el formulario antes de esperar navegación, evitando timeouts causados por validación HTML nativa.
 
 ## Matriz automática de roles en local
 

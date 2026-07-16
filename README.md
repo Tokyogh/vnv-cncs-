@@ -1,24 +1,25 @@
-# Vinova Pro v1.0.0
+# Vinova Pro v1.0.1
 
-Vinova Pro es una plataforma web empresarial para gestión automotriz construida con Django, PostgreSQL, Redis, Celery, HTMX y Docker Compose. La versión 1.0.0 consolida el alcance funcional desarrollado hasta v0.23.2.8 y cierra la estabilización QA/E2E.
+Vinova Pro es una plataforma web empresarial para gestión automotriz construida con Django, PostgreSQL, Redis, Celery, HTMX y Docker Compose. La versión 1.0.1 es una actualización correctiva centrada en estabilidad responsive, validación de permisos y robustez del Deployment Smoke Bot.
 
 ## Estado de la versión
 
-- Release QA aprobado: 17 controles, 0 advertencias y 0 fallos.
-- E2E: 30 aprobados, 0 fallidos y 0 omitidos.
-- Navegadores: Chromium, Firefox y WebKit.
-- Pytest general: 228 aprobados; los 10 E2E se omiten allí de forma intencional y se ejecutan por separado.
-- PostgreSQL y Redis de QA aislados.
-- Migraciones, seeds, OpenAPI, Nginx, JavaScript y empaquetado limpio aprobados.
+- Actualización correctiva sin migraciones nuevas ni cambios incompatibles de base de datos.
+- Validación local previa al cambio de versión: QA completo, QA de release, smoke de lectura y demo con escritura/cleanup.
+- Smoke local de lectura: 13 aprobados, 3 advertencias locales, 0 fallidos, `deployment_ready=true`.
+- Smoke demo local: 20 aprobados, 1 advertencia local, 0 fallidos; 7 recursos neutralizados correctamente.
+- La validación final posterior al cambio nominal a v1.0.1 debe repetirse antes de crear el ZIP completo de release.
 
 ## Instalación y actualización
 
 - Instalación: `docs/INSTALACION.md`
 - Producción: `docs/PRODUCCION.md`
-- Actualización desde v0.23.2.8: `docs/UPGRADE_V0_23_2_8_TO_V1_0_0.md`
-- Rollback: `docs/ROLLBACK_V1_0_0.md`
-- Release notes: `docs/RELEASE_NOTES_V1_0_0.md`
-- Evidencia de validación: `docs/VALIDATION_V1_0_0.md`
+- Actualización desde v1.0.0: `docs/UPGRADE_V1_0_0_TO_V1_0_1.md`
+- Rollback: `docs/ROLLBACK_V1_0_1.md`
+- Release notes: `docs/RELEASE_NOTES_V1_0_1.md`
+- Evidencia de validación: `docs/VALIDATION_V1_0_1.md`
+
+Los documentos históricos de v1.0.0 se conservan sin sobrescribirse.
 
 ## QA
 
@@ -29,6 +30,7 @@ scripts\qa-e2e.cmd documents
 scripts\qa-e2e.cmd all
 scripts\qa-full.cmd
 scripts\qa-release.cmd
+scripts\qa-deployment-smoke-roles-local.cmd
 ```
 
 Linux/WSL:
@@ -40,7 +42,7 @@ Linux/WSL:
 ./scripts/qa-release.sh
 ```
 
-Escenarios permitidos: `public`, `auth`, `vehicles`, `customers`, `inventory`, `sales`, `documents`, `security`, `roles`, `accessibility` y `all`.
+Escenarios permitidos: `public`, `tls`, `assets`, `health`, `auth`, `navigation`, `security`, `roles`, `customers`, `vehicles`, `inventory`, `sales`, `documents`, `accessibility`, `cleanup`, `demo` y `all`.
 
 ## Seguridad de actualización
 
@@ -48,4 +50,4 @@ Conserva siempre `.env`, `media/`, `private/`, backups, certificados y claves ex
 
 ## QA post-despliegue
 
-El runner externo `scripts/qa-deployment-smoke.*` valida instalaciones reales en modos `production`, `staging` y `demo` sin mezclarse con los E2E aislados. Consulte `docs/DEPLOYMENT_SMOKE_BOT.md`.
+El runner externo `scripts/qa-deployment-smoke.*` valida instalaciones reales en modos `production`, `staging` y `demo` sin mezclarse con los E2E aislados. Consulta `docs/DEPLOYMENT_SMOKE_BOT.md`.

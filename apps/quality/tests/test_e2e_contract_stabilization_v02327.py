@@ -38,5 +38,5 @@ def test_customer_search_filters_have_accessible_names():
 
 
 def test_product_version_is_v02327():
-    assert settings.VINOVA_PRODUCT_VERSION == "1.0.0"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.0"
+    assert settings.VINOVA_PRODUCT_VERSION == "1.0.1"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.1"

@@ -1,4 +1,4 @@
-# Manual del bot QA — Vinova Pro v1.0.0
+# Manual del bot QA — Vinova Pro v1.0.1
 
 ## E2E dirigido
 

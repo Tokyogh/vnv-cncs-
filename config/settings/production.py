@@ -44,7 +44,7 @@ if SENTRY_DSN:
         dsn=SENTRY_DSN,
         integrations=[DjangoIntegration(), CeleryIntegration(), RedisIntegration()],
         environment=env("SENTRY_ENVIRONMENT", default="production"),  # noqa: F405
-        release=env("SENTRY_RELEASE", default="vinova-pro@1.0.0"),  # noqa: F405
+        release=env("SENTRY_RELEASE", default="vinova-pro@1.0.1"),  # noqa: F405
         traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),  # noqa: F405
         send_default_pii=False,
     )
