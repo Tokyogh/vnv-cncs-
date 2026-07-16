@@ -1,0 +1,35 @@
+VINOVA PRO v1.0.1 — ENTREGA FINAL STAGING READY
+Fecha de preparación: 2026-07-16
+
+ESTADO CONFIRMADO POR EL USUARIO
+- qa-full.cmd: APROBADO.
+- qa-release.cmd: APROBADO.
+- matriz local de roles: APROBADA en dos ejecuciones.
+- smoke local de lectura v1.0.1: passed=13, warning=3, failed=0, skipped=2, deployment_ready=true, exit_code=0.
+- demo con escritura anterior al cambio nominal: passed=20, warning=1, failed=0, skipped=1, resources_cleaned=7.
+
+VALIDACIONES EJECUTADAS DURANTE ESTE EMPAQUETADO
+- Compilación sintáctica de archivos Python.
+- Validación sintáctica Bash de los scripts incluidos.
+- Parseo de JSON y YAML con herramientas disponibles.
+- Inspección de estructura, archivos obligatorios y artefactos prohibidos.
+- Búsqueda de rutas privadas, archivos sensibles y secretos obvios.
+- Verificación integral del ZIP y cálculo SHA-256.
+
+PENDIENTE
+- Repetir smoke demo con escritura y cleanup bajo v1.0.1.
+- Ejecutar qa-full y qa-release en el entorno del usuario después de aplicar esta entrega si se integran los nuevos archivos.
+- Validar PowerShell en Windows.
+- Desplegar y validar staging real con DNS y TLS públicos.
+- Aprobar producción únicamente después del gate de staging.
+
+ADVERTENCIAS ACEPTADAS EN HTTP LOCAL
+HSTS, cookies Secure y TLS se omiten o flexibilizan únicamente con --allow-http-local. OpenAPI público es aceptable solo en configuración local.
+
+INSTALACIÓN Y ROLLBACK
+Consultar README.md, docs/STAGING_DEPLOYMENT_V1_0_1.md y docs/ROLLBACK_V1_0_1.md. No usar docker compose down -v durante actualizaciones o rollback.
+
+CHECKSUM
+Consultar VINOVA-PRO-v1.0.1-FINAL-STAGING-READY.zip.sha256 para el ZIP y SHA256SUMS.txt para los archivos internos.
+
+Validé con las herramientas disponibles y las pruebas realmente ejecutadas se indican de forma explícita. Cualquier comprobación no ejecutada queda marcada como pendiente para el entorno correspondiente.

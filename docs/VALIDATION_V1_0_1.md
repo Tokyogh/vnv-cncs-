@@ -8,7 +8,7 @@ Este documento separa la evidencia ejecutada antes de cambiar el identificador d
 
 ### QA interno
 
-El usuario confirmó que `scripts\qa-full.cmd` y `scripts\qa-release.cmd` terminaron correctamente después de la corrección responsive. Los reportes finales aprobados no fueron adjuntados a esta preparación, por lo que sus conteos exactos deben confirmarse nuevamente en la validación v1.0.1.
+El usuario confirmó que `scripts\qa-full.cmd` y `scripts\qa-release.cmd` terminaron correctamente después de la corrección responsive. Los reportes finales aprobados no fueron adjuntados a esta preparación; su estado se registra como confirmación del usuario y no como evidencia inspeccionada.
 
 ### Smoke local de lectura
 
@@ -43,14 +43,7 @@ Se crearon y neutralizaron cliente, vehículo, artículo de inventario, lead, ve
 
 ## Validación obligatoria posterior a la actualización
 
-Ejecutar:
-
-```bat
-scripts\qa-full.cmd
-scripts\qa-release.cmd
-scripts\qa-deployment-smoke-roles-local.cmd
-scripts\qa-deployment-smoke-roles-local.cmd
-```
+Las siguientes comprobaciones ya fueron confirmadas por el usuario bajo v1.0.1: `qa-full`, `qa-release` y dos ejecuciones de la matriz local de roles. Deben repetirse si los archivos incorporados en esta entrega se integran en el repositorio y alteran el entorno de ejecución.
 
 Después ejecutar nuevamente el smoke local completo de lectura y el modo demo con escritura y cleanup.
 

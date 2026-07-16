@@ -1,4 +1,4 @@
-# Instalación local de Vinova Pro v0.23
+# Instalación local de Vinova Pro v1.0.1
 
 ## Requisitos
 

@@ -11,7 +11,7 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-DEFAULT_ROOT_NAME = "vinova_pro_v1_0_0"
+DEFAULT_ROOT_NAME = "VINOVA-PRO-v1.0.1-FINAL-STAGING-READY"
 EXCLUDED_DIRECTORY_NAMES = {
     ".git",
     ".mypy_cache",
@@ -19,6 +19,7 @@ EXCLUDED_DIRECTORY_NAMES = {
     ".ruff_cache",
     ".tox",
     ".venv",
+    ".venv-smoke",
     "__pycache__",
     "backups",
     "logs",
@@ -63,7 +64,7 @@ def should_include(relative: Path) -> bool:
         return False
     if relative.name in EXCLUDED_FILE_NAMES:
         return False
-    if relative.name.startswith(".env") and relative.name not in {".env.example", ".env.production.example"}:
+    if relative.name.startswith(".env") and relative.name not in {".env.example", ".env.production.example", ".env.staging.example"}:
         return False
     if relative.suffix.lower() in EXCLUDED_SUFFIXES:
         return False

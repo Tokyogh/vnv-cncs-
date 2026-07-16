@@ -28,4 +28,4 @@ Vinova Pro v1.0.1 es una actualización correctiva de estabilidad. No introduce 
 
 ## Estado
 
-La versión queda preparada como candidata. El ZIP completo final y su checksum se generan únicamente después de aprobar la validación posterior al cambio de versión.
+La versión se distribuye en una entrega maestra staging-ready. El demo de escritura bajo el identificador v1.0.1 permanece explícitamente pendiente; esta condición no impide preparar el paquete, pero sí impide declarar staging o producción aprobados.
