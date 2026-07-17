@@ -2,7 +2,7 @@
 
 ## Gate 1 — Cierre formal de Vinova Pro
 
-Repetir el demo con escritura bajo v1.0.1, desplegar staging real, ejecutar dos ciclos de escritura/cleanup y cerrar el traspaso.
+La validación local de lectura y el demo con escritura bajo v1.0.1 ya están aprobados. El siguiente gate es desplegar staging real, ejecutar allí dos ciclos de escritura/cleanup y cerrar el traspaso.
 
 ## Gate 2 — Auditoría de Vinova Lite
 

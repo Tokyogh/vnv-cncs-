@@ -34,17 +34,17 @@ def nginx_version() -> tuple[int, int, int]:
 def adapt_http2_syntax_for_validator(text: str, version: tuple[int, int, int]) -> str:
     """Adapta solo la copia temporal para Nginx anteriores a 1.25.1.
 
-    La imagen productiva usa Nginx 1.27 y conserva `http2 on;`. El runtime QA
+    La imagen productiva usa Nginx 1.30 y conserva `http2 on;`. El runtime QA
     puede incluir una versión anterior que exige el parámetro legado en listen.
     """
     if version >= HTTP2_DIRECTIVE_MIN_VERSION or "http2 on;" not in text:
         return text
 
-    listen_pattern = re.compile(r"(?m)^(\s*listen\s+443\s+ssl)(\s*;\s*)$")
+    listen_pattern = re.compile(r"(?m)^(\s*listen\s+8443\s+ssl)(\s*;\s*)$")
     adapted, replacements = listen_pattern.subn(r"\1 http2\2", text)
     if replacements == 0:
         raise RuntimeError(
-            "La plantilla usa 'http2 on;' pero no se encontró 'listen 443 ssl;' "
+            "La plantilla usa 'http2 on;' pero no se encontró 'listen 8443 ssl;' "
             "para adaptar el chequeo con Nginx antiguo."
         )
     adapted = re.sub(r"(?m)^\s*http2\s+on;\s*\n?", "", adapted)

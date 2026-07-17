@@ -18,7 +18,7 @@ Vinova Pro continúa el camino previsto y lo ha ampliado favorablemente. La visi
 - No mezclar implementación de Vinova Lite o Postventa dentro del release de Vinova Pro.
 - No confundir preparación de staging con staging aprobado.
 - Mantener actualizadas las guías principales mientras se conservan documentos históricos.
-- Repetir el demo de escritura bajo v1.0.1 antes del cierre operativo total.
+- Mantener staging y producción como gates independientes, aunque el smoke local de escritura bajo v1.0.1 ya quedó aprobado.
 
 ## Decisión recomendada
 

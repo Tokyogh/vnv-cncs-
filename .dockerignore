@@ -24,3 +24,11 @@ run/*
 celerybeat-schedule
 backups
 node_modules
+security-reports
+.trivy-cache
+nd.txt
+trivy-reports
+qa-reports
+qa_reports
+playwright-report
+test-results

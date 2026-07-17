@@ -22,8 +22,16 @@ EXCLUDED_DIRECTORY_NAMES = {
     ".venv-smoke",
     "__pycache__",
     "backups",
+    "htmlcov",
     "logs",
     "node_modules",
+    "playwright-report",
+    "qa-reports",
+    "qa_reports",
+    "security-reports",
+    "test-results",
+    "trivy-reports",
+    ".trivy-cache",
     "staticfiles",
     "venv",
 }
@@ -31,6 +39,7 @@ EXCLUDED_FILE_NAMES = {
     ".coverage",
     ".env",
     "celerybeat-schedule",
+    "nd.txt",
     "test.sqlite3",
 }
 EXCLUDED_SUFFIXES = {
@@ -58,13 +67,30 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+
+
+def archive_mode(relative: Path, source_mode: int) -> int:
+    """Normaliza permisos POSIX para que el ZIP sea portable desde Windows."""
+    if relative.suffix.lower() == ".sh":
+        return 0o755
+    return source_mode & 0o777
+
+
 def should_include(relative: Path) -> bool:
     parts = relative.parts
     if any(part in EXCLUDED_DIRECTORY_NAMES for part in parts[:-1]):
         return False
     if relative.name in EXCLUDED_FILE_NAMES:
         return False
-    if relative.name.startswith(".env") and relative.name not in {".env.example", ".env.production.example", ".env.staging.example"}:
+    allowed_environment_examples = {
+        ".env.example",
+        ".env.production.example",
+        ".env.staging.example",
+    }
+    if (
+        relative.name.startswith(".env")
+        and relative.name not in allowed_environment_examples
+    ):
         return False
     if relative.suffix.lower() in EXCLUDED_SUFFIXES:
         return False
@@ -114,7 +140,8 @@ def write_zip(source: Path, output: Path, root_name: str) -> int:
                 info = zipfile.ZipInfo.from_file(path, arcname=arcname)
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info._compresslevel = 9
-                info.external_attr = (stat.S_IFREG | (path.stat().st_mode & 0o777)) << 16
+                mode = archive_mode(Path(relative), path.stat().st_mode)
+                info.external_attr = (stat.S_IFREG | mode) << 16
                 with path.open("rb") as source_handle, archive.open(info, "w", force_zip64=True) as target_handle:
                     while chunk := source_handle.read(1024 * 1024):
                         target_handle.write(chunk)
@@ -138,8 +165,12 @@ def verify_zip(path: Path, root_name: str) -> int:
             relative = Path(*pure.parts[1:])
             if not should_include(relative):
                 raise RuntimeError(f"Artefacto excluido encontrado en ZIP: {name}")
-            if archive.getinfo(name).is_dir():
+            info = archive.getinfo(name)
+            if info.is_dir():
                 continue
+            archived_mode = (info.external_attr >> 16) & 0o777
+            if relative.suffix.lower() == ".sh" and not (archived_mode & 0o111):
+                raise RuntimeError(f"Script shell no ejecutable dentro del ZIP: {name}")
             with archive.open(name) as handle:
                 while handle.read(1024 * 1024):
                     pass
