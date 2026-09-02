@@ -1,15 +1,47 @@
 from __future__ import annotations
 
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Sum
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
 
+INVENTORY_SCOPE_PERMISSIONS = ("inventory.view", "inventory.manage_stock")
 
-def inventory_item_queryset(*, query: str = "", status: str = "", item_type: str = "", category=None):
+
+def _inventory_branch_ids(user, *, permission_codes=INVENTORY_SCOPE_PERMISSIONS):
+    return accessible_branch_ids(user, permission_codes=permission_codes)
+
+
+def _scope_stock_queryset(qs, *, user, permission_codes=INVENTORY_SCOPE_PERMISSIONS):
+    branch_ids = _inventory_branch_ids(user, permission_codes=permission_codes)
+    return qs if branch_ids is None else qs.filter(branch_id__in=branch_ids)
+
+
+def _scope_movement_queryset(qs, *, user, permission_codes=INVENTORY_SCOPE_PERMISSIONS):
+    branch_ids = _inventory_branch_ids(user, permission_codes=permission_codes)
+    if branch_ids is None:
+        return qs
+    return qs.filter(Q(branch_id__in=branch_ids) | Q(destination_branch_id__in=branch_ids))
+
+
+def inventory_item_queryset(*, user, query: str = "", status: str = "", item_type: str = "", category=None):
+    branch_ids = _inventory_branch_ids(user)
+    stock_filter = Q() if branch_ids is None else Q(stock_records__branch_id__in=branch_ids)
+    low_stock = BranchStock.objects.filter(
+        item_id=OuterRef("pk"),
+        minimum_stock__gt=0,
+        quantity__lte=F("minimum_stock"),
+    )
+    if branch_ids is not None:
+        low_stock = low_stock.filter(branch_id__in=branch_ids)
     qs = (
         InventoryItem.objects.filter(is_deleted=False)
         .select_related("category", "created_by")
-        .annotate(total_stock_amount=Sum("stock_records__quantity"), branch_count=Count("stock_records", distinct=True))
+        .annotate(
+            total_stock_amount=Sum("stock_records__quantity", filter=stock_filter),
+            branch_count=Count("stock_records", filter=stock_filter, distinct=True),
+            has_low_stock_scoped=Exists(low_stock),
+        )
     )
     if query:
         qs = qs.filter(Q(name__icontains=query) | Q(sku__icontains=query) | Q(description__icontains=query) | Q(category__name__icontains=query))
@@ -26,12 +58,21 @@ def active_categories_queryset():
     return InventoryCategory.objects.filter(is_active=True).select_related("parent").order_by("name")
 
 
-def inventory_item_detail_queryset():
-    return InventoryItem.objects.filter(is_deleted=False).select_related("category", "created_by").prefetch_related("stock_records__branch")
+def inventory_item_detail_queryset(user):
+    stock_qs = _scope_stock_queryset(BranchStock.objects.select_related("branch"), user=user)
+    return (
+        InventoryItem.objects.filter(is_deleted=False)
+        .select_related("category", "created_by")
+        .prefetch_related(Prefetch("stock_records", queryset=stock_qs))
+    )
 
 
-def stock_by_branch_queryset(item=None, branch=None):
-    qs = BranchStock.objects.select_related("item", "branch", "item__category").filter(item__is_deleted=False)
+def stock_by_branch_queryset(*, user, item=None, branch=None, permission_codes=INVENTORY_SCOPE_PERMISSIONS):
+    qs = _scope_stock_queryset(
+        BranchStock.objects.select_related("item", "branch", "item__category").filter(item__is_deleted=False),
+        user=user,
+        permission_codes=permission_codes,
+    )
     if item is not None:
         qs = qs.filter(item=item)
     if branch is not None:
@@ -39,17 +80,23 @@ def stock_by_branch_queryset(item=None, branch=None):
     return qs.order_by("branch__company__commercial_name", "branch__name", "item__name")
 
 
-def low_stock_queryset():
+def low_stock_queryset(user):
     return (
-        BranchStock.objects.select_related("item", "item__category", "branch", "branch__company")
+        _scope_stock_queryset(
+            BranchStock.objects.select_related("item", "item__category", "branch", "branch__company"),
+            user=user,
+        )
         .filter(item__is_deleted=False, item__status=InventoryItem.Status.ACTIVE, item__track_stock=True, minimum_stock__gt=0, quantity__lte=F("minimum_stock"))
         .order_by("quantity", "item__name")
     )
 
 
 
-def stock_movements_queryset(*, item=None, branch=None, movement_type: str = "", query: str = ""):
-    qs = StockMovement.objects.select_related("item", "branch", "destination_branch", "created_by", "item__category")
+def stock_movements_queryset(*, user, item=None, branch=None, movement_type: str = "", query: str = ""):
+    qs = _scope_movement_queryset(
+        StockMovement.objects.select_related("item", "branch", "destination_branch", "created_by", "item__category"),
+        user=user,
+    )
     if item is not None:
         qs = qs.filter(item=item)
     if branch is not None:
@@ -61,8 +108,11 @@ def stock_movements_queryset(*, item=None, branch=None, movement_type: str = "",
     return qs.order_by("-confirmed_at", "-created_at")
 
 
-def inventory_metrics():
-    stock_qs = BranchStock.objects.filter(item__is_deleted=False, item__track_stock=True)
+def inventory_metrics(user):
+    stock_qs = _scope_stock_queryset(
+        BranchStock.objects.filter(item__is_deleted=False, item__track_stock=True),
+        user=user,
+    )
     low_qs = stock_qs.filter(minimum_stock__gt=0, quantity__lte=F("minimum_stock"))
     return {
         "active_items": InventoryItem.objects.filter(is_deleted=False, status=InventoryItem.Status.ACTIVE).count(),
@@ -70,5 +120,8 @@ def inventory_metrics():
         "total_stock": stock_qs.aggregate(total=Sum("quantity"))["total"] or 0,
         "low_stock": low_qs.count(),
         "branches_with_stock": stock_qs.values("branch").distinct().count(),
-        "recent_movements": StockMovement.objects.filter(status=StockMovement.Status.CONFIRMED).count(),
+        "recent_movements": _scope_movement_queryset(
+            StockMovement.objects.filter(status=StockMovement.Status.CONFIRMED),
+            user=user,
+        ).count(),
     }

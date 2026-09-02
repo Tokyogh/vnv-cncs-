@@ -53,13 +53,19 @@ class InternalInventoryListView(InventoryPermissionMixin, ListView):
             status = self.search_form.cleaned_data.get("status", "")
             item_type = self.search_form.cleaned_data.get("item_type", "")
             category = self.search_form.cleaned_data.get("category")
-        return inventory_item_queryset(query=query, status=status, item_type=item_type, category=category)
+        return inventory_item_queryset(
+            user=self.request.user,
+            query=query,
+            status=status,
+            item_type=item_type,
+            category=category,
+        )
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["search_form"] = self.search_form
-        ctx["metrics"] = inventory_metrics()
-        ctx["recent_movements"] = stock_movements_queryset()[:8]
+        ctx["metrics"] = inventory_metrics(self.request.user)
+        ctx["recent_movements"] = stock_movements_queryset(user=self.request.user)[:8]
         return ctx
 
 
@@ -86,13 +92,17 @@ class InternalInventoryDetailView(InventoryPermissionMixin, DetailView):
     context_object_name = "item"
 
     def get_queryset(self):
-        return inventory_item_detail_queryset()
+        return inventory_item_detail_queryset(self.request.user)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["stock_records"] = stock_by_branch_queryset(item=self.object)
-        ctx["movements"] = stock_movements_queryset(item=self.object)[:20]
-        ctx["movement_form"] = StockMovementForm(item=self.object, initial={"item": self.object})
+        ctx["stock_records"] = stock_by_branch_queryset(user=self.request.user, item=self.object)
+        ctx["movements"] = stock_movements_queryset(user=self.request.user, item=self.object)[:20]
+        ctx["movement_form"] = StockMovementForm(
+            item=self.object,
+            user=self.request.user,
+            initial={"item": self.object},
+        )
         return ctx
 
 
@@ -102,7 +112,7 @@ class InternalInventoryUpdateView(PermissionCodeRequiredMixin, DetailView):
     context_object_name = "item"
 
     def get_queryset(self):
-        return inventory_item_detail_queryset()
+        return inventory_item_detail_queryset(self.request.user)
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
@@ -123,7 +133,7 @@ class InternalInventoryStatusView(PermissionCodeRequiredMixin, View):
     permission_code = "inventory.manage_stock"
 
     def post(self, request, pk, action):
-        item = get_object_or_404(inventory_item_detail_queryset(), pk=pk)
+        item = get_object_or_404(inventory_item_detail_queryset(request.user), pk=pk)
         if action == "archive":
             archive_inventory_item(actor=request.user, item=item)
             messages.success(request, "Artículo archivado correctamente.")
@@ -140,10 +150,14 @@ class InternalStockMovementCreateView(PermissionCodeRequiredMixin, View):
     template_name = "inventory/internal/movement_form.html"
 
     def get(self, request):
-        return render(request, self.template_name, {"form": StockMovementForm(), "page_heading": "Registrar movimiento"})
+        return render(
+            request,
+            self.template_name,
+            {"form": StockMovementForm(user=request.user), "page_heading": "Registrar movimiento"},
+        )
 
     def post(self, request):
-        form = StockMovementForm(request.POST)
+        form = StockMovementForm(request.POST, user=request.user)
         if form.is_valid():
             try:
                 movement = record_stock_movement(
@@ -168,8 +182,8 @@ class InternalItemStockMovementCreateView(PermissionCodeRequiredMixin, View):
     permission_code = "inventory.manage_stock"
 
     def post(self, request, pk):
-        item = get_object_or_404(inventory_item_detail_queryset(), pk=pk)
-        form = StockMovementForm(request.POST, item=item)
+        item = get_object_or_404(inventory_item_detail_queryset(request.user), pk=pk)
+        form = StockMovementForm(request.POST, item=item, user=request.user)
         if form.is_valid():
             try:
                 record_stock_movement(
@@ -195,10 +209,14 @@ class InternalStockTransferCreateView(PermissionCodeRequiredMixin, View):
     template_name = "inventory/internal/transfer_form.html"
 
     def get(self, request):
-        return render(request, self.template_name, {"form": StockTransferForm(), "page_heading": "Transferir stock"})
+        return render(
+            request,
+            self.template_name,
+            {"form": StockTransferForm(user=request.user), "page_heading": "Transferir stock"},
+        )
 
     def post(self, request):
-        form = StockTransferForm(request.POST)
+        form = StockTransferForm(request.POST, user=request.user)
         if form.is_valid():
             try:
                 movement = transfer_stock(
@@ -226,7 +244,7 @@ class InternalStockMovementListView(InventoryPermissionMixin, ListView):
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
         movement_type = self.request.GET.get("movement_type", "").strip()
-        return stock_movements_queryset(query=query, movement_type=movement_type)
+        return stock_movements_queryset(user=self.request.user, query=query, movement_type=movement_type)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -242,7 +260,7 @@ class InternalLowStockView(InventoryPermissionMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        return low_stock_queryset()
+        return low_stock_queryset(self.request.user)
 
 
 class InventoryCatalogDataView(PermissionCodeRequiredMixin, View):

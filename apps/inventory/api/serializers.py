@@ -11,8 +11,8 @@ class InventoryCategorySerializer(serializers.ModelSerializer):
 
 
 class InventoryItemSerializer(serializers.ModelSerializer):
-    total_stock = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
-    has_low_stock = serializers.BooleanField(read_only=True)
+    total_stock = serializers.SerializerMethodField()
+    has_low_stock = serializers.SerializerMethodField()
 
     class Meta:
         model = InventoryItem
@@ -37,6 +37,12 @@ class InventoryItemSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
+
+    def get_total_stock(self, obj):
+        return getattr(obj, "total_stock_amount", None) or 0
+
+    def get_has_low_stock(self, obj):
+        return bool(getattr(obj, "has_low_stock_scoped", False))
 
 
 class BranchStockSerializer(serializers.ModelSerializer):

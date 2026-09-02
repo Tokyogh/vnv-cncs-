@@ -81,7 +81,7 @@ def vehicle(branch):
 
 
 @pytest.fixture
-def inventory_item(branch, sales_manager):
+def inventory_item(branch):
     category = InventoryCategory.objects.create(name="Accesorios", slug="accesorios-sales")
     item = InventoryItem.objects.create(
         category=category,
@@ -91,7 +91,7 @@ def inventory_item(branch, sales_manager):
         price="80.00",
     )
     record_stock_movement(
-        actor=sales_manager,
+        actor=None,
         item=item,
         branch=branch,
         movement_type=StockMovement.MovementType.IN,

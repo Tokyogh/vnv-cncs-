@@ -25,6 +25,23 @@ class BranchStockAdmin(admin.ModelAdmin):
     search_fields = ("item__sku", "item__name", "branch__name", "location_code")
     list_filter = ("branch",)
     autocomplete_fields = ("item", "branch")
+    readonly_fields = (
+        "item",
+        "branch",
+        "quantity",
+        "reserved_quantity",
+        "minimum_stock",
+        "location_code",
+        "last_movement_at",
+        "created_at",
+        "updated_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(StockMovement)
@@ -33,4 +50,28 @@ class StockMovementAdmin(admin.ModelAdmin):
     search_fields = ("item__sku", "item__name", "branch__name", "destination_branch__name", "reference", "reason")
     list_filter = ("movement_type", "status", "branch", "destination_branch")
     autocomplete_fields = ("item", "branch", "destination_branch", "created_by")
-    readonly_fields = ("previous_quantity", "new_quantity", "destination_previous_quantity", "destination_new_quantity", "confirmed_at")
+    readonly_fields = (
+        "item",
+        "branch",
+        "destination_branch",
+        "movement_type",
+        "status",
+        "quantity",
+        "previous_quantity",
+        "new_quantity",
+        "destination_previous_quantity",
+        "destination_new_quantity",
+        "unit_cost",
+        "reference",
+        "reason",
+        "created_by",
+        "confirmed_at",
+        "created_at",
+        "updated_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

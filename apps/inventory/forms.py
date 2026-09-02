@@ -3,6 +3,7 @@ from __future__ import annotations
 from django import forms
 from django.utils.text import slugify
 
+from apps.accounts.scopes import accessible_branches_queryset
 from apps.branches.models import Branch
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
 from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
@@ -119,9 +120,13 @@ class StockMovementForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         item = kwargs.pop("item", None)
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["item"].queryset = InventoryItem.objects.filter(is_deleted=False, status=InventoryItem.Status.ACTIVE, track_stock=True).order_by("sku", "name")
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        self.fields["branch"].queryset = accessible_branches_queryset(
+            user,
+            permission_codes=("inventory.manage_stock",),
+        )
         if item is not None:
             self.fields["item"].queryset = InventoryItem.objects.filter(pk=item.pk)
             self.fields["item"].initial = item
@@ -142,9 +147,13 @@ class StockTransferForm(forms.Form):
     reason = forms.CharField(label="Motivo / observación", required=False, widget=forms.Textarea(attrs={"rows": 3}))
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["item"].queryset = InventoryItem.objects.filter(is_deleted=False, status=InventoryItem.Status.ACTIVE, track_stock=True).order_by("sku", "name")
-        branches = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        branches = accessible_branches_queryset(
+            user,
+            permission_codes=("inventory.manage_stock",),
+        )
         self.fields["origin_branch"].queryset = branches
         self.fields["destination_branch"].queryset = branches
         for field in self.fields.values():

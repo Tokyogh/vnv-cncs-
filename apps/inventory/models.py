@@ -71,10 +71,20 @@ class InventoryItem(TimeStampedModel, SoftDeleteModel):
 
     @property
     def total_stock(self):
+        if hasattr(self, "total_stock_amount"):
+            return self.total_stock_amount or Decimal("0")
+        prefetched = getattr(self, "_prefetched_objects_cache", {}).get("stock_records")
+        if prefetched is not None:
+            return sum((stock.quantity for stock in prefetched), Decimal("0"))
         return self.stock_records.aggregate(total=models.Sum("quantity"))["total"] or Decimal("0")
 
     @property
     def has_low_stock(self):
+        if hasattr(self, "has_low_stock_scoped"):
+            return self.has_low_stock_scoped
+        prefetched = getattr(self, "_prefetched_objects_cache", {}).get("stock_records")
+        if prefetched is not None:
+            return any(stock.is_low_stock for stock in prefetched)
         return self.stock_records.filter(quantity__lte=models.F("minimum_stock"), minimum_stock__gt=0).exists()
 
 
@@ -92,6 +102,10 @@ class BranchStock(TimeStampedModel):
             models.UniqueConstraint(fields=["item", "branch"], name="unique_stock_per_item_branch"),
             models.CheckConstraint(condition=Q(quantity__gte=0), name="stock_quantity_non_negative"),
             models.CheckConstraint(condition=Q(reserved_quantity__gte=0), name="stock_reserved_non_negative"),
+            models.CheckConstraint(
+                condition=Q(reserved_quantity__lte=models.F("quantity")),
+                name="stock_reserved_lte_quantity",
+            ),
             models.CheckConstraint(condition=Q(minimum_stock__gte=0), name="stock_minimum_non_negative"),
         ]
         indexes = [
