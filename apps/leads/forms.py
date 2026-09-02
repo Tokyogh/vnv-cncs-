@@ -4,11 +4,22 @@ from django import forms
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
-from apps.customers.models import Customer
+from apps.customers.selectors import accessible_customer_queryset
 from apps.leads.models import Lead, LeadActivity, TestDrive
+from apps.leads.selectors import (
+    accessible_lead_advisors_queryset,
+    accessible_lead_branches_queryset,
+    accessible_lead_vehicles_queryset,
+)
 from apps.vehicles.models import Vehicle
+
+
+LEAD_VIEW_PERMISSION_CODES = ("leads.view",)
+LEAD_MANAGE_PERMISSION_CODES = ("leads.manage",)
+LEAD_ASSIGN_PERMISSION_CODES = ("leads.assign",)
 
 
 class PublicLeadForm(forms.ModelForm):
@@ -70,13 +81,18 @@ class LeadSearchForm(forms.Form):
     overdue = forms.BooleanField(required=False, label="Solo seguimientos vencidos")
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["status"].choices = [("", "Todos los estados")] + list(Lead.Status.choices)
         self.fields["priority"].choices = [("", "Todas las prioridades")] + list(Lead.Priority.choices)
         self.fields["source"].choices = [("", "Todos los orígenes")] + list(Lead.Source.choices)
         self.fields["request_type"].choices = [("", "Todas las solicitudes")] + list(Lead.RequestType.choices)
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
-        self.fields["advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
+        self.fields["branch"].queryset = accessible_lead_branches_queryset(
+            user, permission_codes=LEAD_VIEW_PERMISSION_CODES
+        )
+        self.fields["advisor"].queryset = accessible_lead_advisors_queryset(
+            user, permission_codes=LEAD_VIEW_PERMISSION_CODES
+        )
         self.fields["branch"].empty_label = "Todas las sucursales"
         self.fields["advisor"].empty_label = "Todos los asesores"
         for field in self.fields.values():
@@ -109,12 +125,21 @@ class InternalLeadForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["preferred_contact_method"].widget = forms.Select(choices=[("whatsapp", "WhatsApp"), ("phone", "Teléfono"), ("email", "Correo")])
-        self.fields["customer"].queryset = Customer.objects.filter(is_deleted=False).order_by("business_name", "first_name", "last_name")
-        self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model").order_by("brand__name", "model__name", "-year")
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
-        self.fields["assigned_advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
+        self.fields["customer"].queryset = accessible_customer_queryset(
+            user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
+        ).order_by("business_name", "first_name", "last_name")
+        self.fields["vehicle"].queryset = accessible_lead_vehicles_queryset(
+            user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
+        )
+        self.fields["branch"].queryset = accessible_lead_branches_queryset(
+            user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
+        )
+        self.fields["assigned_advisor"].queryset = accessible_lead_advisors_queryset(
+            user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
+        )
         for name in ["customer", "vehicle", "branch", "assigned_advisor"]:
             self.fields[name].required = False
             self.fields[name].empty_label = "Sin asignar"
@@ -124,6 +149,20 @@ class InternalLeadForm(forms.ModelForm):
         make_searchable_select(self.fields["assigned_advisor"], "Buscar asesor...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+
+        if accessible_branch_ids(user, permission_codes=LEAD_MANAGE_PERMISSION_CODES) is not None:
+            self.fields["branch"].required = True
+
+    def clean(self):
+        cleaned = super().clean()
+        branch = cleaned.get("branch")
+        customer = cleaned.get("customer")
+        vehicle = cleaned.get("vehicle")
+        if branch and customer and customer.assigned_branch_id not in (None, branch.pk):
+            self.add_error("customer", "El cliente pertenece a otra sucursal.")
+        if branch and vehicle and vehicle.branch_id not in (None, branch.pk):
+            self.add_error("vehicle", "El vehículo pertenece a otra sucursal.")
+        return cleaned
 
 
 class LeadActivityForm(forms.ModelForm):
@@ -162,12 +201,21 @@ class LeadStatusForm(forms.Form):
 
 
 class LeadAssignmentForm(forms.Form):
-    branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.filter(is_active=True).order_by("name"))
-    assigned_advisor = forms.ModelChoiceField(required=False, label="Asesor", queryset=User.objects.filter(is_active=True).order_by("first_name", "last_name", "username"))
+    branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
+    assigned_advisor = forms.ModelChoiceField(required=False, label="Asesor", queryset=User.objects.none())
     note = forms.CharField(required=False, label="Nota", widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
+        self.fields["branch"].queryset = accessible_lead_branches_queryset(
+            user, permission_codes=LEAD_ASSIGN_PERMISSION_CODES
+        )
+        self.fields["assigned_advisor"].queryset = accessible_lead_advisors_queryset(
+            user, permission_codes=LEAD_ASSIGN_PERMISSION_CODES
+        )
+        if accessible_branch_ids(user, permission_codes=LEAD_ASSIGN_PERMISSION_CODES) is not None:
+            self.fields["branch"].required = True
         self.fields["branch"].empty_label = "Sin sucursal"
         self.fields["assigned_advisor"].empty_label = "Sin asesor"
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
@@ -188,10 +236,17 @@ class TestDriveForm(forms.ModelForm):
         }
 
     def __init__(self, *args, lead=None, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
-        self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED]).select_related("brand", "model")
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("name")
-        self.fields["advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
+        self.fields["vehicle"].queryset = accessible_lead_vehicles_queryset(
+            user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
+        ).exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED])
+        self.fields["branch"].queryset = accessible_lead_branches_queryset(
+            user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
+        )
+        self.fields["advisor"].queryset = accessible_lead_advisors_queryset(
+            user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
+        )
         if lead:
             self.fields["vehicle"].initial = lead.vehicle_id
             self.fields["branch"].initial = lead.branch_id or getattr(lead.vehicle, "branch_id", None)

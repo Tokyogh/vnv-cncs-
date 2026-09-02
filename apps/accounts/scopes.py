@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from django.db.models import Q
 from django.db.models import QuerySet
+from django.utils import timezone
 
 
 def active_role_assignments(user, *, permission_codes: Iterable[str] | None = None) -> QuerySet:
@@ -42,3 +44,27 @@ def accessible_branches_queryset(user, *, permission_codes: Iterable[str], activ
     if branch_ids is not None:
         qs = qs.filter(id__in=branch_ids)
     return qs.select_related("company").order_by("company__commercial_name", "name")
+
+
+def accessible_users_queryset(user, *, permission_codes: Iterable[str], active_only: bool = True) -> QuerySet:
+    from apps.accounts.models import User
+
+    qs = User.objects.all()
+    if active_only:
+        qs = qs.filter(is_active=True)
+    branch_ids = accessible_branch_ids(user, permission_codes=permission_codes)
+    now = timezone.now()
+    role_filters = {
+        "user_roles__is_active": True,
+        "user_roles__role__is_active": True,
+    }
+    if branch_ids is not None:
+        if not branch_ids:
+            return qs.none()
+        role_filters["user_roles__branch_id__in"] = branch_ids
+    qs = qs.filter(
+        Q(user_roles__starts_at__isnull=True) | Q(user_roles__starts_at__lte=now),
+        Q(user_roles__expires_at__isnull=True) | Q(user_roles__expires_at__gt=now),
+        **role_filters,
+    )
+    return qs.distinct().order_by("first_name", "last_name", "username")

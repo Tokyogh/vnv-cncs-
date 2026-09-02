@@ -101,7 +101,7 @@ class InternalLeadListView(LeadAccessMixin, ListView):
     paginate_by = 25
 
     def get_queryset(self):
-        self.filter_form = LeadSearchForm(self.request.GET or None)
+        self.filter_form = LeadSearchForm(self.request.GET or None, user=self.request.user)
         cleaned = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
         return filtered_lead_queryset(self.request.user, cleaned)
 
@@ -140,9 +140,10 @@ class InternalLeadDetailView(LeadAccessMixin, DetailView):
             initial={"status": self.object.status, "next_follow_up_at": self.object.next_follow_up_at}
         )
         ctx["assignment_form"] = LeadAssignmentForm(
-            initial={"branch": self.object.branch, "assigned_advisor": self.object.assigned_advisor}
+            initial={"branch": self.object.branch, "assigned_advisor": self.object.assigned_advisor},
+            user=self.request.user,
         )
-        ctx["test_drive_form"] = TestDriveForm(lead=self.object)
+        ctx["test_drive_form"] = TestDriveForm(lead=self.object, user=self.request.user)
         return ctx
 
 
@@ -151,6 +152,11 @@ class InternalLeadCreateView(PermissionCodeRequiredMixin, CreateView):
     model = Lead
     form_class = InternalLeadForm
     template_name = "leads/internal/lead_form.html"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
 
     def get_initial(self):
         initial = super().get_initial()
@@ -183,13 +189,15 @@ class InternalLeadUpdateView(PermissionCodeRequiredMixin, DetailView):
         self.object = self.get_object()
         return self.render_to_response(
             self.get_context_data(
-                form=InternalLeadForm(instance=self.object), mode="update", page_heading="Editar lead"
+                form=InternalLeadForm(instance=self.object, user=request.user),
+                mode="update",
+                page_heading="Editar lead",
             )
         )
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        form = InternalLeadForm(request.POST, instance=self.object)
+        form = InternalLeadForm(request.POST, instance=self.object, user=request.user)
         if form.is_valid():
             self.object = update_lead(actor=request.user, lead=self.object, form=form)
             messages.success(request, "Lead actualizado correctamente.")
@@ -230,7 +238,7 @@ class InternalLeadAssignmentView(PermissionCodeRequiredMixin, View):
 
     def post(self, request, pk):
         lead = get_object_or_404(lead_detail_queryset(request.user), pk=pk)
-        form = LeadAssignmentForm(request.POST)
+        form = LeadAssignmentForm(request.POST, user=request.user)
         if form.is_valid():
             assign_lead(
                 actor=request.user,
@@ -250,7 +258,7 @@ class InternalLeadTestDriveView(PermissionCodeRequiredMixin, View):
 
     def post(self, request, pk):
         lead = get_object_or_404(lead_detail_queryset(request.user), pk=pk)
-        form = TestDriveForm(request.POST, lead=lead)
+        form = TestDriveForm(request.POST, lead=lead, user=request.user)
         if form.is_valid():
             schedule_test_drive(actor=request.user, lead=lead, form=form)
             messages.success(request, "Test drive agendado.")
@@ -273,7 +281,7 @@ class InternalLeadCreateQuoteView(PermissionCodeRequiredMixin, View):
     permission_code = "sales.quote"
 
     def post(self, request, pk):
-        lead = get_object_or_404(lead_detail_queryset(request.user), pk=pk)
+        lead = get_object_or_404(lead_detail_queryset(request.user, permission_codes=("sales.quote",)), pk=pk)
         try:
             sale = create_quote_from_lead(actor=request.user, lead=lead)
             messages.success(request, f"Cotización {sale.number} creada desde el lead.")
@@ -290,7 +298,7 @@ class InternalLeadExportView(LeadAccessMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
-        form = LeadSearchForm(request.GET or None)
+        form = LeadSearchForm(request.GET or None, user=request.user)
         qs = filtered_lead_queryset(request.user, form.cleaned_data if form.is_valid() else {})[:20000]
         headers = [
             "Código",

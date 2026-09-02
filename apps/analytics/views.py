@@ -11,7 +11,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
 from apps.accounts.models import User
-from apps.accounts.scopes import scope_queryset_to_user_branches
+from apps.accounts.scopes import accessible_users_queryset, scope_queryset_to_user_branches
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.forms import CommercialAnalyticsFilterForm
 from apps.analytics.selectors import commercial_dashboard_data, filtered_commercial_leads
@@ -30,7 +30,7 @@ class CommercialAnalyticsView(AnalyticsAccessMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        form = CommercialAnalyticsFilterForm(self.request.GET or None)
+        form = CommercialAnalyticsFilterForm(self.request.GET or None, user=self.request.user)
         cleaned = form.cleaned_data if form.is_valid() else {}
         ctx["filter_form"] = form
         ctx.update(commercial_dashboard_data(self.request.user, cleaned))
@@ -45,7 +45,7 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
-        form = CommercialAnalyticsFilterForm(request.GET or None)
+        form = CommercialAnalyticsFilterForm(request.GET or None, user=request.user)
         cleaned = form.cleaned_data if form.is_valid() else {}
         leads = filtered_commercial_leads(request.user, cleaned)[:50000]
         data = commercial_dashboard_data(request.user, cleaned)
@@ -149,7 +149,9 @@ class CustomerExecutiveProfileView(AnalyticsAccessMixin, DetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         customer = self.object
-        leads = scoped_lead_queryset(self.request.user).filter(customer=customer)
+        leads = scoped_lead_queryset(
+            self.request.user, permission_codes=("analytics.view",)
+        ).filter(customer=customer)
         sales = scope_queryset_to_user_branches(
             customer.sales.filter(is_deleted=False),
             user=self.request.user,
@@ -182,15 +184,21 @@ class UserCommercialProfileView(AnalyticsAccessMixin, DetailView):
     model = User
 
     def get_queryset(self):
-        return User.objects.filter(is_active=True).select_related("branch")
+        return accessible_users_queryset(
+            self.request.user, permission_codes=("analytics.view",)
+        ).select_related("branch")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         advisor = self.object
-        leads = scoped_lead_queryset(self.request.user).filter(assigned_advisor=advisor)
-        sales = SaleRecord.objects.filter(advisor=advisor, is_deleted=False).select_related(
-            "customer", "branch", "vehicle"
-        )
+        leads = scoped_lead_queryset(
+            self.request.user, permission_codes=("analytics.view",)
+        ).filter(assigned_advisor=advisor)
+        sales = scope_queryset_to_user_branches(
+            SaleRecord.objects.filter(advisor=advisor, is_deleted=False),
+            user=self.request.user,
+            permission_codes=("analytics.view",),
+        ).select_related("customer", "branch", "vehicle")
         total = leads.count()
         won = leads.filter(status=Lead.Status.WON).count()
         ctx.update(

@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 from django.db.models import Count, Q
-from django.utils import timezone
 
-from apps.accounts.models import User
-from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset, scope_queryset_to_user_branches
+from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.vehicles.models import Vehicle
 
@@ -26,20 +24,7 @@ def accessible_customer_branches_queryset(user, *, permission_codes=CUSTOMER_PER
 
 
 def accessible_customer_advisors_queryset(user, *, permission_codes=CUSTOMER_PERMISSION_CODES):
-    queryset = User.objects.filter(is_active=True)
-    branch_ids = accessible_branch_ids(user, permission_codes=permission_codes)
-    if branch_ids is not None:
-        if not branch_ids:
-            return queryset.none()
-        now = timezone.now()
-        queryset = queryset.filter(
-            Q(user_roles__starts_at__isnull=True) | Q(user_roles__starts_at__lte=now),
-            Q(user_roles__expires_at__isnull=True) | Q(user_roles__expires_at__gt=now),
-            user_roles__branch_id__in=branch_ids,
-            user_roles__is_active=True,
-            user_roles__role__is_active=True,
-        )
-    return queryset.distinct().order_by("first_name", "last_name", "username")
+    return accessible_users_queryset(user, permission_codes=permission_codes)
 
 
 def accessible_customer_vehicles_queryset(user, *, permission_codes=CUSTOMER_PERMISSION_CODES):

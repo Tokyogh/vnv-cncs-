@@ -6,10 +6,14 @@ from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.analytics.models import VehicleInteraction
 from apps.leads.models import Lead
 from apps.leads.selectors import scoped_lead_queryset
 from apps.sales.models import SaleRecord
+
+
+ANALYTICS_SCOPE_PERMISSIONS = ("analytics.view", "analytics.export")
 
 
 def _apply_range(qs, cleaned, field="created_at"):
@@ -23,7 +27,7 @@ def _apply_range(qs, cleaned, field="created_at"):
 
 
 def filtered_commercial_leads(user, cleaned):
-    qs = _apply_range(scoped_lead_queryset(user), cleaned)
+    qs = _apply_range(scoped_lead_queryset(user, permission_codes=ANALYTICS_SCOPE_PERMISSIONS), cleaned)
     if cleaned.get("branch"):
         qs = qs.filter(branch=cleaned["branch"])
     if cleaned.get("advisor"):
@@ -35,9 +39,14 @@ def filtered_commercial_leads(user, cleaned):
 
 def filtered_interactions(user, cleaned):
     qs = VehicleInteraction.objects.select_related("vehicle", "vehicle__brand", "vehicle__model", "branch", "lead")
-    qs = _apply_range(qs, cleaned)
-    if not user.is_superuser and user.branch_id and not any(user.has_role(code) for code in {"admin_general", "gerente_comercial", "auditor"}):
-        qs = qs.filter(Q(branch_id=user.branch_id) | Q(branch__isnull=True))
+    qs = _apply_range(
+        scope_queryset_to_user_branches(
+            qs,
+            user=user,
+            permission_codes=ANALYTICS_SCOPE_PERMISSIONS,
+        ),
+        cleaned,
+    )
     if cleaned.get("branch"):
         qs = qs.filter(branch=cleaned["branch"])
     return qs

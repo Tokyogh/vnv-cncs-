@@ -3,26 +3,51 @@ from __future__ import annotations
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.accounts.scopes import (
+    accessible_branch_ids,
+    accessible_branches_queryset,
+    accessible_users_queryset,
+    active_role_assignments,
+)
 from apps.leads.models import Lead
+from apps.vehicles.models import Vehicle
 
 
-GLOBAL_ROLE_CODES = {"superadmin", "admin_general", "gerente_comercial", "auditor"}
+LEAD_SCOPE_PERMISSIONS = ("leads.view", "leads.manage", "leads.assign", "leads.export")
 
 
-def scoped_lead_queryset(user):
+def scoped_lead_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):
     qs = Lead.objects.filter(is_deleted=False).select_related(
         "vehicle", "vehicle__brand", "vehicle__model", "branch", "assigned_advisor", "customer", "linked_sale"
     ).prefetch_related("activities", "test_drives")
-    if user.is_superuser or any(user.has_role(code) for code in GLOBAL_ROLE_CODES):
+    branch_ids = accessible_branch_ids(user, permission_codes=permission_codes)
+    if branch_ids is None:
         return qs
-    if user.has_role("vendedor"):
-        scope = Q(assigned_advisor=user)
-        if user.branch_id:
-            scope |= Q(assigned_advisor__isnull=True, branch_id=user.branch_id)
-        return qs.filter(scope)
-    if user.branch_id:
-        return qs.filter(Q(branch_id=user.branch_id) | Q(assigned_advisor=user))
-    return qs.filter(assigned_advisor=user)
+    if not branch_ids:
+        return qs.none()
+    qs = qs.filter(branch_id__in=branch_ids)
+    assignments = active_role_assignments(user, permission_codes=permission_codes)
+    if assignments.exists() and not assignments.exclude(role__code="vendedor").exists():
+        qs = qs.filter(Q(assigned_advisor=user) | Q(assigned_advisor__isnull=True))
+    return qs
+
+
+def accessible_lead_branches_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):
+    return accessible_branches_queryset(user, permission_codes=permission_codes)
+
+
+def accessible_lead_advisors_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):
+    return accessible_users_queryset(user, permission_codes=permission_codes)
+
+
+def accessible_lead_vehicles_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):
+    branch_ids = accessible_branch_ids(user, permission_codes=permission_codes)
+    queryset = Vehicle.objects.filter(is_deleted=False)
+    if branch_ids is not None:
+        if not branch_ids:
+            return queryset.none()
+        queryset = queryset.filter(branch_id__in=branch_ids)
+    return queryset.select_related("brand", "model").order_by("brand__name", "model__name", "-year")
 
 
 def filtered_lead_queryset(user, cleaned: dict):
@@ -46,8 +71,10 @@ def filtered_lead_queryset(user, cleaned: dict):
     return qs.order_by("-priority", "next_follow_up_at", "-created_at")
 
 
-def lead_detail_queryset(user):
-    return scoped_lead_queryset(user).prefetch_related("activities__created_by", "test_drives__vehicle", "test_drives__advisor")
+def lead_detail_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):
+    return scoped_lead_queryset(user, permission_codes=permission_codes).prefetch_related(
+        "activities__created_by", "test_drives__vehicle", "test_drives__advisor"
+    )
 
 
 def pipeline_columns(user):

@@ -5,8 +5,10 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction, request_identity
 from apps.audit.services import audit_log
@@ -35,6 +37,19 @@ def lead_snapshot(lead: Lead) -> dict:
         "score": lead.score,
         "next_follow_up_at": lead.next_follow_up_at.isoformat() if lead.next_follow_up_at else "",
     }
+
+
+def _require_branch_access(*, actor, permission_code: str, branch) -> None:
+    branch_ids = accessible_branch_ids(actor, permission_codes=(permission_code,))
+    if branch_ids is not None and (branch is None or branch.pk not in branch_ids):
+        raise ValidationError("No tienes permiso para operar leads en esta sucursal.")
+
+
+def _validate_advisor_branch(*, advisor, branch) -> None:
+    if advisor is None or branch is None:
+        return
+    if not advisor.active_role_assignments().filter(Q(branch=branch) | Q(branch__isnull=True)).exists():
+        raise ValidationError("El asesor no tiene una asignación activa para esta sucursal.")
 
 
 def calculate_lead_score(lead: Lead) -> int:
@@ -113,6 +128,8 @@ def create_internal_lead(*, actor, form) -> Lead:
         lead.assigned_advisor = actor
     if lead.branch_id is None:
         lead.branch = getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
+    _require_branch_access(actor=actor, permission_code="leads.manage", branch=lead.branch)
+    _validate_advisor_branch(advisor=lead.assigned_advisor, branch=lead.branch)
     lead.full_clean()
     lead.save()
     refresh_lead_score(lead)
@@ -127,6 +144,8 @@ def update_lead(*, actor, lead: Lead, form) -> Lead:
     lead = form.save(commit=False)
     if lead.branch_id is None:
         lead.branch = getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
+    _require_branch_access(actor=actor, permission_code="leads.manage", branch=lead.branch)
+    _validate_advisor_branch(advisor=lead.assigned_advisor, branch=lead.branch)
     if lead.status in {Lead.Status.WON, Lead.Status.LOST} and not lead.closed_at:
         lead.closed_at = timezone.now()
     elif lead.status not in {Lead.Status.WON, Lead.Status.LOST}:
@@ -187,6 +206,8 @@ def add_lead_activity(*, actor, lead: Lead, form) -> LeadActivity:
 
 @transaction.atomic
 def assign_lead(*, actor, lead: Lead, branch=None, advisor=None, note: str = "") -> Lead:
+    _require_branch_access(actor=actor, permission_code="leads.assign", branch=branch)
+    _validate_advisor_branch(advisor=advisor, branch=branch)
     before = {"branch": lead.branch_id, "advisor": lead.assigned_advisor_id}
     lead.branch = branch
     lead.assigned_advisor = advisor
@@ -210,6 +231,8 @@ def schedule_test_drive(*, actor, lead: Lead, form) -> TestDrive:
     test_drive.created_by = actor
     if test_drive.advisor_id is None:
         test_drive.advisor = lead.assigned_advisor or actor
+    _require_branch_access(actor=actor, permission_code="leads.manage", branch=test_drive.branch)
+    _validate_advisor_branch(advisor=test_drive.advisor, branch=test_drive.branch)
     test_drive.full_clean()
     test_drive.save()
     previous = lead.status

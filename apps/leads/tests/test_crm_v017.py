@@ -231,3 +231,132 @@ def test_analytics_dashboard_export_profiles_and_api(client, crm_context):
     leads_api = client.get("/api/leads/")
     assert leads_api.status_code == 200
     assert any(row["code"] == lead.code for row in leads_api.json()["results"])
+
+
+@pytest.mark.django_db
+def test_branch_assignment_limits_leads_forms_api_and_analytics(client, crm_context, django_user_model):
+    user = crm_context["user"]
+    own_branch = crm_context["branch"]
+    assignment = user.user_roles.get()
+    assignment.branch = own_branch
+    assignment.save(update_fields=["branch", "updated_at"])
+    assignment.role.code = "gerente_comercial"
+    assignment.role.save(update_fields=["code", "updated_at"])
+
+    other_branch = Branch.objects.create(
+        company=crm_context["company"], name="Guayaquil CRM", code="guayaquil-crm", city="Guayaquil"
+    )
+    other_vehicle = Vehicle.objects.create(
+        brand=crm_context["vehicle"].brand,
+        model=crm_context["vehicle"].model,
+        branch=other_branch,
+        year=2025,
+        price="35990.00",
+        status=Vehicle.Status.AVAILABLE,
+        public_slug="foton-tunland-crm-2025",
+    )
+    other_advisor = django_user_model.objects.create_user(
+        username="crm-other", email="crm-other@example.com", password="x", branch=other_branch
+    )
+    UserRole.objects.create(user=other_advisor, role=assignment.role, branch=other_branch)
+    own_customer = Customer.objects.create(first_name="Cliente CRM propio", assigned_branch=own_branch)
+    other_customer = Customer.objects.create(first_name="Cliente CRM ajeno", assigned_branch=other_branch)
+    own_lead = Lead.objects.create(full_name="Lead CRM propio", phone="0991000001", branch=own_branch)
+    other_lead = Lead.objects.create(full_name="Lead CRM ajeno", phone="0991000002", branch=other_branch)
+    unassigned_lead = Lead.objects.create(full_name="Lead CRM sin sucursal", phone="0991000003")
+    client.force_login(user)
+
+    html = client.get("/dashboard/leads/")
+    assert html.status_code == 200
+    assert [lead.pk for lead in html.context["leads"]] == [own_lead.pk]
+    assert html.context["metrics"]["total"] == 1
+    assert list(html.context["filter_form"].fields["branch"].queryset) == [own_branch]
+    assert client.get(f"/dashboard/leads/{other_lead.pk}/").status_code == 404
+    assert client.get(f"/dashboard/leads/{unassigned_lead.pk}/").status_code == 404
+    assert client.post(
+        f"/dashboard/leads/{other_lead.pk}/status/",
+        {"status": Lead.Status.CONTACTED, "lost_reason": "", "next_follow_up_at": ""},
+    ).status_code == 404
+
+    client.post(
+        f"/dashboard/leads/{own_lead.pk}/assign/",
+        {"branch": other_branch.pk, "assigned_advisor": other_advisor.pk, "note": "No permitido"},
+    )
+    own_lead.refresh_from_db()
+    assert own_lead.branch == own_branch
+    assert own_lead.assigned_advisor is None
+
+    create_form = client.get("/dashboard/leads/new/").context["form"]
+    assert list(create_form.fields["branch"].queryset) == [own_branch]
+    assert list(create_form.fields["customer"].queryset) == [own_customer]
+    assert list(create_form.fields["vehicle"].queryset) == [crm_context["vehicle"]]
+    assert list(create_form.fields["assigned_advisor"].queryset) == [user]
+    assert create_form.fields["branch"].required is True
+
+    api = client.get("/api/v1/leads/")
+    assert api.status_code == 200
+    assert [lead["id"] for lead in api.json()["results"]] == [own_lead.pk]
+    assert client.get(f"/api/v1/leads/{other_lead.pk}/").status_code == 404
+    invalid_lead = client.post(
+        "/api/v1/leads/",
+        {"full_name": "Lead fuera de alcance", "phone": "0991000004", "branch": other_branch.pk},
+        content_type="application/json",
+    )
+    assert invalid_lead.status_code == 400
+    assert "branch" in invalid_lead.json()
+    invalid_activity = client.post(
+        "/api/v1/lead-activities/",
+        {"lead": other_lead.pk, "activity_type": LeadActivity.ActivityType.NOTE, "title": "No permitido"},
+        content_type="application/json",
+    )
+    assert invalid_activity.status_code == 400
+    assert "lead" in invalid_activity.json()
+
+    analytics = client.get("/dashboard/analytics/")
+    assert analytics.status_code == 200
+    assert analytics.context["metrics"]["total"] == 1
+    assert list(analytics.context["filter_form"].fields["branch"].queryset) == [own_branch]
+    assert client.get(f"/dashboard/users/{other_advisor.pk}/profile/").status_code == 404
+
+    assignment.branch = None
+    assignment.save(update_fields=["branch", "updated_at"])
+    global_api = client.get("/api/v1/leads/")
+    assert global_api.status_code == 200
+    assert {lead["id"] for lead in global_api.json()["results"]} == {
+        own_lead.pk,
+        other_lead.pk,
+        unassigned_lead.pk,
+    }
+    assert other_customer.pk not in set(create_form.fields["customer"].queryset.values_list("pk", flat=True))
+    assert other_vehicle.pk not in set(create_form.fields["vehicle"].queryset.values_list("pk", flat=True))
+
+    assignment.expires_at = timezone.now()
+    assignment.save(update_fields=["expires_at", "updated_at"])
+    assert client.get("/dashboard/leads/").status_code == 403
+    assert client.get("/api/v1/leads/").json()["results"] == []
+
+
+@pytest.mark.django_db
+def test_branch_salesperson_keeps_ownership_scope(client, crm_context, django_user_model):
+    branch = crm_context["branch"]
+    seller = django_user_model.objects.create_user(
+        username="crm-seller", email="crm-seller@example.com", password="x", branch=branch
+    )
+    role = Role.objects.create(code="vendedor", name="Vendedor CRM")
+    role.permissions.add(PermissionCode.objects.get(code="leads.view"))
+    UserRole.objects.create(user=seller, role=role, branch=branch)
+    own = Lead.objects.create(full_name="Lead vendedor", phone="0992000001", branch=branch, assigned_advisor=seller)
+    unassigned = Lead.objects.create(full_name="Lead libre", phone="0992000002", branch=branch)
+    other = Lead.objects.create(
+        full_name="Lead de otro asesor",
+        phone="0992000003",
+        branch=branch,
+        assigned_advisor=crm_context["user"],
+    )
+    client.force_login(seller)
+
+    response = client.get("/api/v1/leads/")
+
+    assert response.status_code == 200
+    assert {lead["id"] for lead in response.json()["results"]} == {own.pk, unassigned.pk}
+    assert other.pk not in {lead["id"] for lead in response.json()["results"]}
