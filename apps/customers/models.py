@@ -2,6 +2,7 @@ from django.db import models
 from django.db.models import Q
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
+from apps.common.normalization import normalize_email, normalize_phone
 
 
 class Customer(TimeStampedModel, SoftDeleteModel):
@@ -69,6 +70,17 @@ class Customer(TimeStampedModel, SoftDeleteModel):
 
     def __str__(self):
         return self.display_name
+
+    def clean(self):
+        self.email = normalize_email(self.email)
+        self.phone = normalize_phone(self.phone)
+        self.whatsapp = normalize_phone(self.whatsapp)
+
+    def save(self, *args, **kwargs):
+        self.email = normalize_email(self.email)
+        self.phone = normalize_phone(self.phone)
+        self.whatsapp = normalize_phone(self.whatsapp)
+        super().save(*args, **kwargs)
 
     @property
     def display_name(self):

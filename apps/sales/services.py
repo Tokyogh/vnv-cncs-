@@ -8,6 +8,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.audit.services import audit_log
+from apps.common.db_locks import acquire_transaction_advisory_lock
 from apps.inventory.models import BranchStock, StockMovement
 from apps.sales.models import SaleLine, SalePayment, SaleRecord, SaleStatusHistory
 from apps.vehicles.models import Vehicle
@@ -52,6 +53,7 @@ def generate_sale_number(kind: str) -> str:
     prefix = prefix_map.get(kind, "COM")
     today = timezone.localdate()
     base = f"{prefix}-{today:%Y%m%d}"
+    acquire_transaction_advisory_lock(namespace="sale-number", value=base)
     count = SaleRecord.objects.filter(number__startswith=base).count() + 1
     candidate = f"{base}-{count:04d}"
     while SaleRecord.objects.filter(number=candidate).exists():

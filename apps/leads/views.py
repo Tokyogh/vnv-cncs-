@@ -272,7 +272,11 @@ class InternalLeadConvertCustomerView(PermissionCodeRequiredMixin, View):
 
     def post(self, request, pk):
         lead = get_object_or_404(lead_detail_queryset(request.user), pk=pk)
-        customer = convert_lead_to_customer(actor=request.user, lead=lead)
+        try:
+            customer = convert_lead_to_customer(actor=request.user, lead=lead)
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+            return redirect("leads_internal:detail", pk=lead.pk)
         messages.success(request, f"Cliente relacionado: {customer.display_name}.")
         return redirect("customers_internal:detail", pk=customer.pk)
 

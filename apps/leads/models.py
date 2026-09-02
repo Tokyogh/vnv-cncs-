@@ -7,6 +7,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
+from apps.common.normalization import normalize_email, normalize_phone
 
 
 class Lead(TimeStampedModel, SoftDeleteModel):
@@ -122,6 +123,9 @@ class Lead(TimeStampedModel, SoftDeleteModel):
         return " ".join(filter(None, [self.interested_brand, self.interested_model])).strip() or "Interés general"
 
     def clean(self):
+        self.email = normalize_email(self.email)
+        self.phone = normalize_phone(self.phone)
+        self.whatsapp = normalize_phone(self.whatsapp)
         if not (self.email or self.phone or self.whatsapp):
             raise ValidationError("El lead necesita al menos correo, teléfono o WhatsApp.")
         if self.budget_min is not None and self.budget_max is not None and self.budget_min > self.budget_max:
@@ -131,9 +135,9 @@ class Lead(TimeStampedModel, SoftDeleteModel):
 
     def save(self, *args, **kwargs):
         self.full_name = " ".join((self.full_name or "").split())
-        self.email = (self.email or "").strip().lower()
-        self.phone = (self.phone or "").strip()
-        self.whatsapp = (self.whatsapp or "").strip()
+        self.email = normalize_email(self.email)
+        self.phone = normalize_phone(self.phone)
+        self.whatsapp = normalize_phone(self.whatsapp)
         if not self.code:
             date_part = timezone.localdate().strftime("%Y%m%d")
             self.code = f"LEAD-{date_part}-{self.public_id.hex[:8].upper()}"

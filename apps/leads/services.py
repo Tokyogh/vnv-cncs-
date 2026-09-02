@@ -12,6 +12,8 @@ from apps.accounts.scopes import accessible_branch_ids
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction, request_identity
 from apps.audit.services import audit_log
+from apps.common.db_locks import acquire_transaction_advisory_lock
+from apps.common.normalization import normalize_email, normalize_phone
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.leads.models import Lead, LeadActivity, TestDrive
 from apps.sales.models import SaleRecord
@@ -296,19 +298,55 @@ def schedule_test_drive_from_data(*, actor, validated_data: dict) -> TestDrive:
     return _persist_test_drive(actor=actor, test_drive=TestDrive(**validated_data))
 
 
-@transaction.atomic
-def convert_lead_to_customer(*, actor, lead: Lead) -> Customer:
+def _locked_lead(lead: Lead) -> Lead:
+    return Lead.objects.select_for_update().get(pk=lead.pk, is_deleted=False)
+
+
+def _lock_customer_identities(lead: Lead) -> None:
+    identities = set()
+    email = normalize_email(lead.email)
+    if email:
+        identities.add(f"email:{email}")
+    for value in (lead.phone, lead.whatsapp):
+        phone = normalize_phone(value)
+        if phone:
+            identities.add(f"phone:{phone}")
+    for identity in sorted(identities):
+        acquire_transaction_advisory_lock(namespace="customer-identity", value=identity)
+
+
+def _matching_customer_for_lead(lead: Lead) -> Customer | None:
+    identity_filter = Q()
+    if lead.email:
+        identity_filter |= Q(email__iexact=normalize_email(lead.email))
+    contacts = {normalize_phone(value) for value in (lead.phone, lead.whatsapp) if normalize_phone(value)}
+    if contacts:
+        identity_filter |= Q(phone__in=contacts) | Q(whatsapp__in=contacts)
+    if not identity_filter:
+        return None
+    matches = list(Customer.objects.filter(identity_filter, is_deleted=False).order_by("pk")[:2])
+    if len(matches) > 1:
+        raise ValidationError(
+            "La identidad del lead coincide con varios clientes. Revisa los datos antes de convertirlo."
+        )
+    customer = matches[0] if matches else None
+    if (
+        customer is not None
+        and lead.branch_id
+        and customer.assigned_branch_id not in (None, lead.branch_id)
+    ):
+        raise ValidationError("El cliente coincidente pertenece a otra sucursal.")
+    return customer
+
+
+def _convert_locked_lead_to_customer(*, actor, lead: Lead) -> Customer:
     if lead.customer_id:
         return lead.customer
-    matching = Customer.objects.filter(is_deleted=False)
-    customer = None
-    if lead.email:
-        customer = matching.filter(email__iexact=lead.email).first()
-    if customer is None and (lead.phone or lead.whatsapp):
-        customer = matching.filter(phone=lead.phone or lead.whatsapp).first()
+    _lock_customer_identities(lead)
+    customer = _matching_customer_for_lead(lead)
     if customer is None:
         names = lead.full_name.split(maxsplit=1)
-        customer = Customer.objects.create(
+        customer = Customer(
             customer_type=Customer.CustomerType.NATURAL,
             first_name=names[0],
             last_name=names[1] if len(names) > 1 else "",
@@ -324,6 +362,8 @@ def convert_lead_to_customer(*, actor, lead: Lead) -> Customer:
             assigned_advisor=lead.assigned_advisor,
             created_by=actor,
         )
+        customer.full_clean()
+        customer.save()
     lead.customer = customer
     lead.save(update_fields=["customer", "updated_at"])
     if lead.vehicle_id or lead.interested_brand or lead.interested_model:
@@ -352,6 +392,11 @@ def convert_lead_to_customer(*, actor, lead: Lead) -> Customer:
     return customer
 
 
+@transaction.atomic
+def convert_lead_to_customer(*, actor, lead: Lead) -> Customer:
+    return _convert_locked_lead_to_customer(actor=actor, lead=_locked_lead(lead))
+
+
 def _sale_source(lead: Lead) -> str:
     return {
         Lead.Source.WEB_CATALOG: SaleRecord.Source.WEB,
@@ -366,9 +411,10 @@ def _sale_source(lead: Lead) -> str:
 
 @transaction.atomic
 def create_quote_from_lead(*, actor, lead: Lead) -> SaleRecord:
+    lead = _locked_lead(lead)
     if lead.linked_sale_id:
         return lead.linked_sale
-    customer = convert_lead_to_customer(actor=actor, lead=lead)
+    customer = _convert_locked_lead_to_customer(actor=actor, lead=lead)
     branch = lead.branch or getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
     if branch is None:
         raise ValidationError("Asigna una sucursal antes de generar la cotización.")
