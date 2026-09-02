@@ -413,7 +413,9 @@ def _sale_source(lead: Lead) -> str:
 def create_quote_from_lead(*, actor, lead: Lead) -> SaleRecord:
     lead = _locked_lead(lead)
     if lead.linked_sale_id:
-        return lead.linked_sale
+        linked_sale = SaleRecord.objects.get(pk=lead.linked_sale_id)
+        if linked_sale.status not in {SaleRecord.Status.CANCELLED, SaleRecord.Status.EXPIRED}:
+            return linked_sale
     customer = _convert_locked_lead_to_customer(actor=actor, lead=lead)
     branch = lead.branch or getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
     if branch is None:

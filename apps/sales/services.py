@@ -228,6 +228,14 @@ def _locked_sale(sale: SaleRecord) -> SaleRecord:
     return SaleRecord.objects.select_for_update().get(pk=sale.pk, is_deleted=False)
 
 
+def _sync_origin_leads(*, actor, sale: SaleRecord) -> int:
+    # Local import avoids a module cycle: leads.services creates sales through
+    # this module, while this callback updates the originating CRM records.
+    from apps.leads.sale_lifecycle import sync_origin_leads_for_sale
+
+    return sync_origin_leads_for_sale(actor=actor, sale=sale)
+
+
 def _vehicle_conflict(*, sale: SaleRecord, vehicle: Vehicle):
     return SaleRecord.objects.select_for_update().filter(
         vehicle=vehicle,
@@ -296,6 +304,7 @@ def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = ""
         raise ValidationError("La unidad fue comprometida por otra operación concurrente.") from exc
     create_status_history(sale=sale, previous=previous, new=sale.status, actor=actor, note=note)
     audit_log(user=actor, action="sales.reserve", target=sale, before={"status": previous}, after=_sale_snapshot(sale))
+    _sync_origin_leads(actor=actor, sale=sale)
     return sale
 
 
@@ -392,6 +401,7 @@ def confirm_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
     recalculate_sale_totals(sale)
     create_status_history(sale=sale, previous=previous, new=sale.status, actor=actor, note=note)
     audit_log(user=actor, action="sales.confirm", target=sale, before={"status": previous}, after=_sale_snapshot(sale))
+    _sync_origin_leads(actor=actor, sale=sale)
     return sale
 
 
@@ -413,6 +423,7 @@ def cancel_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
     sale.save(update_fields=["status", "closed_at", "updated_at"])
     create_status_history(sale=sale, previous=previous, new=sale.status, actor=actor, note=note)
     audit_log(user=actor, action="sales.cancel", target=sale, before={"status": previous}, after=_sale_snapshot(sale))
+    _sync_origin_leads(actor=actor, sale=sale)
     return sale
 
 
@@ -431,4 +442,5 @@ def expire_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
     sale.save(update_fields=["status", "closed_at", "updated_at"])
     create_status_history(sale=sale, previous=previous, new=sale.status, actor=actor, note=note)
     audit_log(user=actor, action="sales.expire", target=sale, before={"status": previous}, after=_sale_snapshot(sale))
+    _sync_origin_leads(actor=actor, sale=sale)
     return sale
