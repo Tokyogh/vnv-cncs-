@@ -11,10 +11,11 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
 from apps.accounts.models import User
+from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.forms import CommercialAnalyticsFilterForm
 from apps.analytics.selectors import commercial_dashboard_data, filtered_commercial_leads
-from apps.customers.models import Customer
+from apps.customers.selectors import customer_detail_queryset
 from apps.leads.models import Lead
 from apps.leads.selectors import scoped_lead_queryset
 from apps.sales.models import SaleRecord
@@ -143,13 +144,17 @@ class CustomerExecutiveProfileView(AnalyticsAccessMixin, DetailView):
     context_object_name = "customer"
 
     def get_queryset(self):
-        return Customer.objects.filter(is_deleted=False).select_related("assigned_branch", "assigned_advisor")
+        return customer_detail_queryset(user=self.request.user, permission_codes=("analytics.view",))
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         customer = self.object
         leads = scoped_lead_queryset(self.request.user).filter(customer=customer)
-        sales = customer.sales.filter(is_deleted=False).select_related("branch", "advisor", "vehicle")
+        sales = scope_queryset_to_user_branches(
+            customer.sales.filter(is_deleted=False),
+            user=self.request.user,
+            permission_codes=("analytics.view",),
+        ).select_related("branch", "advisor", "vehicle")
         ctx.update(
             {
                 "leads": leads[:20],

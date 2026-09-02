@@ -5,7 +5,10 @@ from apps.accounts.permissions import require_perm_code
 from apps.audit.services import audit_log
 from apps.customers.api.serializers import CustomerNoteSerializer, CustomerSerializer, CustomerVehicleInterestSerializer
 from apps.customers.models import CustomerNote, CustomerVehicleInterest
-from apps.customers.selectors import customer_list_queryset
+from apps.customers.selectors import accessible_customer_queryset, customer_list_queryset
+
+
+CUSTOMER_MANAGE_PERMISSION_CODES = ("customers.manage",)
 
 
 class CustomerViewSet(viewsets.ModelViewSet):
@@ -24,7 +27,7 @@ class CustomerViewSet(viewsets.ModelViewSet):
             require_perm_code(request.user, "customers.manage")
 
     def get_queryset(self):
-        return customer_list_queryset(query="")
+        return customer_list_queryset(user=self.request.user, query="")
 
     def perform_create(self, serializer):
         customer = serializer.save(created_by=self.request.user)
@@ -47,7 +50,10 @@ class CustomerNoteViewSet(viewsets.ModelViewSet):
         require_perm_code(request.user, "customers.manage")
 
     def get_queryset(self):
-        return CustomerNote.objects.select_related("customer", "created_by").filter(customer__is_deleted=False)
+        customers = accessible_customer_queryset(
+            self.request.user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
+        )
+        return CustomerNote.objects.select_related("customer", "created_by").filter(customer__in=customers)
 
     def perform_create(self, serializer):
         note = serializer.save(created_by=self.request.user)
@@ -65,7 +71,12 @@ class CustomerVehicleInterestViewSet(viewsets.ModelViewSet):
         require_perm_code(request.user, "customers.manage")
 
     def get_queryset(self):
-        return CustomerVehicleInterest.objects.select_related("customer", "vehicle", "created_by").filter(customer__is_deleted=False)
+        customers = accessible_customer_queryset(
+            self.request.user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
+        )
+        return CustomerVehicleInterest.objects.select_related("customer", "vehicle", "created_by").filter(
+            customer__in=customers
+        )
 
     def perform_create(self, serializer):
         interest = serializer.save(created_by=self.request.user)

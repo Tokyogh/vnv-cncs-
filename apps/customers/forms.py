@@ -2,11 +2,18 @@ from __future__ import annotations
 
 from django import forms
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
-from apps.accounts.models import User
-from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
-from apps.vehicles.models import Vehicle
 from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
+from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
+from apps.customers.selectors import (
+    accessible_customer_advisors_queryset,
+    accessible_customer_branches_queryset,
+    accessible_customer_vehicles_queryset,
+)
+
+
+CUSTOMER_MANAGE_PERMISSION_CODES = ("customers.manage",)
 
 
 class CustomerSearchForm(forms.Form):
@@ -20,10 +27,11 @@ class CustomerSearchForm(forms.Form):
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["status"].choices = [("", "Todos los estados")] + list(Customer.Status.choices)
         self.fields["customer_type"].choices = [("", "Todos los tipos")] + list(Customer.CustomerType.choices)
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        self.fields["branch"].queryset = accessible_customer_branches_queryset(user)
         self.fields["branch"].empty_label = "Todas las sucursales"
         configure_accessible_filter_fields(self.fields)
 
@@ -74,9 +82,16 @@ class CustomerForm(forms.ModelForm):
         widgets = {"internal_notes": forms.Textarea(attrs={"rows": 4}), "address": forms.TextInput(), "source": forms.TextInput()}
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
-        self.fields["assigned_branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
-        self.fields["assigned_advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
+        self.fields["assigned_branch"].queryset = accessible_customer_branches_queryset(
+            user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
+        )
+        self.fields["assigned_advisor"].queryset = accessible_customer_advisors_queryset(
+            user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
+        )
+        if accessible_branch_ids(user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES) is not None:
+            self.fields["assigned_branch"].required = True
         self.fields["assigned_branch"].empty_label = "Sin sucursal asignada"
         self.fields["assigned_advisor"].empty_label = "Sin asesor asignado"
         make_searchable_select(self.fields["assigned_branch"], "Buscar sucursal...")
@@ -136,8 +151,11 @@ class CustomerVehicleInterestForm(forms.ModelForm):
         widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
-        self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model").order_by("brand__name", "model__name", "-year")
+        self.fields["vehicle"].queryset = accessible_customer_vehicles_queryset(
+            user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
+        )
         self.fields["vehicle"].empty_label = "Sin vehículo específico"
         make_searchable_select(self.fields["vehicle"], "Buscar vehículo por marca, modelo, VIN o placa...")
         for field in self.fields.values():

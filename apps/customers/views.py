@@ -28,7 +28,7 @@ class InternalCustomerListView(CustomerPermissionFallbackMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        self.search_form = CustomerSearchForm(self.request.GET)
+        self.search_form = CustomerSearchForm(self.request.GET, user=self.request.user)
         query = status = customer_type = ""
         branch = None
         if self.search_form.is_valid():
@@ -36,12 +36,18 @@ class InternalCustomerListView(CustomerPermissionFallbackMixin, ListView):
             status = self.search_form.cleaned_data.get("status", "")
             customer_type = self.search_form.cleaned_data.get("customer_type", "")
             branch = self.search_form.cleaned_data.get("branch")
-        return customer_list_queryset(query=query, status=status, customer_type=customer_type, branch=branch)
+        return customer_list_queryset(
+            user=self.request.user,
+            query=query,
+            status=status,
+            customer_type=customer_type,
+            branch=branch,
+        )
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["search_form"] = self.search_form
-        ctx["metrics"] = customer_metrics()
+        ctx["metrics"] = customer_metrics(user=self.request.user)
         return ctx
 
 
@@ -50,6 +56,11 @@ class InternalCustomerCreateView(PermissionCodeRequiredMixin, CreateView):
     model = Customer
     form_class = CustomerForm
     template_name = "customers/internal/customer_form.html"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
 
     def form_valid(self, form):
         self.object = create_customer(actor=self.request.user, form=form)
@@ -68,12 +79,12 @@ class InternalCustomerDetailView(CustomerPermissionFallbackMixin, DetailView):
     context_object_name = "customer"
 
     def get_queryset(self):
-        return customer_detail_queryset()
+        return customer_detail_queryset(user=self.request.user)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["note_form"] = CustomerNoteForm()
-        ctx["interest_form"] = CustomerVehicleInterestForm()
+        ctx["interest_form"] = CustomerVehicleInterestForm(user=self.request.user)
         ctx["notes"] = customer_notes_queryset(self.object)[:12]
         ctx["interests"] = customer_interests_queryset(self.object)[:12]
         return ctx
@@ -85,16 +96,16 @@ class InternalCustomerUpdateView(PermissionCodeRequiredMixin, DetailView):
     context_object_name = "customer"
 
     def get_queryset(self):
-        return customer_detail_queryset()
+        return customer_detail_queryset(user=self.request.user)
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
-        form = CustomerForm(instance=self.object)
+        form = CustomerForm(instance=self.object, user=request.user)
         return self.render_to_response(self.get_context_data(form=form, mode="update", page_heading="Editar cliente"))
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        form = CustomerForm(request.POST, instance=self.object)
+        form = CustomerForm(request.POST, instance=self.object, user=request.user)
         if form.is_valid():
             self.object = update_customer(actor=request.user, customer=self.object, form=form)
             messages.success(request, "Cliente actualizado correctamente.")
@@ -106,7 +117,7 @@ class InternalCustomerStatusView(PermissionCodeRequiredMixin, View):
     permission_code = "customers.manage"
 
     def post(self, request, pk, action):
-        customer = get_object_or_404(customer_detail_queryset(), pk=pk)
+        customer = get_object_or_404(customer_detail_queryset(user=request.user), pk=pk)
         if action == "archive":
             archive_customer(actor=request.user, customer=customer)
             messages.success(request, "Cliente archivado correctamente.")
@@ -122,7 +133,7 @@ class InternalCustomerAddNoteView(PermissionCodeRequiredMixin, View):
     permission_code = "customers.manage"
 
     def post(self, request, pk):
-        customer = get_object_or_404(customer_detail_queryset(), pk=pk)
+        customer = get_object_or_404(customer_detail_queryset(user=request.user), pk=pk)
         form = CustomerNoteForm(request.POST)
         if form.is_valid():
             add_customer_note(actor=request.user, customer=customer, form=form)
@@ -136,8 +147,8 @@ class InternalCustomerAddInterestView(PermissionCodeRequiredMixin, View):
     permission_code = "customers.manage"
 
     def post(self, request, pk):
-        customer = get_object_or_404(customer_detail_queryset(), pk=pk)
-        form = CustomerVehicleInterestForm(request.POST)
+        customer = get_object_or_404(customer_detail_queryset(user=request.user), pk=pk)
+        form = CustomerVehicleInterestForm(request.POST, user=request.user)
         if form.is_valid():
             add_vehicle_interest(actor=request.user, customer=customer, form=form)
             messages.success(request, "Interés vehicular agregado correctamente.")
