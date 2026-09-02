@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
@@ -14,6 +15,7 @@ from apps.analytics.services import record_vehicle_interaction
 from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleMediaUploadForm, VehicleModelForm, VehicleSearchForm
 from apps.vehicles.models import Vehicle
 from apps.vehicles.selectors import (
+    accessible_vehicle_queryset,
     brand_list_queryset,
     internal_vehicle_queryset,
     model_list_queryset,
@@ -69,24 +71,28 @@ class InternalVehicleListView(PermissionCodeRequiredMixin, ListView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
-        self.search_form = VehicleSearchForm(self.request.GET)
+        self.search_form = VehicleSearchForm(self.request.GET, user=self.request.user)
         query = status = ""
         branch = None
         if self.search_form.is_valid():
             query = self.search_form.cleaned_data.get("q", "")
             status = self.search_form.cleaned_data.get("status", "")
             branch = self.search_form.cleaned_data.get("branch")
-        return internal_vehicle_queryset(query=query, status=status, branch=branch)
+        return internal_vehicle_queryset(user=self.request.user, query=query, status=status, branch=branch)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["search_form"] = self.search_form
+        metrics = accessible_vehicle_queryset(self.request.user).aggregate(
+            available=Count("id", filter=Q(status=Vehicle.Status.AVAILABLE)),
+            reserved=Count("id", filter=Q(status=Vehicle.Status.RESERVED)),
+            sold=Count("id", filter=Q(status=Vehicle.Status.SOLD)),
+            hidden=Count("id", filter=Q(status=Vehicle.Status.HIDDEN)),
+            archived=Count("id", filter=Q(status=Vehicle.Status.ARCHIVED)),
+        )
         ctx["status_counts"] = {
-            "available": Vehicle.objects.filter(status=Vehicle.Status.AVAILABLE, is_deleted=False).count(),
-            "reserved": Vehicle.objects.filter(status=Vehicle.Status.RESERVED, is_deleted=False).count(),
-            "sold": Vehicle.objects.filter(status=Vehicle.Status.SOLD, is_deleted=False).count(),
-            "hidden": Vehicle.objects.filter(status=Vehicle.Status.HIDDEN, is_deleted=False).count(),
-            "archived": Vehicle.objects.filter(status=Vehicle.Status.ARCHIVED, is_deleted=False).count(),
+            status: metrics[status]
+            for status in ("available", "reserved", "sold", "hidden", "archived")
         }
         return ctx
 
@@ -97,8 +103,17 @@ class InternalVehicleCreateView(PermissionCodeRequiredMixin, CreateView):
     form_class = VehicleForm
     template_name = "vehicles/internal/vehicle_form.html"
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
     def form_valid(self, form):
-        self.object = create_vehicle(actor=self.request.user, form=form)
+        try:
+            self.object = create_vehicle(actor=self.request.user, form=form)
+        except ValidationError as exc:
+            form.add_error(None, exc.message if hasattr(exc, "message") else exc)
+            return self.form_invalid(form)
         messages.success(self.request, "Vehículo creado correctamente.")
         return redirect("vehicles_internal:detail", pk=self.object.pk)
 
@@ -120,7 +135,7 @@ class InternalVehicleDetailView(PermissionCodeRequiredMixin, DetailView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
-        return vehicle_detail_queryset()
+        return vehicle_detail_queryset(self.request.user)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -134,18 +149,24 @@ class InternalVehicleUpdateView(PermissionCodeRequiredMixin, DetailView):
     context_object_name = "vehicle"
 
     def get_queryset(self):
-        return vehicle_detail_queryset()
+        return vehicle_detail_queryset(self.request.user, permission_codes=("vehicles.manage",))
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
-        form = VehicleForm(instance=self.object)
+        form = VehicleForm(instance=self.object, user=request.user)
         return self.render_to_response(self.get_context_data(form=form, mode="update", page_heading="Editar vehículo"))
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        form = VehicleForm(request.POST, instance=self.object)
+        form = VehicleForm(request.POST, instance=self.object, user=request.user)
         if form.is_valid():
-            self.object = update_vehicle(actor=request.user, vehicle=self.object, form=form)
+            try:
+                self.object = update_vehicle(actor=request.user, vehicle=self.object, form=form)
+            except ValidationError as exc:
+                form.add_error(None, exc.message if hasattr(exc, "message") else exc)
+                return self.render_to_response(
+                    self.get_context_data(form=form, mode="update", page_heading="Editar vehículo")
+                )
             messages.success(request, "Vehículo actualizado correctamente.")
             return redirect("vehicles_internal:detail", pk=self.object.pk)
         return self.render_to_response(self.get_context_data(form=form, mode="update", page_heading="Editar vehículo"))
@@ -155,18 +176,24 @@ class InternalVehicleStatusView(PermissionCodeRequiredMixin, View):
     permission_code = "vehicles.publish"
 
     def post(self, request, pk, action):
-        vehicle = get_object_or_404(vehicle_detail_queryset(), pk=pk)
-        if action == "publish":
-            publish_vehicle(vehicle=vehicle, actor=request.user)
-            messages.success(request, "Vehículo publicado en el catálogo.")
-        elif action == "hide":
-            hide_vehicle(vehicle=vehicle, actor=request.user)
-            messages.success(request, "Vehículo ocultado del catálogo público.")
-        elif action == "archive":
-            archive_vehicle(vehicle=vehicle, actor=request.user)
-            messages.success(request, "Vehículo archivado correctamente.")
-        else:
-            messages.error(request, "Acción no válida.")
+        vehicle = get_object_or_404(
+            vehicle_detail_queryset(request.user, permission_codes=("vehicles.publish",)),
+            pk=pk,
+        )
+        try:
+            if action == "publish":
+                publish_vehicle(vehicle=vehicle, actor=request.user)
+                messages.success(request, "Vehículo publicado en el catálogo.")
+            elif action == "hide":
+                hide_vehicle(vehicle=vehicle, actor=request.user)
+                messages.success(request, "Vehículo ocultado del catálogo público.")
+            elif action == "archive":
+                archive_vehicle(vehicle=vehicle, actor=request.user)
+                messages.success(request, "Vehículo archivado correctamente.")
+            else:
+                messages.error(request, "Acción no válida.")
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         return redirect(request.POST.get("next") or reverse("vehicles_internal:detail", kwargs={"pk": vehicle.pk}))
 
 
@@ -174,7 +201,10 @@ class InternalVehicleMediaUploadView(PermissionCodeRequiredMixin, View):
     permission_code = "vehicles.manage"
 
     def post(self, request, pk):
-        vehicle = get_object_or_404(vehicle_detail_queryset(), pk=pk)
+        vehicle = get_object_or_404(
+            vehicle_detail_queryset(request.user, permission_codes=("vehicles.manage",)),
+            pk=pk,
+        )
         form = VehicleMediaUploadForm(request.POST, request.FILES)
         if form.is_valid():
             upload_vehicle_media(actor=request.user, vehicle=vehicle, form=form)

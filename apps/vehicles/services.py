@@ -1,11 +1,80 @@
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
+from apps.common.db_locks import acquire_transaction_advisory_lock
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+
+COMMERCIAL_VEHICLE_STATUSES = {Vehicle.Status.RESERVED, Vehicle.Status.SOLD}
+PUBLISHING_VEHICLE_STATUSES = {Vehicle.Status.AVAILABLE, Vehicle.Status.HIDDEN, Vehicle.Status.ARCHIVED}
+
+
+def _require_vehicle_permission(*, actor, code: str, branch) -> None:
+    if actor is None:
+        return
+    if branch is None:
+        if accessible_branch_ids(actor, permission_codes=(code,)) is not None:
+            raise ValidationError("No tienes alcance global para gestionar vehículos sin sucursal.")
+        return
+    if not actor.has_perm_code(code, branch=branch):
+        raise ValidationError("No tienes permiso para gestionar vehículos en esta sucursal.")
+
+
+def _validate_status_change(*, actor, branch, previous: str, new: str) -> None:
+    if previous == new:
+        return
+    if new in COMMERCIAL_VEHICLE_STATUSES or previous in COMMERCIAL_VEHICLE_STATUSES:
+        raise ValidationError("Los estados reservado y vendido solo cambian desde el flujo comercial.")
+    if not previous:
+        if new == Vehicle.Status.AVAILABLE:
+            _require_vehicle_permission(actor=actor, code="vehicles.publish", branch=branch)
+        return
+    if new in PUBLISHING_VEHICLE_STATUSES or previous == Vehicle.Status.AVAILABLE:
+        _require_vehicle_permission(actor=actor, code="vehicles.publish", branch=branch)
+
+
+def _apply_vehicle_data(vehicle: Vehicle, validated_data: dict) -> Vehicle:
+    editable_fields = {
+        "brand",
+        "model",
+        "branch",
+        "year",
+        "version",
+        "vin",
+        "plate",
+        "color",
+        "mileage",
+        "price",
+        "status",
+        "short_description",
+        "description",
+        "is_featured",
+    }
+    for field, value in validated_data.items():
+        if field in editable_fields:
+            setattr(vehicle, field, value)
+    if vehicle.brand_id and vehicle.model_id and vehicle.model.brand_id != vehicle.brand_id:
+        raise ValidationError("El modelo seleccionado no pertenece a la marca indicada.")
+    return vehicle
+
+
+def _prepare_vehicle_identifiers(vehicle: Vehicle) -> None:
+    acquire_transaction_advisory_lock(namespace="vehicle-identifiers", value="global")
+    if not vehicle.internal_code:
+        vehicle.internal_code = vehicle.generate_internal_code()
+    vehicle.public_slug = _unique_vehicle_slug(vehicle)
+
+
+def _locked_vehicle(vehicle: Vehicle) -> Vehicle:
+    return Vehicle.objects.select_for_update().get(
+        pk=vehicle.pk,
+        is_deleted=False,
+    )
 
 
 def _unique_vehicle_slug(vehicle: Vehicle) -> str:
@@ -41,56 +110,107 @@ def _vehicle_snapshot(vehicle: Vehicle) -> dict:
 
 @transaction.atomic
 def create_vehicle(*, actor, form) -> Vehicle:
-    vehicle = form.save(commit=False)
-    if not vehicle.internal_code:
-        vehicle.internal_code = vehicle.generate_internal_code()
-    vehicle.public_slug = _unique_vehicle_slug(vehicle)
+    vehicle = create_vehicle_from_data(actor=actor, validated_data=form.cleaned_data)
+    form.instance = vehicle
+    return vehicle
+
+
+@transaction.atomic
+def create_vehicle_from_data(*, actor, validated_data: dict) -> Vehicle:
+    vehicle = _apply_vehicle_data(Vehicle(), validated_data)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    _validate_status_change(actor=actor, branch=vehicle.branch, previous="", new=vehicle.status)
+    _prepare_vehicle_identifiers(vehicle)
     if vehicle.status == Vehicle.Status.AVAILABLE and not vehicle.published_at:
         vehicle.published_at = timezone.now()
+    vehicle.full_clean()
     vehicle.save()
-    form.save_m2m()
-    audit_log(user=actor, action="vehicles.create", target=vehicle, after=_vehicle_snapshot(vehicle))
+    audit_log(
+        user=actor,
+        action="vehicles.create",
+        target=vehicle,
+        branch=vehicle.branch,
+        after=_vehicle_snapshot(vehicle),
+    )
     return vehicle
 
 
 @transaction.atomic
 def update_vehicle(*, actor, vehicle: Vehicle, form) -> Vehicle:
-    before = _vehicle_snapshot(vehicle)
-    vehicle = form.save(commit=False)
-    vehicle.public_slug = _unique_vehicle_slug(vehicle)
-    if vehicle.status == Vehicle.Status.AVAILABLE and not vehicle.published_at:
-        vehicle.published_at = timezone.now()
-    vehicle.save()
-    form.save_m2m()
-    audit_log(user=actor, action="vehicles.update", target=vehicle, before=before, after=_vehicle_snapshot(vehicle))
+    vehicle = update_vehicle_from_data(actor=actor, vehicle=vehicle, validated_data=form.cleaned_data)
+    form.instance = vehicle
     return vehicle
 
 
 @transaction.atomic
+def update_vehicle_from_data(*, actor, vehicle: Vehicle, validated_data: dict) -> Vehicle:
+    vehicle = _locked_vehicle(vehicle)
+    before = _vehicle_snapshot(vehicle)
+    previous_status = vehicle.status
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    vehicle = _apply_vehicle_data(vehicle, validated_data)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    _validate_status_change(
+        actor=actor,
+        branch=vehicle.branch,
+        previous=previous_status,
+        new=vehicle.status,
+    )
+    _prepare_vehicle_identifiers(vehicle)
+    if vehicle.status == Vehicle.Status.AVAILABLE and not vehicle.published_at:
+        vehicle.published_at = timezone.now()
+    vehicle.full_clean()
+    vehicle.save()
+    audit_log(
+        user=actor,
+        action="vehicles.update",
+        target=vehicle,
+        branch=vehicle.branch,
+        before=before,
+        after=_vehicle_snapshot(vehicle),
+    )
+    return vehicle
+
+
+def _ensure_status_action_allowed(vehicle: Vehicle) -> None:
+    if vehicle.status in COMMERCIAL_VEHICLE_STATUSES:
+        raise ValidationError("No se puede alterar un vehículo reservado o vendido desde catálogo.")
+
+
+@transaction.atomic
 def publish_vehicle(*, vehicle: Vehicle, actor) -> Vehicle:
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.publish", branch=vehicle.branch)
+    _ensure_status_action_allowed(vehicle)
     before = _vehicle_snapshot(vehicle)
     vehicle.status = Vehicle.Status.AVAILABLE
     vehicle.published_at = timezone.now()
     vehicle.save(update_fields=["status", "published_at", "updated_at"])
-    audit_log(user=actor, action="vehicles.publish", target=vehicle, before=before, after=_vehicle_snapshot(vehicle))
+    audit_log(user=actor, action="vehicles.publish", target=vehicle, branch=vehicle.branch, before=before, after=_vehicle_snapshot(vehicle))
     return vehicle
 
 
 @transaction.atomic
 def hide_vehicle(*, vehicle: Vehicle, actor) -> Vehicle:
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.publish", branch=vehicle.branch)
+    _ensure_status_action_allowed(vehicle)
     before = _vehicle_snapshot(vehicle)
     vehicle.status = Vehicle.Status.HIDDEN
     vehicle.save(update_fields=["status", "updated_at"])
-    audit_log(user=actor, action="vehicles.hide", target=vehicle, before=before, after=_vehicle_snapshot(vehicle))
+    audit_log(user=actor, action="vehicles.hide", target=vehicle, branch=vehicle.branch, before=before, after=_vehicle_snapshot(vehicle))
     return vehicle
 
 
 @transaction.atomic
 def archive_vehicle(*, vehicle: Vehicle, actor) -> Vehicle:
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.publish", branch=vehicle.branch)
+    _ensure_status_action_allowed(vehicle)
     before = _vehicle_snapshot(vehicle)
     vehicle.status = Vehicle.Status.ARCHIVED
     vehicle.save(update_fields=["status", "updated_at"])
-    audit_log(user=actor, action="vehicles.archive", target=vehicle, before=before, after=_vehicle_snapshot(vehicle))
+    audit_log(user=actor, action="vehicles.archive", target=vehicle, branch=vehicle.branch, before=before, after=_vehicle_snapshot(vehicle))
     return vehicle
 
 
@@ -126,6 +246,8 @@ def _uploaded_file_metadata(uploaded_file):
 def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
     from apps.vehicles.models import VehicleMedia, VehicleResource
 
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
     uploaded_file = form.cleaned_data["file"]
     metadata = _uploaded_file_metadata(uploaded_file)
     resource_type = VehicleResource.ResourceType.IMAGE
@@ -158,6 +280,7 @@ def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
         user=actor,
         action="vehicles.media.upload",
         target=vehicle,
+        branch=vehicle.branch,
         after={"media_id": media.pk, "resource_id": resource.pk, "media_type": media.media_type, "file_hash": resource.file_hash},
     )
     return media

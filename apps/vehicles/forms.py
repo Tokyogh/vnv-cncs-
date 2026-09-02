@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from django import forms
 
+from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset
 from apps.branches.models import Branch
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 from apps.common.form_widgets import make_searchable_select
@@ -13,9 +14,13 @@ class VehicleSearchForm(forms.Form):
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["status"].choices = [("", "Todos los estados")] + list(Vehicle.Status.choices)
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        self.fields["branch"].queryset = accessible_branches_queryset(
+            user,
+            permission_codes=("vehicles.view", "vehicles.manage", "vehicles.publish"),
+        )
         self.fields["branch"].empty_label = "Todas las sucursales"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
@@ -90,10 +95,17 @@ class VehicleForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["brand"].queryset = VehicleBrand.objects.filter(is_active=True).order_by("name")
         self.fields["model"].queryset = VehicleModel.objects.filter(is_active=True).select_related("brand").order_by("brand__name", "name")
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).select_related("company").order_by("company__commercial_name", "name")
+        self.fields["branch"].queryset = accessible_branches_queryset(
+            user,
+            permission_codes=("vehicles.manage",),
+        )
+        if accessible_branch_ids(user, permission_codes=("vehicles.manage",)) is not None:
+            self.fields["branch"].required = True
+            self.fields["branch"].help_text = "Selecciona una sucursal dentro de tu alcance operativo."
         self.fields["branch"].empty_label = "Sin sucursal asignada"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")

@@ -1,5 +1,7 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from apps.vehicles.models import Vehicle, VehicleMedia, VehiclePartSpecification
+from apps.vehicles.services import create_vehicle_from_data, update_vehicle_from_data
 
 
 class VehicleMediaSerializer(serializers.ModelSerializer):
@@ -68,3 +70,37 @@ class VehicleSerializer(serializers.ModelSerializer):
             "media",
             "part_specs",
         ]
+        read_only_fields = ["internal_code", "public_slug", "media", "part_specs"]
+
+    def validate(self, attrs):
+        brand = attrs.get("brand", getattr(self.instance, "brand", None))
+        model = attrs.get("model", getattr(self.instance, "model", None))
+        branch = attrs.get("branch", getattr(self.instance, "branch", None))
+        if brand and model and model.brand_id != brand.pk:
+            raise serializers.ValidationError({"model": "El modelo no pertenece a la marca indicada."})
+        if branch and not branch.is_active:
+            raise serializers.ValidationError({"branch": "La sucursal seleccionada no está activa."})
+        return attrs
+
+    def create(self, validated_data):
+        try:
+            return create_vehicle_from_data(
+                actor=self.context["request"].user,
+                validated_data=validated_data,
+            )
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(
+                exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+            ) from exc
+
+    def update(self, instance, validated_data):
+        try:
+            return update_vehicle_from_data(
+                actor=self.context["request"].user,
+                vehicle=instance,
+                validated_data=validated_data,
+            )
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(
+                exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+            ) from exc

@@ -2,7 +2,19 @@ from __future__ import annotations
 
 from django.db.models import Prefetch, Q
 
+from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleMedia, VehicleModel, VehiclePartSpecification
+
+VEHICLE_SCOPE_PERMISSIONS = ("vehicles.view", "vehicles.manage", "vehicles.publish")
+
+
+def accessible_vehicle_queryset(user, *, permission_codes=VEHICLE_SCOPE_PERMISSIONS):
+    return scope_queryset_to_user_branches(
+        Vehicle.objects.filter(is_deleted=False),
+        user=user,
+        permission_codes=permission_codes,
+        branch_lookup="branch",
+    )
 
 
 def vehicle_catalog_queryset():
@@ -25,11 +37,11 @@ def public_vehicle_queryset():
     )
 
 
-def internal_vehicle_queryset(*, query: str = "", status: str = "", branch=None):
+def internal_vehicle_queryset(*, user, query: str = "", status: str = "", branch=None):
     qs = (
-        Vehicle.objects.select_related("brand", "model", "branch", "branch__company")
+        accessible_vehicle_queryset(user)
+        .select_related("brand", "model", "branch", "branch__company")
         .prefetch_related("media", "highlights")
-        .filter(is_deleted=False)
         .order_by("-is_featured", "-created_at")
     )
     if query:
@@ -51,15 +63,15 @@ def internal_vehicle_queryset(*, query: str = "", status: str = "", branch=None)
     return qs
 
 
-def vehicle_detail_queryset():
+def vehicle_detail_queryset(user, *, permission_codes=VEHICLE_SCOPE_PERMISSIONS):
     return (
-        Vehicle.objects.select_related("brand", "model", "branch", "branch__company")
+        accessible_vehicle_queryset(user, permission_codes=permission_codes)
+        .select_related("brand", "model", "branch", "branch__company")
         .prefetch_related(
             Prefetch("media", queryset=VehicleMedia.objects.select_related("resource").order_by("order", "id")),
             Prefetch("part_specs", queryset=VehiclePartSpecification.objects.select_related("image").order_by("order", "id")),
             "highlights",
         )
-        .filter(is_deleted=False)
     )
 
 
