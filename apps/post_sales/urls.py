@@ -1,0 +1,13 @@
+from django.urls import path
+
+from apps.post_sales.views import ServiceOrderCreateView, ServiceOrderDetailView, ServiceOrderListView, ServiceOrderStatusView
+
+
+app_name = "post_sales"
+
+urlpatterns = [
+    path("", ServiceOrderListView.as_view(), name="list"),
+    path("new/", ServiceOrderCreateView.as_view(), name="create"),
+    path("<int:pk>/", ServiceOrderDetailView.as_view(), name="detail"),
+    path("<int:pk>/status/", ServiceOrderStatusView.as_view(), name="status"),
+]

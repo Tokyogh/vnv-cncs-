@@ -1,0 +1,74 @@
+from django import forms
+
+from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
+from apps.customers.models import Customer
+from apps.post_sales.models import ServiceOrder
+from apps.vehicles.models import Vehicle
+
+
+class ServiceOrderForm(forms.ModelForm):
+    class Meta:
+        model = ServiceOrder
+        fields = (
+            "number",
+            "branch",
+            "customer",
+            "vehicle",
+            "responsible",
+            "description",
+            "scheduled_at",
+            "labor_cost",
+            "parts_cost",
+            "external_cost",
+            "documents",
+        )
+        widgets = {
+            "scheduled_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "description": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        permissions = ("post_sales.manage",)
+        self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=permissions)
+        self.fields["customer"].queryset = scope_queryset_to_user_branches(
+            Customer.objects.filter(is_deleted=False),
+            user=user,
+            permission_codes=permissions,
+            branch_lookup="assigned_branch",
+        )
+        self.fields["vehicle"].queryset = scope_queryset_to_user_branches(
+            Vehicle.objects.filter(is_deleted=False),
+            user=user,
+            permission_codes=permissions,
+        )
+        self.fields["responsible"].queryset = accessible_users_queryset(user, permission_codes=permissions)
+        document_qs = self.fields["documents"].queryset
+        self.fields["documents"].queryset = scope_queryset_to_user_branches(
+            document_qs.filter(is_deleted=False),
+            user=user,
+            permission_codes=permissions,
+        )
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        branch = cleaned.get("branch")
+        vehicle = cleaned.get("vehicle")
+        customer = cleaned.get("customer")
+        if branch and vehicle and vehicle.branch_id != branch.pk:
+            self.add_error("vehicle", "El vehículo pertenece a otra sucursal.")
+        if branch and customer and customer.assigned_branch_id not in (None, branch.pk):
+            self.add_error("customer", "El cliente pertenece a otra sucursal.")
+        return cleaned
+
+
+class ServiceOrderSearchForm(forms.Form):
+    q = forms.CharField(required=False, max_length=100)
+    status = forms.ChoiceField(required=False, choices=[("", "Todos los estados")] + list(ServiceOrder.Status.choices))
+
+
+class ServiceOrderStatusForm(forms.Form):
+    status = forms.ChoiceField(choices=ServiceOrder.Status.choices)
+    note = forms.CharField(required=False, max_length=220)

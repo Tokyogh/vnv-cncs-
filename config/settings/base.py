@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "apps.api.apps.ApiConfig",
     "apps.help_center.apps.HelpCenterConfig",
     "apps.quality.apps.QualityConfig",
+    "apps.post_sales.apps.PostSalesConfig",
 ]
 
 MIDDLEWARE = [
@@ -90,6 +91,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.enterprise.context_processors.enterprise_public_context",
                 "apps.help_center.context_processors.help_center_context",
+                "apps.common.context_processors.optional_modules_context",
             ]
         },
     }
@@ -101,6 +103,7 @@ DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["apps.accounts.backends.EmailOrUsernameBackend"]
+VINOVA_MODULE_POST_SALES_ENABLED = env.bool("VINOVA_MODULE_POST_SALES_ENABLED", default=False)
 VINOVA_LOGIN_MAX_ATTEMPTS = env.int("VINOVA_LOGIN_MAX_ATTEMPTS", default=5)
 VINOVA_LOGIN_LOCK_MINUTES = env.int("VINOVA_LOGIN_LOCK_MINUTES", default=15)
 LOGIN_URL = "accounts:login"

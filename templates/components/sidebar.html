@@ -14,6 +14,7 @@
       {% if request.user.can_view_leads %}<a href="{% url 'leads_internal:list' %}">CRM y leads</a>{% endif %}
       {% if request.user.can_access_sales %}<a href="{% url 'sales_internal:list' %}">Ventas</a>{% endif %}
       {% if request.user.can_view_inventory %}<a href="{% url 'inventory_internal:list' %}">Inventario</a>{% endif %}
+      {% if optional_modules.post_sales %}<a href="{% url 'post_sales:list' %}">Postventa</a>{% endif %}
     {% endif %}
 
     {% if request.user.can_view_documents or request.user.can_view_notifications or request.user.can_view_invoices %}
