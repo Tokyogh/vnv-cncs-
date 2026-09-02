@@ -1,24 +1,27 @@
 from __future__ import annotations
 
 from django.utils import timezone
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 
-from apps.branches.models import Branch
+from apps.reports.api.serializers import ReportFilterSerializer
 from apps.reports.permissions import CanViewReports
-from apps.reports.services import get_report_context
+from apps.reports.services import REPORT_LABELS, get_report_context
 
 
 def _filters_from_request(request):
     today = timezone.localdate()
-    start = request.query_params.get("start_date") or today.replace(day=1).isoformat()
-    end = request.query_params.get("end_date") or today.isoformat()
-    branch = None
-    branch_id = request.query_params.get("branch")
-    if branch_id:
-        branch = Branch.objects.filter(pk=branch_id, is_active=True).first()
-    return {"start_date": timezone.datetime.fromisoformat(start).date(), "end_date": timezone.datetime.fromisoformat(end).date(), "branch": branch, "q": request.query_params.get("q", "")}
+    serializer = ReportFilterSerializer(data=request.query_params, context={"request": request})
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    return {
+        "start_date": data.get("start_date", today.replace(day=1)),
+        "end_date": data.get("end_date", today),
+        "branch": data.get("branch"),
+        "q": data.get("q", "").strip(),
+    }
 
 
 class ReportSummaryAPIView(APIView):
@@ -35,6 +38,8 @@ class ReportDetailAPIView(APIView):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request, report_type):
+        if report_type not in REPORT_LABELS or report_type == "executive":
+            raise NotFound("Reporte no encontrado.")
         filters = _filters_from_request(request)
         ctx = get_report_context(report_type, filters, request.user)
         safe = {k: v for k, v in ctx.items() if k != "object_list"}

@@ -3,8 +3,10 @@
 {% block page_title %}{{ report_title }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Reporte interno con filtros, datos resumidos y exportación. Las listas se limitan visualmente para mantener rendimiento.</p>{% endblock %}
 {% block topbar_actions %}
-  <a class="btn btn-primary" href="{% url 'reports_internal:export' report_type 'csv' %}?{{ request.GET.urlencode }}">CSV</a>
-  <a class="btn btn-secondary" href="{% url 'reports_internal:export' report_type 'xlsx' %}?{{ request.GET.urlencode }}">Excel</a>
+  {% if can_export_reports %}
+    <a class="btn btn-primary" href="{% url 'reports_internal:export' report_type 'csv' %}?{{ request.GET.urlencode }}">CSV</a>
+    <a class="btn btn-secondary" href="{% url 'reports_internal:export' report_type 'xlsx' %}?{{ request.GET.urlencode }}">Excel</a>
+  {% endif %}
   <a class="btn btn-light" href="{% url 'reports_internal:print' report_type %}?{{ request.GET.urlencode }}" target="_blank">Imprimible/PDF</a>
   <a class="btn btn-light" href="{% url 'reports_internal:home' %}">Reportes</a>
 {% endblock %}

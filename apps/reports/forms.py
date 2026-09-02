@@ -3,7 +3,11 @@ from __future__ import annotations
 from django import forms
 from django.utils import timezone
 
+from apps.accounts.scopes import accessible_branches_queryset
 from apps.branches.models import Branch
+
+
+REPORT_PERMISSION_CODES = ("reports.view",)
 
 
 class ReportFilterForm(forms.Form):
@@ -31,11 +35,10 @@ class ReportFilterForm(forms.Form):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        branches = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
-        if user and not (user.is_superuser or user.has_role("superadmin") or user.has_role("admin_general")):
-            if user.branch_id:
-                branches = branches.filter(pk=user.branch_id)
-        self.fields["branch"].queryset = branches
+        self.fields["branch"].queryset = accessible_branches_queryset(
+            user,
+            permission_codes=REPORT_PERMISSION_CODES,
+        )
         self.fields["branch"].empty_label = "Todas las sucursales permitidas"
 
     def clean(self):

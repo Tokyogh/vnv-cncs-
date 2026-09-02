@@ -16,10 +16,11 @@
 </section>
 
 <section class="metric-grid reports-status-grid">
-  <article class="metric-card"><span>Ventas en rango</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total }}</small></article>
+  <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}"><span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total }}</small></a>
+  <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}"><span>Pagos confirmados</span><strong>${{ metrics.payments_total }}</strong><small>Saldo pendiente: ${{ metrics.pending_balance }}</small></a>
   <article class="metric-card"><span>Facturas en rango</span><strong>{{ metrics.invoices_count }}</strong><small>${{ metrics.invoices_total }}</small></article>
-  <article class="metric-card"><span>Vehículos disponibles</span><strong>{{ metrics.available_vehicles }}</strong><small>Reservados: {{ metrics.reserved_vehicles }}</small></article>
-  <article class="metric-card"><span>Stock bajo</span><strong>{{ metrics.low_stock }}</strong><small>Requiere revisión</small></article>
+  <a class="metric-card" href="{% url 'reports_internal:detail' 'vehicles' %}?{{ request.GET.urlencode }}"><span>Vehículos disponibles</span><strong>{{ metrics.available_vehicles }}</strong><small>Reservados: {{ metrics.reserved_vehicles }}</small></a>
+  <a class="metric-card" href="{% url 'reports_internal:detail' 'inventory' %}?{{ request.GET.urlencode }}"><span>Stock bajo</span><strong>{{ metrics.low_stock }}</strong><small>Requiere revisión</small></a>
 </section>
 
 <section class="dashboard-module-grid reports-module-grid">

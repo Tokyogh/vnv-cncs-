@@ -50,7 +50,15 @@ class ReportDetailView(ReportAccessMixin, TemplateView):
         form = self.build_form()
         filters = self.build_filters(form)
         ctx.update(get_report_context(self.report_type, filters, self.request.user))
-        ctx.update({"filter_form": form, "filters": filters, "report_type": self.report_type, "report_title": report_title(self.report_type)})
+        ctx.update(
+            {
+                "filter_form": form,
+                "filters": filters,
+                "report_type": self.report_type,
+                "report_title": report_title(self.report_type),
+                "can_export_reports": self.request.user.is_superuser or self.request.user.has_perm_code("data.export"),
+            }
+        )
         return ctx
 
 
@@ -58,7 +66,9 @@ class ReportExportView(ReportAccessMixin, View):
     allowed_formats = {"csv", "xlsx"}
 
     def get(self, request, report_type, export_format):
-        if export_format not in self.allowed_formats:
+        if not (request.user.is_superuser or request.user.has_perm_code("data.export")):
+            raise PermissionDenied("No tienes permiso para exportar reportes.")
+        if export_format not in self.allowed_formats or report_type not in DynamicReportDetailView.allowed_reports:
             return redirect(reverse("reports_internal:detail", kwargs={"report_type": report_type}))
         form = self.build_form()
         filters = self.build_filters(form)

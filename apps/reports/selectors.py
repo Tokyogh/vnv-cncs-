@@ -2,19 +2,26 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from django.contrib.auth import get_user_model
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from apps.accounts.scopes import (
+    accessible_branch_ids,
+    accessible_branches_queryset,
+    accessible_users_queryset,
+    scope_queryset_to_user_branches,
+)
 from apps.audit.models import AuditLog
-from apps.branches.models import Branch
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
 from apps.inventory.models import BranchStock, InventoryItem, StockMovement
 from apps.invoices.models import InvoiceRecord
 from apps.sales.models import SaleLine, SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
+
+
+REPORT_PERMISSION_CODES = ("reports.view",)
 
 
 def _zero(value):
@@ -44,15 +51,12 @@ def filters_as_json(filters):
 
 
 def branch_limited_queryset(qs, user, field_name="branch"):
-    if not user or not user.is_authenticated:
-        return qs.none()
-    if user.is_superuser or user.has_role("superadmin") or user.has_role("admin_general"):
-        return qs
-    if user.branch_id:
-        return qs.filter(**{f"{field_name}_id": user.branch_id})
-    if user.has_role("auditor"):
-        return qs
-    return qs.none()
+    return scope_queryset_to_user_branches(
+        qs,
+        user=user,
+        permission_codes=REPORT_PERMISSION_CODES,
+        branch_lookup=field_name,
+    )
 
 
 def apply_date_range(qs, filters, field="created_at"):
@@ -77,18 +81,62 @@ def executive_context(filters, user):
     if filters.get("branch"):
         customers = customers.filter(assigned_branch=filters["branch"])
 
+    payments = branch_limited_queryset(
+        SalePayment.objects.filter(status=SalePayment.Status.CONFIRMED),
+        user,
+        "sale__branch",
+    )
+    payments = apply_date_range(payments, filters, "paid_at")
+    payments = apply_branch_filter(payments, filters, "sale__branch")
+    documents = branch_limited_queryset(
+        PrivateDocument.objects.filter(is_deleted=False),
+        user,
+    )
+    documents = apply_branch_filter(documents, filters)
+
+    sales_metrics = sales.aggregate(
+        operations_count=Count("id"),
+        sales_count=Count("id", filter=Q(status=SaleRecord.Status.SOLD)),
+        sales_total=Sum("total", filter=Q(status=SaleRecord.Status.SOLD)),
+        cancelled_sales=Count(
+            "id",
+            filter=Q(status__in=(SaleRecord.Status.CANCELLED, SaleRecord.Status.VOID)),
+        ),
+        reservations=Count("id", filter=Q(status=SaleRecord.Status.RESERVED)),
+        pending_balance=Sum(
+            "balance_due",
+            filter=Q(
+                status__in=(SaleRecord.Status.RESERVED, SaleRecord.Status.APPROVED, SaleRecord.Status.SOLD),
+                balance_due__gt=0,
+            ),
+        ),
+    )
+    invoice_metrics = invoices.exclude(
+        status__in=(InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.VOID, InvoiceRecord.Status.CANCELLED)
+    ).aggregate(count=Count("id"), total=Sum("total"))
+    vehicle_metrics = vehicles.aggregate(
+        available=Count("id", filter=Q(status=Vehicle.Status.AVAILABLE)),
+        reserved=Count("id", filter=Q(status=Vehicle.Status.RESERVED)),
+        sold=Count("id", filter=Q(status=Vehicle.Status.SOLD)),
+    )
+
     return {
         "metrics": {
-            "sales_count": sales.count(),
-            "sales_total": _zero(sales.aggregate(total=Sum("total"))["total"]),
-            "invoices_count": invoices.count(),
-            "invoices_total": _zero(invoices.aggregate(total=Sum("total"))["total"]),
-            "available_vehicles": vehicles.filter(status=Vehicle.Status.AVAILABLE).count(),
-            "reserved_vehicles": vehicles.filter(status=Vehicle.Status.RESERVED).count(),
-            "sold_vehicles": vehicles.filter(status=Vehicle.Status.SOLD).count(),
+            "operations_count": sales_metrics["operations_count"],
+            "sales_count": sales_metrics["sales_count"],
+            "sales_total": _zero(sales_metrics["sales_total"]),
+            "cancelled_sales": sales_metrics["cancelled_sales"],
+            "reservations": sales_metrics["reservations"],
+            "payments_total": _zero(payments.aggregate(total=Sum("amount"))["total"]),
+            "pending_balance": _zero(sales_metrics["pending_balance"]),
+            "invoices_count": invoice_metrics["count"],
+            "invoices_total": _zero(invoice_metrics["total"]),
+            "available_vehicles": vehicle_metrics["available"],
+            "reserved_vehicles": vehicle_metrics["reserved"],
+            "sold_vehicles": vehicle_metrics["sold"],
             "new_customers": apply_date_range(customers, filters).count(),
             "low_stock": low_stock_queryset(filters, user).count(),
-            "pending_documents": PrivateDocument.objects.filter(status=PrivateDocument.Status.PENDING_REVIEW).count(),
+            "pending_documents": documents.filter(status=PrivateDocument.Status.PENDING_REVIEW).count(),
         },
         "sales_by_status": list(sales.values("status").annotate(count=Count("id"), total=Sum("total")).order_by("status")),
         "invoices_by_status": list(invoices.values("status").annotate(count=Count("id"), total=Sum("total")).order_by("status")),
@@ -192,8 +240,16 @@ def low_stock_queryset(filters, user):
 
 def stock_movements_queryset(filters, user):
     qs = StockMovement.objects.select_related("item", "branch", "destination_branch", "created_by").order_by("-confirmed_at", "-created_at")
-    qs = branch_limited_queryset(qs, user)
-    qs = apply_branch_filter(apply_date_range(qs, filters), filters)
+    branch_ids = accessible_branch_ids(user, permission_codes=REPORT_PERMISSION_CODES)
+    if branch_ids is not None:
+        if not branch_ids:
+            qs = qs.none()
+        else:
+            qs = qs.filter(Q(branch_id__in=branch_ids) | Q(destination_branch_id__in=branch_ids))
+    qs = apply_date_range(qs, filters)
+    if filters.get("branch"):
+        branch = filters["branch"]
+        qs = qs.filter(Q(branch=branch) | Q(destination_branch=branch))
     q = filters.get("q")
     if q:
         qs = qs.filter(Q(item__sku__icontains=q) | Q(item__name__icontains=q) | Q(reference__icontains=q) | Q(reason__icontains=q))
@@ -288,7 +344,9 @@ def customers_context(filters, user):
 
 
 def activity_queryset(filters, user):
-    qs = AuditLog.objects.select_related("user").order_by("-created_at")
+    qs = AuditLog.objects.select_related("user", "branch").order_by("-created_at")
+    qs = branch_limited_queryset(qs, user)
+    qs = apply_branch_filter(qs, filters)
     qs = apply_date_range(qs, filters)
     q = filters.get("q")
     if q:
@@ -298,7 +356,7 @@ def activity_queryset(filters, user):
 
 def activity_context(filters, user):
     qs = activity_queryset(filters, user)
-    users = get_user_model().objects.filter(is_active=True).count()
+    users = accessible_users_queryset(user, permission_codes=REPORT_PERMISSION_CODES).count()
     return {
         "metrics": {
             "events": qs.count(),
@@ -335,12 +393,7 @@ def products_context(filters, user):
 
 
 def branches_context(filters, user):
-    branches = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
-    if not (user.is_superuser or user.has_role("superadmin") or user.has_role("admin_general") or user.has_role("auditor")):
-        if user.branch_id:
-            branches = branches.filter(pk=user.branch_id)
-        else:
-            branches = branches.none()
+    branches = accessible_branches_queryset(user, permission_codes=REPORT_PERMISSION_CODES)
     if filters.get("branch"):
         branches = branches.filter(pk=filters["branch"].pk)
     summaries = []
