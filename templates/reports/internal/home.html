@@ -9,18 +9,32 @@
 {% block content %}
 <section class="toolbar panel-card compact reports-toolbar">
   <form method="get" class="search-form internal-filter-form reports-filter-form">
-    {{ filter_form.start_date }} {{ filter_form.end_date }} {{ filter_form.branch }} {{ filter_form.q }}
+    {{ filter_form.start_date }} {{ filter_form.end_date }} {{ filter_form.branch }} {{ filter_form.seller }} {{ filter_form.sale_status }} {{ filter_form.vehicle }} {{ filter_form.category }} {{ filter_form.q }}
     <button class="btn btn-primary">Actualizar</button>
     <a class="btn btn-light" href="{% url 'reports_internal:home' %}">Limpiar</a>
   </form>
 </section>
 
 <section class="metric-grid reports-status-grid">
-  <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}"><span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total }}</small></a>
+  <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}&sale_status=sold"><span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total }}</small></a>
   <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}"><span>Pagos confirmados</span><strong>${{ metrics.payments_total }}</strong><small>Saldo pendiente: ${{ metrics.pending_balance }}</small></a>
   <article class="metric-card"><span>Facturas en rango</span><strong>{{ metrics.invoices_count }}</strong><small>${{ metrics.invoices_total }}</small></article>
   <a class="metric-card" href="{% url 'reports_internal:detail' 'vehicles' %}?{{ request.GET.urlencode }}"><span>Vehículos disponibles</span><strong>{{ metrics.available_vehicles }}</strong><small>Reservados: {{ metrics.reserved_vehicles }}</small></a>
   <a class="metric-card" href="{% url 'reports_internal:detail' 'inventory' %}?{{ request.GET.urlencode }}"><span>Stock bajo</span><strong>{{ metrics.low_stock }}</strong><small>Requiere revisión</small></a>
+</section>
+
+<section class="panel-card table-panel">
+  <div class="panel-header"><div><h2>Rendimiento por vendedor</h2><p>Ventas cerradas, cobros y saldos según los filtros aplicados.</p></div></div>
+  <div class="responsive-table compact-table">
+    <table class="data-table">
+      <thead><tr><th>Vendedor</th><th>Ventas</th><th>Total</th><th>Cobrado</th><th>Saldo</th></tr></thead>
+      <tbody>
+        {% for row in seller_summary %}
+          <tr><td>{{ row.advisor__first_name }} {{ row.advisor__last_name }}<span class="table-subtext">{{ row.advisor__username }}</span></td><td>{{ row.count }}</td><td>${{ row.total|default:'0.00' }}</td><td>${{ row.paid|default:'0.00' }}</td><td>${{ row.balance|default:'0.00' }}</td></tr>
+        {% empty %}<tr><td colspan="5">Sin ventas cerradas por vendedor en este rango.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <section class="dashboard-module-grid reports-module-grid">

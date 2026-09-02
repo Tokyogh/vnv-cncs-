@@ -13,7 +13,7 @@
 {% block content %}
 <section class="toolbar panel-card compact reports-toolbar">
   <form method="get" class="search-form internal-filter-form reports-filter-form">
-    {{ filter_form.start_date }} {{ filter_form.end_date }} {{ filter_form.branch }} {{ filter_form.q }}
+    {{ filter_form.start_date }} {{ filter_form.end_date }} {{ filter_form.branch }} {{ filter_form.seller }} {{ filter_form.sale_status }} {{ filter_form.vehicle }} {{ filter_form.category }} {{ filter_form.q }}
     <button class="btn btn-primary">Filtrar</button>
     <a class="btn btn-light" href="{% url 'reports_internal:detail' report_type %}">Limpiar</a>
   </form>
@@ -31,6 +31,19 @@
 <section class="detail-grid two-columns">
   <article class="panel-card"><h2>Ventas por estado</h2>{% include 'reports/internal/partials/status_rows.html' with rows=status_rows value_label='Total' %}</article>
   <article class="panel-card"><h2>Ventas por día</h2>{% include 'reports/internal/partials/date_rows.html' with rows=date_rows date_field='day' %}</article>
+</section>
+<section class="panel-card table-panel">
+  <h2>Rendimiento por vendedor</h2>
+  <div class="responsive-table compact-table">
+    <table class="data-table">
+      <thead><tr><th>Vendedor</th><th>Ventas</th><th>Total</th><th>Cobrado</th><th>Saldo</th></tr></thead>
+      <tbody>
+        {% for row in seller_rows %}
+          <tr><td>{{ row.advisor__first_name }} {{ row.advisor__last_name }}<span class="table-subtext">{{ row.advisor__username }}</span></td><td>{{ row.count }}</td><td>${{ row.total|default:'0.00' }}</td><td>${{ row.paid|default:'0.00' }}</td><td>${{ row.balance|default:'0.00' }}</td></tr>
+        {% empty %}<tr><td colspan="5">Sin ventas cerradas por vendedor.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
 </section>
 <section class="panel-card table-panel"><h2>Operaciones recientes</h2>{% include 'reports/internal/partials/sales_table.html' with sales=object_list %}</section>
 {% elif report_type == 'branches' %}

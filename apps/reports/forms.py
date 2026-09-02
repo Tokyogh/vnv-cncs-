@@ -3,8 +3,12 @@ from __future__ import annotations
 from django import forms
 from django.utils import timezone
 
-from apps.accounts.scopes import accessible_branches_queryset
+from apps.accounts.models import User
+from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
 from apps.branches.models import Branch
+from apps.inventory.models import InventoryCategory
+from apps.sales.models import SaleRecord
+from apps.vehicles.models import Vehicle
 
 
 REPORT_PERMISSION_CODES = ("reports.view",)
@@ -27,6 +31,30 @@ class ReportFilterForm(forms.Form):
         queryset=Branch.objects.none(),
         widget=forms.Select(attrs={"class": "form-control"}),
     )
+    seller = forms.ModelChoiceField(
+        required=False,
+        label="Vendedor",
+        queryset=User.objects.none(),
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+    sale_status = forms.ChoiceField(
+        required=False,
+        label="Estado comercial",
+        choices=[("", "Todos los estados comerciales")] + list(SaleRecord.Status.choices),
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+    vehicle = forms.ModelChoiceField(
+        required=False,
+        label="Vehículo",
+        queryset=Vehicle.objects.none(),
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+    category = forms.ModelChoiceField(
+        required=False,
+        label="Categoría",
+        queryset=InventoryCategory.objects.none(),
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
     q = forms.CharField(
         required=False,
         label="Buscar",
@@ -39,7 +67,20 @@ class ReportFilterForm(forms.Form):
             user,
             permission_codes=REPORT_PERMISSION_CODES,
         )
+        self.fields["seller"].queryset = accessible_users_queryset(
+            user,
+            permission_codes=REPORT_PERMISSION_CODES,
+        )
+        self.fields["vehicle"].queryset = scope_queryset_to_user_branches(
+            Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "branch"),
+            user=user,
+            permission_codes=REPORT_PERMISSION_CODES,
+        ).order_by("brand__name", "model__name", "year")
+        self.fields["category"].queryset = InventoryCategory.objects.filter(is_active=True).order_by("name")
         self.fields["branch"].empty_label = "Todas las sucursales permitidas"
+        self.fields["seller"].empty_label = "Todos los vendedores permitidos"
+        self.fields["vehicle"].empty_label = "Todos los vehículos permitidos"
+        self.fields["category"].empty_label = "Todas las categorías"
 
     def clean(self):
         cleaned = super().clean()

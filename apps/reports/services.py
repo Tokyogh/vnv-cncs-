@@ -52,52 +52,53 @@ def get_report_context(report_type, filters, user):
     return fn(filters, user)
 
 
-def rows_for_report(report_type, filters, user):
+def rows_for_report(report_type, filters, user, *, limit=5000, offset=0):
+    row_slice = slice(offset, offset + limit)
     if report_type == "sales":
         rows = selectors.sales_queryset(filters, user)
         headers = ["Número", "Tipo", "Estado", "Cliente", "Sucursal", "Asesor", "Total", "Pagado", "Saldo", "Creado"]
         data = [
             [s.number, s.get_kind_display(), s.get_status_display(), s.customer.display_name, s.branch.name, s.advisor.get_full_name() or s.advisor.username if s.advisor else "", s.total, s.amount_paid, s.balance_due, timezone.localtime(s.created_at).strftime("%Y-%m-%d %H:%M")]
-            for s in rows[:5000]
+            for s in rows[row_slice]
         ]
     elif report_type == "branches":
         ctx = selectors.branches_context(filters, user)
         headers = ["Sucursal", "Ciudad", "Ventas", "Total ventas", "Facturas", "Total facturas", "Vehículos disponibles", "Stock bajo"]
         data = [
             [x["branch"].name, x["branch"].city, x["sales_count"], x["sales_total"], x["invoices_count"], x["invoices_total"], x["available_vehicles"], x["low_stock"]]
-            for x in ctx["branch_cards"]
+            for x in ctx["branch_cards"][row_slice]
         ]
     elif report_type == "vehicles":
         rows = selectors.vehicles_queryset(filters, user)
         headers = ["Marca", "Modelo", "Año", "Versión", "Código interno", "VIN real", "Placa", "Estado", "Sucursal", "Precio", "Destacado"]
-        data = [[v.brand.name, v.model.name, v.year, v.version, v.internal_code, v.vin or "", v.plate, v.get_status_display(), v.branch.name if v.branch else "", v.price or "", "Sí" if v.is_featured else "No"] for v in rows[:5000]]
+        data = [[v.brand.name, v.model.name, v.year, v.version, v.internal_code, v.vin or "", v.plate, v.get_status_display(), v.branch.name if v.branch else "", v.price or "", "Sí" if v.is_featured else "No"] for v in rows[row_slice]]
     elif report_type == "inventory":
         rows = selectors.low_stock_queryset(filters, user)
         headers = ["SKU", "Artículo", "Categoría", "Sucursal", "Stock", "Reservado", "Disponible", "Mínimo", "Ubicación"]
-        data = [[r.item.sku, r.item.name, r.item.category.name if r.item.category else "", r.branch.name, r.quantity, r.reserved_quantity, r.available_quantity, r.minimum_stock, r.location_code] for r in rows[:5000]]
+        data = [[r.item.sku, r.item.name, r.item.category.name if r.item.category else "", r.branch.name, r.quantity, r.reserved_quantity, r.available_quantity, r.minimum_stock, r.location_code] for r in rows[row_slice]]
     elif report_type == "stock_movements":
         rows = selectors.stock_movements_queryset(filters, user)
         headers = ["Fecha", "Tipo", "SKU", "Artículo", "Sucursal", "Destino", "Cantidad", "Referencia", "Usuario", "Motivo"]
         data = [
             [timezone.localtime(m.created_at).strftime("%Y-%m-%d %H:%M"), m.get_movement_type_display(), m.item.sku, m.item.name, m.branch.name, m.destination_branch.name if m.destination_branch else "", m.quantity, m.reference, m.created_by.username if m.created_by else "", m.reason]
-            for m in rows[:5000]
+            for m in rows[row_slice]
         ]
     elif report_type == "invoices":
         rows = selectors.invoices_queryset(filters, user)
         headers = ["Número", "Tipo", "Estado", "Cliente", "Documento", "Sucursal", "Fecha", "Total", "Pagado", "Saldo"]
-        data = [[i.number, i.get_invoice_type_display(), i.get_status_display(), i.customer_name, i.customer_document, i.branch.name, i.issue_date.isoformat(), i.total, i.amount_paid, i.balance_due] for i in rows[:5000]]
+        data = [[i.number, i.get_invoice_type_display(), i.get_status_display(), i.customer_name, i.customer_document, i.branch.name, i.issue_date.isoformat(), i.total, i.amount_paid, i.balance_due] for i in rows[row_slice]]
     elif report_type == "customers":
         rows = selectors.customers_queryset(filters, user)
         headers = ["Cliente", "Tipo", "Estado", "Documento", "Email", "Teléfono", "Ciudad", "Sucursal", "Asesor", "Creado"]
-        data = [[c.display_name, c.get_customer_type_display(), c.get_status_display(), c.identification_number or "", c.email, c.phone, c.city, c.assigned_branch.name if c.assigned_branch else "", c.assigned_advisor.username if c.assigned_advisor else "", timezone.localtime(c.created_at).strftime("%Y-%m-%d %H:%M")] for c in rows[:5000]]
+        data = [[c.display_name, c.get_customer_type_display(), c.get_status_display(), c.identification_number or "", c.email, c.phone, c.city, c.assigned_branch.name if c.assigned_branch else "", c.assigned_advisor.username if c.assigned_advisor else "", timezone.localtime(c.created_at).strftime("%Y-%m-%d %H:%M")] for c in rows[row_slice]]
     elif report_type == "activity":
         rows = selectors.activity_queryset(filters, user)
         headers = ["Fecha", "Usuario", "Acción", "Modelo", "Objeto", "ID", "IP"]
-        data = [[timezone.localtime(a.created_at).strftime("%Y-%m-%d %H:%M"), a.user.username if a.user else "Sistema", a.action, a.content_type_label, a.object_repr, a.object_id, a.ip_address or ""] for a in rows[:5000]]
+        data = [[timezone.localtime(a.created_at).strftime("%Y-%m-%d %H:%M"), a.user.username if a.user else "Sistema", a.action, a.content_type_label, a.object_repr, a.object_id, a.ip_address or ""] for a in rows[row_slice]]
     elif report_type == "products":
         ctx = selectors.products_context(filters, user)
         headers = ["SKU", "Artículo", "Descripción", "Líneas", "Cantidad", "Total"]
-        data = [[r.get("item__sku") or "", r.get("item__name") or "", r.get("description") or "", r.get("count") or 0, r.get("quantity") or 0, r.get("total") or 0] for r in ctx["product_rows"]]
+        data = [[r.get("item__sku") or "", r.get("item__name") or "", r.get("description") or "", r.get("count") or 0, r.get("quantity") or 0, r.get("total") or 0] for r in ctx["product_rows"][row_slice]]
     else:
         ctx = selectors.executive_context(filters, user)
         headers = ["Indicador", "Valor"]

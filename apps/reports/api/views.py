@@ -8,7 +8,7 @@ from drf_spectacular.utils import OpenApiTypes, extend_schema
 
 from apps.reports.api.serializers import ReportFilterSerializer
 from apps.reports.permissions import CanViewReports
-from apps.reports.services import REPORT_LABELS, get_report_context
+from apps.reports.services import REPORT_LABELS, get_report_context, rows_for_report
 
 
 def _filters_from_request(request):
@@ -20,7 +20,13 @@ def _filters_from_request(request):
         "start_date": data.get("start_date", today.replace(day=1)),
         "end_date": data.get("end_date", today),
         "branch": data.get("branch"),
+        "seller": data.get("seller"),
+        "sale_status": data.get("sale_status", ""),
+        "vehicle": data.get("vehicle"),
+        "category": data.get("category"),
         "q": data.get("q", "").strip(),
+        "page": data.get("page", 1),
+        "page_size": data.get("page_size", 50),
     }
 
 
@@ -41,6 +47,24 @@ class ReportDetailAPIView(APIView):
         if report_type not in REPORT_LABELS or report_type == "executive":
             raise NotFound("Reporte no encontrado.")
         filters = _filters_from_request(request)
-        ctx = get_report_context(report_type, filters, request.user)
-        safe = {k: v for k, v in ctx.items() if k != "object_list"}
-        return Response(safe)
+        page = filters.pop("page")
+        page_size = filters.pop("page_size")
+        title, headers, rows = rows_for_report(
+            report_type,
+            filters,
+            request.user,
+            limit=page_size + 1,
+            offset=(page - 1) * page_size,
+        )
+        return Response(
+            {
+                "title": title,
+                "headers": headers,
+                "rows": rows[:page_size],
+                "pagination": {
+                    "page": page,
+                    "page_size": page_size,
+                    "has_next": len(rows) > page_size,
+                },
+            }
+        )

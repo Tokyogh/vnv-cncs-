@@ -37,6 +37,10 @@ def filters_from_form(form):
         "start_date": start,
         "end_date": end,
         "branch": data.get("branch"),
+        "seller": data.get("seller"),
+        "sale_status": data.get("sale_status", ""),
+        "vehicle": data.get("vehicle"),
+        "category": data.get("category"),
         "q": (data.get("q") or "").strip(),
     }
 
@@ -46,6 +50,10 @@ def filters_as_json(filters):
         "start_date": filters["start_date"].isoformat(),
         "end_date": filters["end_date"].isoformat(),
         "branch_id": filters["branch"].pk if filters.get("branch") else None,
+        "seller_id": filters["seller"].pk if filters.get("seller") else None,
+        "sale_status": filters.get("sale_status", ""),
+        "vehicle_id": filters["vehicle"].pk if filters.get("vehicle") else None,
+        "category_id": filters["category"].pk if filters.get("category") else None,
         "q": filters.get("q", ""),
     }
 
@@ -70,11 +78,25 @@ def apply_branch_filter(qs, filters, field="branch"):
     return qs
 
 
+def apply_sale_dimensions(qs, filters, prefix=""):
+    if filters.get("seller"):
+        qs = qs.filter(**{f"{prefix}advisor": filters["seller"]})
+    if filters.get("sale_status"):
+        qs = qs.filter(**{f"{prefix}status": filters["sale_status"]})
+    if filters.get("vehicle"):
+        qs = qs.filter(**{f"{prefix}vehicle": filters["vehicle"]})
+    if filters.get("category"):
+        qs = qs.filter(**{f"{prefix}lines__item__category": filters["category"]})
+    return qs.distinct()
+
+
 def executive_context(filters, user):
     sales = branch_limited_queryset(SaleRecord.objects.all(), user)
     sales = apply_branch_filter(apply_date_range(sales, filters), filters)
+    sales = apply_sale_dimensions(sales, filters)
     invoices = branch_limited_queryset(InvoiceRecord.objects.all(), user)
     invoices = apply_branch_filter(invoices.filter(issue_date__gte=filters["start_date"], issue_date__lte=filters["end_date"]), filters)
+    invoices = apply_sale_dimensions(invoices, filters, "sale__")
     vehicles = branch_limited_queryset(Vehicle.objects.all(), user)
     vehicles = apply_branch_filter(vehicles, filters)
     customers = branch_limited_queryset(Customer.objects.all(), user, "assigned_branch")
@@ -88,6 +110,7 @@ def executive_context(filters, user):
     )
     payments = apply_date_range(payments, filters, "paid_at")
     payments = apply_branch_filter(payments, filters, "sale__branch")
+    payments = apply_sale_dimensions(payments, filters, "sale__")
     documents = branch_limited_queryset(
         PrivateDocument.objects.filter(is_deleted=False),
         user,
@@ -141,6 +164,7 @@ def executive_context(filters, user):
         "sales_by_status": list(sales.values("status").annotate(count=Count("id"), total=Sum("total")).order_by("status")),
         "invoices_by_status": list(invoices.values("status").annotate(count=Count("id"), total=Sum("total")).order_by("status")),
         "branch_summary": branch_summary(filters, user)[:6],
+        "seller_summary": seller_summary(filters, user)[:8],
         "recent_sales": sales.select_related("customer", "branch", "advisor").order_by("-created_at")[:8],
         "recent_invoices": invoices.select_related("customer", "branch").order_by("-issue_date", "-created_at")[:8],
     }
@@ -150,6 +174,7 @@ def sales_queryset(filters, user):
     qs = SaleRecord.objects.select_related("customer", "branch", "advisor", "vehicle").order_by("-created_at")
     qs = branch_limited_queryset(qs, user)
     qs = apply_branch_filter(apply_date_range(qs, filters), filters)
+    qs = apply_sale_dimensions(qs, filters)
     q = filters.get("q")
     if q:
         qs = qs.filter(
@@ -177,6 +202,7 @@ def sales_context(filters, user):
         "status_rows": list(qs.values("status").annotate(count=Count("id"), total=Sum("total")).order_by("status")),
         "date_rows": list(qs.annotate(day=TruncDate("created_at")).values("day").annotate(count=Count("id"), total=Sum("total")).order_by("-day")[:31]),
         "branch_rows": branch_summary(filters, user),
+        "seller_rows": seller_summary(filters, user),
         "object_list": qs[:50],
     }
 
@@ -190,10 +216,22 @@ def branch_summary(filters, user):
     )
 
 
+def seller_summary(filters, user):
+    return list(
+        sales_queryset(filters, user)
+        .filter(status=SaleRecord.Status.SOLD, advisor__isnull=False)
+        .values("advisor_id", "advisor__username", "advisor__first_name", "advisor__last_name")
+        .annotate(count=Count("id"), total=Sum("total"), paid=Sum("amount_paid"), balance=Sum("balance_due"))
+        .order_by("-total", "advisor__username")
+    )
+
+
 def vehicles_queryset(filters, user):
     qs = Vehicle.objects.select_related("brand", "model", "branch").order_by("brand__name", "model__name", "year")
     qs = branch_limited_queryset(qs, user)
     qs = apply_branch_filter(qs, filters)
+    if filters.get("vehicle"):
+        qs = qs.filter(pk=filters["vehicle"].pk)
     q = filters.get("q")
     if q:
         qs = qs.filter(
@@ -232,6 +270,8 @@ def low_stock_queryset(filters, user):
     )
     qs = branch_limited_queryset(qs, user)
     qs = apply_branch_filter(qs, filters)
+    if filters.get("category"):
+        qs = qs.filter(item__category=filters["category"])
     q = filters.get("q")
     if q:
         qs = qs.filter(Q(item__sku__icontains=q) | Q(item__name__icontains=q) | Q(branch__name__icontains=q))
@@ -250,6 +290,8 @@ def stock_movements_queryset(filters, user):
     if filters.get("branch"):
         branch = filters["branch"]
         qs = qs.filter(Q(branch=branch) | Q(destination_branch=branch))
+    if filters.get("category"):
+        qs = qs.filter(item__category=filters["category"])
     q = filters.get("q")
     if q:
         qs = qs.filter(Q(item__sku__icontains=q) | Q(item__name__icontains=q) | Q(reference__icontains=q) | Q(reason__icontains=q))
@@ -261,6 +303,8 @@ def inventory_context(filters, user):
     movements = stock_movements_queryset(filters, user)
     stock_scope = branch_limited_queryset(BranchStock.objects.select_related("item", "branch"), user)
     stock_scope = apply_branch_filter(stock_scope, filters)
+    if filters.get("category"):
+        stock_scope = stock_scope.filter(item__category=filters["category"])
     return {
         "metrics": {
             "low_stock": low.count(),
@@ -278,6 +322,7 @@ def invoices_queryset(filters, user):
     qs = InvoiceRecord.objects.select_related("company", "branch", "customer", "sale").order_by("-issue_date", "-created_at")
     qs = branch_limited_queryset(qs, user)
     qs = apply_branch_filter(qs.filter(issue_date__gte=filters["start_date"], issue_date__lte=filters["end_date"]), filters)
+    qs = apply_sale_dimensions(qs, filters, "sale__")
     q = filters.get("q")
     if q:
         qs = qs.filter(
@@ -312,6 +357,8 @@ def customers_queryset(filters, user):
     qs = branch_limited_queryset(qs, user, "assigned_branch")
     if filters.get("branch"):
         qs = qs.filter(assigned_branch=filters["branch"])
+    if filters.get("seller"):
+        qs = qs.filter(assigned_advisor=filters["seller"])
     qs = apply_date_range(qs, filters)
     q = filters.get("q")
     if q:

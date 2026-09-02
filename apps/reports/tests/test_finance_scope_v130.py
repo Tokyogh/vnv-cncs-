@@ -104,6 +104,7 @@ class FinanceReportScopeTests(TestCase):
             status=SaleRecord.Status.SOLD,
             customer=customer_a,
             branch=self.branch_a,
+            advisor=self.user,
             vehicle=vehicle_a,
             total=Decimal("100.00"),
             amount_paid=Decimal("40.00"),
@@ -115,6 +116,7 @@ class FinanceReportScopeTests(TestCase):
             status=SaleRecord.Status.SOLD,
             customer=customer_b,
             branch=self.branch_b,
+            advisor=self.global_user,
             vehicle=vehicle_b,
             total=Decimal("900.00"),
             amount_paid=Decimal("700.00"),
@@ -167,6 +169,8 @@ class FinanceReportScopeTests(TestCase):
     def test_branch_assignment_scopes_filters_finance_and_activity(self):
         form = ReportFilterForm(user=self.user)
         self.assertQuerySetEqual(form.fields["branch"].queryset, [self.branch_a])
+        self.assertQuerySetEqual(form.fields["seller"].queryset, [self.user])
+        self.assertQuerySetEqual(form.fields["vehicle"].queryset, [self.sale_a.vehicle])
 
         context = selectors.executive_context(self._filters(), self.user)
         self.assertEqual(context["metrics"]["sales_count"], 1)
@@ -175,6 +179,8 @@ class FinanceReportScopeTests(TestCase):
         self.assertEqual(context["metrics"]["pending_balance"], Decimal("60.00"))
         self.assertEqual(context["metrics"]["invoices_total"], Decimal("100.00"))
         self.assertEqual(context["metrics"]["pending_documents"], 1)
+        self.assertEqual(context["seller_summary"][0]["advisor_id"], self.user.pk)
+        self.assertEqual(context["seller_summary"][0]["total"], Decimal("100.00"))
         self.assertEqual(list(selectors.activity_queryset(self._filters(), self.user).values_list("action", flat=True)), ["reports.scope.a"])
 
         global_context = selectors.executive_context(self._filters(), self.global_user)
@@ -188,12 +194,26 @@ class FinanceReportScopeTests(TestCase):
         self.assertContains(detail, "REPORT-SALE-A")
         self.assertNotContains(detail, "REPORT-SALE-B")
         self.assertNotContains(detail, ">CSV<")
+        self.assertContains(detail, "Rendimiento por vendedor")
 
         summary = self.client.get("/api/reports/summary/")
         self.assertEqual(summary.status_code, 200)
         self.assertEqual(summary.json()["sales_total"], 100.0)
         self.assertEqual(summary.json()["payments_total"], 40.0)
+        seller_summary = self.client.get("/api/reports/summary/", {"seller": self.user.pk})
+        self.assertEqual(seller_summary.status_code, 200)
+        self.assertEqual(seller_summary.json()["sales_total"], 100.0)
+        sale_detail = self.client.get("/api/reports/sales/", {"sale_status": SaleRecord.Status.SOLD, "page_size": 1})
+        self.assertEqual(sale_detail.status_code, 200)
+        self.assertEqual(len(sale_detail.json()["rows"]), 1)
+        self.assertEqual(sale_detail.json()["rows"][0][0], "REPORT-SALE-A")
+        self.assertFalse(sale_detail.json()["pagination"]["has_next"])
+        branch_detail = self.client.get("/api/reports/branches/")
+        self.assertEqual(branch_detail.status_code, 200)
+        self.assertEqual(branch_detail.json()["rows"][0][0], "Sucursal A")
         self.assertEqual(self.client.get("/api/reports/summary/", {"branch": self.branch_b.pk}).status_code, 400)
+        self.assertEqual(self.client.get("/api/reports/summary/", {"vehicle": self.sale_b.vehicle_id}).status_code, 400)
+        self.assertEqual(self.client.get("/api/reports/sales/", {"page_size": 201}).status_code, 400)
         self.assertEqual(self.client.get("/api/reports/summary/", {"start_date": "invalid"}).status_code, 400)
         self.assertEqual(
             self.client.get("/api/reports/summary/", {"start_date": "2026-02-02", "end_date": "2026-02-01"}).status_code,
