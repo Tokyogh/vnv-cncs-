@@ -7,6 +7,7 @@ from openpyxl import load_workbook
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.analytics.models import VehicleInteraction
+from apps.audit.models import AuditLog
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer, CustomerVehicleInterest
@@ -333,7 +334,7 @@ def test_branch_assignment_limits_leads_forms_api_and_analytics(client, crm_cont
     assignment.expires_at = timezone.now()
     assignment.save(update_fields=["expires_at", "updated_at"])
     assert client.get("/dashboard/leads/").status_code == 403
-    assert client.get("/api/v1/leads/").json()["results"] == []
+    assert client.get("/api/v1/leads/").status_code == 403
 
 
 @pytest.mark.django_db
@@ -360,3 +361,108 @@ def test_branch_salesperson_keeps_ownership_scope(client, crm_context, django_us
     assert response.status_code == 200
     assert {lead["id"] for lead in response.json()["results"]} == {own.pk, unassigned.pk}
     assert other.pk not in {lead["id"] for lead in response.json()["results"]}
+
+
+@pytest.mark.django_db
+def test_crm_api_uses_services_and_keeps_history_append_only(client, crm_context, django_user_model):
+    user = crm_context["user"]
+    client.force_login(user)
+
+    created = client.post(
+        "/api/v1/leads/",
+        {
+            "full_name": "Lead API seguro",
+            "phone": "0993000001",
+            "branch": crm_context["branch"].pk,
+            "vehicle": crm_context["vehicle"].pk,
+            "status": Lead.Status.WON,
+            "closed_at": timezone.now().isoformat(),
+        },
+        content_type="application/json",
+    )
+    assert created.status_code == 201
+    lead = Lead.objects.get(pk=created.json()["id"])
+    assert lead.status == Lead.Status.NEW
+    assert lead.closed_at is None
+    assert lead.created_by == user
+    assert lead.assigned_advisor == user
+    assert lead.score > 0
+    assert LeadActivity.objects.filter(lead=lead, activity_type=LeadActivity.ActivityType.SYSTEM).exists()
+    assert AuditLog.objects.filter(action="leads.create", object_id=str(lead.pk)).exists()
+    assert client.patch(
+        f"/api/v1/leads/{lead.pk}/", {"status": Lead.Status.WON}, content_type="application/json"
+    ).status_code == 405
+    assert client.put(
+        f"/api/v1/leads/{lead.pk}/", {"full_name": "Reemplazo"}, content_type="application/json"
+    ).status_code == 405
+    assert client.delete(f"/api/v1/leads/{lead.pk}/").status_code == 405
+
+    completed_at = timezone.now()
+    activity = client.post(
+        "/api/v1/lead-activities/",
+        {
+            "lead": lead.pk,
+            "activity_type": LeadActivity.ActivityType.CALL,
+            "title": "Llamada API",
+            "completed_at": completed_at.isoformat(),
+            "previous_status": Lead.Status.LOST,
+            "metadata": {"forged": True},
+        },
+        content_type="application/json",
+    )
+    assert activity.status_code == 201
+    activity_record = LeadActivity.objects.get(pk=activity.json()["id"])
+    assert activity_record.created_by == user
+    assert activity_record.previous_status == ""
+    assert activity_record.metadata == {}
+    lead.refresh_from_db()
+    assert lead.last_contact_at is not None
+    assert client.patch(
+        f"/api/v1/lead-activities/{activity_record.pk}/",
+        {"detail": "Alterado"},
+        content_type="application/json",
+    ).status_code == 405
+    assert client.delete(f"/api/v1/lead-activities/{activity_record.pk}/").status_code == 405
+
+    starts_at = timezone.now() + timedelta(days=1)
+    test_drive = client.post(
+        "/api/v1/test-drives/",
+        {
+            "lead": lead.pk,
+            "vehicle": crm_context["vehicle"].pk,
+            "branch": crm_context["branch"].pk,
+            "advisor": user.pk,
+            "starts_at": starts_at.isoformat(),
+            "ends_at": (starts_at + timedelta(hours=1)).isoformat(),
+            "status": LeadTestDrive.Status.COMPLETED,
+            "result_notes": "Resultado falsificado",
+            "notes": "Ruta API",
+        },
+        content_type="application/json",
+    )
+    assert test_drive.status_code == 201
+    test_drive_record = LeadTestDrive.objects.get(pk=test_drive.json()["id"])
+    assert test_drive_record.status == LeadTestDrive.Status.SCHEDULED
+    assert test_drive_record.result_notes == ""
+    assert test_drive_record.created_by == user
+    lead.refresh_from_db()
+    assert lead.status == Lead.Status.TEST_DRIVE
+    assert client.patch(
+        f"/api/v1/test-drives/{test_drive_record.pk}/",
+        {"status": LeadTestDrive.Status.COMPLETED},
+        content_type="application/json",
+    ).status_code == 405
+    assert client.delete(f"/api/v1/test-drives/{test_drive_record.pk}/").status_code == 405
+
+    viewer = django_user_model.objects.create_user(
+        username="crm-api-viewer", email="crm-api-viewer@example.com", password="x"
+    )
+    viewer_role = Role.objects.create(code="crm-api-viewer", name="Consulta CRM API")
+    viewer_role.permissions.add(PermissionCode.objects.get(code="leads.view"))
+    UserRole.objects.create(user=viewer, role=viewer_role, branch=crm_context["branch"])
+    client.force_login(viewer)
+    assert client.post(
+        "/api/v1/lead-activities/",
+        {"lead": lead.pk, "activity_type": LeadActivity.ActivityType.NOTE, "title": "No autorizado"},
+        content_type="application/json",
+    ).status_code == 403

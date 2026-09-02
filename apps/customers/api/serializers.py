@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.accounts.scopes import accessible_branch_ids
@@ -8,6 +9,12 @@ from apps.customers.selectors import (
     accessible_customer_queryset,
     accessible_customer_vehicles_queryset,
 )
+from apps.customers.services import (
+    add_customer_note_from_data,
+    add_vehicle_interest_from_data,
+    create_customer_from_data,
+    update_customer_from_data,
+)
 
 
 CUSTOMER_MANAGE_PERMISSION_CODES = ("customers.manage",)
@@ -16,6 +23,12 @@ CUSTOMER_MANAGE_PERMISSION_CODES = ("customers.manage",)
 def _request_user(serializer):
     request = serializer.context.get("request")
     return getattr(request, "user", None)
+
+
+def _as_serializer_error(exc: DjangoValidationError):
+    if hasattr(exc, "message_dict"):
+        return serializers.ValidationError(exc.message_dict)
+    return serializers.ValidationError(exc.messages)
 
 
 class CustomerSerializer(serializers.ModelSerializer):
@@ -35,6 +48,20 @@ class CustomerSerializer(serializers.ModelSerializer):
             fields["assigned_branch"].required = True
             fields["assigned_branch"].allow_null = False
         return fields
+
+    def create(self, validated_data):
+        try:
+            return create_customer_from_data(actor=_request_user(self), validated_data=validated_data)
+        except DjangoValidationError as exc:
+            raise _as_serializer_error(exc) from exc
+
+    def update(self, instance, validated_data):
+        try:
+            return update_customer_from_data(
+                actor=_request_user(self), customer=instance, validated_data=validated_data
+            )
+        except DjangoValidationError as exc:
+            raise _as_serializer_error(exc) from exc
 
     class Meta:
         model = Customer
@@ -61,7 +88,7 @@ class CustomerSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["created_at", "updated_at"]
+        read_only_fields = ["status", "created_at", "updated_at"]
 
 
 class CustomerNoteSerializer(serializers.ModelSerializer):
@@ -71,6 +98,12 @@ class CustomerNoteSerializer(serializers.ModelSerializer):
             _request_user(self), permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
         )
         return fields
+
+    def create(self, validated_data):
+        try:
+            return add_customer_note_from_data(actor=_request_user(self), validated_data=validated_data)
+        except DjangoValidationError as exc:
+            raise _as_serializer_error(exc) from exc
 
     class Meta:
         model = CustomerNote
@@ -89,6 +122,12 @@ class CustomerVehicleInterestSerializer(serializers.ModelSerializer):
             user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
         )
         return fields
+
+    def create(self, validated_data):
+        try:
+            return add_vehicle_interest_from_data(actor=_request_user(self), validated_data=validated_data)
+        except DjangoValidationError as exc:
+            raise _as_serializer_error(exc) from exc
 
     class Meta:
         model = CustomerVehicleInterest

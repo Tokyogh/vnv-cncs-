@@ -2,6 +2,7 @@ import pytest
 from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.audit.models import AuditLog
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
@@ -230,3 +231,60 @@ def test_customer_executive_profile_uses_analytics_branch_scope(client, branch_c
 
     assert client.get(f"/dashboard/customers/{own.pk}/profile/").status_code == 200
     assert client.get(f"/dashboard/customers/{other.pk}/profile/").status_code == 404
+
+
+@pytest.mark.django_db
+def test_customer_api_uses_services_soft_delete_and_append_only_children(client, branch_customer_manager):
+    user, own_branch, _, _ = branch_customer_manager
+    customer = Customer.objects.create(first_name="Cliente API seguro", assigned_branch=own_branch)
+    client.force_login(user)
+
+    update = client.patch(
+        f"/api/v1/customers/{customer.pk}/",
+        {"first_name": "Cliente actualizado", "status": Customer.Status.VIP},
+        content_type="application/json",
+    )
+    assert update.status_code == 200
+    customer.refresh_from_db()
+    assert customer.first_name == "Cliente actualizado"
+    assert customer.status == Customer.Status.PROSPECT
+    assert AuditLog.objects.filter(action="customers.update", object_id=str(customer.pk)).exists()
+
+    archive = client.post(f"/api/v1/customers/{customer.pk}/archive/")
+    assert archive.status_code == 200
+    customer.refresh_from_db()
+    assert customer.status == Customer.Status.ARCHIVED
+    assert AuditLog.objects.filter(action="customers.archive", object_id=str(customer.pk)).exists()
+
+    note = client.post(
+        "/api/v1/customer-notes/",
+        {"customer": customer.pk, "note_type": CustomerNote.NoteType.CALL, "title": "Seguimiento", "body": "OK"},
+        content_type="application/json",
+    )
+    assert note.status_code == 201
+    note_id = note.json()["id"]
+    assert client.patch(
+        f"/api/v1/customer-notes/{note_id}/", {"body": "Alterado"}, content_type="application/json"
+    ).status_code == 405
+    assert client.delete(f"/api/v1/customer-notes/{note_id}/").status_code == 405
+
+    interest = client.post(
+        "/api/v1/customer-interests/",
+        {"customer": customer.pk, "brand": "GMC", "status": CustomerVehicleInterest.InterestStatus.OPEN},
+        content_type="application/json",
+    )
+    assert interest.status_code == 201
+    interest_id = interest.json()["id"]
+    assert client.patch(
+        f"/api/v1/customer-interests/{interest_id}/",
+        {"brand": "Alterado"},
+        content_type="application/json",
+    ).status_code == 405
+    assert client.delete(f"/api/v1/customer-interests/{interest_id}/").status_code == 405
+
+    deleted = client.delete(f"/api/v1/customers/{customer.pk}/")
+    assert deleted.status_code == 204
+    customer.refresh_from_db()
+    assert customer.is_deleted is True
+    assert Customer.objects.filter(pk=customer.pk).exists()
+    assert AuditLog.objects.filter(action="customers.soft_delete", object_id=str(customer.pk)).exists()

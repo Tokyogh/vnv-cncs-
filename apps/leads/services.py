@@ -52,6 +52,30 @@ def _validate_advisor_branch(*, advisor, branch) -> None:
         raise ValidationError("El asesor no tiene una asignación activa para esta sucursal.")
 
 
+def _validate_lead_relations(lead: Lead) -> None:
+    if lead.customer_id and lead.branch_id and lead.customer.assigned_branch_id not in (None, lead.branch_id):
+        raise ValidationError("El cliente pertenece a otra sucursal.")
+    if lead.vehicle_id and lead.branch_id and lead.vehicle.branch_id not in (None, lead.branch_id):
+        raise ValidationError("El vehículo pertenece a otra sucursal.")
+
+
+def _persist_new_internal_lead(*, actor, lead: Lead) -> Lead:
+    lead.created_by = actor
+    if lead.assigned_advisor_id is None and actor.has_perm_code("leads.manage"):
+        lead.assigned_advisor = actor
+    if lead.branch_id is None:
+        lead.branch = getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
+    _require_branch_access(actor=actor, permission_code="leads.manage", branch=lead.branch)
+    _validate_advisor_branch(advisor=lead.assigned_advisor, branch=lead.branch)
+    _validate_lead_relations(lead)
+    lead.full_clean()
+    lead.save()
+    refresh_lead_score(lead)
+    add_system_activity(lead=lead, title="Lead creado manualmente", actor=actor)
+    audit_log(user=actor, action="leads.create", target=lead, after=lead_snapshot(lead))
+    return lead
+
+
 def calculate_lead_score(lead: Lead) -> int:
     score = 10
     score += 8 if lead.email else 0
@@ -122,20 +146,12 @@ def create_public_lead(*, request, form, vehicle=None) -> Lead:
 
 @transaction.atomic
 def create_internal_lead(*, actor, form) -> Lead:
-    lead = form.save(commit=False)
-    lead.created_by = actor
-    if lead.assigned_advisor_id is None and actor.has_perm_code("leads.manage"):
-        lead.assigned_advisor = actor
-    if lead.branch_id is None:
-        lead.branch = getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
-    _require_branch_access(actor=actor, permission_code="leads.manage", branch=lead.branch)
-    _validate_advisor_branch(advisor=lead.assigned_advisor, branch=lead.branch)
-    lead.full_clean()
-    lead.save()
-    refresh_lead_score(lead)
-    add_system_activity(lead=lead, title="Lead creado manualmente", actor=actor)
-    audit_log(user=actor, action="leads.create", target=lead, after=lead_snapshot(lead))
-    return lead
+    return _persist_new_internal_lead(actor=actor, lead=form.save(commit=False))
+
+
+@transaction.atomic
+def create_internal_lead_from_data(*, actor, validated_data: dict) -> Lead:
+    return _persist_new_internal_lead(actor=actor, lead=Lead(**validated_data))
 
 
 @transaction.atomic
@@ -146,6 +162,7 @@ def update_lead(*, actor, lead: Lead, form) -> Lead:
         lead.branch = getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
     _require_branch_access(actor=actor, permission_code="leads.manage", branch=lead.branch)
     _validate_advisor_branch(advisor=lead.assigned_advisor, branch=lead.branch)
+    _validate_lead_relations(lead)
     if lead.status in {Lead.Status.WON, Lead.Status.LOST} and not lead.closed_at:
         lead.closed_at = timezone.now()
     elif lead.status not in {Lead.Status.WON, Lead.Status.LOST}:
@@ -193,7 +210,13 @@ def change_lead_status(*, actor, lead: Lead, status: str, note: str = "", lost_r
 def add_lead_activity(*, actor, lead: Lead, form) -> LeadActivity:
     activity = form.save(commit=False)
     activity.lead = lead
+    return _persist_lead_activity(actor=actor, activity=activity)
+
+
+def _persist_lead_activity(*, actor, activity: LeadActivity) -> LeadActivity:
+    lead = activity.lead
     activity.created_by = actor
+    activity.full_clean()
     activity.save()
     if activity.completed_at or activity.activity_type in {LeadActivity.ActivityType.CALL, LeadActivity.ActivityType.EMAIL, LeadActivity.ActivityType.WHATSAPP, LeadActivity.ActivityType.VISIT}:
         lead.last_contact_at = activity.completed_at or timezone.now()
@@ -202,6 +225,11 @@ def add_lead_activity(*, actor, lead: Lead, form) -> LeadActivity:
     lead.save(update_fields=["last_contact_at", "next_follow_up_at", "updated_at"])
     audit_log(user=actor, action="leads.activity.create", target=lead, after={"activity": activity.activity_type, "title": activity.title, "scheduled_for": str(activity.scheduled_for or "")})
     return activity
+
+
+@transaction.atomic
+def add_lead_activity_from_data(*, actor, validated_data: dict) -> LeadActivity:
+    return _persist_lead_activity(actor=actor, activity=LeadActivity(**validated_data))
 
 
 @transaction.atomic
@@ -228,6 +256,11 @@ def assign_lead(*, actor, lead: Lead, branch=None, advisor=None, note: str = "")
 def schedule_test_drive(*, actor, lead: Lead, form) -> TestDrive:
     test_drive = form.save(commit=False)
     test_drive.lead = lead
+    return _persist_test_drive(actor=actor, test_drive=test_drive)
+
+
+def _persist_test_drive(*, actor, test_drive: TestDrive) -> TestDrive:
+    lead = test_drive.lead
     test_drive.created_by = actor
     if test_drive.advisor_id is None:
         test_drive.advisor = lead.assigned_advisor or actor
@@ -256,6 +289,11 @@ def schedule_test_drive(*, actor, lead: Lead, form) -> TestDrive:
     )
     audit_log(user=actor, action="leads.test_drive.schedule", target=lead, after={"test_drive": test_drive.pk, "starts_at": test_drive.starts_at.isoformat()})
     return test_drive
+
+
+@transaction.atomic
+def schedule_test_drive_from_data(*, actor, validated_data: dict) -> TestDrive:
+    return _persist_test_drive(actor=actor, test_drive=TestDrive(**validated_data))
 
 
 @transaction.atomic

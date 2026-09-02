@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.accounts.scopes import accessible_branch_ids
@@ -9,7 +10,11 @@ from apps.leads.selectors import (
     accessible_lead_vehicles_queryset,
     scoped_lead_queryset,
 )
-from apps.sales.selectors import accessible_sales_queryset
+from apps.leads.services import (
+    add_lead_activity_from_data,
+    create_internal_lead_from_data,
+    schedule_test_drive_from_data,
+)
 
 
 LEAD_MANAGE_PERMISSION_CODES = ("leads.manage",)
@@ -18,6 +23,12 @@ LEAD_MANAGE_PERMISSION_CODES = ("leads.manage",)
 def _request_user(serializer):
     request = serializer.context.get("request")
     return getattr(request, "user", None)
+
+
+def _as_serializer_error(exc: DjangoValidationError):
+    if hasattr(exc, "message_dict"):
+        return serializers.ValidationError(exc.message_dict)
+    return serializers.ValidationError(exc.messages)
 
 
 class LeadSerializer(serializers.ModelSerializer):
@@ -41,11 +52,16 @@ class LeadSerializer(serializers.ModelSerializer):
         fields["assigned_advisor"].queryset = accessible_lead_advisors_queryset(
             user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
         )
-        fields["linked_sale"].queryset = accessible_sales_queryset(user)
         if accessible_branch_ids(user, permission_codes=LEAD_MANAGE_PERMISSION_CODES) is not None:
             fields["branch"].required = True
             fields["branch"].allow_null = False
         return fields
+
+    def create(self, validated_data):
+        try:
+            return create_internal_lead_from_data(actor=_request_user(self), validated_data=validated_data)
+        except DjangoValidationError as exc:
+            raise _as_serializer_error(exc) from exc
 
     class Meta:
         model = Lead
@@ -56,7 +72,18 @@ class LeadSerializer(serializers.ModelSerializer):
             "interested_brand", "interested_model", "budget_min", "budget_max", "expected_purchase_date", "message",
             "internal_notes", "lost_reason", "score", "last_contact_at", "next_follow_up_at", "closed_at", "created_at", "updated_at",
         ]
-        read_only_fields = ["public_id", "code", "score", "created_at", "updated_at"]
+        read_only_fields = [
+            "public_id",
+            "code",
+            "status",
+            "linked_sale",
+            "lost_reason",
+            "score",
+            "last_contact_at",
+            "closed_at",
+            "created_at",
+            "updated_at",
+        ]
 
 
 class LeadActivitySerializer(serializers.ModelSerializer):
@@ -67,10 +94,27 @@ class LeadActivitySerializer(serializers.ModelSerializer):
         )
         return fields
 
+    def create(self, validated_data):
+        try:
+            return add_lead_activity_from_data(actor=_request_user(self), validated_data=validated_data)
+        except DjangoValidationError as exc:
+            raise _as_serializer_error(exc) from exc
+
     class Meta:
         model = LeadActivity
-        fields = "__all__"
-        read_only_fields = ["created_at", "updated_at"]
+        fields = [
+            "id",
+            "lead",
+            "activity_type",
+            "title",
+            "detail",
+            "outcome",
+            "scheduled_for",
+            "completed_at",
+            "created_by",
+            "created_at",
+        ]
+        read_only_fields = ["created_by", "created_at"]
 
 
 class TestDriveSerializer(serializers.ModelSerializer):
@@ -91,7 +135,26 @@ class TestDriveSerializer(serializers.ModelSerializer):
         )
         return fields
 
+    def create(self, validated_data):
+        try:
+            return schedule_test_drive_from_data(actor=_request_user(self), validated_data=validated_data)
+        except DjangoValidationError as exc:
+            raise _as_serializer_error(exc) from exc
+
     class Meta:
         model = TestDrive
-        fields = "__all__"
-        read_only_fields = ["created_at", "updated_at"]
+        fields = [
+            "id",
+            "lead",
+            "vehicle",
+            "branch",
+            "advisor",
+            "starts_at",
+            "ends_at",
+            "status",
+            "notes",
+            "result_notes",
+            "created_by",
+            "created_at",
+        ]
+        read_only_fields = ["status", "result_notes", "created_by", "created_at"]

@@ -1,14 +1,20 @@
-from rest_framework import viewsets
+from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
 
 from apps.accounts.permissions import require_perm_code
-from apps.audit.services import audit_log
 from apps.customers.api.serializers import CustomerNoteSerializer, CustomerSerializer, CustomerVehicleInterestSerializer
 from apps.customers.models import CustomerNote, CustomerVehicleInterest
 from apps.customers.selectors import accessible_customer_queryset, customer_list_queryset
+from apps.customers.services import activate_customer, archive_customer, soft_delete_customer
 
 
 CUSTOMER_MANAGE_PERMISSION_CODES = ("customers.manage",)
+
+
+class CreateReadOnlyModelViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
+    pass
 
 
 class CustomerViewSet(viewsets.ModelViewSet):
@@ -30,16 +36,26 @@ class CustomerViewSet(viewsets.ModelViewSet):
         return customer_list_queryset(user=self.request.user, query="")
 
     def perform_create(self, serializer):
-        customer = serializer.save(created_by=self.request.user)
-        audit_log(user=self.request.user, action="customers.api_create", target=customer, after={"display_name": customer.display_name, "status": customer.status})
+        serializer.save()
 
     def perform_update(self, serializer):
-        before = {"display_name": serializer.instance.display_name, "status": serializer.instance.status}
-        customer = serializer.save()
-        audit_log(user=self.request.user, action="customers.api_update", target=customer, before=before, after={"display_name": customer.display_name, "status": customer.status})
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        soft_delete_customer(actor=self.request.user, customer=instance)
+
+    @action(detail=True, methods=["post"])
+    def archive(self, request, pk=None):
+        customer = archive_customer(actor=request.user, customer=self.get_object())
+        return Response(self.get_serializer(customer).data)
+
+    @action(detail=True, methods=["post"])
+    def activate(self, request, pk=None):
+        customer = activate_customer(actor=request.user, customer=self.get_object())
+        return Response(self.get_serializer(customer).data)
 
 
-class CustomerNoteViewSet(viewsets.ModelViewSet):
+class CustomerNoteViewSet(CreateReadOnlyModelViewSet):
     serializer_class = CustomerNoteSerializer
     search_fields = ["title", "body", "customer__first_name", "customer__last_name", "customer__business_name"]
     filterset_fields = ["customer", "note_type", "is_important"]
@@ -56,11 +72,10 @@ class CustomerNoteViewSet(viewsets.ModelViewSet):
         return CustomerNote.objects.select_related("customer", "created_by").filter(customer__in=customers)
 
     def perform_create(self, serializer):
-        note = serializer.save(created_by=self.request.user)
-        audit_log(user=self.request.user, action="customers.api_note_create", target=note.customer, after={"note": note.title or note.note_type})
+        serializer.save()
 
 
-class CustomerVehicleInterestViewSet(viewsets.ModelViewSet):
+class CustomerVehicleInterestViewSet(CreateReadOnlyModelViewSet):
     serializer_class = CustomerVehicleInterestSerializer
     search_fields = ["brand", "model_name", "customer__first_name", "customer__last_name", "customer__business_name"]
     filterset_fields = ["customer", "status", "vehicle"]
@@ -79,5 +94,4 @@ class CustomerVehicleInterestViewSet(viewsets.ModelViewSet):
         )
 
     def perform_create(self, serializer):
-        interest = serializer.save(created_by=self.request.user)
-        audit_log(user=self.request.user, action="customers.api_interest_create", target=interest.customer, after={"vehicle": interest.vehicle_id, "brand": interest.brand, "model": interest.model_name})
+        serializer.save()
