@@ -200,6 +200,8 @@ def add_sale_payment(*, actor, sale: SaleRecord, form) -> SalePayment:
     payment = form.save(commit=False)
     payment.sale = sale
     payment.received_by = actor if getattr(actor, "is_authenticated", False) else None
+    if payment.status == SalePayment.Status.VOID:
+        raise ValidationError("Un pago nuevo no puede registrarse directamente como anulado.")
     payment.full_clean()
     if payment.status == SalePayment.Status.CONFIRMED:
         recalculate_sale_totals(sale)
@@ -210,6 +212,44 @@ def add_sale_payment(*, actor, sale: SaleRecord, form) -> SalePayment:
     payment.save()
     recalculate_sale_totals(sale)
     audit_log(user=actor, action="sales.payment_add", target=sale, after={"amount": str(payment.amount), "method": payment.method, "status": payment.status})
+    return payment
+
+
+@transaction.atomic
+def void_sale_payment(*, actor, payment: SalePayment, reason: str) -> SalePayment:
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError("Registra el motivo de anulación del pago.")
+
+    # Keep the same lock order used when a payment is created: sale first,
+    # payment second. This serializes reversals against additions/cancellation.
+    sale = _locked_sale(payment.sale)
+    if actor is not None and not actor.has_perm_code("sales.sell", branch=sale.branch):
+        raise ValidationError("No tienes permiso para anular pagos en esta sucursal.")
+    payment = SalePayment.objects.select_for_update().get(pk=payment.pk, sale=sale)
+    if payment.status == SalePayment.Status.VOID:
+        return payment
+
+    previous = payment.status
+    payment.status = SalePayment.Status.VOID
+    payment.notes = "\n".join(
+        part for part in [payment.notes.strip(), f"Anulado: {reason}"] if part
+    )
+    payment.save(update_fields=["status", "notes", "updated_at"])
+    recalculate_sale_totals(sale)
+    audit_log(
+        user=actor,
+        action="sales.payment_void",
+        target=sale,
+        branch=sale.branch,
+        before={"payment": payment.pk, "status": previous, "amount": str(payment.amount)},
+        after={
+            "payment": payment.pk,
+            "status": payment.status,
+            "amount": str(payment.amount),
+            "reason": reason,
+        },
+    )
     return payment
 
 
@@ -415,6 +455,8 @@ def cancel_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
         raise ValidationError("No tienes permiso para cancelar en esta sucursal.")
     if sale.status in {SaleRecord.Status.SOLD, SaleRecord.Status.VOID}:
         raise ValidationError("Una venta confirmada o anulada no se cancela desde este flujo.")
+    if sale.payments.exclude(status=SalePayment.Status.VOID).exists():
+        raise ValidationError("Anula los pagos pendientes o confirmados antes de cancelar la operación.")
     previous = sale.status
     if sale.status == SaleRecord.Status.RESERVED:
         release_sale_reservations(actor=actor, sale=sale, note=note or "Cancelación de operación")
@@ -434,6 +476,8 @@ def expire_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
         raise ValidationError("No tienes permiso para expirar en esta sucursal.")
     if sale.is_closed:
         raise ValidationError("La operación ya está cerrada.")
+    if sale.payments.exclude(status=SalePayment.Status.VOID).exists():
+        raise ValidationError("Anula los pagos pendientes o confirmados antes de expirar la operación.")
     previous = sale.status
     if sale.status == SaleRecord.Status.RESERVED:
         release_sale_reservations(actor=actor, sale=sale, note=note or "Expiración de reserva")

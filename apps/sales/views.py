@@ -18,7 +18,17 @@ from apps.sales.selectors import (
     sales_metrics,
     sales_needing_attention_queryset,
 )
-from apps.sales.services import add_sale_line, add_sale_payment, cancel_sale, confirm_sale, create_sale, expire_sale, reserve_sale, update_sale
+from apps.sales.services import (
+    add_sale_line,
+    add_sale_payment,
+    cancel_sale,
+    confirm_sale,
+    create_sale,
+    expire_sale,
+    reserve_sale,
+    update_sale,
+    void_sale_payment,
+)
 
 
 class SalesPermissionFallbackMixin(PermissionCodeRequiredMixin):
@@ -90,6 +100,7 @@ class InternalSaleDetailView(SalesPermissionFallbackMixin, DetailView):
         ctx = super().get_context_data(**kwargs)
         ctx["lines"] = sale_lines_queryset(self.object)
         ctx["payments"] = sale_payments_queryset(self.object)
+        ctx["can_void_payments"] = self.request.user.has_perm_code("sales.sell", branch=self.object.branch)
         ctx["history"] = sale_status_history_queryset(self.object)[:20]
         ctx["line_form"] = SaleLineForm()
         ctx["payment_form"] = SalePaymentForm()
@@ -156,6 +167,20 @@ class InternalSalePaymentCreateView(PermissionCodeRequiredMixin, View):
                 messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         else:
             messages.error(request, "No se pudo registrar el pago. Revisa los datos.")
+        return redirect("sales_internal:detail", pk=sale.pk)
+
+
+class InternalSalePaymentVoidView(PermissionCodeRequiredMixin, View):
+    permission_code = "sales.sell"
+
+    def post(self, request, pk, payment_pk):
+        sale = get_object_or_404(sale_detail_queryset(request.user), pk=pk)
+        payment = get_object_or_404(sale_payments_queryset(sale), pk=payment_pk)
+        try:
+            void_sale_payment(actor=request.user, payment=payment, reason=request.POST.get("reason", ""))
+            messages.success(request, "Pago anulado correctamente.")
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         return redirect("sales_internal:detail", pk=sale.pk)
 
 

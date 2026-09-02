@@ -137,6 +137,9 @@ class SalePaymentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [
+            choice for choice in SalePayment.Status.choices if choice[0] != SalePayment.Status.VOID
+        ]
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 

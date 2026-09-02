@@ -91,7 +91,19 @@
     <div class="panel-header no-pad"><div><h2>Pagos</h2><p>Anticipos, pagos completos o financiamiento registrado.</p></div></div>
     <div class="timeline-list">
       {% for payment in payments %}
-        <div class="timeline-item"><strong>${{ payment.amount }} · {{ payment.get_method_display }}</strong><span class="table-subtext">{{ payment.get_status_display }} · {{ payment.paid_at|date:'d/m/Y H:i' }}</span><p>{{ payment.reference|default:'Sin referencia' }}</p></div>
+        <div class="timeline-item">
+          <strong>${{ payment.amount }} · {{ payment.get_method_display }}</strong>
+          <span class="table-subtext">{{ payment.get_status_display }} · {{ payment.paid_at|date:'d/m/Y H:i' }}</span>
+          <p>{{ payment.reference|default:'Sin referencia' }}</p>
+          {% if payment.notes %}<p class="table-subtext">{{ payment.notes|linebreaksbr }}</p>{% endif %}
+          {% if can_void_payments and payment.status != 'void' %}
+            <form method="post" action="{% url 'sales_internal:payment_void' sale.pk payment.pk %}" class="stacked-form">
+              {% csrf_token %}
+              <input class="form-control" type="text" name="reason" maxlength="220" required placeholder="Motivo de anulación">
+              <button class="btn btn-light btn-small">Anular pago</button>
+            </form>
+          {% endif %}
+        </div>
       {% empty %}<p class="muted">Sin pagos registrados.</p>{% endfor %}
     </div>
   </article>

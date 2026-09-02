@@ -14,6 +14,11 @@ class SalePaymentInline(admin.TabularInline):
     model = SalePayment
     extra = 0
     fields = ("method", "status", "amount", "reference", "paid_at", "received_by")
+    readonly_fields = fields
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(SaleRecord)
@@ -36,6 +41,24 @@ class SalePaymentAdmin(admin.ModelAdmin):
     list_display = ("sale", "method", "status", "amount", "reference", "paid_at")
     list_filter = ("method", "status", "paid_at")
     search_fields = ("sale__number", "reference")
+    readonly_fields = (
+        "sale",
+        "method",
+        "status",
+        "amount",
+        "reference",
+        "paid_at",
+        "received_by",
+        "notes",
+        "created_at",
+        "updated_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(SaleStatusHistory)

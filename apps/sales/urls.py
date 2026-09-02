@@ -7,6 +7,7 @@ from apps.sales.views import (
     InternalSaleLineCreateView,
     InternalSaleListView,
     InternalSalePaymentCreateView,
+    InternalSalePaymentVoidView,
     InternalSaleUpdateView,
     InternalSalesAttentionView,
 )
@@ -21,5 +22,10 @@ urlpatterns = [
     path("<int:pk>/edit/", InternalSaleUpdateView.as_view(), name="update"),
     path("<int:pk>/lines/new/", InternalSaleLineCreateView.as_view(), name="line_create"),
     path("<int:pk>/payments/new/", InternalSalePaymentCreateView.as_view(), name="payment_create"),
+    path(
+        "<int:pk>/payments/<int:payment_pk>/void/",
+        InternalSalePaymentVoidView.as_view(),
+        name="payment_void",
+    ),
     path("<int:pk>/action/<str:action>/", InternalSaleActionView.as_view(), name="action"),
 ]

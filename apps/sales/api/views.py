@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from apps.sales.api.serializers import SaleLineSerializer, SalePaymentSerializer, SaleRecordSerializer, SaleStatusHistorySerializer
 from apps.sales.models import SaleLine, SalePayment, SaleStatusHistory
 from apps.sales.selectors import accessible_sales_queryset
-from apps.sales.services import cancel_sale, confirm_sale, reserve_sale
+from apps.sales.services import cancel_sale, confirm_sale, reserve_sale, void_sale_payment
 
 
 class SalesApiPermission(BasePermission):
@@ -20,7 +20,7 @@ class SalesApiPermission(BasePermission):
             return user.has_perm_code("sales.quote") or user.has_perm_code("sales.reserve") or user.has_perm_code("sales.sell")
         if view.action in {"reserve"}:
             return user.has_perm_code("sales.reserve")
-        if view.action in {"confirm", "payments"}:
+        if view.action in {"confirm", "payments", "void"}:
             return user.has_perm_code("sales.sell")
         return user.has_perm_code("sales.quote") or user.has_perm_code("sales.sell")
 
@@ -82,6 +82,22 @@ class SalePaymentViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         return SalePayment.objects.filter(sale_id__in=accessible_sales_queryset(self.request.user).values("pk")).select_related("sale", "received_by")
+
+    @action(detail=True, methods=["post"])
+    def void(self, request, pk=None):
+        payment = self.get_object()
+        try:
+            payment = void_sale_payment(
+                actor=request.user,
+                payment=payment,
+                reason=request.data.get("reason", ""),
+            )
+        except ValidationError as exc:
+            return Response(
+                {"detail": exc.message if hasattr(exc, "message") else str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(self.get_serializer(payment).data)
 
 
 class SaleStatusHistoryViewSet(viewsets.ReadOnlyModelViewSet):
