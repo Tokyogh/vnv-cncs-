@@ -3,7 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -68,6 +68,32 @@ def _initial_status_for_kind(kind: str) -> str:
     return SaleRecord.Status.QUOTED
 
 
+@transaction.atomic
+def create_sale_from_data(*, actor, validated_data: dict, history_note: str = "Operación creada") -> SaleRecord:
+    sale = SaleRecord(**validated_data)
+    sale.number = generate_sale_number(sale.kind)
+    sale.status = _initial_status_for_kind(sale.kind)
+    sale.created_by = actor if getattr(actor, "is_authenticated", False) else None
+    if not sale.advisor_id and sale.created_by:
+        sale.advisor = actor
+    if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
+        raise ValidationError("No tienes permiso para crear operaciones en esta sucursal.")
+    if sale.customer.assigned_branch_id not in (None, sale.branch_id):
+        raise ValidationError("El cliente está asignado a otra sucursal.")
+    if sale.vehicle_id:
+        if sale.vehicle.branch_id != sale.branch_id or sale.vehicle.status != Vehicle.Status.AVAILABLE:
+            raise ValidationError("El vehículo no está disponible en esta sucursal.")
+        if not sale.vehicle_price:
+            sale.vehicle_price = sale.vehicle.price or Decimal("0.00")
+    sale.full_clean()
+    sale.save()
+    create_status_history(sale=sale, new=sale.status, actor=actor, note=history_note)
+    recalculate_sale_totals(sale)
+    if sale.kind == SaleRecord.Kind.RESERVATION:
+        return reserve_sale(actor=actor, sale=sale, reserved_until=sale.reserved_until, note=history_note)
+    return sale
+
+
 def create_status_history(*, sale: SaleRecord, previous: str = "", new: str, actor=None, note: str = "", metadata: dict | None = None):
     return SaleStatusHistory.objects.create(
         sale=sale,
@@ -102,6 +128,10 @@ def recalculate_sale_totals(sale: SaleRecord) -> SaleRecord:
 @transaction.atomic
 def create_sale(*, actor, form) -> SaleRecord:
     sale = form.save(commit=False)
+    if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
+        raise ValidationError("No tienes permiso para crear operaciones en esta sucursal.")
+    if sale.customer.assigned_branch_id not in (None, sale.branch_id):
+        raise ValidationError("El cliente está asignado a otra sucursal.")
     sale.number = generate_sale_number(sale.kind)
     sale.status = _initial_status_for_kind(sale.kind)
     sale.created_by = actor if getattr(actor, "is_authenticated", False) else None
@@ -121,7 +151,10 @@ def create_sale(*, actor, form) -> SaleRecord:
 
 @transaction.atomic
 def update_sale(*, actor, sale: SaleRecord, form) -> SaleRecord:
-    if sale.is_closed:
+    sale = _locked_sale(sale)
+    if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
+        raise ValidationError("No tienes permiso para editar operaciones en esta sucursal.")
+    if sale.is_closed or sale.status == SaleRecord.Status.RESERVED:
         raise ValidationError("No se puede editar una operación cerrada.")
     before = _sale_snapshot(sale)
     sale = form.save(commit=False)
@@ -136,6 +169,9 @@ def update_sale(*, actor, sale: SaleRecord, form) -> SaleRecord:
 
 @transaction.atomic
 def add_sale_line(*, actor, sale: SaleRecord, form) -> SaleLine:
+    sale = _locked_sale(sale)
+    if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
+        raise ValidationError("No tienes permiso para editar operaciones en esta sucursal.")
     if sale.is_closed:
         raise ValidationError("No se pueden agregar líneas a una operación cerrada.")
     line = form.save(commit=False)
@@ -154,12 +190,21 @@ def add_sale_line(*, actor, sale: SaleRecord, form) -> SaleLine:
 
 @transaction.atomic
 def add_sale_payment(*, actor, sale: SaleRecord, form) -> SalePayment:
+    sale = SaleRecord.objects.select_for_update().select_related("branch").get(pk=sale.pk)
+    if actor is not None and not actor.has_perm_code("sales.sell", branch=sale.branch):
+        raise ValidationError("No tienes permiso para registrar pagos en esta sucursal.")
     if sale.status in {SaleRecord.Status.CANCELLED, SaleRecord.Status.VOID, SaleRecord.Status.EXPIRED}:
         raise ValidationError("No se pueden registrar pagos en una operación cancelada, anulada o expirada.")
     payment = form.save(commit=False)
     payment.sale = sale
     payment.received_by = actor if getattr(actor, "is_authenticated", False) else None
     payment.full_clean()
+    if payment.status == SalePayment.Status.CONFIRMED:
+        recalculate_sale_totals(sale)
+        if sale.total <= 0:
+            raise ValidationError("No se puede confirmar un pago en una operación sin total calculado.")
+        if _money(payment.amount) > _money(sale.balance_due):
+            raise ValidationError("El pago confirmado supera el saldo pendiente de la operación.")
     payment.save()
     recalculate_sale_totals(sale)
     audit_log(user=actor, action="sales.payment_add", target=sale, after={"amount": str(payment.amount), "method": payment.method, "status": payment.status})
@@ -170,21 +215,47 @@ def _stock_record_for_update(*, item, branch):
     record = BranchStock.objects.select_for_update().filter(item=item, branch=branch).first()
     if record:
         return record
-    return BranchStock.objects.create(item=item, branch=branch)
+    try:
+        with transaction.atomic():
+            return BranchStock.objects.create(item=item, branch=branch)
+    except IntegrityError:
+        return BranchStock.objects.select_for_update().get(item=item, branch=branch)
+
+
+def _locked_sale(sale: SaleRecord) -> SaleRecord:
+    return SaleRecord.objects.select_for_update().get(pk=sale.pk, is_deleted=False)
+
+
+def _vehicle_conflict(*, sale: SaleRecord, vehicle: Vehicle):
+    return SaleRecord.objects.select_for_update().filter(
+        vehicle=vehicle,
+        is_deleted=False,
+        status__in=[SaleRecord.Status.RESERVED, SaleRecord.Status.SOLD],
+    ).exclude(pk=sale.pk).first()
 
 
 @transaction.atomic
 def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = "") -> SaleRecord:
+    sale = _locked_sale(sale)
+    if actor is not None and not actor.has_perm_code("sales.reserve", branch=sale.branch):
+        raise ValidationError("No tienes permiso para reservar en esta sucursal.")
     if not sale.can_be_reserved:
         raise ValidationError("Esta operación no puede pasar a reserva desde su estado actual.")
+    if not reserved_until:
+        raise ValidationError("Toda reserva debe tener una fecha de vencimiento.")
+    if reserved_until <= timezone.now():
+        raise ValidationError("La reserva debe vencer en una fecha futura.")
     if sale.vehicle:
-        vehicle = Vehicle.objects.select_for_update().get(pk=sale.vehicle_id)
-        if vehicle.status not in {Vehicle.Status.AVAILABLE, Vehicle.Status.RESERVED}:
+        vehicle = Vehicle.objects.select_for_update().get(pk=sale.vehicle_id, is_deleted=False)
+        conflict = _vehicle_conflict(sale=sale, vehicle=vehicle)
+        if conflict:
+            raise ValidationError(f"La unidad ya está comprometida por la operación {conflict.number}.")
+        if vehicle.status != Vehicle.Status.AVAILABLE:
             raise ValidationError("El vehículo no está disponible para reserva.")
         vehicle.status = Vehicle.Status.RESERVED
         vehicle.save(update_fields=["status", "updated_at"])
 
-    for line in sale.lines.select_related("item"):
+    for line in sale.lines.select_for_update():
         if not line.item or not line.item.track_stock:
             continue
         stock = _stock_record_for_update(item=line.item, branch=sale.branch)
@@ -214,9 +285,13 @@ def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = ""
     previous = sale.status
     sale.kind = SaleRecord.Kind.RESERVATION
     sale.status = SaleRecord.Status.RESERVED
-    if reserved_until:
-        sale.reserved_until = reserved_until
-    sale.save(update_fields=["kind", "status", "reserved_until", "updated_at"])
+    sale.reserved_until = reserved_until
+    sale.full_clean()
+    try:
+        with transaction.atomic():
+            sale.save(update_fields=["kind", "status", "reserved_until", "updated_at"])
+    except IntegrityError as exc:
+        raise ValidationError("La unidad fue comprometida por otra operación concurrente.") from exc
     create_status_history(sale=sale, previous=previous, new=sale.status, actor=actor, note=note)
     audit_log(user=actor, action="sales.reserve", target=sale, before={"status": previous}, after=_sale_snapshot(sale))
     return sale
@@ -224,11 +299,17 @@ def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = ""
 
 @transaction.atomic
 def release_sale_reservations(*, actor, sale: SaleRecord, note: str = "") -> None:
-    if sale.vehicle and sale.vehicle.status == Vehicle.Status.RESERVED:
-        sale.vehicle.status = Vehicle.Status.AVAILABLE
-        sale.vehicle.save(update_fields=["status", "updated_at"])
+    sale = _locked_sale(sale)
+    if sale.vehicle_id:
+        vehicle = Vehicle.objects.select_for_update().get(pk=sale.vehicle_id)
+        conflict = _vehicle_conflict(sale=sale, vehicle=vehicle)
+        if conflict:
+            raise ValidationError(f"No se liberó la unidad porque existe otra operación activa: {conflict.number}.")
+        if vehicle.status == Vehicle.Status.RESERVED:
+            vehicle.status = Vehicle.Status.AVAILABLE
+            vehicle.save(update_fields=["status", "updated_at"])
 
-    for line in sale.lines.select_related("item"):
+    for line in sale.lines.select_for_update():
         if not line.item or not line.item.track_stock or line.reserved_quantity <= 0:
             continue
         stock = _stock_record_for_update(item=line.item, branch=sale.branch)
@@ -253,28 +334,37 @@ def release_sale_reservations(*, actor, sale: SaleRecord, note: str = "") -> Non
 
 @transaction.atomic
 def confirm_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
+    sale = _locked_sale(sale)
+    if actor is not None and not actor.has_perm_code("sales.sell", branch=sale.branch):
+        raise ValidationError("No tienes permiso para vender en esta sucursal.")
     if not sale.can_be_confirmed:
         raise ValidationError("Esta operación no puede confirmarse como venta desde su estado actual.")
     if sale.vehicle:
         vehicle = Vehicle.objects.select_for_update().get(pk=sale.vehicle_id)
-        if vehicle.status not in {Vehicle.Status.AVAILABLE, Vehicle.Status.RESERVED}:
+        conflict = _vehicle_conflict(sale=sale, vehicle=vehicle)
+        if conflict:
+            raise ValidationError(f"La unidad ya está comprometida por la operación {conflict.number}.")
+        if sale.status == SaleRecord.Status.RESERVED and vehicle.status != Vehicle.Status.RESERVED:
+            raise ValidationError("La unidad ya no conserva el estado de reserva esperado.")
+        if sale.status != SaleRecord.Status.RESERVED and vehicle.status != Vehicle.Status.AVAILABLE:
             raise ValidationError("El vehículo no está disponible para venta.")
         vehicle.status = Vehicle.Status.SOLD
         vehicle.save(update_fields=["status", "updated_at"])
 
-    for line in sale.lines.select_related("item"):
+    for line in sale.lines.select_for_update():
         if not line.item or not line.item.track_stock:
             line.fulfilled_quantity = line.quantity
             line.save(update_fields=["fulfilled_quantity", "updated_at"])
             continue
         stock = _stock_record_for_update(item=line.item, branch=sale.branch)
         previous = stock.quantity
-        if previous < line.quantity:
+        own_reserved = min(line.reserved_quantity, stock.reserved_quantity)
+        reserved_by_others = max(stock.reserved_quantity - own_reserved, Decimal("0.00"))
+        if previous - reserved_by_others < line.quantity:
             raise ValidationError(f"Stock insuficiente para vender {line.item.sku} en {sale.branch.name}.")
         stock.quantity = previous - line.quantity
-        if line.reserved_quantity > 0:
-            stock.reserved_quantity = max(stock.reserved_quantity - line.reserved_quantity, Decimal("0.00"))
-            line.reserved_quantity = Decimal("0.00")
+        stock.reserved_quantity = max(stock.reserved_quantity - own_reserved, Decimal("0.00"))
+        line.reserved_quantity = max(line.reserved_quantity - own_reserved, Decimal("0.00"))
         stock.last_movement_at = timezone.now()
         stock.save(update_fields=["quantity", "reserved_quantity", "last_movement_at", "updated_at"])
         line.fulfilled_quantity = line.quantity
@@ -305,6 +395,12 @@ def confirm_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
 
 @transaction.atomic
 def cancel_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
+    sale = _locked_sale(sale)
+    if actor is not None and not (
+        actor.has_perm_code("sales.quote", branch=sale.branch)
+        or actor.has_perm_code("sales.reserve", branch=sale.branch)
+    ):
+        raise ValidationError("No tienes permiso para cancelar en esta sucursal.")
     if sale.status in {SaleRecord.Status.SOLD, SaleRecord.Status.VOID}:
         raise ValidationError("Una venta confirmada o anulada no se cancela desde este flujo.")
     previous = sale.status
@@ -320,6 +416,9 @@ def cancel_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
 
 @transaction.atomic
 def expire_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
+    sale = _locked_sale(sale)
+    if actor is not None and not actor.has_perm_code("sales.reserve", branch=sale.branch):
+        raise ValidationError("No tienes permiso para expirar en esta sucursal.")
     if sale.is_closed:
         raise ValidationError("La operación ya está cerrada.")
     previous = sale.status

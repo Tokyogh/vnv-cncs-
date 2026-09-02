@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from apps.sales.models import SaleLine, SalePayment, SaleRecord, SaleStatusHistory
-from apps.sales.services import create_status_history, generate_sale_number, recalculate_sale_totals
+from apps.sales.services import create_sale_from_data
 
 
 class SaleLineSerializer(serializers.ModelSerializer):
@@ -106,16 +106,4 @@ class SaleRecordSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         request = self.context.get("request")
         actor = request.user if request and request.user.is_authenticated else None
-        sale = SaleRecord(**validated_data)
-        sale.number = generate_sale_number(sale.kind)
-        sale.status = SaleRecord.Status.APPROVED if sale.kind == SaleRecord.Kind.SALE else SaleRecord.Status.QUOTED
-        sale.created_by = actor
-        if actor and not sale.advisor_id:
-            sale.advisor = actor
-        if sale.vehicle and not sale.vehicle_price:
-            sale.vehicle_price = sale.vehicle.price or 0
-        sale.full_clean()
-        sale.save()
-        create_status_history(sale=sale, new=sale.status, actor=actor, note="Operación creada desde API")
-        recalculate_sale_totals(sale)
-        return sale
+        return create_sale_from_data(actor=actor, validated_data=validated_data, history_note="Operación creada desde API")

@@ -6,7 +6,8 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from apps.sales.api.serializers import SaleLineSerializer, SalePaymentSerializer, SaleRecordSerializer, SaleStatusHistorySerializer
-from apps.sales.models import SaleLine, SalePayment, SaleRecord, SaleStatusHistory
+from apps.sales.models import SaleLine, SalePayment, SaleStatusHistory
+from apps.sales.selectors import accessible_sales_queryset
 from apps.sales.services import cancel_sale, confirm_sale, reserve_sale
 
 
@@ -27,12 +28,13 @@ class SalesApiPermission(BasePermission):
 class SaleRecordViewSet(viewsets.ModelViewSet):
     serializer_class = SaleRecordSerializer
     permission_classes = [SalesApiPermission]
+    http_method_names = ["get", "post", "head", "options"]
     filterset_fields = ["kind", "status", "branch", "customer", "vehicle"]
     search_fields = ["number", "customer__first_name", "customer__last_name", "customer__business_name", "customer__identification_number", "vehicle__vin", "vehicle__plate"]
     ordering_fields = ["created_at", "total", "status"]
 
     def get_queryset(self):
-        return SaleRecord.objects.filter(is_deleted=False).select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model").prefetch_related("lines", "payments")
+        return accessible_sales_queryset(self.request.user).select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model").prefetch_related("lines", "payments")
 
     @action(detail=True, methods=["post"])
     def reserve(self, request, pk=None):
@@ -65,21 +67,27 @@ class SaleRecordViewSet(viewsets.ModelViewSet):
 class SaleLineViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = SaleLineSerializer
     permission_classes = [SalesApiPermission]
-    queryset = SaleLine.objects.select_related("sale", "item").all()
     filterset_fields = ["sale", "item"]
     search_fields = ["sale__number", "description", "item__sku", "item__name"]
+
+    def get_queryset(self):
+        return SaleLine.objects.filter(sale_id__in=accessible_sales_queryset(self.request.user).values("pk")).select_related("sale", "item")
 
 
 class SalePaymentViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = SalePaymentSerializer
     permission_classes = [SalesApiPermission]
-    queryset = SalePayment.objects.select_related("sale", "received_by").all()
     filterset_fields = ["sale", "method", "status"]
     search_fields = ["sale__number", "reference"]
+
+    def get_queryset(self):
+        return SalePayment.objects.filter(sale_id__in=accessible_sales_queryset(self.request.user).values("pk")).select_related("sale", "received_by")
 
 
 class SaleStatusHistoryViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = SaleStatusHistorySerializer
     permission_classes = [SalesApiPermission]
-    queryset = SaleStatusHistory.objects.select_related("sale", "changed_by").all()
     filterset_fields = ["sale", "new_status"]
+
+    def get_queryset(self):
+        return SaleStatusHistory.objects.filter(sale_id__in=accessible_sales_queryset(self.request.user).values("pk")).select_related("sale", "changed_by")

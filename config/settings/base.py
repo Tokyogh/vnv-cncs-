@@ -193,6 +193,10 @@ CELERY_TASK_ANNOTATIONS = {
     },
 }
 CELERY_BEAT_SCHEDULE = {
+    "vinova-sales-expiry-scheduler": {
+        "task": "apps.sales.tasks.expire_overdue_sales",
+        "schedule": env.int("VINOVA_SALES_EXPIRY_INTERVAL", default=300),
+    },
     "vinova-system-heartbeat": {
         "task": "apps.common.tasks.system_heartbeat",
         "schedule": env.int("VINOVA_CELERY_HEARTBEAT_INTERVAL", default=60),

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
@@ -68,6 +69,17 @@ class SaleRecord(TimeStampedModel, SoftDeleteModel):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["vehicle"],
+                condition=Q(vehicle__isnull=False, is_deleted=False, status__in=["reserved", "sold"]),
+                name="unique_active_vehicle_commitment",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="reserved") | Q(reserved_until__isnull=False),
+                name="reserved_sale_requires_expiry",
+            ),
+        ]
         indexes = [
             models.Index(fields=["status", "kind"]),
             models.Index(fields=["branch", "status"]),
@@ -103,6 +115,10 @@ class SaleRecord(TimeStampedModel, SoftDeleteModel):
             raise ValidationError({"vehicle": "El vehículo pertenece a otra sucursal."})
         if self.tax_rate < 0:
             raise ValidationError({"tax_rate": "El impuesto no puede ser negativo."})
+        if self.status == self.Status.RESERVED and not self.reserved_until:
+            raise ValidationError({"reserved_until": "Toda reserva debe tener una fecha de vencimiento."})
+        if self.status == self.Status.RESERVED and self.reserved_until and self.reserved_until <= timezone.now():
+            raise ValidationError({"reserved_until": "La reserva debe vencer en una fecha futura."})
 
 
 class SaleLine(TimeStampedModel):

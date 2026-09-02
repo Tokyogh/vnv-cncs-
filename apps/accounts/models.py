@@ -62,8 +62,15 @@ class User(AbstractUser):
     def is_locked(self):
         return bool(self.locked_until and self.locked_until > timezone.now())
 
+    def active_role_assignments(self):
+        now = timezone.now()
+        return self.user_roles.filter(is_active=True, role__is_active=True).filter(
+            models.Q(starts_at__isnull=True) | models.Q(starts_at__lte=now),
+            models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now),
+        )
+
     def role_codes(self):
-        return list(self.user_roles.filter(is_active=True, role__is_active=True).values_list("role__code", flat=True))
+        return list(self.active_role_assignments().values_list("role__code", flat=True).distinct())
 
     def has_role(self, code):
         return code in self.role_codes()
@@ -71,7 +78,7 @@ class User(AbstractUser):
     def has_perm_code(self, code, branch=None):
         if self.is_superuser:
             return True
-        qs = self.user_roles.filter(is_active=True, role__is_active=True, role__permissions__code=code)
+        qs = self.active_role_assignments().filter(role__permissions__code=code)
         if branch is not None:
             qs = qs.filter(models.Q(branch=branch) | models.Q(branch__isnull=True))
         return qs.exists()
@@ -87,9 +94,7 @@ class User(AbstractUser):
 
         if self.is_superuser:
             return True
-        return self.user_roles.filter(
-            is_active=True,
-            role__is_active=True,
+        return self.active_role_assignments().filter(
             role__permissions__code__in=[
                 "dashboard.view",
                 "accounts.manage_users",

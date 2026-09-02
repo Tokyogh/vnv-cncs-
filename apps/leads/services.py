@@ -13,7 +13,7 @@ from apps.audit.services import audit_log
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.leads.models import Lead, LeadActivity, TestDrive
 from apps.sales.models import SaleRecord
-from apps.sales.services import create_status_history, generate_sale_number, recalculate_sale_totals
+from apps.sales.services import create_sale_from_data
 
 
 def lead_snapshot(lead: Lead) -> dict:
@@ -311,22 +311,21 @@ def create_quote_from_lead(*, actor, lead: Lead) -> SaleRecord:
     branch = lead.branch or getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
     if branch is None:
         raise ValidationError("Asigna una sucursal antes de generar la cotización.")
-    sale = SaleRecord.objects.create(
-        number=generate_sale_number(SaleRecord.Kind.QUOTE),
-        kind=SaleRecord.Kind.QUOTE,
-        status=SaleRecord.Status.QUOTED,
-        customer=customer,
-        branch=branch,
-        advisor=lead.assigned_advisor or actor,
-        vehicle=lead.vehicle,
-        source=_sale_source(lead),
-        vehicle_price=getattr(lead.vehicle, "price", None) or Decimal("0.00"),
-        valid_until=timezone.localdate() + timedelta(days=15),
-        notes=f"Cotización originada desde {lead.code}. {lead.message}".strip(),
-        created_by=actor,
+    sale = create_sale_from_data(
+        actor=actor,
+        validated_data={
+            "kind": SaleRecord.Kind.QUOTE,
+            "customer": customer,
+            "branch": branch,
+            "advisor": lead.assigned_advisor or actor,
+            "vehicle": lead.vehicle,
+            "source": _sale_source(lead),
+            "vehicle_price": getattr(lead.vehicle, "price", None) or Decimal("0.00"),
+            "valid_until": timezone.localdate() + timedelta(days=15),
+            "notes": f"Cotización originada desde {lead.code}. {lead.message}".strip(),
+        },
+        history_note=f"Creada desde lead {lead.code}",
     )
-    create_status_history(sale=sale, new=sale.status, actor=actor, note=f"Creada desde lead {lead.code}")
-    recalculate_sale_totals(sale)
     previous = lead.status
     lead.linked_sale = sale
     lead.customer = customer

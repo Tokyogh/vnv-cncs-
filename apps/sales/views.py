@@ -47,13 +47,13 @@ class InternalSaleListView(SalesPermissionFallbackMixin, ListView):
             status = self.search_form.cleaned_data.get("status", "")
             kind = self.search_form.cleaned_data.get("kind", "")
             branch = self.search_form.cleaned_data.get("branch")
-        return sale_list_queryset(query=query, status=status, kind=kind, branch=branch)
+        return sale_list_queryset(self.request.user, query=query, status=status, kind=kind, branch=branch)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["search_form"] = self.search_form
-        ctx["metrics"] = sales_metrics()
-        ctx["attention_sales"] = sales_needing_attention_queryset()[:8]
+        ctx["metrics"] = sales_metrics(self.request.user)
+        ctx["attention_sales"] = sales_needing_attention_queryset(self.request.user)[:8]
         return ctx
 
 
@@ -84,7 +84,7 @@ class InternalSaleDetailView(SalesPermissionFallbackMixin, DetailView):
     context_object_name = "sale"
 
     def get_queryset(self):
-        return sale_detail_queryset()
+        return sale_detail_queryset(self.request.user)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -104,7 +104,7 @@ class InternalSaleUpdateView(PermissionCodeRequiredMixin, DetailView):
     context_object_name = "sale"
 
     def get_queryset(self):
-        return sale_detail_queryset()
+        return sale_detail_queryset(self.request.user)
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
@@ -129,7 +129,7 @@ class InternalSaleLineCreateView(PermissionCodeRequiredMixin, View):
     permission_code = "sales.quote"
 
     def post(self, request, pk):
-        sale = get_object_or_404(sale_detail_queryset(), pk=pk)
+        sale = get_object_or_404(sale_detail_queryset(request.user), pk=pk)
         form = SaleLineForm(request.POST)
         if form.is_valid():
             try:
@@ -146,7 +146,7 @@ class InternalSalePaymentCreateView(PermissionCodeRequiredMixin, View):
     permission_code = "sales.sell"
 
     def post(self, request, pk):
-        sale = get_object_or_404(sale_detail_queryset(), pk=pk)
+        sale = get_object_or_404(sale_detail_queryset(request.user), pk=pk)
         form = SalePaymentForm(request.POST)
         if form.is_valid():
             try:
@@ -161,7 +161,7 @@ class InternalSalePaymentCreateView(PermissionCodeRequiredMixin, View):
 
 class InternalSaleActionView(View):
     def post(self, request, pk, action):
-        sale = get_object_or_404(sale_detail_queryset(), pk=pk)
+        sale = get_object_or_404(sale_detail_queryset(request.user), pk=pk)
         if action == "reserve":
             if not request.user.has_perm_code("sales.reserve"):
                 messages.error(request, "No tienes permiso para reservar operaciones.")
@@ -217,4 +217,4 @@ class InternalSalesAttentionView(SalesPermissionFallbackMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        return sales_needing_attention_queryset()
+        return sales_needing_attention_queryset(self.request.user)

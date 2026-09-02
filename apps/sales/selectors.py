@@ -3,12 +3,22 @@ from __future__ import annotations
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
+from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.sales.models import SalePayment, SaleRecord
 
+SALES_SCOPE_PERMISSIONS = ("sales.quote", "sales.reserve", "sales.sell")
 
-def sale_list_queryset(*, query: str = "", status: str = "", kind: str = "", branch=None):
+
+def accessible_sales_queryset(user):
+    return scope_queryset_to_user_branches(
+        SaleRecord.objects.filter(is_deleted=False), user=user,
+        permission_codes=SALES_SCOPE_PERMISSIONS, branch_lookup="branch",
+    )
+
+
+def sale_list_queryset(user, *, query: str = "", status: str = "", kind: str = "", branch=None):
     qs = (
-        SaleRecord.objects.filter(is_deleted=False)
+        accessible_sales_queryset(user)
         .select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model")
         .annotate(line_count=Count("lines", distinct=True))
     )
@@ -33,9 +43,9 @@ def sale_list_queryset(*, query: str = "", status: str = "", kind: str = "", bra
     return qs.order_by("-created_at")
 
 
-def sale_detail_queryset():
+def sale_detail_queryset(user):
     return (
-        SaleRecord.objects.filter(is_deleted=False)
+        accessible_sales_queryset(user)
         .select_related("customer", "branch", "advisor", "created_by", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__branch")
         .prefetch_related("lines__item", "payments", "status_history__changed_by")
     )
@@ -53,24 +63,25 @@ def sale_status_history_queryset(sale):
     return sale.status_history.select_related("changed_by").order_by("-created_at")
 
 
-def sales_metrics():
+def sales_metrics(user):
     current_month = timezone.now().date().replace(day=1)
+    base = accessible_sales_queryset(user)
     open_statuses = [SaleRecord.Status.DRAFT, SaleRecord.Status.QUOTED, SaleRecord.Status.RESERVED, SaleRecord.Status.APPROVED]
     return {
-        "open": SaleRecord.objects.filter(is_deleted=False, status__in=open_statuses).count(),
-        "quoted": SaleRecord.objects.filter(is_deleted=False, status=SaleRecord.Status.QUOTED).count(),
-        "reserved": SaleRecord.objects.filter(is_deleted=False, status=SaleRecord.Status.RESERVED).count(),
-        "sold_month": SaleRecord.objects.filter(is_deleted=False, status=SaleRecord.Status.SOLD, closed_at__date__gte=current_month).count(),
-        "revenue_month": SaleRecord.objects.filter(is_deleted=False, status=SaleRecord.Status.SOLD, closed_at__date__gte=current_month).aggregate(total=Sum("total"))["total"] or 0,
-        "pending_balance": SaleRecord.objects.filter(is_deleted=False, status__in=[SaleRecord.Status.RESERVED, SaleRecord.Status.APPROVED, SaleRecord.Status.SOLD]).aggregate(total=Sum("balance_due"))["total"] or 0,
-        "payments_month": SalePayment.objects.filter(status=SalePayment.Status.CONFIRMED, paid_at__date__gte=current_month).aggregate(total=Sum("amount"))["total"] or 0,
+        "open": base.filter(status__in=open_statuses).count(),
+        "quoted": base.filter(status=SaleRecord.Status.QUOTED).count(),
+        "reserved": base.filter(status=SaleRecord.Status.RESERVED).count(),
+        "sold_month": base.filter(status=SaleRecord.Status.SOLD, closed_at__date__gte=current_month).count(),
+        "revenue_month": base.filter(status=SaleRecord.Status.SOLD, closed_at__date__gte=current_month).aggregate(total=Sum("total"))["total"] or 0,
+        "pending_balance": base.filter(status__in=[SaleRecord.Status.RESERVED, SaleRecord.Status.APPROVED, SaleRecord.Status.SOLD]).aggregate(total=Sum("balance_due"))["total"] or 0,
+        "payments_month": SalePayment.objects.filter(sale_id__in=base.values("pk"), status=SalePayment.Status.CONFIRMED, paid_at__date__gte=current_month).aggregate(total=Sum("amount"))["total"] or 0,
     }
 
 
-def sales_needing_attention_queryset():
+def sales_needing_attention_queryset(user):
     now = timezone.now()
     return (
-        SaleRecord.objects.filter(is_deleted=False)
+        accessible_sales_queryset(user)
         .filter(Q(status=SaleRecord.Status.RESERVED, reserved_until__lt=now) | Q(status=SaleRecord.Status.QUOTED, valid_until__lt=now.date()))
         .select_related("customer", "branch", "vehicle", "vehicle__brand", "vehicle__model")
         .order_by("reserved_until", "valid_until")
