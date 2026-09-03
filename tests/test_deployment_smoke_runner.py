@@ -66,7 +66,7 @@ def test_summary_contract_and_redaction(tmp_path):
     state.add(CheckResult(code="tls.ok", scenario="tls", title="TLS", status="passed", message="ok"))
     summary = state.write_summary()
     payload = json.loads(summary.read_text(encoding="utf-8"))
-    assert payload["source_version"] == "1.0.1"
+    assert payload["source_version"] == "2.0.0"
     assert payload["deployment_ready"] is True
     assert redact("password=supersecret", ["supersecret"]) == "password=[REDACTED]"
 

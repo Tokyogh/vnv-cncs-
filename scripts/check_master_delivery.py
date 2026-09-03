@@ -177,8 +177,8 @@ def validate_manifest(
     if manifest.get("product") != "Vinova Pro":
         errors.append("product debe ser 'Vinova Pro'")
 
-    if manifest.get("version") != "1.0.1":
-        errors.append("version debe ser '1.0.1'")
+    if manifest.get("version") != "2.0.0":
+        errors.append("version debe ser '2.0.0'")
 
     entries = manifest.get("files")
     if not isinstance(entries, list):

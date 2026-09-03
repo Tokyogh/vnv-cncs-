@@ -3,7 +3,7 @@ param(
     [ValidateSet("filesystem", "image", "all")]
     [string]$Target = "filesystem",
 
-    [string]$Image = "vinova-pro-nginx:1.0.1",
+    [string]$Image = "vinova-pro-nginx:2.0.0",
 
     [switch]$Strict,
 

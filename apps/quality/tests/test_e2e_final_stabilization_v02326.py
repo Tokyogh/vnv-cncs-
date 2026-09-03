@@ -62,7 +62,7 @@ def test_document_e2e_uses_allowed_pdf_and_verifies_persistence():
 def test_mobile_internal_filters_are_contained():
     css = _read("static/css/vinova.css")
 
-    assert "v1.0.1 · Consolidación responsive y operación en concesionarias" in css
+    assert "v2.0.0 Consolidación: responsive y operación en concesionarias" in css
     assert ".internal-filter-form,.inventory-filter-form{display:grid" in css
     assert ".main-content{width:100%;min-width:0;max-width:100%;padding:18px;overflow-x:hidden}" in css
     assert ".responsive-table{display:block;width:100%;max-width:100%;overflow-x:auto" in css
@@ -78,5 +78,5 @@ def test_responsive_failure_reports_offending_elements():
 
 
 def test_product_version_is_v02327():
-    assert settings.VINOVA_PRODUCT_VERSION == "1.0.1"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.1"
+    assert settings.VINOVA_PRODUCT_VERSION == "2.0.0"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == settings.VINOVA_PRODUCT_VERSION

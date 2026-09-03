@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Image = "vinova-pro-nginx:1.0.1",
+    [string]$Image = "vinova-pro-nginx:2.0.0",
     [string]$TrivyImage = "aquasec/trivy:0.72.0",
     [string]$OutputDir = "security-reports",
     [string]$CacheVolume = "vinova-trivy-cache"

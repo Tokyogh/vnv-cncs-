@@ -11,7 +11,7 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-DEFAULT_ROOT_NAME = "VINOVA-PRO-v1.0.1-FINAL-STAGING-READY"
+DEFAULT_ROOT_NAME = "VINOVA-PRO-v2.0.0-FINAL-STAGING-READY"
 EXCLUDED_DIRECTORY_NAMES = {
     ".git",
     ".mypy_cache",

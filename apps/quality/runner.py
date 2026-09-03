@@ -17,6 +17,7 @@ from typing import Iterable
 from urllib.parse import urlparse, urlunparse
 
 import psycopg
+from django.conf import settings
 
 PROFILE_ORDER = {"quick": 1, "full": 2, "release": 3}
 VALID_PROFILES = frozenset(PROFILE_ORDER)
@@ -331,7 +332,7 @@ def _safe_environment(root: Path, *, profile: str, test_database_url: str = "") 
             "VINOVA_AUTOMATED_BACKUPS_ENABLED": "False",
             "VINOVA_QA_AUTOMATED_ENABLED": "False",
             "SENTRY_DSN": "",
-            "SENTRY_RELEASE": "vinova-pro@1.0.1",
+            "SENTRY_RELEASE": f"vinova-pro@{settings.VINOVA_PRODUCT_VERSION}",
             "VINOVA_QA_RUNTIME_ROOT": str(_runtime_root(root)),
             "RUFF_CACHE_DIR": str(_runtime_root(root) / "cache" / "ruff"),
             "XDG_CACHE_HOME": str(_runtime_root(root) / "cache"),
@@ -627,7 +628,7 @@ def run_quality_profile(
             and e2e_release_complete
             and e2e_summary.get("status") == "passed"
         ),
-        "source_version": "1.0.1",
+        "source_version": settings.VINOVA_PRODUCT_VERSION,
         "source_commit": _git_commit(root),
         "environment": os.getenv("VINOVA_QA_ENVIRONMENT", "qa-isolated"),
         "started_at": started_at.isoformat(),

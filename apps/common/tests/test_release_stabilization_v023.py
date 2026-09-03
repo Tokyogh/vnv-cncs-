@@ -168,7 +168,7 @@ def test_internal_shell_uses_consolidated_mobile_inventory_layout():
     css = (root / "static/css/vinova.css").read_text(encoding="utf-8")
     inventory = (root / "templates/inventory/internal/item_list.html").read_text(encoding="utf-8")
 
-    marker = "/* v1.0.1 · Consolidación responsive y operación en concesionarias */"
+    marker = "/* v2.0.0 Consolidación: responsive y operación en concesionarias */"
     assert marker in css
     consolidated = css.split(marker, maxsplit=1)[1]
     assert "@media(min-width:901px)" in consolidated

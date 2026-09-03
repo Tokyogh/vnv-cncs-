@@ -237,8 +237,8 @@ def check_version_consistency() -> list[ReleaseCheckResult]:
 
     expected_tokens = {
         "docker-compose.prod.yml": [f"vinova-pro:{version}", f"vinova-pro-nginx:{version}"],
-        "templates/base/base.html": [f"?v={version}"],
-        "templates/base/public.html": [f"?v={version}"],
+        "templates/base/base.html": ["?v={{ vinova_product_version }}"],
+        "templates/base/public.html": ["?v={{ vinova_product_version }}"],
         ".env.example": [f"SENTRY_RELEASE=vinova-pro@{version}"],
         ".env.production.example": [f"SENTRY_RELEASE=vinova-pro@{version}"],
     }

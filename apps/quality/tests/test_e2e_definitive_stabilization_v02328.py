@@ -99,5 +99,5 @@ def test_customer_dashboard_selectors_use_assigned_branch_contract():
 
 
 def test_product_version_is_v02328():
-    assert settings.VINOVA_PRODUCT_VERSION == "1.0.1"
-    assert settings.SPECTACULAR_SETTINGS["VERSION"] == "1.0.1"
+    assert settings.VINOVA_PRODUCT_VERSION == "2.0.0"
+    assert settings.SPECTACULAR_SETTINGS["VERSION"] == settings.VINOVA_PRODUCT_VERSION
