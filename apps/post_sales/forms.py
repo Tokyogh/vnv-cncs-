@@ -2,7 +2,7 @@ from django import forms
 
 from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
 from apps.customers.models import Customer
-from apps.post_sales.models import ServiceOrder
+from apps.post_sales.models import ServiceOrder, ServiceOrderLine
 from apps.vehicles.models import Vehicle
 
 
@@ -72,3 +72,18 @@ class ServiceOrderSearchForm(forms.Form):
 class ServiceOrderStatusForm(forms.Form):
     status = forms.ChoiceField(choices=ServiceOrder.Status.choices)
     note = forms.CharField(required=False, max_length=220)
+
+
+class ServiceOrderLineForm(forms.ModelForm):
+    class Meta:
+        model = ServiceOrderLine
+        fields = ("line_type", "description", "responsible", "quantity", "unit_cost")
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["responsible"].queryset = accessible_users_queryset(
+            user,
+            permission_codes=("post_sales.manage",),
+        )
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")

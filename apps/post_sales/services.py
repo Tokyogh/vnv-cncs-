@@ -1,11 +1,12 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
 from apps.common.modules import is_module_enabled
-from apps.post_sales.models import ServiceOrder, ServiceOrderHistory
+from apps.post_sales.models import ServiceOrder, ServiceOrderHistory, ServiceOrderLine
 
 
 TRANSITIONS = {
@@ -80,3 +81,40 @@ def transition_service_order(*, actor, order_id, new_status, note=""):
         after={"status": new_status},
     )
     return order
+
+
+def _recalculate_order_costs(order):
+    grouped = {
+        row["line_type"]: row["total"]
+        for row in order.lines.values("line_type").annotate(total=Sum("total_cost"))
+    }
+    order.labor_cost = sum(
+        (grouped.get(ServiceOrderLine.LineType.SERVICE, 0), grouped.get(ServiceOrderLine.LineType.LABOR, 0))
+    )
+    order.parts_cost = grouped.get(ServiceOrderLine.LineType.PART, 0)
+    order.external_cost = grouped.get(ServiceOrderLine.LineType.EXTERNAL, 0)
+    order.calculate_total()
+    order.save(update_fields=["labor_cost", "parts_cost", "external_cost", "total_cost", "updated_at"])
+
+
+@transaction.atomic
+def add_service_order_line(*, actor, order_id, form):
+    _require_enabled()
+    order = ServiceOrder.objects.select_for_update().select_related("branch").get(pk=order_id)
+    _require_branch(actor, order.branch_id)
+    if order.status in (ServiceOrder.Status.COMPLETED, ServiceOrder.Status.CANCELLED):
+        raise ValidationError("No se pueden modificar servicios de una orden cerrada.")
+    line = form.save(commit=False)
+    line.order = order
+    line.calculate_total()
+    line.full_clean()
+    line.save()
+    _recalculate_order_costs(order)
+    audit_log(
+        user=actor,
+        action="post_sales.line_added",
+        target=order,
+        branch=order.branch,
+        metadata={"line_id": line.pk, "line_type": line.line_type, "total_cost": str(line.total_cost)},
+    )
+    return line

@@ -6,10 +6,10 @@ from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.common.modules import OptionalModuleRequiredMixin
-from apps.post_sales.forms import ServiceOrderForm, ServiceOrderSearchForm, ServiceOrderStatusForm
+from apps.post_sales.forms import ServiceOrderForm, ServiceOrderLineForm, ServiceOrderSearchForm, ServiceOrderStatusForm
 from apps.post_sales.models import ServiceOrder
 from apps.post_sales.selectors import service_order_detail_queryset, service_order_metrics, service_orders_queryset
-from apps.post_sales.services import create_service_order, transition_service_order
+from apps.post_sales.services import add_service_order_line, create_service_order, transition_service_order
 
 
 class PostSalesAccessMixin(OptionalModuleRequiredMixin, PermissionCodeRequiredMixin):
@@ -50,6 +50,8 @@ class ServiceOrderDetailView(PostSalesAccessMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["status_form"] = ServiceOrderStatusForm()
+        context["line_form"] = ServiceOrderLineForm(user=self.request.user)
+        context["can_manage"] = self.request.user.has_perm_code("post_sales.manage", self.object.branch)
         return context
 
 
@@ -92,4 +94,23 @@ class ServiceOrderStatusView(OptionalModuleRequiredMixin, PermissionCodeRequired
             messages.error(request, "; ".join(exc.messages))
         else:
             messages.success(request, "Estado actualizado.")
+        return redirect("post_sales:detail", pk=order.pk)
+
+
+class ServiceOrderLineCreateView(OptionalModuleRequiredMixin, PermissionCodeRequiredMixin, View):
+    module_code = "post_sales"
+    permission_code = "post_sales.manage"
+
+    def post(self, request, pk):
+        order = get_object_or_404(service_order_detail_queryset(request.user), pk=pk)
+        form = ServiceOrderLineForm(request.POST, user=request.user)
+        if form.is_valid():
+            try:
+                add_service_order_line(actor=request.user, order_id=order.pk, form=form)
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
+            else:
+                messages.success(request, "Servicio agregado.")
+        else:
+            messages.error(request, "Revisa los datos del servicio.")
         return redirect("post_sales:detail", pk=order.pk)
