@@ -1,5 +1,6 @@
 from django import forms
 
+from apps.accounts.scopes import users_in_branches_queryset
 from apps.api.models import APIClient, WebhookEndpoint
 from apps.api.selectors import integration_branch_ids
 from apps.api.validators import validate_webhook_url
@@ -32,7 +33,9 @@ class APIClientForm(forms.ModelForm):
         branch_ids = integration_branch_ids(user, ("integrations.manage",)) if user else None
         if branch_ids is not None:
             self.fields["branch"].queryset = self.fields["branch"].queryset.filter(pk__in=branch_ids)
-            service_users = service_users.filter(branch_id__in=branch_ids)
+            service_users = service_users.filter(
+                pk__in=users_in_branches_queryset(branch_ids).values("pk")
+            )
             self.fields["branch"].required = True
         self.fields["service_user"].queryset = service_users.order_by("email")
         self.fields["scopes"].queryset = self.fields["scopes"].queryset.filter(is_active=True).order_by("code")
@@ -47,7 +50,7 @@ class APIClientForm(forms.ModelForm):
         if branch_ids is not None:
             if not branch or branch.pk not in branch_ids:
                 self.add_error("branch", "La sucursal está fuera de tu alcance de integraciones.")
-            if service_user and branch and service_user.branch_id != branch.pk:
+            if service_user and branch and not users_in_branches_queryset((branch.pk,)).filter(pk=service_user.pk).exists():
                 self.add_error("service_user", "Selecciona un usuario de servicio de la misma sucursal.")
         return cleaned
 

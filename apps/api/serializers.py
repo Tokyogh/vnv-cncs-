@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.accounts.scopes import users_in_branches_queryset
 from apps.api.models import APIClient, APIScope, IntegrationLog, WebhookDelivery, WebhookEndpoint, WebhookEvent
 from apps.api.selectors import integration_branch_ids
 from apps.api.validators import validate_webhook_url
@@ -41,7 +42,10 @@ class APIClientSerializer(serializers.ModelSerializer):
         if branch_ids is not None:
             if not instance.branch_id or instance.branch_id not in branch_ids:
                 raise serializers.ValidationError({"branch": "La sucursal está fuera de tu alcance de integraciones."})
-            if not instance.service_user_id or instance.service_user.branch_id != instance.branch_id:
+            if (
+                not instance.service_user_id
+                or not users_in_branches_queryset((instance.branch_id,)).filter(pk=instance.service_user_id).exists()
+            ):
                 raise serializers.ValidationError({"service_user": "Selecciona un usuario de servicio de la misma sucursal."})
         instance.clean()
         return attrs
