@@ -30,4 +30,4 @@ Los 4 gates del roadmap inmediato posterior a v1.0.1 quedan cerrados:
 - **Gate 3** postventa ya implementada en v1.4.0
 - **Gate 4** arquitectura compartida ya presente
 
-**Estado**: Vinova Pro v1.0.1 cerrado, traspaso completo. No hay gates pendientes en este roadmap. El siguiente trabajo es continuar el ROADMAP.md principal (v1.4.0 en adelante) sobre la base ya existente.
+**Estado**: Vinova Pro v2.0.0 declarado. ROADMAP completo (v1.1–v2.0). Version centralizada como única fuente de verdad. No hay gates ni versiones pendientes en este roadmap.
