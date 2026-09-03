@@ -159,7 +159,7 @@ def _inventory(state, session) -> dict:  # noqa: ANN001
     fill_if_present(page, "reference", f"NEG-{marker}")
     submit_and_wait(page, "Guardar movimiento")
     body = page.locator("body").inner_text().lower()
-    if "stock suficiente" not in body and "no se pudo registrar" not in body:
+    if "stock suficiente" not in body and "no se pudo registrar" not in body and "consumiría stock reservado" not in body:
         raise AssertionError("La aplicación no mostró rechazo verificable para stock negativo.")
     shot = session.screenshot("inventory-smoke")
     state.metadata["inventory_id"] = item_id
