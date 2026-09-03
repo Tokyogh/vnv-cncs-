@@ -8,8 +8,14 @@ from apps.security_center.models import ActiveSession, SecurityPolicy
 class SecurityPolicySerializer(serializers.ModelSerializer):
     class Meta:
         model = SecurityPolicy
-        fields = "__all__"
-        read_only_fields = ["id", "created_at", "updated_at"]
+        fields = [
+            "id", "name", "is_active", "min_password_length", "require_uppercase", "require_lowercase",
+            "require_digit", "require_symbol", "password_max_age_days", "password_history_count",
+            "session_idle_minutes", "max_active_sessions", "login_attempts_per_ip", "login_window_minutes",
+            "require_2fa_for_superusers", "require_2fa_for_admin_roles", "admin_role_level_threshold",
+            "created_at", "updated_at",
+        ]
+        read_only_fields = fields
 
 
 class ActiveSessionSerializer(serializers.ModelSerializer):

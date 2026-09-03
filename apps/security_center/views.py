@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.db.models import Q
 from django.urls import reverse
@@ -11,9 +12,10 @@ from datetime import timedelta
 from django.views import View
 from django.views.generic import FormView, TemplateView, UpdateView
 
-from apps.accounts.models import User
+from apps.accounts.scopes import accessible_branch_ids
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.audit.models import AuditLog, SecurityAlert
+from apps.audit.selectors import scoped_alert_queryset, scoped_audit_queryset
 from apps.audit.services import audit_log
 from apps.security_center.forms import (
     SecurityPolicyForm,
@@ -22,7 +24,7 @@ from apps.security_center.forms import (
     TwoFactorDisableForm,
     TwoFactorSetupForm,
 )
-from apps.security_center.models import ActiveSession, SecurityPolicy, UserSecurityProfile
+from apps.security_center.models import ActiveSession, SecurityPolicy
 from apps.security_center.services import (
     disable_two_factor,
     enable_two_factor,
@@ -31,6 +33,7 @@ from apps.security_center.services import (
     set_password_securely,
     verify_two_factor,
 )
+from apps.security_center.selectors import active_sessions_queryset, security_profiles_queryset, security_users_queryset
 from apps.security_center.totp import generate_secret, provisioning_uri
 
 
@@ -50,22 +53,24 @@ class SecurityDashboardView(PermissionCodeRequiredMixin, TemplateView):
                 user__user_roles__role__is_active=True,
                 user__user_roles__role__level__lte=policy.admin_role_level_threshold,
             )
-        admin_without_2fa = (
-            UserSecurityProfile.objects.filter(two_factor_enabled=False).filter(required_filter).distinct().count()
-        )
+        profiles = security_profiles_queryset(user=self.request.user)
+        sessions = active_sessions_queryset(user=self.request.user)
+        admin_without_2fa = profiles.filter(two_factor_enabled=False).filter(required_filter).distinct().count()
+        audit_logs = scoped_audit_queryset(self.request.user, permission_code="security.view")
+        alerts = scoped_alert_queryset(self.request.user, permission_code="security.view")
         ctx.update(
             {
                 "policy": policy,
-                "two_factor_total": UserSecurityProfile.objects.filter(two_factor_enabled=True).count(),
+                "two_factor_total": profiles.filter(two_factor_enabled=True).count(),
                 "admin_without_2fa": admin_without_2fa,
-                "active_sessions": ActiveSession.objects.filter(revoked_at__isnull=True).count(),
-                "failed_logins_24h": AuditLog.objects.filter(
+                "active_sessions": sessions.filter(revoked_at__isnull=True).count(),
+                "failed_logins_24h": audit_logs.filter(
                     action="login.failed", occurred_at__gte=timezone.now() - timedelta(hours=24)
                 ).count(),
-                "open_alerts": SecurityAlert.objects.filter(
+                "open_alerts": alerts.filter(
                     status__in=[SecurityAlert.Status.OPEN, SecurityAlert.Status.IN_REVIEW]
                 ).count(),
-                "recent_sessions": ActiveSession.objects.select_related("user").order_by("-last_seen_at")[:12],
+                "recent_sessions": sessions.order_by("-last_seen_at")[:12],
             }
         )
         return ctx
@@ -75,6 +80,11 @@ class SecurityPolicyUpdateView(PermissionCodeRequiredMixin, UpdateView):
     permission_code = "security.manage"
     form_class = SecurityPolicyForm
     template_name = "security_center/internal/policy_form.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and accessible_branch_ids(request.user, permission_codes=(self.permission_code,)) is not None:
+            raise PermissionDenied("La política global requiere un permiso sin restricción de sucursal.")
+        return super().dispatch(request, *args, **kwargs)
 
     def get_object(self, queryset=None):
         return SecurityPolicy.current()
@@ -236,7 +246,7 @@ class AdminResetTwoFactorView(PermissionCodeRequiredMixin, View):
     permission_code = "security.manage"
 
     def post(self, request, pk):
-        user = get_object_or_404(User, pk=pk)
+        user = get_object_or_404(security_users_queryset(user=request.user, permission_code=self.permission_code), pk=pk)
         if user == request.user:
             messages.error(request, "No puedes restablecer tu propio 2FA desde administración.")
         else:

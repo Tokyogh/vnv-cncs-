@@ -3,6 +3,7 @@ from rest_framework.permissions import BasePermission
 
 from apps.security_center.api.serializers import ActiveSessionSerializer, SecurityPolicySerializer
 from apps.security_center.models import ActiveSession, SecurityPolicy
+from apps.security_center.selectors import active_sessions_queryset
 
 class SecurityPermission(BasePermission):
     def has_permission(self, request, view):
@@ -19,3 +20,8 @@ class ActiveSessionViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = ActiveSession.objects.select_related("user").all()
     filterset_fields = ["user", "revoked_at"]
     search_fields = ["user__username", "user__email", "user_agent"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False) or not getattr(self.request.user, "is_authenticated", False):
+            return self.queryset.none()
+        return active_sessions_queryset(user=self.request.user)
