@@ -15,6 +15,7 @@ from apps.accounts.scopes import accessible_users_queryset, scope_queryset_to_us
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.forms import CommercialAnalyticsFilterForm
 from apps.analytics.selectors import commercial_dashboard_data, filtered_commercial_leads
+from apps.audit.services import audit_log
 from apps.customers.selectors import customer_detail_queryset
 from apps.leads.models import Lead
 from apps.leads.selectors import scoped_lead_queryset
@@ -45,10 +46,16 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
-        form = CommercialAnalyticsFilterForm(request.GET or None, user=request.user)
-        cleaned = form.cleaned_data if form.is_valid() else {}
-        leads = filtered_commercial_leads(request.user, cleaned)[:50000]
-        data = commercial_dashboard_data(request.user, cleaned)
+        form = CommercialAnalyticsFilterForm(
+            request.GET,
+            user=request.user,
+            permission_codes=("analytics.export",),
+        )
+        if not form.is_valid():
+            return HttpResponse("Filtros inválidos.", status=400, content_type="text/plain; charset=utf-8")
+        cleaned = form.cleaned_data
+        leads = filtered_commercial_leads(request.user, cleaned, permission_codes=("analytics.export",))[:10000]
+        data = commercial_dashboard_data(request.user, cleaned, permission_codes=("analytics.export",))
         wb = Workbook()
         ws = wb.active
         ws.title = "leads_dataset"
@@ -132,6 +139,11 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
             sheet.auto_filter.ref = sheet.dimensions
         output = BytesIO()
         wb.save(output)
+        audit_log(
+            user=request.user,
+            action="analytics.dataset_exported",
+            metadata={"rows": len(leads), "format": "xlsx"},
+        )
         response = HttpResponse(
             output.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )

@@ -1,12 +1,27 @@
-from django.utils.dateparse import parse_date
+from rest_framework.exceptions import ValidationError
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ReadOnlyModelViewSet
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 
 from apps.analytics.api.serializers import VehicleInteractionSerializer
+from apps.analytics.forms import CommercialAnalyticsFilterForm
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.selectors import commercial_dashboard_data, filtered_commercial_leads, filtered_interactions
+
+
+def _validated_filters(request, *, permission_codes=("analytics.view",)):
+    form = CommercialAnalyticsFilterForm(request.GET, user=request.user, permission_codes=permission_codes)
+    if not form.is_valid():
+        raise ValidationError(form.errors)
+    return form.cleaned_data
+
+
+class AnalyticsDatasetPagination(PageNumberPagination):
+    page_size = 100
+    page_size_query_param = "page_size"
+    max_page_size = 500
 
 
 class VehicleInteractionViewSet(ReadOnlyModelViewSet):
@@ -28,15 +43,9 @@ class CommercialAnalyticsSummaryAPIView(APIView):
     def get(self, request):
         if not request.user.has_perm_code("analytics.view"):
             return Response({"detail": "No autorizado."}, status=403)
-        cleaned = {
-            "start_date": parse_date(request.GET.get("start_date", "")),
-            "end_date": parse_date(request.GET.get("end_date", "")),
-            "source": request.GET.get("source", ""),
-            "branch": None,
-            "advisor": None,
-        }
+        cleaned = _validated_filters(request)
         data = commercial_dashboard_data(request.user, cleaned)
-        return Response({key: value for key, value in data.items() if key != "recent_leads"})
+        return Response({key: value for key, value in data.items() if key not in {"recent_leads", "recent_activity"}})
 
 
 class CommercialLeadDatasetAPIView(APIView):
@@ -44,15 +53,14 @@ class CommercialLeadDatasetAPIView(APIView):
     def get(self, request):
         if not request.user.has_perm_code("analytics.export"):
             return Response({"detail": "No autorizado."}, status=403)
-        cleaned = {
-            "start_date": parse_date(request.GET.get("start_date", "")),
-            "end_date": parse_date(request.GET.get("end_date", "")),
-            "source": request.GET.get("source", ""),
-            "branch": None,
-            "advisor": None,
-        }
-        rows = filtered_commercial_leads(request.user, cleaned)[:10000]
-        return Response([
+        cleaned = _validated_filters(request, permission_codes=("analytics.export",))
+        paginator = AnalyticsDatasetPagination()
+        rows = paginator.paginate_queryset(
+            filtered_commercial_leads(request.user, cleaned, permission_codes=("analytics.export",)),
+            request,
+            view=self,
+        )
+        data = [
             {
                 "lead_code": lead.code, "created_at": lead.created_at, "status": lead.status, "priority": lead.priority,
                 "source": lead.source, "request_type": lead.request_type, "city": lead.city, "province": lead.province,
@@ -61,4 +69,5 @@ class CommercialLeadDatasetAPIView(APIView):
                 "customer_id": lead.customer_id, "sale_id": lead.linked_sale_id, "won": lead.status == "won",
             }
             for lead in rows
-        ])
+        ]
+        return paginator.get_paginated_response(data)

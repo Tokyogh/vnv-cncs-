@@ -1,12 +1,10 @@
 from django import forms
+from django.utils import timezone
 
 from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset
 from apps.accounts.models import User
 from apps.branches.models import Branch
 from apps.leads.models import Lead
-
-
-ANALYTICS_SCOPE_PERMISSIONS = ("analytics.view", "analytics.export")
 
 
 class CommercialAnalyticsFilterForm(forms.Form):
@@ -18,15 +16,20 @@ class CommercialAnalyticsFilterForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
+        permission_codes = kwargs.pop("permission_codes", ("analytics.view",))
         super().__init__(*args, **kwargs)
         self.fields["branch"].queryset = accessible_branches_queryset(
-            user, permission_codes=ANALYTICS_SCOPE_PERMISSIONS
+            user, permission_codes=permission_codes
         )
         self.fields["advisor"].queryset = accessible_users_queryset(
-            user, permission_codes=ANALYTICS_SCOPE_PERMISSIONS
+            user, permission_codes=permission_codes
         )
         self.fields["branch"].empty_label = "Todas las sucursales"
         self.fields["advisor"].empty_label = "Todos los asesores"
+        if not self.is_bound:
+            today = timezone.localdate()
+            self.fields["start_date"].initial = today.replace(day=1)
+            self.fields["end_date"].initial = today
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
