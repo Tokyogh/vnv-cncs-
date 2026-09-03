@@ -1,7 +1,9 @@
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.branches.forms import BranchForm, BranchSearchForm
 from apps.branches.models import Branch
@@ -9,8 +11,16 @@ from apps.branches.selectors import branch_detail_queryset, branch_list_queryset
 from apps.branches.services import create_branch, update_branch
 
 
-class BranchListView(PermissionCodeRequiredMixin, ListView):
+class GlobalBranchAccessMixin(PermissionCodeRequiredMixin):
     permission_code = "branches.manage"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not has_global_permission(request.user, self.permission_code):
+            raise PermissionDenied("La configuración de sucursales requiere un permiso global.")
+        return super().dispatch(request, *args, **kwargs)
+
+
+class BranchListView(GlobalBranchAccessMixin, ListView):
     template_name = "branches/branch_list.html"
     context_object_name = "branches"
     paginate_by = 20
@@ -32,8 +42,7 @@ class BranchListView(PermissionCodeRequiredMixin, ListView):
         return ctx
 
 
-class BranchCreateView(PermissionCodeRequiredMixin, CreateView):
-    permission_code = "branches.manage"
+class BranchCreateView(GlobalBranchAccessMixin, CreateView):
     template_name = "branches/branch_form.html"
     form_class = BranchForm
     model = Branch
@@ -50,8 +59,7 @@ class BranchCreateView(PermissionCodeRequiredMixin, CreateView):
         return ctx
 
 
-class BranchDetailView(PermissionCodeRequiredMixin, DetailView):
-    permission_code = "branches.manage"
+class BranchDetailView(GlobalBranchAccessMixin, DetailView):
     template_name = "branches/branch_detail.html"
     context_object_name = "branch"
 
@@ -59,8 +67,7 @@ class BranchDetailView(PermissionCodeRequiredMixin, DetailView):
         return branch_detail_queryset()
 
 
-class BranchUpdateView(PermissionCodeRequiredMixin, UpdateView):
-    permission_code = "branches.manage"
+class BranchUpdateView(GlobalBranchAccessMixin, UpdateView):
     template_name = "branches/branch_form.html"
     form_class = BranchForm
     context_object_name = "branch"

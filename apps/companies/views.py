@@ -1,7 +1,9 @@
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.companies.forms import CompanyForm, CompanySearchForm
 from apps.companies.models import Company
@@ -9,8 +11,16 @@ from apps.companies.selectors import company_detail_queryset, company_list_query
 from apps.companies.services import create_company, update_company
 
 
-class CompanyListView(PermissionCodeRequiredMixin, ListView):
+class GlobalCompanyAccessMixin(PermissionCodeRequiredMixin):
     permission_code = "companies.manage"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not has_global_permission(request.user, self.permission_code):
+            raise PermissionDenied("La configuración de empresa requiere un permiso global.")
+        return super().dispatch(request, *args, **kwargs)
+
+
+class CompanyListView(GlobalCompanyAccessMixin, ListView):
     template_name = "companies/company_list.html"
     context_object_name = "companies"
     paginate_by = 20
@@ -29,8 +39,7 @@ class CompanyListView(PermissionCodeRequiredMixin, ListView):
         return ctx
 
 
-class CompanyCreateView(PermissionCodeRequiredMixin, CreateView):
-    permission_code = "companies.manage"
+class CompanyCreateView(GlobalCompanyAccessMixin, CreateView):
     template_name = "companies/company_form.html"
     form_class = CompanyForm
     model = Company
@@ -47,8 +56,7 @@ class CompanyCreateView(PermissionCodeRequiredMixin, CreateView):
         return ctx
 
 
-class CompanyDetailView(PermissionCodeRequiredMixin, DetailView):
-    permission_code = "companies.manage"
+class CompanyDetailView(GlobalCompanyAccessMixin, DetailView):
     template_name = "companies/company_detail.html"
     context_object_name = "company"
 
@@ -56,8 +64,7 @@ class CompanyDetailView(PermissionCodeRequiredMixin, DetailView):
         return company_detail_queryset()
 
 
-class CompanyUpdateView(PermissionCodeRequiredMixin, UpdateView):
-    permission_code = "companies.manage"
+class CompanyUpdateView(GlobalCompanyAccessMixin, UpdateView):
     template_name = "companies/company_form.html"
     form_class = CompanyForm
     context_object_name = "company"
