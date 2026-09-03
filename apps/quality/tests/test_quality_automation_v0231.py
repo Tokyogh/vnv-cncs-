@@ -13,6 +13,8 @@ from django.urls import resolve, reverse
 from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.branches.models import Branch
+from apps.companies.models import Company
 from apps.quality.models import QualityCheckResult, QualityRun
 from apps.quality.permissions import can_run_quality, can_view_quality
 from apps.quality.runner import _safe_environment, _selected_steps, redact
@@ -80,6 +82,39 @@ def test_only_run_permission_can_start_profile(client, django_user_model, monkey
     assert response.headers["Location"] == reverse("quality:run_detail", kwargs={"public_id": run.public_id})
     assert run.requested_by == user
     assert run.trigger == QualityRun.Trigger.PANEL
+
+
+@pytest.mark.django_db
+def test_branch_scoped_quality_permissions_cannot_access_global_qa(client, django_user_model):
+    company = Company.objects.create(
+        legal_name="QA Company SA", commercial_name="QA Company", ruc="1790012345001"
+    )
+    branch = Branch.objects.create(company=company, name="Principal", code="QA-BRANCH", city="Quito")
+    user = django_user_model.objects.create_user(
+        username="branch-quality-runner",
+        email="branch-quality-runner@example.com",
+        password="safe-test-password",
+    )
+    view_permission = PermissionCode.objects.create(module="quality", code="quality.view", name="Ver QA")
+    run_permission = PermissionCode.objects.create(module="quality", code="quality.run", name="Ejecutar QA")
+    role = Role.objects.create(code="branch-quality-runner", name="Operador QA sucursal", level=5)
+    role.permissions.add(view_permission, run_permission)
+    UserRole.objects.create(user=user, role=role, branch=branch, is_active=True)
+
+    client.force_login(user)
+    assert not can_view_quality(user)
+    assert not can_run_quality(user)
+    assert client.get(reverse("quality:run_list")).status_code == 403
+    assert client.post(reverse("quality:run_create"), {"profile": QualityRun.Profile.QUICK}).status_code == 403
+    assert client.get(reverse("api_v1:quality-api:run_list")).status_code == 403
+    assert (
+        client.post(
+            reverse("api_v1:quality-api:run_create"),
+            {"profile": QualityRun.Profile.QUICK},
+            content_type="application/json",
+        ).status_code
+        == 403
+    )
 
 
 @pytest.mark.django_db

@@ -9,21 +9,18 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import DetailView, ListView
 
-from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.audit.services import audit_log
 from apps.quality.dispatch import enqueue_quality_run
 from apps.quality.models import QualityRun
-from apps.quality.permissions import can_run_quality
+from apps.quality.permissions import can_run_quality, can_view_quality
 from apps.quality.selectors import quality_run_queryset
 from apps.quality.services import create_quality_run, quality_report_path
 
 
-class QualityAccessMixin(PermissionCodeRequiredMixin):
-    permission_code = "quality.view"
-
+class QualityAccessMixin(LoginRequiredMixin):
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and request.user.has_perm_code("quality.run"):
-            self.permission_code = None
+        if request.user.is_authenticated and not can_view_quality(request.user):
+            raise PermissionDenied("No tienes permiso para consultar validaciones QA.")
         return super().dispatch(request, *args, **kwargs)
 
 

@@ -1,16 +1,18 @@
 from rest_framework.permissions import BasePermission
 
+from apps.accounts.scopes import has_global_permission
+
 
 def can_view_quality(user) -> bool:
     return bool(
         user
         and user.is_authenticated
-        and (user.is_superuser or user.has_perm_code("quality.view") or user.has_perm_code("quality.run"))
+        and (has_global_permission(user, "quality.view") or has_global_permission(user, "quality.run"))
     )
 
 
 def can_run_quality(user) -> bool:
-    return bool(user and user.is_authenticated and (user.is_superuser or user.has_perm_code("quality.run")))
+    return bool(user and user.is_authenticated and has_global_permission(user, "quality.run"))
 
 
 class CanViewQuality(BasePermission):
