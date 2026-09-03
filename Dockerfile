@@ -21,6 +21,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     DJANGO_SETTINGS_MODULE=config.settings.production \
+    VINOVA_SHARED_ASSETS_GID=101 \
     PATH="/home/vinova/.local/bin:${PATH}"
 
 RUN apt-get update \
@@ -55,7 +56,10 @@ COPY --chown=vinova:vinova . /app
 COPY --chown=root:root docker/entrypoint.sh /usr/local/bin/vinova-entrypoint
 RUN chmod 0755 /usr/local/bin/vinova-entrypoint \
     && mkdir -p /app/staticfiles /app/media /app/private /app/logs /app/run \
-    && chown -R vinova:vinova /app/staticfiles /app/media /app/private /app/logs /app/run
+    && chown -R "${APP_UID}:101" /app/staticfiles /app/media \
+    && chmod 2750 /app/staticfiles /app/media \
+    && chown -R vinova:vinova /app/private /app/logs /app/run \
+    && chmod 0700 /app/private /app/logs /app/run
 
 USER vinova
 EXPOSE 8000

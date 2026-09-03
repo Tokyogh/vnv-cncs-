@@ -11,7 +11,7 @@ git stash pop
 
 ========= (Aca ya se sube su avance, es necesario hacer ambas cosas) =======
 git add .
-git commit -m "actualizacion"
+git commit -m "copia de seguridad"
 git push
 ===================================
 
@@ -71,3 +71,7 @@ VinovaAdmin2026*
 $env:VINOVA_SMOKE_USERNAME="usuario@vinova.local"
 $env:VINOVA_SMOKE_PASSWORD="VinovaAdmin2026*
 $env:VINOVA_SMOKE_ALLOW_WRITE="true"
+
+Usuario: elias
+Correo: elias@vinova.local
+Contraseña: Vinova2008!EC

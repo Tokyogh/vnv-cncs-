@@ -68,6 +68,12 @@ class SriConfigurationForm(forms.ModelForm):
             "notes": forms.Textarea(attrs=TEXTAREA),
         }
 
+    def clean_ruc(self):
+        ruc = (self.cleaned_data.get("ruc") or "").strip()
+        if len(ruc) != 13 or not ruc.isdigit():
+            raise forms.ValidationError("El RUC debe contener exactamente 13 dígitos.")
+        return ruc
+
 
 class SriEstablishmentForm(forms.ModelForm):
     class Meta:

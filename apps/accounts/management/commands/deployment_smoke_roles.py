@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import secrets
@@ -10,6 +11,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.forms import BRANCH_REQUIRED_ROLE_CODES
@@ -17,6 +19,7 @@ from apps.accounts.management.commands.seed_roles import ROLE_DEFINITIONS
 from apps.accounts.models import Role, User, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
+from apps.vehicles.models import VehicleBrand, VehicleModel
 
 ALLOWED_ENVIRONMENTS = {"local", "staging", "demo", "test"}
 
@@ -78,12 +81,13 @@ class Command(BaseCommand):
         if expires_hours < 1 or expires_hours > 24:
             raise CommandError("--expires-hours debe estar entre 1 y 24.")
         call_command("seed_roles", verbosity=0)
+        company_email = f"smoke.roles.{run_id}@vinova.invalid"
         company, _ = Company.objects.update_or_create(
-            ruc=f"SMOKE{run_id[:15]}",
+            email=company_email,
             defaults={
+                "ruc": self._technical_ruc(run_id),
                 "legal_name": f"SMOKE Role Matrix {run_id}",
                 "commercial_name": f"SMOKE Roles {run_id}",
-                "email": f"smoke.roles.{run_id}@vinova.invalid",
                 "is_active": True,
             },
         )
@@ -101,6 +105,16 @@ class Command(BaseCommand):
                 },
             )
             branches.append(branch)
+
+        brand, _ = VehicleBrand.objects.update_or_create(
+            name=f"SMOKE-{run_id}"[:120],
+            defaults={"is_active": True},
+        )
+        vehicle_model, _ = VehicleModel.objects.update_or_create(
+            brand=brand,
+            name=f"Modelo QA {run_id}"[:120],
+            defaults={"segment": "QA", "is_active": True},
+        )
 
         expires_at = timezone.now() + timedelta(hours=expires_hours)
         accounts = {}
@@ -167,7 +181,20 @@ class Command(BaseCommand):
             "expires_at": expires_at.isoformat(),
             "accounts": accounts,
             "branches": [branch.code for branch in branches],
+            "vehicle_catalog": {"brand": brand.name, "model": vehicle_model.name},
         }
+
+    @staticmethod
+    def _technical_ruc(run_id: str) -> str:
+        """Genera un identificador numérico de 13 dígitos para staging.
+
+        No pretende representar un contribuyente real. Su objetivo es respetar
+        la longitud esperada por la configuración SRI y evitar que los datos
+        técnicos del smoke provoquen errores de base de datos.
+        """
+        digest = hashlib.sha256(run_id.encode("utf-8")).hexdigest()
+        body = int(digest[:10], 16) % 10_000_000
+        return f"999{body:07d}001"
 
     @transaction.atomic
     def _disable(self, run_id: str) -> int:
@@ -175,5 +202,9 @@ class Command(BaseCommand):
         count = users.update(is_active=False)
         UserRole.objects.filter(user__username__startswith=f"smoke.role.{run_id}.").update(is_active=False)
         Branch.objects.filter(code__startswith=f"smoke-{run_id}-").update(is_active=False, is_public=False)
-        Company.objects.filter(ruc=f"SMOKE{run_id[:15]}").update(is_active=False)
+        Company.objects.filter(
+            Q(email=f"smoke.roles.{run_id}@vinova.invalid") | Q(ruc=f"SMOKE{run_id[:15]}")
+        ).update(is_active=False)
+        VehicleModel.objects.filter(brand__name=f"SMOKE-{run_id}").update(is_active=False)
+        VehicleBrand.objects.filter(name=f"SMOKE-{run_id}").update(is_active=False)
         return count

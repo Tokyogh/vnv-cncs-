@@ -23,21 +23,21 @@ def run(state, session=None):  # noqa: ANN001
         code="security.headers",
         scenario="security",
         title="Cabeceras de seguridad",
-        callback=lambda: _headers(config.base_url, config.timeout_seconds),
+        callback=lambda: _headers(config.base_url, config.timeout_seconds, config.verify_tls),
     )
     run_check(
         state,
         code="security.protected_routes",
         scenario="security",
         title="Rutas privadas sin autenticación",
-        callback=lambda: _protected_routes(config.base_url, config.timeout_seconds),
+        callback=lambda: _protected_routes(config.base_url, config.timeout_seconds, config.verify_tls),
     )
     run_check(
         state,
         code="security.openapi_exposure",
         scenario="security",
         title="Exposición de Swagger y OpenAPI",
-        callback=lambda: _api_docs(config.base_url, config.timeout_seconds, config.mode),
+        callback=lambda: _api_docs(config.base_url, config.timeout_seconds, config.mode, config.verify_tls),
         required=False,
     )
     if session is not None:
@@ -58,8 +58,8 @@ def run(state, session=None):  # noqa: ANN001
         )
 
 
-def _headers(base_url: str, timeout: int) -> dict:
-    response = request(absolute(base_url, "/"), timeout=timeout)
+def _headers(base_url: str, timeout: int, verify_tls: bool) -> dict:
+    response = request(absolute(base_url, "/"), timeout=timeout, verify_tls=verify_tls)
     missing = []
     for name, expected_fragment in SECURITY_HEADERS.items():
         value = response.headers.get(name, "")
@@ -74,7 +74,7 @@ def _headers(base_url: str, timeout: int) -> dict:
     return result
 
 
-def _protected_routes(base_url: str, timeout: int) -> dict:
+def _protected_routes(base_url: str, timeout: int, verify_tls: bool) -> dict:
     routes = [
         "/dashboard/",
         "/dashboard/documents/",
@@ -83,18 +83,18 @@ def _protected_routes(base_url: str, timeout: int) -> dict:
     ]
     results = {}
     for path in routes:
-        response = request(absolute(base_url, path), timeout=timeout, follow_redirects=False)
+        response = request(absolute(base_url, path), timeout=timeout, follow_redirects=False, verify_tls=verify_tls)
         results[path] = response.status
         if response.status not in {302, 303, 401, 403}:
             raise AssertionError(f"{path} quedó accesible sin autenticación: HTTP {response.status}.")
     return {"routes": results}
 
 
-def _api_docs(base_url: str, timeout: int, mode: str) -> dict:
+def _api_docs(base_url: str, timeout: int, mode: str, verify_tls: bool) -> dict:
     results = {}
     exposed = []
     for path in ["/api/schema/", "/api/docs/", "/api/v1/schema/", "/api/v1/docs/"]:
-        response = request(absolute(base_url, path), timeout=timeout, follow_redirects=False)
+        response = request(absolute(base_url, path), timeout=timeout, follow_redirects=False, verify_tls=verify_tls)
         results[path] = response.status
         if response.status == 200:
             exposed.append(path)
@@ -157,7 +157,7 @@ def _private_download(session) -> dict:  # noqa: ANN001
     if link.count() == 0:
         return {"status": "skipped", "message": "No existen documentos privados visibles para probar descarga.", "required": False}
     download_url = link.get_attribute("href") or ""
-    context = session.browser.new_context(ignore_https_errors=False)  # type: ignore[union-attr]
+    context = session.browser.new_context(ignore_https_errors=not session.verify_tls)  # type: ignore[union-attr]
     try:
         response = context.request.get(session.url(download_url), max_redirects=0, timeout=session.timeout_ms)
         if response.status not in {302, 303, 401, 403}:

@@ -16,6 +16,7 @@ accesslog = "-"
 errorlog = "-"
 loglevel = os.getenv("GUNICORN_LOG_LEVEL", "info")
 capture_output = True
+control_socket_disable = os.getenv("GUNICORN_CONTROL_SOCKET_DISABLE", "true").lower() in {"1", "true", "yes"}
 preload_app = os.getenv("GUNICORN_PRELOAD", "false").lower() in {"1", "true", "yes"}
 worker_tmp_dir = "/dev/shm" if os.path.isdir("/dev/shm") else None
 access_log_format = (

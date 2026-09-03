@@ -70,51 +70,47 @@ html{scroll-behavior:smooth}.public-body{min-height:100vh;background:#f5f7fb;col
 .qa-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.qa-action-grid form{display:grid;gap:8px;padding:16px;border:1px solid var(--border);border-radius:14px;background:#f8fafc}.qa-action-grid small{color:var(--muted);line-height:1.45}.qa-inline-filters{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.qa-inline-filters select{min-width:180px;border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:#fff;color:var(--text)}.alert{margin:16px 0;padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:#f8fafc}.alert p{margin:6px 0 0}.alert-warning{background:#fff7ed;border-color:#fed7aa;color:#7c2d12}.alert-danger{background:#fef2f2;border-color:#fecaca;color:#991b1b}.alert-info{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}.panel-card details summary{cursor:pointer;font-weight:700;color:var(--primary)}.panel-card details pre{margin-top:10px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word}@media(max-width:900px){.qa-action-grid{grid-template-columns:1fr}.qa-inline-filters{display:grid;grid-template-columns:1fr}.qa-inline-filters select{width:100%;min-width:0}}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.btn:disabled{cursor:not-allowed;opacity:.6}
 
-
-/* v1.0.0 Final E2E contract and accessibility stabilization */
-@media(max-width:760px){
-  .app-shell,.main-content,.topbar,.toolbar,.panel-card,.table-panel,.responsive-table{min-width:0;max-width:100%}
-  .main-content{padding:18px}
-  .topbar{flex-direction:column;align-items:stretch;gap:16px}
-  .topbar-actions{width:100%;flex-wrap:wrap;align-items:stretch}
-  .topbar-actions>.btn,.topbar-actions>form{max-width:100%}
-  .internal-filter-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;width:100%;gap:10px}
-  .internal-filter-form input,.internal-filter-form select,.internal-filter-form .searchable-select-wrap,.internal-filter-form .btn{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
-  .responsive-table{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .data-table{min-width:720px}
+/* v1.0.1 · Consolidación responsive y operación en concesionarias */
+@media(min-width:901px){
+  .app-shell{grid-template-columns:280px minmax(0,1fr)}
 }
-
-/* v0.23.2.8 · Hotfix final responsive para tablet y runner QA sin rebuild */
-@media(max-width:900px){
-  .app-shell{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
-  .app-shell>*{min-width:0;max-width:100%}
-  .sidebar{position:static;top:auto;width:100%;height:auto;overflow:visible}
-  .main-content{width:100%;min-width:0;max-width:100%;padding:18px}
-  .topbar{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0;max-width:100%}
-  .topbar>*,.topbar-actions{min-width:0;max-width:100%}
-  .topbar-actions{width:100%;flex-wrap:wrap;align-items:stretch}
-  .topbar-actions>.btn,.topbar-actions>form,.topbar-actions .btn{max-width:100%}
-  .toolbar,.panel-card,.table-panel,.responsive-table,.metric-grid{min-width:0;max-width:100%}
-  .internal-filter-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;width:100%;gap:10px}
-  .internal-filter-form input,.internal-filter-form select,.internal-filter-form .searchable-select-wrap,.internal-filter-form .btn{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
-  .responsive-table{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-}
-
-/* v1.0.0 · Contención responsive del inventario para QA local */
-@media(min-width:901px){.app-shell{grid-template-columns:280px minmax(0,1fr)}}
-.main-content,.topbar,.topbar>*,.topbar-actions,.toolbar,.panel-card,.responsive-table{min-width:0}
+.main-content,.topbar,.topbar>*,.topbar-actions,.toolbar,.panel-card,.table-panel,.responsive-table{min-width:0}
 .topbar-actions{flex-wrap:wrap;justify-content:flex-end}
 .topbar-actions>*{min-width:0;max-width:100%}
+.table-panel,.recent-movements-panel{max-width:100%;overflow:hidden}
+.responsive-table{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.data-table{max-width:100%}
 .inventory-filter-form{flex-wrap:wrap}
 .inventory-filter-form>*{min-width:0;max-width:100%}
 .inventory-status-grid>.metric-card{min-width:0}
 .inventory-status-grid .metric-card span,.inventory-status-grid .metric-card strong{overflow-wrap:anywhere}
-.table-panel,.recent-movements-panel{max-width:100%;overflow:hidden}
-.table-panel .responsive-table,.recent-movements-panel .responsive-table{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-.table-panel .data-table,.recent-movements-panel .data-table{width:max-content;min-width:100%}
+
 @media(max-width:900px){
-  .topbar-actions{justify-content:flex-start}
-  .topbar-actions .btn,.topbar-actions .user-pill,.topbar-actions form{white-space:normal;overflow-wrap:anywhere}
-  .inventory-filter-form{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
-  .inventory-filter-form>*{width:100%;min-width:0;max-width:100%}
+  .app-shell{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
+  .app-shell>*{min-width:0;max-width:100%}
+  .sidebar{position:static;top:auto;width:100%;height:auto;overflow:visible}
+  .main-content{width:100%;min-width:0;max-width:100%;padding:18px;overflow-x:hidden}
+  .topbar{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0;max-width:100%}
+  .topbar>*,.topbar-actions{min-width:0;max-width:100%}
+  .topbar-actions{width:100%;flex-wrap:wrap;align-items:stretch;justify-content:flex-start}
+  .topbar-actions>.btn,.topbar-actions>form,.topbar-actions .btn,.topbar-actions .user-pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .toolbar,.panel-card,.table-panel,.responsive-table,.metric-grid{min-width:0;max-width:100%}
+  .internal-filter-form,.inventory-filter-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;width:100%;gap:10px}
+  .internal-filter-form input,.internal-filter-form select,.internal-filter-form .searchable-select-wrap,.internal-filter-form .btn,.inventory-filter-form>*{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+}
+
+/* En teléfonos, las tablas operativas del inventario se convierten en tarjetas.
+   Se conserva la tabla tradicional en tablet y escritorio para trabajo intensivo. */
+@media(max-width:600px){
+  .mobile-card-table{display:block;width:100%;min-width:0;border-collapse:separate;background:transparent}
+  .mobile-card-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .mobile-card-table tbody{display:grid;gap:12px;width:100%}
+  .mobile-card-table tr{display:grid;width:100%;min-width:0;border:1px solid var(--border);border-radius:14px;background:#fff;box-shadow:0 8px 22px rgba(15,23,42,.05);overflow:hidden}
+  .mobile-card-table td{display:grid;grid-template-columns:minmax(92px,34%) minmax(0,1fr);gap:12px;align-items:start;width:100%;min-width:0;padding:11px 13px;border-bottom:1px solid var(--border);text-align:left;overflow-wrap:anywhere}
+  .mobile-card-table td::before{content:attr(data-label);font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#526273}
+  .mobile-card-table td:last-child{border-bottom:0}
+  .mobile-card-table .table-actions{text-align:left}
+  .mobile-card-table .table-actions .btn{width:100%;text-align:center}
+  .mobile-card-table .empty-table-row td{display:block;padding:18px;text-align:center}
+  .mobile-card-table .empty-table-row td::before{content:none}
 }

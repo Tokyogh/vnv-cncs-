@@ -13,7 +13,7 @@ def run(state, session=None):  # noqa: ANN001
         code="public.home_http",
         scenario="public",
         title="Portada pública por HTTP",
-        callback=lambda: _home(config.base_url, config.timeout_seconds),
+        callback=lambda: _home(config.base_url, config.timeout_seconds, config.verify_tls),
         retryable=True,
     )
     if session is None:
@@ -28,8 +28,8 @@ def run(state, session=None):  # noqa: ANN001
     )
 
 
-def _home(base_url: str, timeout: int) -> dict:
-    response = request(absolute(base_url, "/"), timeout=timeout)
+def _home(base_url: str, timeout: int, verify_tls: bool) -> dict:
+    response = request(absolute(base_url, "/"), timeout=timeout, verify_tls=verify_tls)
     if response.status >= 400:
         raise AssertionError(f"La portada respondió HTTP {response.status}.")
     lower = response.text.lower()

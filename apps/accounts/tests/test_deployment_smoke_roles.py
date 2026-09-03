@@ -7,6 +7,8 @@ from django.core.management import call_command
 
 from apps.accounts.management.commands.seed_roles import PERMISSIONS, ROLE_DEFINITIONS, ROLE_PERMISSION_MAP as SEEDED_MAP
 from apps.accounts.models import User
+from apps.companies.models import Company
+from apps.vehicles.models import VehicleBrand, VehicleModel
 from tests.deployment_smoke.role_contract import ROLE_CODES, ROLE_PERMISSION_MAP
 
 pytestmark = pytest.mark.django_db
@@ -31,6 +33,12 @@ def test_role_accounts_can_be_provisioned_and_disabled(tmp_path, monkeypatch):
     assert set(payload["accounts"]) == set(ROLE_CODES) | {"inactive"}
     assert payload["accounts"]["inactive"]["is_active"] is False
     assert User.objects.filter(username__startswith="smoke.role.abcdef123456.", is_active=True).count() == len(ROLE_CODES)
+    company = Company.objects.get(email="smoke.roles.abcdef123456@vinova.invalid")
+    assert len(company.ruc) == 13
+    assert company.ruc.isdigit()
+    assert VehicleBrand.objects.filter(name="SMOKE-abcdef123456", is_active=True).exists()
+    assert VehicleModel.objects.filter(brand__name="SMOKE-abcdef123456", is_active=True).exists()
 
     call_command("deployment_smoke_roles", "disable", run_id="abcdef123456")
     assert not User.objects.filter(username__startswith="smoke.role.abcdef123456.", is_active=True).exists()
+    assert not VehicleBrand.objects.filter(name="SMOKE-abcdef123456", is_active=True).exists()

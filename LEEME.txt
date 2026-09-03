@@ -1,0 +1,29 @@
+VINOVA PRO v1.0.1 — PARCHE NGINX NO ROOT
+
+Archivos incluidos:
+- docker/nginx/Dockerfile
+- docker/nginx/templates/http.conf.template
+- docker/nginx/templates/https.conf.template
+- docker-compose.prod.yml
+- docker-compose.staging.yml
+
+Aplicación:
+1. Copie el contenido de esta carpeta sobre la raíz del proyecto.
+2. Acepte reemplazar los cinco archivos.
+3. No elimine otros archivos.
+
+Cambios:
+- Imagen Nginx no privilegiada.
+- Usuario final UID 101.
+- Puertos internos 8080 y 8443.
+- Puertos públicos conservados como 80 y 443.
+- Healthcheck interno actualizado a 8080.
+
+Validación:
+docker compose -f docker-compose.prod.yml -f docker-compose.staging.yml config
+docker compose -f docker-compose.prod.yml build --no-cache nginx
+docker run --rm --entrypoint id vinova-pro-nginx:1.0.1
+
+El último comando debe mostrar uid=101.
+
+Después repita Trivy sobre el repositorio.

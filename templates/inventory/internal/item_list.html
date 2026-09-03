@@ -41,21 +41,21 @@
     </div>
   </div>
   <div class="responsive-table">
-    <table class="data-table">
+    <table class="data-table mobile-card-table inventory-item-table">
       <thead><tr><th>Artículo</th><th>Tipo / categoría</th><th>Precio</th><th>Stock total</th><th>Sucursales</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         {% for item in items %}
           <tr>
-            <td><strong>{{ item.name }}</strong><span class="table-subtext">SKU {{ item.sku }} · {{ item.unit }}</span></td>
-            <td>{{ item.get_item_type_display }}<span class="table-subtext">{{ item.category.name|default:'Sin categoría' }}</span></td>
-            <td>${{ item.price }}</td>
-            <td>{% if item.track_stock %}<strong>{{ item.total_stock_amount|default:'0.00' }}</strong>{% if item.has_low_stock %}<span class="table-subtext state state-warning">Stock bajo</span>{% endif %}{% else %}<span class="table-subtext">No controla stock</span>{% endif %}</td>
-            <td>{{ item.branch_count }}</td>
-            <td><span class="state state-inventory-{{ item.status }}">{{ item.get_status_display }}</span></td>
-            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'inventory_internal:detail' item.pk %}">Gestionar</a></td>
+            <td data-label="Artículo"><strong>{{ item.name }}</strong><span class="table-subtext">SKU {{ item.sku }} · {{ item.unit }}</span></td>
+            <td data-label="Tipo / categoría">{{ item.get_item_type_display }}<span class="table-subtext">{{ item.category.name|default:'Sin categoría' }}</span></td>
+            <td data-label="Precio">${{ item.price }}</td>
+            <td data-label="Stock total">{% if item.track_stock %}<strong>{{ item.total_stock_amount|default:'0.00' }}</strong>{% if item.has_low_stock %}<span class="table-subtext state state-warning">Stock bajo</span>{% endif %}{% else %}<span class="table-subtext">No controla stock</span>{% endif %}</td>
+            <td data-label="Sucursales">{{ item.branch_count }}</td>
+            <td data-label="Estado"><span class="state state-inventory-{{ item.status }}">{{ item.get_status_display }}</span></td>
+            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'inventory_internal:detail' item.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}
-          <tr><td colspan="7">No hay artículos registrados con estos filtros.</td></tr>
+          <tr class="empty-table-row"><td colspan="7">No hay artículos registrados con estos filtros.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -65,12 +65,12 @@
 <section class="panel-card recent-movements-panel">
   <div class="panel-header"><div><h2>Movimientos recientes</h2><p>Entradas, salidas, ajustes y transferencias confirmadas.</p></div></div>
   <div class="responsive-table">
-    <table class="data-table compact-table">
+    <table class="data-table compact-table mobile-card-table inventory-movement-table">
       <thead><tr><th>Fecha</th><th>Artículo</th><th>Movimiento</th><th>Sucursal</th><th>Cantidad</th><th>Referencia</th></tr></thead>
       <tbody>
         {% for movement in recent_movements %}
-          <tr><td>{{ movement.confirmed_at|date:'d/m/Y H:i' }}</td><td>{{ movement.item.sku }}<span class="table-subtext">{{ movement.item.name }}</span></td><td>{{ movement.get_movement_type_display }}</td><td>{{ movement.branch.name }}{% if movement.destination_branch %}<span class="table-subtext">→ {{ movement.destination_branch.name }}</span>{% endif %}</td><td>{{ movement.quantity }}</td><td>{{ movement.reference|default:'N/D' }}</td></tr>
-        {% empty %}<tr><td colspan="6">Aún no hay movimientos registrados.</td></tr>{% endfor %}
+          <tr><td data-label="Fecha">{{ movement.confirmed_at|date:'d/m/Y H:i' }}</td><td data-label="Artículo">{{ movement.item.sku }}<span class="table-subtext">{{ movement.item.name }}</span></td><td data-label="Movimiento">{{ movement.get_movement_type_display }}</td><td data-label="Sucursal">{{ movement.branch.name }}{% if movement.destination_branch %}<span class="table-subtext">→ {{ movement.destination_branch.name }}</span>{% endif %}</td><td data-label="Cantidad">{{ movement.quantity }}</td><td data-label="Referencia">{{ movement.reference|default:'N/D' }}</td></tr>
+        {% empty %}<tr class="empty-table-row"><td colspan="6">Aún no hay movimientos registrados.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

@@ -33,6 +33,8 @@ services:
     environment:
       NGINX_TLS_ENABLED: "${NGINX_TLS_ENABLED:-True}"
       NGINX_SERVER_NAME: "${NGINX_SERVER_NAME:?Configure NGINX_SERVER_NAME}"
+      NGINX_LOGIN_RATE: "${NGINX_STAGING_LOGIN_RATE:-120r/m}"
+      NGINX_LOGIN_BURST: "${NGINX_STAGING_LOGIN_BURST:-60}"
     ports:
-      - "80:80"
-      - "443:443"
+      - "80:8080"
+      - "443:8443"

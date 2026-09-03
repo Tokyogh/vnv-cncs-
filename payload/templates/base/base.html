@@ -1,0 +1,49 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Vinova Pro{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v=1.0.1">
+  <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
+  <script defer src="{% static 'js/vinova.js' %}?v=1.0.1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+    <main class="main-content" id="main-content" tabindex="-1">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">Vinova Pro Enterprise</span>
+          <h1>{% block page_title %}Panel empresarial{% endblock %}</h1>
+          {% block page_subtitle %}{% endblock %}
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}{% endblock %}
+          {% if request.user.is_authenticated and request.user.can_view_help %}
+            {% if contextual_help_article %}
+              <a class="btn btn-light" href="{% url 'help_center:article' contextual_help_article.slug %}">Ayuda de esta pantalla</a>
+            {% else %}
+              <a class="btn btn-light" href="{% url 'help_center:home' %}">Ayuda</a>
+            {% endif %}
+          {% endif %}
+          {% if request.user.is_authenticated %}
+            <a class="user-pill" href="{% url 'accounts:profile' %}">{{ request.user.get_full_name|default:request.user.username }}</a>
+            <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="btn btn-light" type="submit">Salir</button></form>
+          {% endif %}
+        </div>
+      </header>
+      {% if messages %}
+        <section class="message-stack" aria-label="Mensajes del sistema" aria-live="polite">
+          {% for message in messages %}<div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+        </section>
+      {% endif %}
+      {% include 'help_center/_context_tip.html' %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <div id="modal-root" aria-live="polite"></div>
+</body>
+</html>

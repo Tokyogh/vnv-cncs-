@@ -23,6 +23,7 @@ class BrowserSession:
         headless: bool,
         output_dir: Path,
         record_video: bool,
+        verify_tls: bool = True,
         shared_browser: Browser | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
@@ -31,6 +32,7 @@ class BrowserSession:
         self.headless = headless
         self.output_dir = output_dir
         self.record_video = record_video
+        self.verify_tls = verify_tls
         self.shared_browser = shared_browser
         self.playwright: Playwright | None = None
         self.browser: Browser | None = None
@@ -66,7 +68,7 @@ class BrowserSession:
                     ) from exc
                 raise
         context_kwargs: dict[str, object] = {
-            "ignore_https_errors": False,
+            "ignore_https_errors": not self.verify_tls,
             "viewport": {"width": 1440, "height": 900},
             "locale": "es-EC",
         }

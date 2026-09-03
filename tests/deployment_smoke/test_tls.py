@@ -36,7 +36,7 @@ def run(state, session=None):  # noqa: ANN001
         code="tls.certificate",
         scenario="tls",
         title="Certificado, dominio y expiración",
-        callback=lambda: _tls_result(config.hostname, port, config.timeout_seconds),
+        callback=lambda: _tls_result(config.hostname, port, config.timeout_seconds, config.verify_tls),
         retryable=True,
     )
     run_check(
@@ -44,14 +44,14 @@ def run(state, session=None):  # noqa: ANN001
         code="http.redirect_https",
         scenario="tls",
         title="Redirección HTTP a HTTPS",
-        callback=lambda: _redirect_result(config.base_url, config.timeout_seconds),
+        callback=lambda: _redirect_result(config.base_url, config.timeout_seconds, config.verify_tls),
         required=config.mode == "production",
         retryable=True,
     )
 
 
-def _tls_result(hostname: str, port: int, timeout: int) -> dict:
-    details = inspect_certificate(hostname, port, timeout)
+def _tls_result(hostname: str, port: int, timeout: int, verify_tls: bool) -> dict:
+    details = inspect_certificate(hostname, port, timeout, verify_chain=verify_tls)
     days = int(details["days_remaining"])
     if days < 0:
         raise AssertionError("El certificado TLS está vencido.")
@@ -64,13 +64,13 @@ def _tls_result(hostname: str, port: int, timeout: int) -> dict:
     return details
 
 
-def _redirect_result(base_url: str, timeout: int) -> dict:
+def _redirect_result(base_url: str, timeout: int, verify_tls: bool) -> dict:
     http_url = http_redirect_url(base_url)
-    response = request(http_url, timeout=timeout, follow_redirects=False)
+    response = request(http_url, timeout=timeout, follow_redirects=False, verify_tls=verify_tls)
     location = response.headers.get("location", "")
     if response.status not in {301, 302, 307, 308} or not location.lower().startswith("https://"):
         raise AssertionError(f"HTTP no redirigió correctamente a HTTPS: {response.status} {location!r}")
-    final = request(http_url, timeout=timeout, follow_redirects=True)
+    final = request(http_url, timeout=timeout, follow_redirects=True, verify_tls=verify_tls)
     if not final.url.lower().startswith("https://") or final.status >= 400:
         raise AssertionError(f"La redirección HTTPS no terminó correctamente: {final.status} {final.url!r}")
     return {

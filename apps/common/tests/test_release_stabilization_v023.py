@@ -57,7 +57,8 @@ def test_base_templates_keep_accessibility_and_pinned_scripts():
         assert 'href="#main-content"' in template
         assert 'id="main-content"' in template
         assert "alpinejs" not in template.lower()
-        assert "htmx.org@2.0.4" in template
+        assert "vendor/htmx/htmx.min.js" in template
+        assert "https://unpkg.com/htmx" not in template
 
     assert 'role="dialog"' in modal
     assert 'aria-modal="true"' in modal
@@ -147,11 +148,17 @@ def test_web_healthcheck_expands_configured_host(compose_filename: str):
     assert "--header Host:$${VINOVA_HEALTHCHECK_HOST" in command
 
 
-def test_internal_shell_keeps_mobile_single_column_after_inventory_hotfix():
-    css = (Path(settings.BASE_DIR) / "static/css/vinova.css").read_text(encoding="utf-8")
-    marker = "/* v1.0.0 · Contención responsive del inventario para QA local */"
-    hotfix = css.split(marker, maxsplit=1)[1]
+def test_internal_shell_uses_consolidated_mobile_inventory_layout():
+    root = Path(settings.BASE_DIR)
+    css = (root / "static/css/vinova.css").read_text(encoding="utf-8")
+    inventory = (root / "templates/inventory/internal/item_list.html").read_text(encoding="utf-8")
 
-    assert "@media(min-width:901px){.app-shell{grid-template-columns:280px minmax(0,1fr)}}" in hotfix
-    assert "\n.app-shell{grid-template-columns:280px minmax(0,1fr)}" not in hotfix
+    marker = "/* v1.0.1 · Consolidación responsive y operación en concesionarias */"
+    assert marker in css
+    consolidated = css.split(marker, maxsplit=1)[1]
+    assert "@media(min-width:901px)" in consolidated
+    assert ".mobile-card-table td::before{content:attr(data-label)" in consolidated
+    assert "min-width:720px" not in consolidated
+    assert "mobile-card-table inventory-item-table" in inventory
+    assert 'data-label="Artículo"' in inventory
 

@@ -1,0 +1,85 @@
+from django.core.exceptions import ValidationError
+from django.utils.dateparse import parse_datetime
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import BasePermission
+from rest_framework.response import Response
+
+from apps.sales.api.serializers import SaleLineSerializer, SalePaymentSerializer, SaleRecordSerializer, SaleStatusHistorySerializer
+from apps.sales.models import SaleLine, SalePayment, SaleRecord, SaleStatusHistory
+from apps.sales.services import cancel_sale, confirm_sale, reserve_sale
+
+
+class SalesApiPermission(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            return user.has_perm_code("sales.quote") or user.has_perm_code("sales.reserve") or user.has_perm_code("sales.sell")
+        if view.action in {"reserve"}:
+            return user.has_perm_code("sales.reserve")
+        if view.action in {"confirm", "payments"}:
+            return user.has_perm_code("sales.sell")
+        return user.has_perm_code("sales.quote") or user.has_perm_code("sales.sell")
+
+
+class SaleRecordViewSet(viewsets.ModelViewSet):
+    serializer_class = SaleRecordSerializer
+    permission_classes = [SalesApiPermission]
+    filterset_fields = ["kind", "status", "branch", "customer", "vehicle"]
+    search_fields = ["number", "customer__first_name", "customer__last_name", "customer__business_name", "customer__identification_number", "vehicle__vin", "vehicle__plate"]
+    ordering_fields = ["created_at", "total", "status"]
+
+    def get_queryset(self):
+        return SaleRecord.objects.filter(is_deleted=False).select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model").prefetch_related("lines", "payments")
+
+    @action(detail=True, methods=["post"])
+    def reserve(self, request, pk=None):
+        sale = self.get_object()
+        try:
+            reserve_sale(actor=request.user, sale=sale, reserved_until=parse_datetime(request.data.get("reserved_until")) if request.data.get("reserved_until") else sale.reserved_until, note=request.data.get("note", ""))
+        except ValidationError as exc:
+            return Response({"detail": exc.message if hasattr(exc, "message") else str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(self.get_serializer(sale).data)
+
+    @action(detail=True, methods=["post"])
+    def confirm(self, request, pk=None):
+        sale = self.get_object()
+        try:
+            confirm_sale(actor=request.user, sale=sale, note=request.data.get("note", ""))
+        except ValidationError as exc:
+            return Response({"detail": exc.message if hasattr(exc, "message") else str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(self.get_serializer(sale).data)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        sale = self.get_object()
+        try:
+            cancel_sale(actor=request.user, sale=sale, note=request.data.get("note", ""))
+        except ValidationError as exc:
+            return Response({"detail": exc.message if hasattr(exc, "message") else str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(self.get_serializer(sale).data)
+
+
+class SaleLineViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = SaleLineSerializer
+    permission_classes = [SalesApiPermission]
+    queryset = SaleLine.objects.select_related("sale", "item").all()
+    filterset_fields = ["sale", "item"]
+    search_fields = ["sale__number", "description", "item__sku", "item__name"]
+
+
+class SalePaymentViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = SalePaymentSerializer
+    permission_classes = [SalesApiPermission]
+    queryset = SalePayment.objects.select_related("sale", "received_by").all()
+    filterset_fields = ["sale", "method", "status"]
+    search_fields = ["sale__number", "reference"]
+
+
+class SaleStatusHistoryViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = SaleStatusHistorySerializer
+    permission_classes = [SalesApiPermission]
+    queryset = SaleStatusHistory.objects.select_related("sale", "changed_by").all()
+    filterset_fields = ["sale", "new_status"]

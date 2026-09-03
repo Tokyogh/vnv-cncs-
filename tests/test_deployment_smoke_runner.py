@@ -156,3 +156,41 @@ def test_cookie_security_remains_required_for_real_production():
 
     with pytest.raises(AssertionError, match="sin Secure"):
         _cookies(_CookieSession(_local_http_cookies()), "production", allow_http_local=False)
+
+
+def test_local_staging_can_explicitly_skip_ca_verification():
+    args = runner.build_parser().parse_args(
+        [
+            "https://localhost",
+            "--mode",
+            "staging",
+            "--scenario",
+            "tls",
+            "--insecure-local-tls",
+        ]
+    )
+    config = runner.validate_config(args)
+    assert config.verify_tls is False
+
+
+def test_production_rejects_insecure_local_tls():
+    args = runner.build_parser().parse_args(
+        ["https://localhost", "--mode", "production", "--scenario", "tls", "--insecure-local-tls"]
+    )
+    with pytest.raises(runner.ConfigurationError, match="Producción"):
+        runner.validate_config(args)
+
+
+def test_nonlocal_staging_rejects_insecure_tls():
+    args = runner.build_parser().parse_args(
+        [
+            "https://staging.example.com",
+            "--mode",
+            "staging",
+            "--scenario",
+            "tls",
+            "--insecure-local-tls",
+        ]
+    )
+    with pytest.raises(runner.ConfigurationError, match="localhost"):
+        runner.validate_config(args)

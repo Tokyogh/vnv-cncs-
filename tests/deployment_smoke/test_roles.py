@@ -77,6 +77,7 @@ def _role_case(state, role_code: str, account: dict | None, parent_session=None)
         headless=state.config.headless,
         output_dir=output,
         record_video=False,
+        verify_tls=state.config.verify_tls,
         shared_browser=parent_session.browser if parent_session is not None else None,
     ) as role_session:
         role_session.login(account["username"], account["password"])
@@ -155,6 +156,7 @@ def _inactive_case(state, account: dict | None, parent_session=None) -> dict:  #
         headless=state.config.headless,
         output_dir=output,
         record_video=False,
+        verify_tls=state.config.verify_tls,
         shared_browser=parent_session.browser if parent_session is not None else None,
     ) as role_session:
         try:

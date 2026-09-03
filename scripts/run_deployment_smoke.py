@@ -148,6 +148,7 @@ def build_parser() -> SafeArgumentParser:
     parser.add_argument("--confirm-retain-demo-data", default=os.getenv("VINOVA_SMOKE_RETAIN_CONFIRM", ""))
     parser.add_argument("--confirm-demo-target", default=os.getenv("VINOVA_SMOKE_DEMO_CONFIRM", ""))
     parser.add_argument("--allow-http-local", action="store_true")
+    parser.add_argument("--insecure-local-tls", action="store_true")
     parser.add_argument("--role-credentials-file", type=Path, default=os.getenv("VINOVA_SMOKE_ROLE_CREDENTIALS_FILE"))
     return parser
 
@@ -187,6 +188,11 @@ def validate_config(args: argparse.Namespace) -> SmokeConfig:
     if args.mode == "staging" and write_selected and not args.cleanup:
         raise ConfigurationError("Staging con escritura requiere --cleanup.")
     hostname = base_url.split("//", 1)[-1].split("/", 1)[0].split(":", 1)[0].lower()
+    if args.insecure_local_tls:
+        if args.mode == "production":
+            raise ConfigurationError("Producción prohíbe --insecure-local-tls.")
+        if hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ConfigurationError("--insecure-local-tls solo se permite para localhost.")
     if args.mode == "demo" and args.confirm_demo_target.strip().lower() != hostname:
         raise ConfigurationError("Demo requiere --confirm-demo-target con el hostname exacto no productivo.")
     if args.retain_demo_data:
@@ -215,6 +221,7 @@ def validate_config(args: argparse.Namespace) -> SmokeConfig:
         retain_demo_data=args.retain_demo_data,
         record_video=args.record_video,
         allow_http_local=args.allow_http_local,
+        verify_tls=not args.insecure_local_tls,
         demo_confirmation=args.confirm_demo_target,
         retain_confirmation=args.confirm_retain_demo_data,
         role_credentials_file=role_credentials_file,
@@ -301,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
                 headless=config.headless,
                 output_dir=output_dir,
                 record_video=config.record_video,
+                verify_tls=config.verify_tls,
             )
             session.__enter__()
         for scenario in config.scenarios:

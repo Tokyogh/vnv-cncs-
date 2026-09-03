@@ -40,10 +40,19 @@ def request(
     headers: dict[str, str] | None = None,
     data: bytes | None = None,
     follow_redirects: bool = True,
+    verify_tls: bool = True,
 ) -> HttpResponse:
     request_headers = {"User-Agent": "Vinova-Deployment-Smoke/1.0", **(headers or {})}
     req = urllib.request.Request(url, data=data, headers=request_headers, method=method)
-    opener = urllib.request.build_opener() if follow_redirects else urllib.request.build_opener(NoRedirect())
+    handlers: list[object] = []
+    if not follow_redirects:
+        handlers.append(NoRedirect())
+    # El opener debe conocer la política TLS aunque la URL inicial sea HTTP:
+    # una redirección puede terminar en HTTPS. Sin este handler, urllib usa el
+    # contexto global y vuelve a rechazar el certificado local autofirmado.
+    context = ssl.create_default_context() if verify_tls else ssl._create_unverified_context()
+    handlers.append(urllib.request.HTTPSHandler(context=context))
+    opener = urllib.request.build_opener(*handlers)
     started = time.monotonic()
     try:
         with opener.open(req, timeout=timeout) as response:

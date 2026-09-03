@@ -62,11 +62,11 @@ def test_document_e2e_uses_allowed_pdf_and_verifies_persistence():
 def test_mobile_internal_filters_are_contained():
     css = _read("static/css/vinova.css")
 
-    assert "v1.0.0 Final E2E contract and accessibility stabilization" in css
-    assert ".internal-filter-form{display:grid" in css
-    assert ".main-content{padding:18px}" in css
-    assert ".responsive-table{overflow-x:auto" in css
-    assert ".data-table{min-width:720px}" in css
+    assert "v1.0.1 · Consolidación responsive y operación en concesionarias" in css
+    assert ".internal-filter-form,.inventory-filter-form{display:grid" in css
+    assert ".main-content{width:100%;min-width:0;max-width:100%;padding:18px;overflow-x:hidden}" in css
+    assert ".responsive-table{display:block;width:100%;max-width:100%;overflow-x:auto" in css
+    assert ".mobile-card-table td{display:grid" in css
 
 
 def test_responsive_failure_reports_offending_elements():

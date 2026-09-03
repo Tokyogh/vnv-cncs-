@@ -60,6 +60,7 @@ class SmokeConfig:
     retain_demo_data: bool = False
     record_video: bool = False
     allow_http_local: bool = False
+    verify_tls: bool = True
     demo_confirmation: str = ""
     retain_confirmation: str = ""
     role_credentials_file: Path | None = None
@@ -136,6 +137,7 @@ class RunState:
             },
             "selected_scenarios": self.config.scenarios,
             "write_tests": self.config.write_tests,
+            "tls_verification": self.config.verify_tls,
             "cleanup_requested": self.config.cleanup,
             "resources": [asdict(resource) for resource in self.resources],
             "checks": [asdict(check) for check in self.checks],

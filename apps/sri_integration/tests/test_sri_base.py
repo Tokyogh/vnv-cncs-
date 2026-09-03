@@ -58,3 +58,34 @@ def test_sri_sequence_preview(company):
     establishment = SriEstablishment.objects.create(configuration=config, establishment_code="001", emission_point_code="002", name="Sur")
     sequence = SriSequence.objects.create(establishment=establishment, document_type=SriSequence.DocumentType.INVOICE, current_number=9)
     assert sequence.next_number_preview == "001-002-000000010"
+
+
+@pytest.mark.django_db
+def test_invalid_company_ruc_does_not_break_sri_bootstrap():
+    company = Company.objects.create(
+        legal_name="Empresa técnica",
+        commercial_name="Empresa técnica",
+        ruc="SMOKE-INVALID-RUC",
+        is_active=True,
+    )
+    config = get_or_create_sri_configuration(company)
+    assert config.ruc == ""
+
+
+@pytest.mark.django_db
+def test_sri_form_rejects_non_numeric_or_wrong_length_ruc():
+    from apps.sri_integration.forms import SriConfigurationForm
+
+    form = SriConfigurationForm(
+        data={
+            "ruc": "SMOKE-INVALID",
+            "legal_name": "Empresa técnica",
+            "commercial_name": "Empresa técnica",
+            "matrix_address": "Quito",
+            "environment": SriConfiguration.Environment.TEST,
+            "status": SriConfiguration.Status.NOT_CONFIGURED,
+            "emission_type": "1",
+        }
+    )
+    assert not form.is_valid()
+    assert "ruc" in form.errors

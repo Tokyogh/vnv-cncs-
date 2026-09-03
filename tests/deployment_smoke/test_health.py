@@ -19,7 +19,7 @@ def run(state, session=None):  # noqa: ANN001
             code=code,
             scenario="health",
             title=title,
-            callback=lambda path=path, expected=expected: _health(config.base_url, path, expected, config.timeout_seconds),
+            callback=lambda path=path, expected=expected: _health(config.base_url, path, expected, config.timeout_seconds, config.verify_tls),
             retryable=True,
         )
     run_check(
@@ -27,7 +27,7 @@ def run(state, session=None):  # noqa: ANN001
         code="health.dependencies_protected",
         scenario="health",
         title="Dependencias protegidas sin autenticación",
-        callback=lambda: _protected(config.base_url, config.timeout_seconds),
+        callback=lambda: _protected(config.base_url, config.timeout_seconds, config.verify_tls),
     )
     if session is not None and config.username:
         run_check(
@@ -40,8 +40,8 @@ def run(state, session=None):  # noqa: ANN001
         )
 
 
-def _health(base_url: str, path: str, expected: str, timeout: int) -> dict:
-    response = request(absolute(base_url, path), timeout=timeout)
+def _health(base_url: str, path: str, expected: str, timeout: int, verify_tls: bool) -> dict:
+    response = request(absolute(base_url, path), timeout=timeout, verify_tls=verify_tls)
     if response.status != 200:
         raise AssertionError(f"{path} respondió HTTP {response.status}.")
     payload = json.loads(response.text)
@@ -50,8 +50,8 @@ def _health(base_url: str, path: str, expected: str, timeout: int) -> dict:
     return {"payload": payload, "elapsed_seconds": round(response.elapsed_seconds, 3)}
 
 
-def _protected(base_url: str, timeout: int) -> dict:
-    response = request(absolute(base_url, "/health/dependencies/"), timeout=timeout, follow_redirects=False)
+def _protected(base_url: str, timeout: int, verify_tls: bool) -> dict:
+    response = request(absolute(base_url, "/health/dependencies/"), timeout=timeout, follow_redirects=False, verify_tls=verify_tls)
     if response.status not in {302, 303, 401, 403}:
         raise AssertionError(f"El endpoint de dependencias quedó expuesto: HTTP {response.status}.")
     return {"status_code": response.status, "location": response.headers.get("location", "")}

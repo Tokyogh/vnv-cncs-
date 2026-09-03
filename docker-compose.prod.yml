@@ -5,7 +5,7 @@ x-app: &app
       REQUIREMENTS_FILE: production.txt
   image: vinova-pro:1.0.1
   env_file:
-    - .env
+    - ${VINOVA_ENV_FILE:-.env}
   environment: &app-environment
     DJANGO_SETTINGS_MODULE: config.settings.production
     DEBUG: "False"
@@ -18,6 +18,8 @@ x-app: &app
     - no-new-privileges:true
   cap_drop:
     - ALL
+  group_add:
+    - "${VINOVA_SHARED_ASSETS_GID:-101}"
   read_only: true
   tmpfs:
     - /tmp:size=256m,mode=1777
@@ -82,7 +84,8 @@ services:
       sh -c "python scripts/wait_for_dependencies.py &&
       python manage.py check --deploy --settings=config.settings.production &&
       python manage.py migrate --noinput &&
-      python manage.py collectstatic --noinput"
+      python manage.py collectstatic --noinput &&
+      python scripts/normalize_shared_assets.py"
     depends_on:
       redis:
         condition: service_healthy
@@ -145,6 +148,8 @@ services:
       NGINX_SERVER_NAME: ${NGINX_SERVER_NAME:-_}
       NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-25m}
       NGINX_PROXY_READ_TIMEOUT: ${NGINX_PROXY_READ_TIMEOUT:-120s}
+      NGINX_LOGIN_RATE: ${NGINX_LOGIN_RATE:-10r/m}
+      NGINX_LOGIN_BURST: ${NGINX_LOGIN_BURST:-10}
       NGINX_FORWARDED_PROTO: ${NGINX_FORWARDED_PROTO:-http}
       NGINX_TRUSTED_PROXY_CIDR: ${NGINX_TRUSTED_PROXY_CIDR:-}
       NGINX_SSL_CERTIFICATE: ${NGINX_SSL_CERTIFICATE:-/etc/nginx/certs/fullchain.pem}
@@ -154,8 +159,8 @@ services:
       - media:/app/media:ro
       - ./docker/nginx/certs:/etc/nginx/certs:ro
     ports:
-      - "80:80"
-      - "443:443"
+      - "80:8080"
+      - "443:8443"
     networks:
       - edge
       - backend
@@ -163,7 +168,7 @@ services:
       web:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/nginx-health"]
       interval: 30s
       timeout: 5s
       start_period: 20s

@@ -6,8 +6,10 @@ CONFIRM="${2:-}"
 [[ "${VINOVA_SMOKE_ALLOW_WRITE:-}" == "true" ]] || { echo "Defina VINOVA_SMOKE_ALLOW_WRITE=true." >&2; exit 2; }
 [[ -n "${VINOVA_SMOKE_USERNAME:-}" && -n "${VINOVA_SMOKE_PASSWORD:-}" ]] || { echo "Faltan credenciales smoke." >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TLS_ARGS=()
+[[ "$BASE_URL" =~ ^https://(localhost|127\.0\.0\.1|\[::1\])([:/]|$) ]] && TLS_ARGS+=(--insecure-local-tls)
 "$SCRIPT_DIR/qa-deployment-smoke.sh" "$BASE_URL" \
-  --mode staging --write-tests --cleanup \
+  --mode staging "${TLS_ARGS[@]}" --write-tests --cleanup \
   --scenario public --scenario auth --scenario health --scenario navigation --scenario security \
   --scenario customers --scenario vehicles --scenario inventory --scenario sales \
   --scenario documents --scenario accessibility --scenario cleanup \

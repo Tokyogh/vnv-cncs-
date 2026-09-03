@@ -1,12 +1,34 @@
-param([string]$EnvFile = ".env.staging")
+﻿param(
+    [string]$EnvFile = ".env.staging",
+    [switch]$SkipBuild
+)
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
+
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
+
+$ComposeArgs = @(
+    "--env-file", $EnvFile,
+    "-f", "docker-compose.prod.yml",
+    "-f", "docker-compose.staging.yml"
+)
+
 & "$PSScriptRoot/staging-preflight.ps1" -EnvFile $EnvFile
-& docker compose --env-file $EnvFile -f docker-compose.prod.yml -f docker-compose.staging.yml build --pull
-if ($LASTEXITCODE -ne 0) { throw "Falló el build de staging." }
-& docker compose --env-file $EnvFile -f docker-compose.prod.yml -f docker-compose.staging.yml up -d
-if ($LASTEXITCODE -ne 0) { throw "Falló el arranque de staging." }
-& docker compose --env-file $EnvFile -f docker-compose.prod.yml -f docker-compose.staging.yml ps
-Write-Host "Despliegue iniciado. Ejecute validate-staging.ps1 antes de aprobar staging."
+
+if (-not $SkipBuild) {
+    & docker compose @ComposeArgs build --pull
+    if ($LASTEXITCODE -ne 0) { throw "Fallo el build de staging." }
+}
+
+& docker compose @ComposeArgs up -d
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Estado de los servicios:" -ForegroundColor Yellow
+    & docker compose @ComposeArgs ps -a
+    Write-Host "Logs de dependencias y app_init:" -ForegroundColor Yellow
+    & docker compose @ComposeArgs logs --no-color --tail=200 db redis app_init
+    throw "Fallo el arranque de staging. La causa aparece en los logs anteriores."
+}
+
+& docker compose @ComposeArgs ps -a
+Write-Host "Staging iniciado. Continue con validate-staging.ps1."
