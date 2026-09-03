@@ -1,9 +1,19 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from django import forms
 
 from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset
 from apps.branches.models import Branch
+from apps.common.validators import (
+    DOCUMENT_EXTENSIONS,
+    IMAGE_EXTENSIONS,
+    MODEL_3D_EXTENSIONS,
+    VIDEO_EXTENSIONS,
+    validate_upload_extension,
+    validate_upload_size,
+)
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 from apps.common.form_widgets import make_searchable_select
 
@@ -128,7 +138,7 @@ class VehicleMediaUploadForm(forms.Form):
     alt_text = forms.CharField(label="Texto alternativo", max_length=180, required=False)
     order = forms.IntegerField(label="Orden", min_value=0, initial=0)
     is_public = forms.BooleanField(label="Visible en catálogo público", required=False, initial=True)
-    file = forms.FileField(label="Archivo")
+    file = forms.FileField(label="Archivo", validators=[validate_upload_extension, validate_upload_size])
 
     def __init__(self, *args, **kwargs):
         from apps.vehicles.models import VehicleMedia
@@ -136,3 +146,24 @@ class VehicleMediaUploadForm(forms.Form):
         self.fields["media_type"].choices = VehicleMedia.MediaType.choices
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        media_type = cleaned.get("media_type")
+        uploaded_file = cleaned.get("file")
+        if not media_type or not uploaded_file:
+            return cleaned
+        from apps.vehicles.models import VehicleMedia
+
+        allowed_by_type = {
+            VehicleMedia.MediaType.HERO: IMAGE_EXTENSIONS,
+            VehicleMedia.MediaType.IMAGE: IMAGE_EXTENSIONS,
+            VehicleMedia.MediaType.FALLBACK: IMAGE_EXTENSIONS,
+            VehicleMedia.MediaType.MODEL_3D: MODEL_3D_EXTENSIONS,
+            VehicleMedia.MediaType.VIDEO: VIDEO_EXTENSIONS,
+            VehicleMedia.MediaType.MANUAL: DOCUMENT_EXTENSIONS - {".p12", ".pfx", ".csv", ".xls", ".xlsx"},
+        }
+        suffix = Path(uploaded_file.name).suffix.lower()
+        if suffix not in allowed_by_type.get(media_type, set()):
+            self.add_error("file", "La extensión del archivo no corresponde al tipo multimedia seleccionado.")
+        return cleaned

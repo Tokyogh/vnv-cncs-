@@ -1,6 +1,7 @@
 from django.db import models
 
 from apps.common.models import TimeStampedModel
+from apps.common.validators import validate_upload_extension, validate_upload_size
 
 
 class Company(TimeStampedModel):
@@ -10,7 +11,12 @@ class Company(TimeStampedModel):
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=40, blank=True)
     address = models.TextField(blank=True)
-    logo = models.ImageField(upload_to="company/logos/", blank=True, null=True)
+    logo = models.ImageField(
+        upload_to="company/logos/",
+        blank=True,
+        null=True,
+        validators=[validate_upload_extension, validate_upload_size],
+    )
     primary_color = models.CharField(max_length=20, default="#0f3b66")
     secondary_color = models.CharField(max_length=20, default="#f2f5f8")
     is_active = models.BooleanField(default=True, db_index=True)

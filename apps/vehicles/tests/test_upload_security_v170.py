@@ -1,0 +1,37 @@
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+
+from apps.vehicles.forms import VehicleMediaUploadForm
+from apps.vehicles.models import VehicleMedia
+
+
+def media_form(*, media_type, filename, content=b"content"):
+    return VehicleMediaUploadForm(
+        data={"media_type": media_type, "order": 0, "is_public": True},
+        files={"file": SimpleUploadedFile(filename, content)},
+    )
+
+
+def test_vehicle_media_rejects_extension_that_does_not_match_selected_type():
+    form = media_form(media_type=VehicleMedia.MediaType.IMAGE, filename="manual.pdf")
+
+    assert form.is_valid() is False
+    assert "no corresponde" in form.errors["file"][0]
+
+
+@override_settings(VINOVA_MAX_UPLOAD_MB=1)
+def test_vehicle_media_rejects_oversized_upload():
+    form = media_form(
+        media_type=VehicleMedia.MediaType.MANUAL,
+        filename="manual.pdf",
+        content=b"x" * (1024 * 1024 + 1),
+    )
+
+    assert form.is_valid() is False
+    assert "supera 1 MB" in form.errors["file"][0]
+
+
+def test_vehicle_media_accepts_allowed_manual_extension():
+    form = media_form(media_type=VehicleMedia.MediaType.MANUAL, filename="manual.pdf")
+
+    assert form.is_valid() is True

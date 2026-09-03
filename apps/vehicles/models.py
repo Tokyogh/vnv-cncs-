@@ -9,7 +9,12 @@ from apps.common.validators import validate_upload_extension, validate_upload_si
 
 class VehicleBrand(TimeStampedModel):
     name = models.CharField(max_length=120, unique=True, db_index=True)
-    logo = models.ImageField(upload_to="vehicles/brands/", blank=True, null=True)
+    logo = models.ImageField(
+        upload_to="vehicles/brands/",
+        blank=True,
+        null=True,
+        validators=[validate_upload_extension, validate_upload_size],
+    )
     is_active = models.BooleanField(default=True, db_index=True)
 
     class Meta:
