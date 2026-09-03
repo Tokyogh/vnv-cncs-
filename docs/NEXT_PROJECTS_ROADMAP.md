@@ -1,12 +1,16 @@
 # Roadmap inmediato posterior a Vinova Pro v1.0.1
 
-## Gate 1 — Cierre formal de Vinova Pro
+## Gate 1 — Cierre formal de Vinova Pro ✅ CERRADO
 
-La validación local de lectura y el demo con escritura bajo v1.0.1 ya están aprobados. El siguiente gate es desplegar staging real, ejecutar allí dos ciclos de escritura/cleanup y cerrar el traspaso.
+Staging desplegado y validado. Dos ciclos de escritura/cleanup ejecutados (38/38 passed × 2). TLS regenerado. Cuentas temporales desactivadas. Evidencia en `private/qa_reports/`.
 
-## Gate 2 — Auditoría de Vinova Lite
+## Gate 2 — Auditoría de Vinova Lite ✅ CERRADO (RETIRADO)
 
-Auditar estructura, seguridad, permisos, migraciones, dependencias, almacenamiento privado, Docker, QA, rendimiento y deuda técnica. El objetivo es decidir qué corregir, qué retirar y qué migrar; no copiar código automáticamente a Pro.
+Auditoría completa de Vinova Lite (Flask/SQLite, 85 archivos, ~2100 líneas core). Resultado: **todo RETIRADO** — Pro ya tiene estructura Django superior. Hallazgos clave:
+- Auth/CSRF sólidos, SQL injection seguro, file storage protegido
+- CRITICAL: `.db` files con datos de usuario en git history
+- Monolito (core.py=2120L, admin.py=2170L), 2 roles hardcoded, sin ORM, 1 archivo de tests
+- Nada que migrar a Pro. Carpeta eliminada del workspace.
 
 ## Gate 3 — Descubrimiento de Postventa
 
