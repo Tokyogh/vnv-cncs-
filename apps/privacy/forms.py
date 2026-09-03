@@ -1,7 +1,7 @@
 from django import forms
 from django.utils import timezone
 
-from apps.accounts.models import User
+from apps.accounts.scopes import accessible_users_queryset, scope_queryset_to_user_branches
 from apps.customers.models import Customer
 from apps.privacy.models import DataSubjectRequest, RetentionPolicy
 
@@ -54,10 +54,18 @@ class InternalDataSubjectRequestForm(forms.ModelForm):
         ]
         widgets = {"description": forms.Textarea(attrs={"rows": 4}), "resolution": forms.Textarea(attrs={"rows": 4}), "legal_hold_reason": forms.Textarea(attrs={"rows": 3}), "due_at": forms.DateTimeInput(attrs={"type": "datetime-local"})}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, permission_code="privacy.manage", **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["customer"].queryset = Customer.objects.filter(is_deleted=False).order_by("business_name", "first_name", "last_name")
-        self.fields["assigned_to"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
+        self.fields["customer"].queryset = scope_queryset_to_user_branches(
+            Customer.objects.filter(is_deleted=False),
+            user=user,
+            permission_codes=(permission_code,),
+            branch_lookup="assigned_branch",
+        ).order_by("business_name", "first_name", "last_name")
+        self.fields["assigned_to"].queryset = accessible_users_queryset(
+            user,
+            permission_codes=(permission_code,),
+        )
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
