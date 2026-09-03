@@ -12,6 +12,7 @@ from django.utils import timezone
 from apps.api.models import IntegrationLog, WebhookDelivery
 from apps.api.services import canonical_json, log_integration, webhook_signature
 from apps.api.validators import validate_webhook_url
+from apps.common.logging import redact_sensitive
 
 
 class RejectRedirects(HTTPRedirectHandler):
@@ -115,7 +116,7 @@ def deliver_webhook_task(self, delivery_id: int):
         endpoint.save(update_fields=["last_failure_at", "updated_at"])
         can_retry = delivery.attempts < min(endpoint.max_retries, self.max_retries)
         delivery.response_code = code if isinstance(code, int) else None
-        delivery.error_message = str(exc)[:500]
+        delivery.error_message = redact_sensitive(exc)[:500]
         delivery.status = WebhookDelivery.Status.RETRYING if can_retry else WebhookDelivery.Status.FAILED
         countdown = min(30 * (2 ** max(delivery.attempts - 1, 0)), 1800)
         delivery.next_retry_at = timezone.now() + timedelta(seconds=countdown) if can_retry else None

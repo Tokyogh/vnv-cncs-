@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from apps.api.models import APIClient, IdempotencyRecord, IntegrationLog, WebhookDelivery, WebhookEndpoint, WebhookEvent
 from apps.audit.services import sanitize_payload
+from apps.common.logging import redact_sensitive
 from apps.security_center.crypto import decrypt_secret, encrypt_secret
 
 
@@ -86,7 +87,7 @@ def log_integration(*, direction, category, action, status, client=None, user=No
         payload_hash=sha256_payload(payload) if payload is not None else "",
         idempotency_key_hash=idempotency_key_hash,
         error_code=error_code[:80],
-        error_message=str(error_message)[:500],
+        error_message=redact_sensitive(error_message)[:500],
         metadata=sanitize_payload(metadata or {}),
     )
 
@@ -198,7 +199,11 @@ def publish_webhook_event(*, event_type: str, aggregate_type: str = "", aggregat
                 result = deliver_webhook_task.apply_async(args=[delivery.pk], queue=getattr(settings, "CELERY_WEBHOOK_QUEUE", "webhooks"))
                 WebhookDelivery.objects.filter(pk=delivery.pk).update(celery_task_id=result.id)
             except Exception as exc:
-                WebhookDelivery.objects.filter(pk=delivery.pk).update(status=WebhookDelivery.Status.FAILED, error_message=str(exc)[:500])
+                safe_error = redact_sensitive(exc)[:500]
+                WebhookDelivery.objects.filter(pk=delivery.pk).update(
+                    status=WebhookDelivery.Status.FAILED,
+                    error_message=safe_error,
+                )
                 log_integration(
                     direction=IntegrationLog.Direction.OUTBOUND,
                     category="webhook",
@@ -207,7 +212,7 @@ def publish_webhook_event(*, event_type: str, aggregate_type: str = "", aggregat
                     branch=event.branch,
                     endpoint=delivery.endpoint.url,
                     error_code="publish_failed",
-                    error_message=exc,
+                    error_message=safe_error,
                     metadata={"event_id": str(event.event_id), "delivery_id": str(delivery.public_id)},
                 )
 

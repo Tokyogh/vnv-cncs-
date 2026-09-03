@@ -6,19 +6,21 @@ import re
 from datetime import UTC, datetime
 
 
-_SENSITIVE_PATTERNS = (
-    re.compile(r"(?i)(password|passwd|secret|token|authorization|cookie|totp|api[_-]?key)\s*[=:]\s*([^\s,;]+)"),
-    re.compile(r"(?i)(redis|postgres(?:ql)?|mysql)://([^:@/\s]+):([^@/\s]+)@"),
+_AUTHORIZATION_PATTERN = re.compile(
+    r"(?i)(authorization[\"']?\s*[=:]\s*[\"']?(?:bearer|basic)\s+)([^\"'\s,;}\]]+)"
 )
+_SENSITIVE_VALUE_PATTERN = re.compile(
+    r"(?i)([\"']?(?:password|passwd|secret|token|authorization|cookie|totp|api[_-]?key)[\"']?\s*[=:]\s*)"
+    r"([\"']?)([^\"'\s,;}\]]+)([\"']?)"
+)
+_CREDENTIAL_URL_PATTERN = re.compile(r"(?i)(redis|postgres(?:ql)?|mysql)://([^:@/\s]+):([^@/\s]+)@")
 
 
 def redact_sensitive(value: object) -> str:
     text = str(value)
-    for pattern in _SENSITIVE_PATTERNS:
-        if pattern.groups == 3:
-            text = pattern.sub(r"\1://\2:***@", text)
-        else:
-            text = pattern.sub(r"\1=***", text)
+    text = _AUTHORIZATION_PATTERN.sub(r"\1***", text)
+    text = _SENSITIVE_VALUE_PATTERN.sub(r"\1\2***\4", text)
+    text = _CREDENTIAL_URL_PATTERN.sub(r"\1://\2:***@", text)
     return text
 
 

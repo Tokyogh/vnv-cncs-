@@ -7,8 +7,9 @@ from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.api.forms import APIClientForm
-from apps.api.models import APIScope
+from apps.api.models import APIScope, IntegrationLog
 from apps.api.selectors import integration_branch_ids
+from apps.api.services import log_integration
 from apps.branches.models import Branch
 from apps.companies.models import Company
 
@@ -74,3 +75,16 @@ def test_branch_api_client_form_requires_service_user_role_in_branch(django_user
     UserRole.objects.create(user=service_user, role=service_role, branch=branch)
     form = APIClientForm(payload, user=manager)
     assert form.is_valid() is True
+
+
+def test_integration_errors_are_redacted_before_database_storage():
+    event = log_integration(
+        direction=IntegrationLog.Direction.OUTBOUND,
+        category="webhook",
+        action="security-test",
+        status=IntegrationLog.Status.FAILED,
+        error_message='Authorization: Bearer bearer-value {"token": "token-value"}',
+    )
+
+    assert "bearer-value" not in event.error_message
+    assert "token-value" not in event.error_message
