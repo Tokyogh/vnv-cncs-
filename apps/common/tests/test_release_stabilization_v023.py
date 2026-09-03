@@ -10,6 +10,7 @@ from django.core.management import call_command
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.utils import timezone
+from rest_framework.request import Request
 
 from apps.accounts.api.serializers import UserSerializer
 from apps.accounts.api.views import UserViewSet
@@ -72,7 +73,21 @@ def test_user_api_serializer_reuses_active_role_prefetch(django_assert_num_queri
     role = Role.objects.create(code="api-role", name="API Role", level=40)
     UserRole.objects.create(user=user, role=role, is_active=True)
 
-    instance = UserViewSet.queryset.get(pk=user.pk)
+    accessor = User.objects.create_superuser(
+        username="api-accessor", email="api-accessor@example.com", password="test-password"
+    )
+    factory = RequestFactory()
+    drf_request = Request(factory.get("/"))
+    drf_request.user = accessor
+    drf_request.api_client = None
+
+    view = UserViewSet()
+    view.request = drf_request
+    view.action = "retrieve"
+    view.kwargs = {}
+    view.format_kwarg = None
+
+    instance = view.get_queryset().get(pk=user.pk)
     with django_assert_num_queries(0):
         payload = UserSerializer(instance).data
 

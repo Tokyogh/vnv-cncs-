@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import os
 import ssl
+import sys
 import urllib.request
 from pathlib import Path
+
+import pytest
 
 from scripts import check_frontend_dependencies as frontend_dependencies
 from scripts.normalize_shared_assets import DIRECTORY_MODE, FILE_MODE, normalize_tree
@@ -40,6 +43,7 @@ def test_http_request_installs_tls_context_for_http_redirect(monkeypatch):
     assert context.check_hostname is False
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Permisos POSIX solo disponibles en Linux/Docker")
 def test_normalize_shared_assets_sets_group_read_without_world_access(tmp_path: Path):
     root = tmp_path / "staticfiles"
     nested = root / "css"
