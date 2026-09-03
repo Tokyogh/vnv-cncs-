@@ -12,6 +12,7 @@ from django.views.generic import CreateView, DetailView, ListView
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction
+from apps.common.http import safe_next_url
 from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleMediaUploadForm, VehicleModelForm, VehicleSearchForm
 from apps.vehicles.models import Vehicle
 from apps.vehicles.selectors import (
@@ -194,7 +195,8 @@ class InternalVehicleStatusView(PermissionCodeRequiredMixin, View):
                 messages.error(request, "Acción no válida.")
         except ValidationError as exc:
             messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
-        return redirect(request.POST.get("next") or reverse("vehicles_internal:detail", kwargs={"pk": vehicle.pk}))
+        fallback = reverse("vehicles_internal:detail", kwargs={"pk": vehicle.pk})
+        return redirect(safe_next_url(request, request.POST.get("next"), fallback))
 
 
 class InternalVehicleMediaUploadView(PermissionCodeRequiredMixin, View):

@@ -8,6 +8,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.common.http import safe_next_url
 from apps.inventory.forms import InventoryCategoryForm, InventoryItemForm, InventoryItemSearchForm, StockMovementForm, StockTransferForm
 from apps.inventory.models import InventoryItem, StockMovement
 from apps.inventory.selectors import (
@@ -142,7 +143,8 @@ class InternalInventoryStatusView(PermissionCodeRequiredMixin, View):
             messages.success(request, "Artículo activado correctamente.")
         else:
             messages.error(request, "Acción no válida.")
-        return redirect(request.POST.get("next") or reverse("inventory_internal:detail", kwargs={"pk": item.pk}))
+        fallback = reverse("inventory_internal:detail", kwargs={"pk": item.pk})
+        return redirect(safe_next_url(request, request.POST.get("next"), fallback))
 
 
 class InternalStockMovementCreateView(PermissionCodeRequiredMixin, View):

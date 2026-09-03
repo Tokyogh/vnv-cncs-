@@ -7,6 +7,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.common.http import safe_next_url
 from apps.customers.forms import CustomerForm, CustomerNoteForm, CustomerSearchForm, CustomerVehicleInterestForm
 from apps.customers.models import Customer
 from apps.customers.selectors import customer_detail_queryset, customer_interests_queryset, customer_list_queryset, customer_metrics, customer_notes_queryset
@@ -126,7 +127,8 @@ class InternalCustomerStatusView(PermissionCodeRequiredMixin, View):
             messages.success(request, "Cliente activado correctamente.")
         else:
             messages.error(request, "Acción no válida.")
-        return redirect(request.POST.get("next") or reverse("customers_internal:detail", kwargs={"pk": customer.pk}))
+        fallback = reverse("customers_internal:detail", kwargs={"pk": customer.pk})
+        return redirect(safe_next_url(request, request.POST.get("next"), fallback))
 
 
 class InternalCustomerAddNoteView(PermissionCodeRequiredMixin, View):

@@ -27,6 +27,7 @@ from apps.accounts.services import (
     toggle_user_active_state,
     update_internal_user,
 )
+from apps.common.http import safe_next_url
 
 
 class VinovaLoginView(LoginView):
@@ -199,7 +200,8 @@ class UserToggleActiveView(PermissionCodeRequiredMixin, View):
         toggle_user_active_state(actor=request.user, user=user)
         state = "activado" if user.is_active else "desactivado"
         messages.success(request, f"Usuario {state} correctamente.")
-        return redirect(request.POST.get("next") or reverse("accounts:user_detail", kwargs={"pk": user.pk}))
+        fallback = reverse("accounts:user_detail", kwargs={"pk": user.pk})
+        return redirect(safe_next_url(request, request.POST.get("next"), fallback))
 
 
 class UserAdminPasswordView(PermissionCodeRequiredMixin, View):
