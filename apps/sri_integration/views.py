@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import CreateView, TemplateView, UpdateView
 
+from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.enterprise.selectors import get_primary_company, get_public_settings
 from apps.enterprise.services import ensure_default_approval_policies
@@ -19,7 +20,9 @@ class SriManageMixin(PermissionCodeRequiredMixin):
     permission_code = "sri.manage"
 
     def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_superuser and not request.user.has_perm_code("sri.manage"):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not has_global_permission(request.user, self.permission_code):
             raise PermissionDenied("Solo el rango más alto puede administrar configuración SRI.")
         self.company = get_primary_company()
         if not self.company:

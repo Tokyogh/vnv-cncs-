@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import TemplateView, UpdateView
 
+from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.enterprise.forms import ApprovalPolicyForm, CompanyCoreForm, LegalSettingsForm, PublicContactForm, PublicSiteForm
 from apps.enterprise.models import ApprovalPolicy
@@ -20,7 +21,7 @@ class EnterpriseManageMixin(PermissionCodeRequiredMixin):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
-        if not request.user.is_superuser and not request.user.has_perm_code("enterprise.manage"):
+        if not has_global_permission(request.user, self.permission_code):
             raise PermissionDenied("Solo el rango más alto puede administrar el centro empresarial.")
         self.company = get_primary_company()
         if not self.company:

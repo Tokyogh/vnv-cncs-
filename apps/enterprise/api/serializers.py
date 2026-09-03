@@ -26,7 +26,7 @@ class CompanyPublicSettingsSerializer(serializers.ModelSerializer):
             "show_vehicle_prices",
             "updated_at",
         ]
-        read_only_fields = ["company_name", "updated_at"]
+        read_only_fields = ["company", "company_name", "updated_at"]
 
 
 class ApprovalPolicySerializer(serializers.ModelSerializer):
@@ -50,3 +50,4 @@ class ApprovalPolicySerializer(serializers.ModelSerializer):
             "is_active",
             "notes",
         ]
+        read_only_fields = ["company", "action"]
