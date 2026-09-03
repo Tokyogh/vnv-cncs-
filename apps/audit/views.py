@@ -35,7 +35,7 @@ class AuditLogListView(AuditAccessMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        self.filter_form = AuditFilterForm(self.request.GET or None)
+        self.filter_form = AuditFilterForm(self.request.GET or None, user=self.request.user)
         cleaned = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
         return filtered_audit_queryset(self.request.user, cleaned)
 
@@ -66,8 +66,8 @@ class AuditExportView(AuditAccessMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
-        form = AuditFilterForm(request.GET or None)
-        qs = filtered_audit_queryset(request.user, form.cleaned_data if form.is_valid() else {})[:10000]
+        form = AuditFilterForm(request.GET or None, user=request.user, permission_code="audit.export")
+        qs = filtered_audit_queryset(request.user, form.cleaned_data if form.is_valid() else {}, permission_code="audit.export")[:10000]
         export_format = request.GET.get("format", "csv").lower()
         headers = ["Fecha", "Evento", "Usuario", "Roles", "Sucursal", "Acción", "Categoría", "Severidad", "Resultado", "Objeto", "ID objeto", "IP", "Método", "Ruta", "Request ID", "Hash"]
         rows = [
@@ -126,7 +126,7 @@ class SecurityAlertListView(AuditAccessMixin, ListView):
     paginate_by = 25
 
     def get_queryset(self):
-        self.filter_form = SecurityAlertFilterForm(self.request.GET or None)
+        self.filter_form = SecurityAlertFilterForm(self.request.GET or None, user=self.request.user)
         cleaned = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
         return filtered_alert_queryset(self.request.user, cleaned)
 
@@ -155,7 +155,7 @@ class SecurityAlertUpdateView(AuditAccessMixin, View):
     def post(self, request, alert_id):
         if not request.user.has_perm_code("audit.manage_alerts"):
             raise PermissionDenied("No tienes permiso para gestionar alertas.")
-        alert = get_object_or_404(scoped_alert_queryset(request.user), alert_id=alert_id)
+        alert = get_object_or_404(scoped_alert_queryset(request.user, permission_code="audit.manage_alerts"), alert_id=alert_id)
         form = SecurityAlertResolutionForm(request.POST)
         if form.is_valid():
             before = {"status": alert.status, "resolution_notes": alert.resolution_notes}

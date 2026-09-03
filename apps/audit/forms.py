@@ -3,6 +3,7 @@ from __future__ import annotations
 from django import forms
 
 from apps.accounts.models import User
+from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset, accessible_users_queryset
 from apps.audit.models import AuditLog, SecurityAlert
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
@@ -22,12 +23,19 @@ class AuditFilterForm(forms.Form):
     date_to = forms.DateField(required=False, label="Hasta", widget=forms.DateInput(attrs={"type": "date"}))
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
+        permission_code = kwargs.pop("permission_code", "audit.view")
         super().__init__(*args, **kwargs)
         self.fields["category"].choices = [("", "Todas")] + list(AuditLog.Category.choices)
         self.fields["severity"].choices = [("", "Todas")] + list(AuditLog.Severity.choices)
         self.fields["result"].choices = [("", "Todos")] + list(AuditLog.Result.choices)
-        self.fields["user"].queryset = User.objects.order_by("username")
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).select_related("company").order_by("company__commercial_name", "name")
+        branch_ids = accessible_branch_ids(user, permission_codes=(permission_code,))
+        self.fields["user"].queryset = (
+            User.objects.order_by("username")
+            if branch_ids is None
+            else accessible_users_queryset(user, permission_codes=(permission_code,)).order_by("username")
+        )
+        self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=(permission_code,))
         self.fields["user"].empty_label = "Todos los usuarios"
         self.fields["branch"].empty_label = "Todas las sucursales"
         for field in self.fields.values():
@@ -43,10 +51,11 @@ class SecurityAlertFilterForm(forms.Form):
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["severity"].choices = [("", "Todas")] + list(AuditLog.Severity.choices)
         self.fields["status"].choices = [("", "Todos")] + list(SecurityAlert.Status.choices)
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("name")
+        self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=("audit.view",)).order_by("name")
         self.fields["branch"].empty_label = "Todas las sucursales"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")

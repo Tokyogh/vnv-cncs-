@@ -6,22 +6,20 @@ from uuid import UUID
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.models import AuditLog, SecurityAlert
 
 
-def scoped_audit_queryset(user):
+def scoped_audit_queryset(user, *, permission_code="audit.view"):
     qs = AuditLog.objects.select_related("user", "branch", "customer")
-    if getattr(user, "is_superuser", False):
+    branch_ids = accessible_branch_ids(user, permission_codes=(permission_code,))
+    if branch_ids is None:
         return qs
-    roles = user.user_roles.filter(is_active=True, role__is_active=True, role__permissions__code="audit.view")
-    if roles.filter(branch__isnull=True).exists():
-        return qs
-    branch_ids = roles.filter(branch__isnull=False).values_list("branch_id", flat=True)
     return qs.filter(Q(branch_id__in=branch_ids) | Q(user=user))
 
 
-def filtered_audit_queryset(user, cleaned_data):
-    qs = scoped_audit_queryset(user)
+def filtered_audit_queryset(user, cleaned_data, *, permission_code="audit.view"):
+    qs = scoped_audit_queryset(user, permission_code=permission_code)
     q = cleaned_data.get("q")
     if q:
         qs = qs.filter(
@@ -38,7 +36,7 @@ def filtered_audit_queryset(user, cleaned_data):
         except (TypeError, ValueError):
             identifier = None
         if identifier:
-            qs = qs | scoped_audit_queryset(user).filter(Q(event_id=identifier) | Q(request_id=identifier))
+            qs = qs | scoped_audit_queryset(user, permission_code=permission_code).filter(Q(event_id=identifier) | Q(request_id=identifier))
     for field in ("category", "severity", "result"):
         if cleaned_data.get(field):
             qs = qs.filter(**{field: cleaned_data[field]})
@@ -61,19 +59,16 @@ def filtered_audit_queryset(user, cleaned_data):
     return qs.distinct()
 
 
-def scoped_alert_queryset(user):
+def scoped_alert_queryset(user, *, permission_code="audit.view"):
     qs = SecurityAlert.objects.select_related("audit_log", "user", "branch", "assigned_to", "resolved_by")
-    if getattr(user, "is_superuser", False):
+    branch_ids = accessible_branch_ids(user, permission_codes=(permission_code,))
+    if branch_ids is None:
         return qs
-    roles = user.user_roles.filter(is_active=True, role__is_active=True, role__permissions__code="audit.view")
-    if roles.filter(branch__isnull=True).exists():
-        return qs
-    branch_ids = roles.filter(branch__isnull=False).values_list("branch_id", flat=True)
     return qs.filter(Q(branch_id__in=branch_ids) | Q(user=user))
 
 
-def filtered_alert_queryset(user, cleaned_data):
-    qs = scoped_alert_queryset(user)
+def filtered_alert_queryset(user, cleaned_data, *, permission_code="audit.view"):
+    qs = scoped_alert_queryset(user, permission_code=permission_code)
     if cleaned_data.get("q"):
         q = cleaned_data["q"]
         qs = qs.filter(Q(code__icontains=q) | Q(title__icontains=q) | Q(description__icontains=q) | Q(user__username__icontains=q))
