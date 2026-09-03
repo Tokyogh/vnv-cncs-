@@ -65,10 +65,30 @@ def accessible_users_queryset(user, *, permission_codes: Iterable[str], active_o
     if branch_ids is not None:
         if not branch_ids:
             return qs.none()
-        role_filters["user_roles__branch_id__in"] = branch_ids
+        return users_in_branches_queryset(branch_ids, active_only=active_only)
     qs = qs.filter(
         Q(user_roles__starts_at__isnull=True) | Q(user_roles__starts_at__lte=now),
         Q(user_roles__expires_at__isnull=True) | Q(user_roles__expires_at__gt=now),
         **role_filters,
     )
     return qs.distinct().order_by("first_name", "last_name", "username")
+
+
+def users_in_branches_queryset(branch_ids: Iterable[int], *, active_only: bool = True) -> QuerySet:
+    from apps.accounts.models import User
+
+    qs = User.objects.all()
+    if active_only:
+        qs = qs.filter(is_active=True)
+    now = timezone.now()
+    return (
+        qs.filter(
+            Q(user_roles__starts_at__isnull=True) | Q(user_roles__starts_at__lte=now),
+            Q(user_roles__expires_at__isnull=True) | Q(user_roles__expires_at__gt=now),
+            user_roles__is_active=True,
+            user_roles__role__is_active=True,
+            user_roles__branch_id__in=tuple(branch_ids),
+        )
+        .distinct()
+        .order_by("first_name", "last_name", "username")
+    )

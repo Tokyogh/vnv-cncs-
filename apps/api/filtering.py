@@ -1,10 +1,11 @@
 from django.db.models import Q
 from rest_framework.filters import BaseFilterBackend
 
+from apps.accounts.scopes import users_in_branches_queryset
+
 
 BRANCH_LOOKUPS = {
     "branches.branch": "pk",
-    "accounts.user": "branch_id",
     "vehicles.vehicle": "branch_id",
     "customers.customer": "assigned_branch_id",
     "customers.customernote": "customer__assigned_branch_id",
@@ -40,6 +41,9 @@ class APIClientBranchScopeFilterBackend(BaseFilterBackend):
         if not client or not client.branch_id:
             return queryset
         label = queryset.model._meta.label_lower
+        if label == "accounts.user":
+            allowed_ids = users_in_branches_queryset((client.branch_id,), active_only=False).values("pk")
+            return queryset.filter(pk__in=allowed_ids)
         if label == "inventory.stockmovement":
             return queryset.filter(
                 Q(branch_id=client.branch_id) | Q(destination_branch_id=client.branch_id)
