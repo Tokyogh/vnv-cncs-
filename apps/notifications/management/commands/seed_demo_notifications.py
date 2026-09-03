@@ -39,7 +39,7 @@ class Command(BaseCommand):
                 "recipient_users": [u.pk for u in recipients],
                 "recipient_customers": [c.pk for c in customers],
             }
-            form = NotificationMessageForm(data=data)
+            form = NotificationMessageForm(data=data, user=actor)
             if form.is_valid():
                 create_notification_message(actor=actor, form=form)
         self.stdout.write(self.style.SUCCESS("Notificaciones demo creadas."))

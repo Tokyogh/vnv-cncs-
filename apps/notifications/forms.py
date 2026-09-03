@@ -7,9 +7,9 @@ from apps.accounts.scopes import accessible_branch_ids, accessible_branches_quer
 from apps.branches.models import Branch
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
-from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.notifications.models import Campaign, NotificationMessage, NotificationRecipient, NotificationTemplate
 from apps.sales.models import SaleRecord
-from apps.vehicles.models import Vehicle
+from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
 
 def _searchable(widget, placeholder="Escribe para buscar en la lista..."):
@@ -174,3 +174,69 @@ class NotificationTemplateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+
+
+class CampaignForm(forms.ModelForm):
+    class Meta:
+        model = Campaign
+        fields = ["name", "branch", "consent_purpose", "segment_type", "inactivity_days", "brand", "vehicle_model", "customer_created_from", "customer_created_to"]
+        widgets = {
+            "customer_created_from": forms.DateInput(attrs={"type": "date"}),
+            "customer_created_to": forms.DateInput(attrs={"type": "date"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user")
+        super().__init__(*args, **kwargs)
+        self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=("campaigns.manage",))
+        self.fields["brand"].queryset = VehicleBrand.objects.filter(is_active=True).order_by("name")
+        self.fields["vehicle_model"].queryset = VehicleModel.objects.filter(is_active=True).select_related("brand").order_by("brand__name", "name")
+        self.fields["brand"].required = False
+        self.fields["vehicle_model"].required = False
+        self.fields["customer_created_from"].required = False
+        self.fields["customer_created_to"].required = False
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        segment_type = cleaned.get("segment_type")
+        if segment_type == Campaign.SegmentType.BRAND and not cleaned.get("brand"):
+            self.add_error("brand", "Selecciona la marca del segmento.")
+        if segment_type == Campaign.SegmentType.MODEL and not cleaned.get("vehicle_model"):
+            self.add_error("vehicle_model", "Selecciona el modelo del segmento.")
+        if segment_type == Campaign.SegmentType.CREATED_RANGE:
+            date_from = cleaned.get("customer_created_from")
+            date_to = cleaned.get("customer_created_to")
+            if not date_from or not date_to:
+                raise forms.ValidationError("Define las dos fechas del rango de alta de clientes.")
+            if date_from > date_to:
+                self.add_error("customer_created_to", "La fecha final debe ser igual o posterior a la inicial.")
+        return cleaned
+
+
+class CampaignMessageForm(forms.ModelForm):
+    class Meta:
+        model = Campaign
+        fields = ["template", "subject", "body", "channel"]
+        widgets = {"body": forms.Textarea(attrs={"rows": 8})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["template"].queryset = NotificationTemplate.objects.filter(is_deleted=False, is_active=True).order_by("name")
+        self.fields["template"].required = False
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        import re
+
+        allowed = {"customer_name", "branch_name", "campaign_name"}
+        variables = set(re.findall(r"{([a-zA-Z_][a-zA-Z0-9_]*)}", f"{cleaned.get('subject', '')} {cleaned.get('body', '')}"))
+        unsupported = variables - allowed
+        if unsupported:
+            raise forms.ValidationError(f"Variables no permitidas: {', '.join(sorted(unsupported))}.")
+        if "{" in cleaned.get("body", "") and not variables:
+            raise forms.ValidationError("La plantilla contiene una variable con formato no permitido.")
+        return cleaned

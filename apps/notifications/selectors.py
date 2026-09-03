@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from django.db.models import Count, Q
 
-from apps.accounts.scopes import accessible_branch_ids
-from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.accounts.scopes import accessible_branch_ids, scope_queryset_to_user_branches
+from apps.notifications.models import Campaign, NotificationMessage, NotificationRecipient, NotificationTemplate
 
 
 def notification_messages_queryset(*, user, permission_code="notifications.send", include_personal=True, query="", message_type="", priority="", branch=None):
@@ -97,3 +97,15 @@ def notification_metrics(user=None):
         "unread_for_user": recipients.filter(status=NotificationRecipient.DeliveryStatus.UNREAD).count(),
         "templates": NotificationTemplate.objects.filter(is_deleted=False, is_active=True).count(),
     }
+
+
+def campaigns_queryset(*, user, permission_code="campaigns.view"):
+    return scope_queryset_to_user_branches(
+        Campaign.objects.filter(is_deleted=False).select_related("branch", "brand", "vehicle_model", "template", "created_by", "reviewed_by", "confirmed_by", "notification"),
+        user=user,
+        permission_codes=(permission_code,),
+    ).order_by("-created_at")
+
+
+def campaign_detail_queryset(*, user, permission_code="campaigns.view"):
+    return campaigns_queryset(user=user, permission_code=permission_code).prefetch_related("recipient_snapshots")

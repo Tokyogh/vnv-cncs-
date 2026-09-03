@@ -14,9 +14,13 @@ from apps.notifications.forms import (
     NotificationSearchForm,
     NotificationTemplateForm,
     NotificationTemplateSearchForm,
+    CampaignForm,
+    CampaignMessageForm,
 )
-from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.notifications.models import Campaign, NotificationMessage, NotificationRecipient, NotificationTemplate
 from apps.notifications.selectors import (
+    campaign_detail_queryset,
+    campaigns_queryset,
     notification_detail_queryset,
     notification_messages_queryset,
     notification_metrics,
@@ -31,6 +35,11 @@ from apps.notifications.services import (
     create_notification_template,
     mark_recipient_read,
     update_notification_template,
+    calculate_campaign_recipients,
+    confirm_campaign,
+    create_campaign,
+    prepare_campaign_message,
+    render_campaign_text,
 )
 
 
@@ -61,6 +70,7 @@ class InternalNotificationInboxView(NotificationPermissionFallbackMixin, ListVie
         ctx = super().get_context_data(**kwargs)
         ctx["search_form"] = self.search_form
         ctx["metrics"] = notification_metrics(self.request.user)
+        ctx["can_view_campaigns"] = self.request.user.has_perm_code("campaigns.view")
         return ctx
 
 
@@ -88,6 +98,7 @@ class InternalNotificationSentView(NotificationPermissionFallbackMixin, ListView
         ctx = super().get_context_data(**kwargs)
         ctx["search_form"] = self.search_form
         ctx["metrics"] = notification_metrics(self.request.user)
+        ctx["can_view_campaigns"] = self.request.user.has_perm_code("campaigns.view")
         return ctx
 
 
@@ -234,3 +245,107 @@ class InternalNotificationTemplateArchiveView(PermissionCodeRequiredMixin, View)
         archive_notification_template(actor=request.user, template=template)
         messages.success(request, "Plantilla archivada correctamente.")
         return redirect(reverse("notifications_internal:templates"))
+
+
+class CampaignListView(PermissionCodeRequiredMixin, ListView):
+    permission_code = "campaigns.view"
+    template_name = "notifications/internal/campaign_list.html"
+    context_object_name = "campaigns"
+    paginate_by = 20
+
+    def get_queryset(self):
+        return campaigns_queryset(user=self.request.user)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["can_manage"] = self.request.user.has_perm_code("campaigns.manage")
+        return ctx
+
+
+class CampaignCreateView(PermissionCodeRequiredMixin, CreateView):
+    permission_code = "campaigns.manage"
+    model = Campaign
+    form_class = CampaignForm
+    template_name = "notifications/internal/campaign_form.html"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+    def form_valid(self, form):
+        self.object = create_campaign(actor=self.request.user, form=form)
+        messages.success(self.request, "CampaÃ±a creada. Calcula y revisa los destinatarios antes de preparar el mensaje.")
+        return redirect("notifications_internal:campaign_detail", pk=self.object.pk)
+
+
+class CampaignDetailView(PermissionCodeRequiredMixin, DetailView):
+    permission_code = "campaigns.view"
+    template_name = "notifications/internal/campaign_detail.html"
+    context_object_name = "campaign"
+
+    def get_queryset(self):
+        return campaign_detail_queryset(user=self.request.user)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        snapshots = self.object.recipient_snapshots.all()
+        ctx["snapshots"] = snapshots[:100]
+        ctx["can_manage"] = campaigns_queryset(user=self.request.user, permission_code="campaigns.manage").filter(pk=self.object.pk).exists()
+        ctx["can_send"] = campaigns_queryset(user=self.request.user, permission_code="campaigns.send").filter(pk=self.object.pk).exists()
+        if self.object.status in {Campaign.Status.READY, Campaign.Status.SENT}:
+            preview_recipient = snapshots.first()
+            if preview_recipient:
+                ctx["preview_subject"] = render_campaign_text(text=self.object.subject, campaign=self.object, customer_name=preview_recipient.display_name_snapshot)
+                ctx["preview_body"] = render_campaign_text(text=self.object.body, campaign=self.object, customer_name=preview_recipient.display_name_snapshot)
+        return ctx
+
+
+class CampaignCalculateView(PermissionCodeRequiredMixin, View):
+    permission_code = "campaigns.manage"
+
+    def post(self, request, pk):
+        campaign = get_object_or_404(campaigns_queryset(user=request.user, permission_code=self.permission_code), pk=pk)
+        try:
+            calculate_campaign_recipients(actor=request.user, campaign=campaign)
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else exc)
+        else:
+            messages.success(request, "Destinatarios calculados y congelados para revisiÃ³n.")
+        return redirect("notifications_internal:campaign_detail", pk=pk)
+
+
+class CampaignMessageView(PermissionCodeRequiredMixin, UpdateView):
+    permission_code = "campaigns.manage"
+    model = Campaign
+    form_class = CampaignMessageForm
+    template_name = "notifications/internal/campaign_message_form.html"
+
+    def get_queryset(self):
+        return campaigns_queryset(user=self.request.user, permission_code=self.permission_code).filter(status=Campaign.Status.REVIEW)
+
+    def form_valid(self, form):
+        try:
+            self.object = prepare_campaign_message(actor=self.request.user, campaign=self.object, form=form)
+        except ValidationError as exc:
+            form.add_error(None, exc.message if hasattr(exc, "message") else exc)
+            return self.form_invalid(form)
+        messages.success(self.request, "Mensaje preparado. Revisa la vista previa y confirma el envÃ­o.")
+        return redirect("notifications_internal:campaign_detail", pk=self.object.pk)
+
+
+class CampaignConfirmView(PermissionCodeRequiredMixin, View):
+    permission_code = "campaigns.send"
+
+    def post(self, request, pk):
+        campaign = get_object_or_404(campaigns_queryset(user=request.user, permission_code=self.permission_code), pk=pk)
+        try:
+            campaign = confirm_campaign(actor=request.user, campaign=campaign)
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else exc)
+        else:
+            if campaign.status == Campaign.Status.CANCELLED:
+                messages.warning(request, "La campaÃ±a se cancelÃ³ porque ya no quedan destinatarios con consentimiento vigente.")
+            else:
+                messages.success(request, "CampaÃ±a confirmada y registrada.")
+        return redirect("notifications_internal:campaign_detail", pk=pk)

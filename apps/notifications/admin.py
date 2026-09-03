@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.notifications.models import Campaign, CampaignRecipient, NotificationMessage, NotificationRecipient, NotificationTemplate
 
 
 class NotificationRecipientInline(admin.TabularInline):
@@ -33,3 +33,28 @@ class NotificationTemplateAdmin(admin.ModelAdmin):
     list_display = ["name", "template_type", "is_active", "created_at"]
     list_filter = ["template_type", "is_active"]
     search_fields = ["name", "subject", "body"]
+
+
+class CampaignRecipientInline(admin.TabularInline):
+    model = CampaignRecipient
+    extra = 0
+    can_delete = False
+    readonly_fields = ["customer", "display_name_snapshot", "email_snapshot", "phone_snapshot", "rendered_subject", "rendered_body", "created_at"]
+
+
+@admin.register(Campaign)
+class CampaignAdmin(admin.ModelAdmin):
+    list_display = ["name", "branch", "segment_type", "recipient_count", "status", "created_at"]
+    list_filter = ["status", "segment_type", "branch"]
+    search_fields = ["name", "subject", "body"]
+    readonly_fields = [field.name for field in Campaign._meta.fields]
+    inlines = [CampaignRecipientInline]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return bool(obj) and super().has_view_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return False

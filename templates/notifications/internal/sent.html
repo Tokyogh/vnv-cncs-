@@ -2,7 +2,7 @@
 {% block title %}Notificaciones enviadas | Vinova Pro{% endblock %}
 {% block page_title %}Notificaciones enviadas{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Historial de mensajes enviados a usuarios internos y clientes, con destinatarios y lectura trazable.</p>{% endblock %}
-{% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Bandeja</a>{% if request.user.can_send_notifications %}<a class="btn btn-primary" href="{% url 'notifications_internal:compose' %}">Enviar</a>{% endif %}{% endblock %}
+{% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Bandeja</a>{% if can_view_campaigns %}<a class="btn btn-light" href="{% url 'notifications_internal:campaign_list' %}">CampaÃ±as</a>{% endif %}{% if request.user.can_send_notifications %}<a class="btn btn-primary" href="{% url 'notifications_internal:compose' %}">Enviar</a>{% endif %}{% endblock %}
 {% block content %}
 <section class="toolbar panel-card compact"><form method="get" class="search-form internal-filter-form notifications-filter-form">{{ search_form.q }}{{ search_form.message_type }}{{ search_form.priority }}{{ search_form.branch }}<button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'notifications_internal:sent' %}">Limpiar</a></form></section>
 <section class="panel-card table-panel">

@@ -143,3 +143,77 @@ class NotificationRecipient(TimeStampedModel):
     @property
     def is_read(self):
         return self.status == self.DeliveryStatus.READ
+
+
+class Campaign(TimeStampedModel, SoftDeleteModel):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Borrador"
+        REVIEW = "review", "En revisiÃ³n"
+        READY = "ready", "Lista para confirmar"
+        SENT = "sent", "Enviada"
+        CANCELLED = "cancelled", "Cancelada"
+
+    class SegmentType(models.TextChoices):
+        ALL = "all", "Todos los clientes"
+        RECENT = "recent", "Actividad reciente"
+        INACTIVE = "inactive", "Clientes inactivos"
+        BUYERS = "buyers", "Compradores"
+        BRAND = "brand", "InterÃ©s o compra por marca"
+        MODEL = "model", "InterÃ©s o compra por modelo"
+        CREATED_RANGE = "created_range", "Alta en rango de fechas"
+        SERVICE = "service", "Clientes de postventa"
+
+    class Channel(models.TextChoices):
+        IN_APP = "in_app", "NotificaciÃ³n registrada"
+
+    class ConsentPurpose(models.TextChoices):
+        MARKETING = "marketing", "Marketing"
+        COMMERCIAL_CONTACT = "commercial_contact", "Contacto comercial"
+
+    name = models.CharField(max_length=160, db_index=True)
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="notification_campaigns")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    segment_type = models.CharField(max_length=30, choices=SegmentType.choices, default=SegmentType.ALL, db_index=True)
+    inactivity_days = models.PositiveSmallIntegerField(default=90)
+    brand = models.ForeignKey("vehicles.VehicleBrand", null=True, blank=True, on_delete=models.PROTECT, related_name="notification_campaigns")
+    vehicle_model = models.ForeignKey("vehicles.VehicleModel", null=True, blank=True, on_delete=models.PROTECT, related_name="notification_campaigns")
+    customer_created_from = models.DateField(null=True, blank=True)
+    customer_created_to = models.DateField(null=True, blank=True)
+    template = models.ForeignKey(NotificationTemplate, null=True, blank=True, on_delete=models.SET_NULL, related_name="campaigns")
+    subject = models.CharField(max_length=180, blank=True)
+    body = models.TextField(blank=True)
+    channel = models.CharField(max_length=20, choices=Channel.choices, default=Channel.IN_APP)
+    consent_purpose = models.CharField(max_length=32, choices=ConsentPurpose.choices, default=ConsentPurpose.MARKETING)
+    recipient_count = models.PositiveIntegerField(default=0)
+    calculated_at = models.DateTimeField(null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="created_campaigns")
+    reviewed_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="reviewed_campaigns")
+    confirmed_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="confirmed_campaigns")
+    notification = models.OneToOneField(NotificationMessage, null=True, blank=True, on_delete=models.SET_NULL, related_name="campaign")
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["branch", "status"]), models.Index(fields=["segment_type", "created_at"])]
+
+    def __str__(self):
+        return self.name
+
+
+class CampaignRecipient(TimeStampedModel):
+    campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name="recipient_snapshots")
+    customer = models.ForeignKey("customers.Customer", null=True, blank=True, on_delete=models.SET_NULL, related_name="campaign_snapshots")
+    display_name_snapshot = models.CharField(max_length=180)
+    email_snapshot = models.EmailField(blank=True)
+    phone_snapshot = models.CharField(max_length=30, blank=True)
+    rendered_subject = models.CharField(max_length=180, blank=True)
+    rendered_body = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [models.UniqueConstraint(fields=["campaign", "customer"], name="unique_campaign_customer_snapshot")]
+        indexes = [models.Index(fields=["campaign", "created_at"])]
+
+    def __str__(self):
+        return f"{self.campaign} â†’ {self.display_name_snapshot}"

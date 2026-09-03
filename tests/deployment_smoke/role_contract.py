@@ -34,13 +34,15 @@ ROLE_PERMISSION_MAP = {
         "dashboard.view", "vehicles.view", "vehicles.manage", "inventory.view", "inventory.manage_stock",
         "customers.view", "customers.manage", "sales.quote", "sales.reserve", "sales.sell", "invoices.view",
         "invoices.issue", "documents.view", "documents.manage", "documents.download_private", "notifications.view",
-        "notifications.send", "notifications.manage_templates", "reports.view", "imports.manage", "data.export",
+        "notifications.send", "notifications.manage_templates", "campaigns.view", "campaigns.manage",
+        "campaigns.send", "reports.view", "imports.manage", "data.export",
         "leads.view", "leads.manage", "leads.assign", "leads.export", "analytics.view", "analytics.export",
         "privacy.view", "privacy.manage", "privacy.export", "help.view",
     },
     "gerente_comercial": {
         "dashboard.view", "vehicles.view", "customers.view", "sales.quote", "sales.reserve", "sales.sell",
         "invoices.view", "documents.view", "documents.download_private", "notifications.view", "notifications.send",
+        "campaigns.view", "campaigns.manage", "campaigns.send",
         "reports.view", "leads.view", "leads.manage", "leads.assign", "leads.export", "analytics.view",
         "analytics.export", "help.view",
     },
@@ -54,7 +56,7 @@ ROLE_PERMISSION_MAP = {
     },
     "asesor_postventa": {
         "dashboard.view", "customers.view", "documents.view", "documents.download_private", "notifications.view",
-        "notifications.send", "help.view",
+        "notifications.send", "post_sales.view", "post_sales.manage", "help.view",
     },
     "facturacion": {
         "dashboard.view", "sales.sell", "invoices.view", "invoices.issue", "invoices.manage", "invoices.void",
@@ -63,8 +65,9 @@ ROLE_PERMISSION_MAP = {
     },
     "bodega": {"dashboard.view", "inventory.view", "inventory.manage_stock", "help.view"},
     "marketing": {
-        "dashboard.view", "vehicles.view", "vehicles.manage", "vehicles.publish", "imports.manage",
-        "analytics.view", "help.view",
+        "dashboard.view", "vehicles.view", "vehicles.manage", "vehicles.publish", "customers.view",
+        "notifications.view", "notifications.send", "notifications.manage_templates", "campaigns.view",
+        "campaigns.manage", "campaigns.send", "imports.manage", "analytics.view", "help.view",
     },
     "soporte_cliente": {
         "dashboard.view", "customers.view", "documents.view", "notifications.view", "notifications.send",

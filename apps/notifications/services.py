@@ -1,12 +1,20 @@
 from __future__ import annotations
 
-from django.core.exceptions import ValidationError
+import re
+from datetime import timedelta
+
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import OuterRef, Q, Subquery
 from django.utils import timezone
 
 from apps.audit.services import audit_log
 from apps.accounts.scopes import accessible_branch_ids, accessible_users_queryset
-from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.common.modules import is_module_enabled
+from apps.customers.models import Customer
+from apps.notifications.models import Campaign, CampaignRecipient, NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.privacy.models import ConsentRecord
+from apps.sales.models import SaleRecord
 
 
 def _message_snapshot(message: NotificationMessage):
@@ -63,6 +71,8 @@ def create_notification_message(*, actor, form, dedup_key="") -> NotificationMes
     if dedup_key:
         existing = NotificationMessage.objects.select_for_update().filter(dedup_key=dedup_key).first()
         if existing:
+            if branch_ids is not None and existing.branch_id not in branch_ids:
+                raise PermissionDenied("La notificaciÃ³n idempotente estÃ¡ fuera de tu alcance.")
             return existing
     message = form.save(commit=False)
     message.sender = actor if getattr(actor, "is_authenticated", False) else None
@@ -76,7 +86,11 @@ def create_notification_message(*, actor, form, dedup_key="") -> NotificationMes
             message.save()
     except IntegrityError:
         if dedup_key:
-            return NotificationMessage.objects.get(dedup_key=dedup_key)
+            existing = NotificationMessage.objects.filter(dedup_key=dedup_key).first()
+            if existing:
+                if branch_ids is not None and existing.branch_id not in branch_ids:
+                    raise PermissionDenied("La notificaciÃ³n idempotente estÃ¡ fuera de tu alcance.")
+                return existing
         raise
     recipients = []
     for user in users:
@@ -160,3 +174,220 @@ def archive_notification_template(*, actor, template: NotificationTemplate) -> N
     template.soft_delete()
     audit_log(user=actor, action="notifications.template.archive", target=template, before=before, after={"is_active": False, "is_deleted": True})
     return template
+
+
+CAMPAIGN_VARIABLES = {"customer_name", "branch_name", "campaign_name"}
+MAX_CAMPAIGN_RECIPIENTS = 10_000
+
+
+def _validate_campaign_text(value):
+    variables = set(re.findall(r"{([a-zA-Z_][a-zA-Z0-9_]*)}", value or ""))
+    unsupported = variables - CAMPAIGN_VARIABLES
+    remainder = value or ""
+    for variable in variables:
+        remainder = remainder.replace(f"{{{variable}}}", "")
+    if unsupported or "{" in remainder or "}" in remainder:
+        raise ValidationError("La plantilla contiene variables no permitidas.")
+
+
+def render_campaign_text(*, text, campaign, customer_name):
+    _validate_campaign_text(text)
+    values = {
+        "customer_name": customer_name,
+        "branch_name": campaign.branch.name,
+        "campaign_name": campaign.name,
+    }
+    rendered = text
+    for variable, value in values.items():
+        rendered = rendered.replace(f"{{{variable}}}", value or "")
+    return rendered
+
+
+def _locked_campaign(*, actor, campaign, permission_code):
+    locked = Campaign.objects.select_for_update().select_related("branch").get(pk=campaign.pk, is_deleted=False)
+    branch_ids = accessible_branch_ids(actor, permission_codes=(permission_code,))
+    if branch_ids is not None and locked.branch_id not in branch_ids:
+        raise PermissionDenied("La campaÃ±a estÃ¡ fuera de tu alcance de sucursal.")
+    return locked
+
+
+@transaction.atomic
+def create_campaign(*, actor, form):
+    campaign = form.save(commit=False)
+    branch_ids = accessible_branch_ids(actor, permission_codes=("campaigns.manage",))
+    if branch_ids is not None and campaign.branch_id not in branch_ids:
+        raise PermissionDenied("La campaÃ±a estÃ¡ fuera de tu alcance de sucursal.")
+    campaign.created_by = actor
+    campaign.status = Campaign.Status.DRAFT
+    campaign.save()
+    audit_log(user=actor, action="campaigns.create", target=campaign, branch=campaign.branch, after={"segment_type": campaign.segment_type})
+    return campaign
+
+
+def _with_current_campaign_consent(customers, campaign):
+    latest_consent = ConsentRecord.objects.filter(
+        customer_id=OuterRef("pk"), purpose=campaign.consent_purpose
+    ).order_by("-accepted_at", "-created_at")
+    return customers.annotate(
+        latest_campaign_consent=Subquery(latest_consent.values("status")[:1])
+    ).filter(latest_campaign_consent=ConsentRecord.Status.GRANTED)
+
+
+def _campaign_customers(campaign):
+    customers = _with_current_campaign_consent(
+        Customer.objects.filter(is_deleted=False, assigned_branch=campaign.branch), campaign
+    )
+    if campaign.segment_type == Campaign.SegmentType.RECENT:
+        customers = customers.filter(updated_at__gte=timezone.now() - timedelta(days=campaign.inactivity_days))
+    elif campaign.segment_type == Campaign.SegmentType.INACTIVE:
+        cutoff = timezone.now() - timedelta(days=campaign.inactivity_days)
+        customers = customers.filter(Q(status=Customer.Status.INACTIVE) | Q(updated_at__lt=cutoff))
+    elif campaign.segment_type == Campaign.SegmentType.BUYERS:
+        customers = customers.filter(sales__status=SaleRecord.Status.SOLD, sales__is_deleted=False)
+    elif campaign.segment_type == Campaign.SegmentType.BRAND:
+        customers = customers.filter(
+            Q(sales__vehicle__brand=campaign.brand, sales__status=SaleRecord.Status.SOLD, sales__is_deleted=False)
+            | Q(vehicle_interests__vehicle__brand=campaign.brand)
+            | Q(vehicle_interests__brand__iexact=campaign.brand.name)
+        )
+    elif campaign.segment_type == Campaign.SegmentType.MODEL:
+        customers = customers.filter(
+            Q(sales__vehicle__model=campaign.vehicle_model, sales__status=SaleRecord.Status.SOLD, sales__is_deleted=False)
+            | Q(vehicle_interests__vehicle__model=campaign.vehicle_model)
+            | Q(vehicle_interests__model_name__iexact=campaign.vehicle_model.name)
+        )
+    elif campaign.segment_type == Campaign.SegmentType.CREATED_RANGE:
+        customers = customers.filter(created_at__date__range=(campaign.customer_created_from, campaign.customer_created_to))
+    elif campaign.segment_type == Campaign.SegmentType.SERVICE:
+        if not is_module_enabled("post_sales"):
+            raise ValidationError("El segmento de postventa no estÃ¡ disponible porque el mÃ³dulo estÃ¡ desactivado.")
+        customers = customers.filter(service_orders__is_deleted=False)
+    return customers.distinct().order_by("pk")
+
+
+@transaction.atomic
+def calculate_campaign_recipients(*, actor, campaign):
+    campaign = _locked_campaign(actor=actor, campaign=campaign, permission_code="campaigns.manage")
+    if campaign.status != Campaign.Status.DRAFT:
+        raise ValidationError("Solo una campaÃ±a en borrador puede calcular destinatarios.")
+    customers = _campaign_customers(campaign)
+    count = customers.count()
+    if not count:
+        raise ValidationError("El segmento no produjo destinatarios.")
+    if count > MAX_CAMPAIGN_RECIPIENTS:
+        raise ValidationError(f"El segmento supera el lÃ­mite de {MAX_CAMPAIGN_RECIPIENTS} destinatarios.")
+    CampaignRecipient.objects.bulk_create(
+        [
+            CampaignRecipient(
+                campaign=campaign,
+                customer=customer,
+                display_name_snapshot=customer.display_name,
+                email_snapshot=customer.email or "",
+                phone_snapshot=customer.phone or customer.whatsapp or "",
+            )
+            for customer in customers
+        ]
+    )
+    campaign.recipient_count = count
+    campaign.calculated_at = timezone.now()
+    campaign.status = Campaign.Status.REVIEW
+    campaign.save(update_fields=["recipient_count", "calculated_at", "status", "updated_at"])
+    audit_log(user=actor, action="campaigns.recipients_calculated", target=campaign, branch=campaign.branch, after={"recipient_count": count})
+    return campaign
+
+
+@transaction.atomic
+def prepare_campaign_message(*, actor, campaign, form):
+    campaign = _locked_campaign(actor=actor, campaign=campaign, permission_code="campaigns.manage")
+    if campaign.status != Campaign.Status.REVIEW:
+        raise ValidationError("La campaÃ±a debe tener destinatarios calculados antes de preparar el mensaje.")
+    template = form.cleaned_data.get("template")
+    subject = (form.cleaned_data.get("subject") or (template.subject if template else "")).strip()
+    body = (form.cleaned_data.get("body") or (template.body if template else "")).strip()
+    if not subject or not body:
+        raise ValidationError("Define asunto y mensaje, directamente o mediante una plantilla.")
+    _validate_campaign_text(subject)
+    _validate_campaign_text(body)
+    campaign.template = template
+    campaign.subject = subject
+    campaign.body = body
+    campaign.channel = form.cleaned_data["channel"]
+    campaign.reviewed_by = actor
+    campaign.reviewed_at = timezone.now()
+    campaign.status = Campaign.Status.READY
+    campaign.save(update_fields=["template", "subject", "body", "channel", "reviewed_by", "reviewed_at", "status", "updated_at"])
+    audit_log(user=actor, action="campaigns.message_prepared", target=campaign, branch=campaign.branch, after={"channel": campaign.channel})
+    return campaign
+
+
+def _deliver_campaign_in_app(*, campaign, recipients, actor):
+    message = NotificationMessage.objects.create(
+        title=render_campaign_text(text=campaign.subject, campaign=campaign, customer_name="Cliente")[:180],
+        body=render_campaign_text(text=campaign.body, campaign=campaign, customer_name="Cliente"),
+        message_type=NotificationMessage.MessageType.MESSAGE,
+        priority=NotificationMessage.Priority.NORMAL,
+        status=NotificationMessage.Status.SENT,
+        sender=actor,
+        template=campaign.template,
+        branch=campaign.branch,
+        dedup_key=f"campaign:{campaign.pk}:confirmed",
+        created_by=actor,
+    )
+    NotificationRecipient.objects.bulk_create(
+        [
+            NotificationRecipient(
+                notification=message,
+                recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+                customer=recipient.customer,
+                display_name_snapshot=recipient.display_name_snapshot,
+                email_snapshot=recipient.email_snapshot,
+            )
+            for recipient in recipients
+        ]
+    )
+    return message
+
+
+CAMPAIGN_CHANNEL_HANDLERS = {Campaign.Channel.IN_APP: _deliver_campaign_in_app}
+
+
+@transaction.atomic
+def confirm_campaign(*, actor, campaign):
+    campaign = _locked_campaign(actor=actor, campaign=campaign, permission_code="campaigns.send")
+    if campaign.status == Campaign.Status.SENT:
+        return campaign
+    if campaign.status != Campaign.Status.READY:
+        raise ValidationError("La campaÃ±a debe estar revisada y lista antes de confirmarla.")
+    recipient_qs = campaign.recipient_snapshots.select_related("customer")
+    snapshot_customer_ids = recipient_qs.values_list("customer_id", flat=True)
+    consented_customer_ids = _with_current_campaign_consent(
+        Customer.objects.filter(is_deleted=False, pk__in=snapshot_customer_ids), campaign
+    ).values("pk")
+    recipient_qs.exclude(customer_id__in=consented_customer_ids).delete()
+    recipients = list(recipient_qs)
+    if not recipients:
+        campaign.recipient_count = 0
+        campaign.status = Campaign.Status.CANCELLED
+        campaign.save(update_fields=["recipient_count", "status", "updated_at"])
+        audit_log(user=actor, action="campaigns.cancelled_no_consent", target=campaign, branch=campaign.branch)
+        return campaign
+    if campaign.recipient_count != len(recipients):
+        campaign.recipient_count = len(recipients)
+        campaign.save(update_fields=["recipient_count", "updated_at"])
+    rendered_at = timezone.now()
+    for recipient in recipients:
+        recipient.rendered_subject = render_campaign_text(text=campaign.subject, campaign=campaign, customer_name=recipient.display_name_snapshot)[:180]
+        recipient.rendered_body = render_campaign_text(text=campaign.body, campaign=campaign, customer_name=recipient.display_name_snapshot)
+        recipient.updated_at = rendered_at
+    CampaignRecipient.objects.bulk_update(recipients, ["rendered_subject", "rendered_body", "updated_at"])
+    handler = CAMPAIGN_CHANNEL_HANDLERS.get(campaign.channel)
+    if not handler:
+        raise ValidationError("El canal seleccionado no estÃ¡ configurado.")
+    message = handler(campaign=campaign, recipients=recipients, actor=actor)
+    campaign.notification = message
+    campaign.confirmed_by = actor
+    campaign.confirmed_at = timezone.now()
+    campaign.status = Campaign.Status.SENT
+    campaign.save(update_fields=["notification", "confirmed_by", "confirmed_at", "status", "updated_at"])
+    audit_log(user=actor, action="campaigns.confirmed", target=campaign, branch=campaign.branch, after={"notification_id": message.pk, "recipient_count": len(recipients)})
+    return campaign
