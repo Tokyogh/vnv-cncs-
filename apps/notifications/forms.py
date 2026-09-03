@@ -3,6 +3,7 @@ from __future__ import annotations
 from django import forms
 
 from apps.accounts.models import User
+from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
 from apps.branches.models import Branch
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
@@ -25,10 +26,11 @@ class NotificationSearchForm(forms.Form):
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["message_type"].choices = [("", "Todos los tipos")] + list(NotificationMessage.MessageType.choices)
         self.fields["priority"].choices = [("", "Todas las prioridades")] + list(NotificationMessage.Priority.choices)
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=("notifications.send",))
         self.fields["branch"].empty_label = "Todas las sucursales"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
@@ -93,17 +95,21 @@ class NotificationMessageForm(forms.ModelForm):
         widgets = {"body": forms.Textarea(attrs={"rows": 7, "placeholder": "Escribe un mensaje claro, breve y accionable."})}
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["template"].queryset = NotificationTemplate.objects.filter(is_deleted=False, is_active=True).order_by("template_type", "name")
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
-        self.fields["recipient_users"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
-        self.fields["recipient_customers"].queryset = Customer.objects.filter(is_deleted=False).order_by("business_name", "first_name", "last_name")
-        self.fields["related_customer"].queryset = Customer.objects.filter(is_deleted=False).order_by("business_name", "first_name", "last_name")
-        self.fields["related_vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model").order_by("brand__name", "model__name", "-year")
-        self.fields["related_sale"].queryset = SaleRecord.objects.filter(is_deleted=False).select_related("customer").order_by("-created_at")
-        self.fields["related_document"].queryset = PrivateDocument.objects.filter(is_deleted=False).order_by("-created_at")
+        permission_codes = ("notifications.send",)
+        branches = accessible_branches_queryset(user, permission_codes=permission_codes)
+        self.fields["branch"].queryset = branches
+        self.fields["recipient_users"].queryset = accessible_users_queryset(user, permission_codes=permission_codes)
+        customers = scope_queryset_to_user_branches(Customer.objects.filter(is_deleted=False), user=user, permission_codes=permission_codes, branch_lookup="assigned_branch").order_by("business_name", "first_name", "last_name")
+        self.fields["recipient_customers"].queryset = customers
+        self.fields["related_customer"].queryset = customers
+        self.fields["related_vehicle"].queryset = scope_queryset_to_user_branches(Vehicle.objects.filter(is_deleted=False).select_related("brand", "model"), user=user, permission_codes=permission_codes).order_by("brand__name", "model__name", "-year")
+        self.fields["related_sale"].queryset = scope_queryset_to_user_branches(SaleRecord.objects.filter(is_deleted=False).select_related("customer"), user=user, permission_codes=permission_codes).order_by("-created_at")
+        self.fields["related_document"].queryset = scope_queryset_to_user_branches(PrivateDocument.objects.filter(is_deleted=False), user=user, permission_codes=permission_codes).order_by("-created_at")
         self.fields["template"].required = False
-        self.fields["branch"].required = False
+        self.fields["branch"].required = user is not None and accessible_branch_ids(user, permission_codes=permission_codes) is not None
         self.fields["related_customer"].required = False
         self.fields["related_vehicle"].required = False
         self.fields["related_sale"].required = False
@@ -135,6 +141,14 @@ class NotificationMessageForm(forms.ModelForm):
         customers = cleaned.get("recipient_customers")
         if not users and not customers:
             raise forms.ValidationError("Selecciona al menos un destinatario interno o cliente.")
+        branch = cleaned.get("branch")
+        if branch:
+            for field_name, branch_attr in {"related_customer": "assigned_branch_id", "related_vehicle": "branch_id", "related_sale": "branch_id", "related_document": "branch_id"}.items():
+                obj = cleaned.get(field_name)
+                if obj and getattr(obj, branch_attr, None) not in {None, branch.pk}:
+                    self.add_error(field_name, "El registro relacionado debe pertenecer a la sucursal seleccionada.")
+            if customers and customers.exclude(assigned_branch_id=branch.pk).exists():
+                self.add_error("recipient_customers", "Todos los clientes deben pertenecer a la sucursal seleccionada.")
         return cleaned
 
 

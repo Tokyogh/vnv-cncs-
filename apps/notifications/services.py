@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.audit.services import audit_log
+from apps.accounts.scopes import accessible_branch_ids, accessible_users_queryset
 from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
 
 
@@ -35,18 +36,48 @@ def _customer_display_name(customer):
 
 
 @transaction.atomic
-def create_notification_message(*, actor, form) -> NotificationMessage:
+def create_notification_message(*, actor, form, dedup_key="") -> NotificationMessage:
     users = list(form.cleaned_data.get("recipient_users") or [])
     customers = list(form.cleaned_data.get("recipient_customers") or [])
     if not users and not customers:
         raise ValidationError("Selecciona al menos un usuario interno o cliente destinatario.")
+    branch_ids = accessible_branch_ids(actor, permission_codes=("notifications.send",))
+    branch = form.cleaned_data.get("branch")
+    if branch_ids is not None:
+        if not branch or branch.pk not in branch_ids:
+            raise ValidationError("Selecciona una sucursal autorizada para enviar la notificaciÃ³n.")
+        if any(customer.assigned_branch_id != branch.pk for customer in customers):
+            raise ValidationError("Los clientes destinatarios deben pertenecer a la sucursal seleccionada.")
+        allowed_user_ids = set(accessible_users_queryset(actor, permission_codes=("notifications.send",)).values_list("pk", flat=True))
+        if any(user.pk not in allowed_user_ids for user in users):
+            raise ValidationError("Uno o mÃ¡s usuarios destinatarios estÃ¡n fuera de tu alcance.")
+        related_branch_ids = [
+            getattr(form.cleaned_data.get("related_customer"), "assigned_branch_id", None),
+            getattr(form.cleaned_data.get("related_vehicle"), "branch_id", None),
+            getattr(form.cleaned_data.get("related_sale"), "branch_id", None),
+            getattr(form.cleaned_data.get("related_document"), "branch_id", None),
+        ]
+        if any(related_branch_id not in {None, branch.pk} for related_branch_id in related_branch_ids):
+            raise ValidationError("Los registros relacionados deben pertenecer a la sucursal seleccionada.")
+    dedup_key = (dedup_key or "").strip()
+    if dedup_key:
+        existing = NotificationMessage.objects.select_for_update().filter(dedup_key=dedup_key).first()
+        if existing:
+            return existing
     message = form.save(commit=False)
     message.sender = actor if getattr(actor, "is_authenticated", False) else None
     message.created_by = actor if getattr(actor, "is_authenticated", False) else None
     message.status = NotificationMessage.Status.SENT
+    message.dedup_key = dedup_key
     if not message.sent_at:
         message.sent_at = timezone.now()
-    message.save()
+    try:
+        with transaction.atomic():
+            message.save()
+    except IntegrityError:
+        if dedup_key:
+            return NotificationMessage.objects.get(dedup_key=dedup_key)
+        raise
     recipients = []
     for user in users:
         recipients.append(

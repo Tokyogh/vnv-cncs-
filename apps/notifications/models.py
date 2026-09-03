@@ -75,6 +75,7 @@ class NotificationMessage(TimeStampedModel, SoftDeleteModel):
     related_vehicle = models.ForeignKey("vehicles.Vehicle", null=True, blank=True, on_delete=models.SET_NULL, related_name="notifications")
     related_sale = models.ForeignKey("sales.SaleRecord", null=True, blank=True, on_delete=models.SET_NULL, related_name="notifications")
     related_document = models.ForeignKey("documents.PrivateDocument", null=True, blank=True, on_delete=models.SET_NULL, related_name="notifications")
+    dedup_key = models.CharField(max_length=160, blank=True, db_index=True)
     sent_at = models.DateTimeField(default=timezone.now, db_index=True)
     created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="created_notifications")
 
@@ -86,6 +87,9 @@ class NotificationMessage(TimeStampedModel, SoftDeleteModel):
             models.Index(fields=["branch", "sent_at"]),
             models.Index(fields=["sender", "sent_at"]),
             models.Index(fields=["sent_at"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=["dedup_key"], condition=~models.Q(dedup_key=""), name="unique_notification_dedup_key"),
         ]
         verbose_name = "Notificación"
         verbose_name_plural = "Notificaciones"

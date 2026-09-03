@@ -68,7 +68,8 @@ def test_notification_manager_can_send_to_user_and_customer(notification_manager
             "branch": branch.pk,
             "recipient_users": [notification_user.pk],
             "recipient_customers": [customer.pk],
-        }
+        },
+        user=notification_manager,
     )
     assert form.is_valid(), form.errors
     message = create_notification_message(actor=notification_manager, form=form)
@@ -88,7 +89,8 @@ def test_inbox_marks_message_read_when_opened(client, notification_manager, noti
             "priority": NotificationMessage.Priority.NORMAL,
             "recipient_users": [notification_user.pk],
             "recipient_customers": [],
-        }
+        },
+        user=notification_manager,
     )
     assert form.is_valid(), form.errors
     message = create_notification_message(actor=notification_manager, form=form)

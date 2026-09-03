@@ -2,13 +2,20 @@ from __future__ import annotations
 
 from django.db.models import Count, Q
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
 
 
-def notification_messages_queryset(*, query="", message_type="", priority="", branch=None):
+def notification_messages_queryset(*, user, permission_code="notifications.send", include_personal=True, query="", message_type="", priority="", branch=None):
     qs = NotificationMessage.objects.filter(is_deleted=False).select_related(
         "sender", "branch", "related_customer", "related_vehicle", "related_sale", "related_document", "template"
     ).prefetch_related("recipients")
+    branch_ids = accessible_branch_ids(user, permission_codes=(permission_code,))
+    if branch_ids is not None:
+        branch_filter = Q(branch_id__in=branch_ids)
+        if include_personal:
+            branch_filter |= Q(sender=user) | Q(recipients__user=user)
+        qs = qs.filter(branch_filter).distinct()
     if query:
         qs = qs.filter(
             Q(title__icontains=query)
@@ -34,10 +41,17 @@ def notification_messages_queryset(*, query="", message_type="", priority="", br
     return qs.annotate(total_recipients=Count("recipients", distinct=True)).order_by("-sent_at", "-created_at")
 
 
-def notification_detail_queryset():
-    return NotificationMessage.objects.filter(is_deleted=False).select_related(
+def notification_detail_queryset(*, user, permission_code="notifications.send", include_personal=True):
+    qs = NotificationMessage.objects.filter(is_deleted=False).select_related(
         "sender", "branch", "related_customer", "related_vehicle", "related_sale", "related_document", "template"
     ).prefetch_related("recipients__user", "recipients__customer")
+    branch_ids = accessible_branch_ids(user, permission_codes=(permission_code,))
+    if branch_ids is None:
+        return qs
+    branch_filter = Q(branch_id__in=branch_ids)
+    if include_personal:
+        branch_filter |= Q(sender=user) | Q(recipients__user=user)
+    return qs.filter(branch_filter).distinct()
 
 
 def user_inbox_queryset(user, *, query="", status=""):
@@ -54,7 +68,7 @@ def user_inbox_queryset(user, *, query="", status=""):
 
 
 def sent_notifications_queryset(user=None, *, query=""):
-    qs = notification_messages_queryset(query=query)
+    qs = notification_messages_queryset(user=user, query=query)
     if user is not None and not getattr(user, "is_superuser", False):
         qs = qs.filter(sender=user)
     return qs
@@ -73,6 +87,9 @@ def notification_metrics(user=None):
     messages = NotificationMessage.objects.filter(is_deleted=False)
     recipients = NotificationRecipient.objects.all()
     if user is not None and not getattr(user, "is_superuser", False):
+        branch_ids = accessible_branch_ids(user, permission_codes=("notifications.send",))
+        if branch_ids is not None:
+            messages = messages.filter(Q(branch_id__in=branch_ids) | Q(sender=user) | Q(recipients__user=user)).distinct()
         recipients = recipients.filter(user=user)
     return {
         "sent_messages": messages.filter(status=NotificationMessage.Status.SENT).count(),

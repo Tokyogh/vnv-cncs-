@@ -5,7 +5,7 @@ from rest_framework.response import Response
 
 from apps.notifications.api.serializers import NotificationMessageSerializer, NotificationRecipientSerializer, NotificationTemplateSerializer
 from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
-from apps.notifications.selectors import notification_metrics
+from apps.notifications.selectors import notification_messages_queryset, notification_metrics
 from apps.notifications.services import mark_recipient_read
 
 
@@ -28,6 +28,16 @@ class NotificationMessageViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ["title", "body", "sender__email", "related_customer__first_name", "related_customer__last_name", "related_customer__business_name", "related_vehicle__vin", "related_vehicle__plate", "related_sale__number"]
     ordering_fields = ["sent_at", "created_at", "priority"]
 
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False) or not getattr(self.request.user, "is_authenticated", False):
+            return self.queryset.none()
+        user = self.request.user
+        permission_code = "notifications.send" if user.has_perm_code("notifications.send") else "notifications.view"
+        qs = notification_messages_queryset(user=user, permission_code=permission_code, include_personal=False)
+        if not user.is_superuser and not user.has_perm_code("notifications.send"):
+            qs = qs.filter(recipients__user=user).distinct()
+        return qs
+
     @action(detail=False, methods=["get"], url_path="metrics")
     def metrics(self, request):
         return Response(notification_metrics(request.user))
@@ -45,13 +55,20 @@ class NotificationRecipientViewSet(viewsets.ReadOnlyModelViewSet):
         if getattr(self, "swagger_fake_view", False) or not getattr(self.request.user, "is_authenticated", False):
             return self.queryset
         qs = NotificationRecipient.objects.select_related("notification", "user", "customer")
-        if self.request.user.is_superuser or self.request.user.has_perm_code("notifications.send"):
+        user = self.request.user
+        if user.is_superuser:
             return qs
-        return qs.filter(user=self.request.user)
+        if user.has_perm_code("notifications.send"):
+            return qs.filter(notification_id__in=notification_messages_queryset(user=user, include_personal=False).values("pk"))
+        return qs.filter(user=user)
 
     @action(detail=True, methods=["post"], url_path="mark-read")
     def mark_read(self, request, pk=None):
         recipient = self.get_object()
+        if recipient.user_id != request.user.id:
+            from rest_framework.exceptions import PermissionDenied
+
+            raise PermissionDenied("Solo el destinatario puede marcar la notificaciÃ³n como leÃ­da.")
         mark_recipient_read(actor=request.user, recipient=recipient)
         return Response(self.get_serializer(recipient).data)
 

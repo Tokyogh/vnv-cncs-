@@ -70,7 +70,7 @@ class InternalNotificationSentView(NotificationPermissionFallbackMixin, ListView
     paginate_by = 20
 
     def get_queryset(self):
-        self.search_form = NotificationSearchForm(self.request.GET)
+        self.search_form = NotificationSearchForm(self.request.GET, user=self.request.user)
         query = message_type = priority = ""
         branch = None
         if self.search_form.is_valid():
@@ -78,7 +78,8 @@ class InternalNotificationSentView(NotificationPermissionFallbackMixin, ListView
             message_type = self.search_form.cleaned_data.get("message_type", "")
             priority = self.search_form.cleaned_data.get("priority", "")
             branch = self.search_form.cleaned_data.get("branch")
-        qs = notification_messages_queryset(query=query, message_type=message_type, priority=priority, branch=branch)
+        permission_code = "notifications.send" if self.request.user.has_perm_code("notifications.send") else "notifications.view"
+        qs = notification_messages_queryset(user=self.request.user, permission_code=permission_code, include_personal=False, query=query, message_type=message_type, priority=priority, branch=branch)
         if not self.request.user.is_superuser and not self.request.user.has_perm_code("notifications.send"):
             qs = qs.filter(recipients__user=self.request.user).distinct()
         return qs
@@ -95,6 +96,11 @@ class InternalNotificationComposeView(PermissionCodeRequiredMixin, CreateView):
     model = NotificationMessage
     form_class = NotificationMessageForm
     template_name = "notifications/internal/message_form.html"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
 
     def form_valid(self, form):
         try:
@@ -117,7 +123,10 @@ class InternalNotificationDetailView(NotificationPermissionFallbackMixin, Detail
     context_object_name = "notification"
 
     def get_queryset(self):
-        return notification_detail_queryset()
+        user = self.request.user
+        if user.has_perm_code("notifications.send"):
+            return notification_detail_queryset(user=user)
+        return notification_detail_queryset(user=user, permission_code="notifications.view").filter(recipients__user=user).distinct()
 
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
@@ -133,7 +142,9 @@ class InternalNotificationDetailView(NotificationPermissionFallbackMixin, Detail
         user_recipient = self.object.recipients.filter(user=self.request.user).first()
         if user_recipient and user_recipient.status == NotificationRecipient.DeliveryStatus.UNREAD:
             mark_recipient_read(actor=self.request.user, recipient=user_recipient)
-        ctx["recipients"] = self.object.recipients.select_related("user", "customer")
+        can_manage = notification_detail_queryset(user=self.request.user, include_personal=False).filter(pk=self.object.pk).exists()
+        recipients = self.object.recipients.select_related("user", "customer")
+        ctx["recipients"] = recipients if can_manage else recipients.filter(user=self.request.user)
         ctx["user_recipient"] = user_recipient
         return ctx
 
@@ -150,7 +161,7 @@ class InternalNotificationArchiveMessageView(PermissionCodeRequiredMixin, View):
     permission_code = "notifications.send"
 
     def post(self, request, pk):
-        notification = get_object_or_404(notification_detail_queryset(), pk=pk)
+        notification = get_object_or_404(notification_detail_queryset(user=request.user, include_personal=False), pk=pk)
         archive_message(actor=request.user, message=notification)
         messages.success(request, "Notificación archivada correctamente.")
         return redirect("notifications_internal:sent")
