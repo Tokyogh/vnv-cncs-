@@ -32,6 +32,7 @@ ACTION_RULES = {
     "security.2fa.verified": (AuditLog.Category.AUTHENTICATION, AuditLog.Severity.INFO, AuditLog.Result.SUCCESS),
     "security.session.revoked": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
     "security.policy.updated": (AuditLog.Category.CONFIGURATION, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
+    "continuity.policy.updated": (AuditLog.Category.CONFIGURATION, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
     "security.password.changed": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
     "accounts.password.admin_set": (AuditLog.Category.SECURITY, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),
     "accounts.role.remove": (AuditLog.Category.AUTHORIZATION, AuditLog.Severity.HIGH, AuditLog.Result.SUCCESS),

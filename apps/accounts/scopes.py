@@ -25,6 +25,10 @@ def accessible_branch_ids(user, *, permission_codes: Iterable[str]) -> tuple[int
     return tuple(assignments.exclude(branch__isnull=True).values_list("branch_id", flat=True).distinct())
 
 
+def has_global_permission(user, permission_code: str) -> bool:
+    return accessible_branch_ids(user, permission_codes=(permission_code,)) is None
+
+
 def scope_queryset_to_user_branches(queryset: QuerySet, *, user, permission_codes: Iterable[str], branch_lookup: str = "branch") -> QuerySet:
     branch_ids = accessible_branch_ids(user, permission_codes=permission_codes)
     if branch_ids is None:

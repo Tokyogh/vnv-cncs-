@@ -1,13 +1,14 @@
 from rest_framework.permissions import BasePermission
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
+from apps.accounts.scopes import has_global_permission
 from apps.continuity.api.serializers import BackupPolicySerializer, BackupRecordSerializer, RestoreDrillSerializer
 from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill
 
 
 class ContinuityPermission(BasePermission):
     def has_permission(self, request, view):
-        return bool(request.user and request.user.is_authenticated and request.user.has_perm_code("continuity.view"))
+        return has_global_permission(request.user, "continuity.view")
 
 
 class BackupPolicyViewSet(ReadOnlyModelViewSet):

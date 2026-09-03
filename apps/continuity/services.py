@@ -19,6 +19,39 @@ from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill
 
 logger = logging.getLogger(__name__)
 BACKUP_FOLDER = "backups"
+BACKUP_POLICY_FIELDS = (
+    "name",
+    "is_active",
+    "frequency",
+    "retention_days",
+    "include_database",
+    "include_media",
+    "include_private",
+    "external_copy_required",
+    "destination_hint",
+    "next_review_at",
+    "notes",
+)
+
+
+@transaction.atomic
+def update_backup_policy(*, actor, policy: BackupPolicy, values: dict) -> BackupPolicy:
+    current = BackupPolicy.objects.select_for_update().get(pk=policy.pk)
+    before = {field: getattr(current, field) for field in BACKUP_POLICY_FIELDS}
+    for field in BACKUP_POLICY_FIELDS:
+        if field in values:
+            setattr(current, field, values[field])
+    current.full_clean()
+    current.save(update_fields=[*BACKUP_POLICY_FIELDS, "updated_at"])
+    audit_log(
+        user=actor,
+        action="continuity.policy.updated",
+        target=current,
+        before=before,
+        after={field: getattr(current, field) for field in BACKUP_POLICY_FIELDS},
+        is_sensitive=True,
+    )
+    return current
 
 
 def sha256_file(path: Path) -> str:

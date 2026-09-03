@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView, UpdateView
 
+from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.audit.services import audit_log
 from apps.continuity.forms import BackupCreateForm, BackupPolicyForm, RestoreDrillForm, RestoreDrillResultForm
@@ -15,6 +16,7 @@ from apps.continuity.services import (
     complete_restore_drill,
     create_backup_record,
     create_restore_drill,
+    update_backup_policy,
     verify_backup,
 )
 from apps.continuity.dispatch import enqueue_backup
@@ -22,6 +24,11 @@ from apps.continuity.dispatch import enqueue_backup
 
 class ContinuityAccessMixin(PermissionCodeRequiredMixin):
     permission_code = "continuity.view"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not has_global_permission(request.user, self.permission_code):
+            raise PermissionDenied("Esta operación de continuidad requiere un permiso global.")
+        return super().dispatch(request, *args, **kwargs)
 
 
 class ContinuityDashboardView(ContinuityAccessMixin, TemplateView):
@@ -54,9 +61,9 @@ class BackupDetailView(ContinuityAccessMixin, DetailView):
 
 
 class BackupCreateView(ContinuityAccessMixin, View):
+    permission_code = "continuity.manage"
+
     def post(self, request):
-        if not request.user.has_perm_code("continuity.manage"):
-            raise PermissionDenied("No tienes permiso para ejecutar backups.")
         form = BackupCreateForm(request.POST)
         if not form.is_valid():
             messages.error(request, "Revisa los datos del backup.")
@@ -79,9 +86,9 @@ class BackupCreateView(ContinuityAccessMixin, View):
 
 
 class BackupVerifyView(ContinuityAccessMixin, View):
+    permission_code = "continuity.manage"
+
     def post(self, request, public_id):
-        if not request.user.has_perm_code("continuity.manage"):
-            raise PermissionDenied("No tienes permiso para verificar backups.")
         record = get_object_or_404(BackupRecord, public_id=public_id)
         result = verify_backup(record, actor=request.user)
         messages.success(request, "Backup íntegro y verificado.") if result["valid"] else messages.error(
@@ -91,9 +98,9 @@ class BackupVerifyView(ContinuityAccessMixin, View):
 
 
 class BackupDownloadView(ContinuityAccessMixin, View):
+    permission_code = "continuity.manage"
+
     def get(self, request, public_id):
-        if not request.user.has_perm_code("continuity.manage"):
-            raise PermissionDenied("No tienes permiso para descargar backups.")
         record = get_object_or_404(
             BackupRecord, public_id=public_id, status__in=[BackupRecord.Status.COMPLETED, BackupRecord.Status.VERIFIED]
         )
@@ -112,12 +119,13 @@ class BackupDownloadView(ContinuityAccessMixin, View):
 
 
 class BackupPolicyUpdateView(ContinuityAccessMixin, UpdateView):
+    permission_code = "continuity.manage"
     template_name = "continuity/internal/policy_form.html"
     form_class = BackupPolicyForm
 
     def dispatch(self, request, *args, **kwargs):
-        if not request.user.has_perm_code("continuity.manage"):
-            raise PermissionDenied("No tienes permiso para configurar continuidad.")
+        if not request.user.is_authenticated or not has_global_permission(request.user, self.permission_code):
+            return super().dispatch(request, *args, **kwargs)
         self.object, _ = BackupPolicy.objects.get_or_create(name="Política principal")
         return super().dispatch(request, *args, **kwargs)
 
@@ -125,15 +133,19 @@ class BackupPolicyUpdateView(ContinuityAccessMixin, UpdateView):
         return self.object
 
     def form_valid(self, form):
-        form.save()
+        self.object = update_backup_policy(
+            actor=self.request.user,
+            policy=self.object,
+            values=form.cleaned_data,
+        )
         messages.success(self.request, "Política de backup actualizada.")
         return redirect("continuity:dashboard")
 
 
 class RestoreDrillCreateView(ContinuityAccessMixin, View):
+    permission_code = "continuity.restore"
+
     def post(self, request):
-        if not request.user.has_perm_code("continuity.restore"):
-            raise PermissionDenied("No tienes permiso para preparar restauraciones.")
         form = RestoreDrillForm(request.POST)
         if form.is_valid():
             drill = create_restore_drill(actor=request.user, **form.cleaned_data)
@@ -157,9 +169,9 @@ class RestoreDrillDetailView(ContinuityAccessMixin, DetailView):
 
 
 class RestoreDrillCompleteView(ContinuityAccessMixin, View):
+    permission_code = "continuity.restore"
+
     def post(self, request, public_id):
-        if not request.user.has_perm_code("continuity.restore"):
-            raise PermissionDenied("No tienes permiso para registrar restauraciones.")
         drill = get_object_or_404(RestoreDrill, public_id=public_id)
         form = RestoreDrillResultForm(request.POST, instance=drill)
         if form.is_valid():
