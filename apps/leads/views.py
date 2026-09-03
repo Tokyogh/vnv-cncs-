@@ -16,6 +16,7 @@ from openpyxl.styles import Font, PatternFill
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction
+from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
 from apps.leads.forms import (
     InternalLeadForm,
     LeadActivityForm,
@@ -67,6 +68,8 @@ class PublicLeadRequestView(View):
         return render(request, self.template_name, {"form": form, "vehicle": vehicle})
 
     def post(self, request, vehicle_id=None):
+        if public_rate_limit_exceeded(request, scope="lead-request"):
+            return public_rate_limited_response()
         vehicle = self._vehicle(vehicle_id)
         form = PublicLeadForm(request.POST, vehicle=vehicle)
         if form.is_valid():

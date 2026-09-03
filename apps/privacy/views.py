@@ -11,6 +11,7 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.audit.services import audit_log
+from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
 from apps.privacy.forms import InternalDataSubjectRequestForm, PublicDataSubjectRequestForm, RequestStatusForm, RetentionPolicyForm
 from apps.privacy.models import DataExportJob, DataSubjectRequest, RetentionPolicy
 from apps.privacy.selectors import (
@@ -27,6 +28,11 @@ class PublicDataSubjectRequestView(CreateView):
     template_name = "privacy/public/request_form.html"
     form_class = PublicDataSubjectRequestForm
     success_url = reverse_lazy("privacy_public:thanks")
+
+    def post(self, request, *args, **kwargs):
+        if public_rate_limit_exceeded(request, scope="privacy-request"):
+            return public_rate_limited_response()
+        return super().post(request, *args, **kwargs)
 
     @transaction.atomic
     def form_valid(self, form):
