@@ -16,7 +16,7 @@ Revisa:
 La imagen NGINX de Vinova Pro usa una base oficial no privilegiada, estable y fijada por digest:
 
 ```text
-ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:dcea25a6593307a74b09e59a47f8695c4d56943750e45add532ae0bf8b24bfd6
+ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:9b87ad3dd9f431c733f19dfb278c7eb3dba9dca381942c79818bb42f1a566a83
 ```
 
 Contrato esperado:
@@ -92,9 +92,19 @@ Por defecto se aplica `--ignore-unfixed`: el gate bloquea vulnerabilidades `HIGH
 
 ## Estado de esta entrega
 
-La actualización estática de Dockerfile, digest, UID esperado, puertos, Compose, templates, entrypoint, manifest y scripts está incorporada. En el entorno donde se preparó el ZIP no están disponibles Docker ni Trivy; por tanto, el build real, la comprobación runtime de UID y los dos gates Trivy posteriores al cambio permanecen marcados como pendientes.
+La actualización estática de Dockerfile, digest, UID esperado, puertos, Compose, templates, entrypoint, manifest y scripts está incorporada. El digest BASE se actualizó intencionalmente (2026-09-04) al rebuild `sha256:9b87ad3d...` del mismo tag `1.30.4-alpine3.24`, que incorpora openssl 3.5.8-r0 y libexpat 2.8.4-r0; el gate Trivy de la imagen BASE inicial quedó con 4 HIGH corrigibles (CVE-2026-14456, CVE-2026-66046, CVE-2026-76641).
 
-No debe cambiarse ese estado a `passed` hasta conservar salida real o reportes JSON de la ejecución correspondiente.
+Estado (2026-09-04, Trivy 0.72.0, Docker 29.6.1): **passed** con evidencia real reproducida vía `scripts\validate-nginx-security.ps1`:
+
+```text
+Docker build: aprobado
+uid=101(nginx)
+misconfig HIGH=0, CRITICAL=0
+image vuln --ignore-unfixed HIGH=0, CRITICAL=0
+exit_code=0
+```
+
+Reportes JSON conservados en `security-reports/trivy-nginx-config.json` y `security-reports/trivy-nginx-image.json` (excluidos de Git y del ZIP según política de entrega).
 
 ## Política de entrega
 

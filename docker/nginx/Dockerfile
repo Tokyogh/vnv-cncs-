@@ -1,7 +1,8 @@
 # NGINX estable, no privilegiado y fijado por digest para builds reproducibles.
 # Tag: 1.30.4-alpine3.24
-# Digest OCI (GHCR): sha256:dcea25a6593307a74b09e59a47f8695c4d56943750e45add532ae0bf8b24bfd6
-FROM ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:dcea25a6593307a74b09e59a47f8695c4d56943750e45add532ae0bf8b24bfd6
+# Digest OCI (GHCR): sha256:9b87ad3dd9f431c733f19dfb278c7eb3dba9dca381942c79818bb42f1a566a83
+# Rebuild que incorpora openssl 3.5.8-r0 y libexpat 2.8.4-r0 (cierra CVE-2026-14456, CVE-2026-66046, CVE-2026-76641).
+FROM ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:9b87ad3dd9f431c733f19dfb278c7eb3dba9dca381942c79818bb42f1a566a83
 
 LABEL org.opencontainers.image.title="Vinova Pro NGINX" \
       org.opencontainers.image.version="1.0.1" \
