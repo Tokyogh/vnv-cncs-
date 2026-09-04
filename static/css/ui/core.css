@@ -13,14 +13,14 @@
    1. TOKENS — Light theme (default)
    ========================================= */
 :root {
-  /* Primary: Azul corporativo vivo y moderno */
-  --primary: #1557d3;
-  --primary-2: #0e3fa0;
-  --primary-3: #4a83e7;
-  --primary-soft: #eaf1fd;
-  --primary-soft-2: #d7e4fb;
+  /* Primary: Azul corporativo brillante (refinado light) */
+  --primary: #1769e8;
+  --primary-2: #0d53c9;
+  --primary-3: #6da1f6;
+  --primary-soft: #e9f2fe;
+  --primary-soft-2: #d2e4fd;
 
-  /* Navy profundo para contraste de marca */
+  /* Navy profundo para contraste/textear */
   --navy: #0b1f38;
   --navy-2: #122c4d;
 
@@ -28,22 +28,22 @@
   --accent: #c8a24a;
   --accent-soft: #f5edda;
 
-  /* Surfaces */
-  --bg: #f3f6fb;
+  /* Surfaces: blanco con tinte azul frio, aire luminoso */
+  --bg: #f5f9ff;
   --surface: #ffffff;
-  --surface-2: #f2f6fc;
-  --surface-3: #e7edf6;
+  --surface-2: #eef4fc;
+  --surface-3: #e2ecf9;
   --surface-raised: #ffffff;
 
-  /* Text */
-  --text: #0f2239;
-  --text-2: #425a73;
-  --muted: #607890;
+  /* Text: navy grafito azulado, nunca negro puro */
+  --text: #172a45;
+  --text-2: #40587a;
+  --muted: #5b7694;
   --on-primary: #ffffff;
 
-  /* Borders */
-  --border: #e2e9f2;
-  --border-strong: #c8d5e3;
+  /* Borders: muy ligeros, frios */
+  --border: #e3ebf6;
+  --border-strong: #c6d6ea;
 
   /* Semantic */
   --success: #0f9d6b;
@@ -56,11 +56,17 @@
   --info-bg: #e6f3fc;
   --neutral-bg: #edf1f7;
 
-  /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(12,28,49,.05);
-  --shadow-sm: 0 2px 10px rgba(12,28,49,.06);
-  --shadow: 0 6px 20px rgba(12,28,49,.08);
-  --shadow-lg: 0 16px 44px rgba(12,28,49,.12);
+  /* Soft accents (pequeñas superficies informativas) */
+  --blue-soft: #e7f0fe;
+  --cyan-soft: #e3f6fb;
+  --green-soft: #e4f7ef;
+  --violet-soft: #f0edfd;
+
+  /* Elevation: suaves, sin sombras pesadas */
+  --shadow-xs: 0 1px 2px rgba(15,40,80,.05);
+  --shadow-sm: 0 3px 12px rgba(15,40,80,.06);
+  --shadow: 0 8px 24px rgba(15,40,80,.08);
+  --shadow-lg: 0 18px 48px rgba(15,40,80,.12);
 
   /* Radius */
   --radius: 12px;
@@ -129,6 +135,12 @@
   --info: #6db2ee;
   --info-bg: #16314f;
   --neutral-bg: #1f3549;
+
+  /* Soft accents (espejo dark para tokens compartidos) */
+  --blue-soft: #16314f;
+  --cyan-soft: #12303d;
+  --green-soft: #123327;
+  --violet-soft: #2a2350;
 
   --shadow-xs: 0 1px 2px rgba(0,0,0,.35);
   --shadow-sm: 0 2px 10px rgba(0,0,0,.35);

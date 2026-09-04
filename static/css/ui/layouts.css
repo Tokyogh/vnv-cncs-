@@ -91,11 +91,11 @@
   display: inline-flex; align-items: center; justify-content: center;
   height: 40px; padding: 0 20px; border-radius: var(--radius-sm);
   background: var(--primary); color: var(--on-primary); font-weight: 650; font-size: .9rem;
-  box-shadow: 0 3px 12px rgba(21,87,211,.25);
+  box-shadow: 0 3px 12px rgba(23,105,232,.25);
   transition: background var(--t-fast), box-shadow var(--t-fast);
 }
 .public-header .nav-login:hover,
-.public-header .nav-staff:hover { background: var(--primary-2); box-shadow: 0 4px 16px rgba(21,87,211,.32); }
+.public-header .nav-staff:hover { background: var(--primary-2); box-shadow: 0 4px 16px rgba(23,105,232,.32); }
 .public-nav-link { color: var(--text-2); font-weight: 600; font-size: .88rem; padding: 8px 4px; }
 .public-nav-link:hover { color: var(--text); }
 .public-logout-form { margin: 0; }

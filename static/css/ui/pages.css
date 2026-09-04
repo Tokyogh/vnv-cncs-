@@ -37,7 +37,7 @@
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .public-hero .btn-primary {
   background: var(--primary); color: var(--on-primary);
-  box-shadow: 0 6px 18px rgba(21,87,211,.24);
+  box-shadow: 0 6px 18px rgba(23,105,232,.24);
   min-height: 44px; padding: 0 22px;
 }
 .public-hero .btn-primary:hover { background: var(--primary-2); }
@@ -133,14 +133,12 @@
 .service-item .service-icon svg { width: 20px; height: 20px; }
 .service-item h3 { margin: 0; font-size: 1rem; font-weight: 650; }
 .service-item p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.55; }
-.service-blue { color: #1557d3; background: #eaf1fd; }
-.service-cyan { color: #0e8ab5; background: #e3f6fc; }
-.service-green { color: #0f9d6b; background: #e2f7ee; }
-.service-violet { color: #7a5cd6; background: #f0ecfd; }
-[data-theme="dark"] .service-blue { color: #5b9cf2; background: #16314f; }
-[data-theme="dark"] .service-cyan { color: #54c3e8; background: #12303d; }
-[data-theme="dark"] .service-green { color: #46c795; background: #123327; }
-[data-theme="dark"] .service-violet { color: #a89aef; background: #2a2350; }
+.service-blue { color: var(--primary); background: var(--blue-soft); }
+.service-cyan { color: #0e8ab5; background: var(--cyan-soft); }
+.service-green { color: var(--success); background: var(--green-soft); }
+.service-violet { color: #7a5cd6; background: var(--violet-soft); }
+[data-theme="dark"] .service-cyan { color: #54c3e8; }
+[data-theme="dark"] .service-violet { color: #a89aef; }
 
 /* --- Placeholder discreto para slots de fotografía --- */
 .media-slot {
