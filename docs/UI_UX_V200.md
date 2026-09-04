@@ -81,6 +81,13 @@ carga los 6 modulos tras vinova.css. Sin build step. Reglas nuevas: agregar al a
 - Logo oficial + favicon; hero-home; vehicle-demo; showroom-about; workshop-services; contact-location;
   auth-cover; fotos detalle/modal. Sustitucion sin tocar CSS (placeholder→img en template o fondo).
 
+## Identidad (pulido automotive)
+
+- Hero: placeholder studio con sedán SVG premium (línea + sombra en piso), independiente de tema; chip de texto; foto real swappeable sin CSS.
+- Icono unificado de tarjetas/placeholders (sedán con llantas y bujes).
+- Favicon "V" SVG data-uri en base/public/login (sin asset pendiente de favicon hasta logo oficial).
+- Validado: snapshots 8/8 tras pulido; E2E 10/10; sin overflow.
+
 ## Responsive
 
 Breakpoints globales en `ui/responsive.css`: 1200/1050/1000/900(1col shell+hero+login)/760/600(cards+
