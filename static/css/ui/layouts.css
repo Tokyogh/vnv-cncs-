@@ -1,0 +1,100 @@
+/* VINOVA UI - layouts.css
+   Layouts: staff shell, sidebar, topbar, header/footer publico. */
+/* =========================================
+   6. LAYOUTS — Staff Shell, Sidebar, Topbar, Public Header/Footer
+   ========================================= */
+.app-shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; }
+.main-content { padding: 24px 28px; min-width: 0; }
+
+.sidebar {
+  background: linear-gradient(180deg, #0b1c2b 0%, #10263a 55%, #0b1c2b 100%);
+  color: #c8d6e2; padding: 20px 14px; position: sticky; top: 0;
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  border-right: 1px solid rgba(255,255,255,.04);
+}
+.sidebar .brand-block { display: flex; align-items: center; gap: 10px; margin: 4px 8px 24px; }
+.sidebar .brand-mark {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--primary-3), var(--primary-2));
+  color: #fff; font-weight: 800; font-size: 1.1rem;
+  box-shadow: 0 4px 12px rgba(43,124,180,.3);
+}
+.sidebar .brand-block strong { display: block; color: #fff; font-size: .98rem; }
+.sidebar .brand-block span { display: block; color: #8fa8bc; font-size: .72rem; }
+
+.side-nav { display: grid; gap: 1px; overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1; }
+.side-nav-label {
+  display: block; margin: 18px 10px 5px; color: #6d8499;
+  font-size: .63rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+}
+.side-nav a {
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+  border-radius: 8px; color: #b9c8d6; font-size: .86rem; font-weight: 500;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.side-nav a:hover { background: rgba(255,255,255,.07); color: #fff; }
+.side-nav a[aria-current="page"] {
+  background: rgba(43,124,180,.15); color: #7fb4e0; font-weight: 650;
+}
+.side-nav a[aria-current="page"]::before {
+  content: ""; width: 3px; height: 3px; border-radius: 50%;
+  background: #7fb4e0; flex-shrink: 0;
+}
+.side-nav-disabled { opacity: .45; cursor: not-allowed; }
+.side-nav-disabled span { font-size: .68rem; color: #6d8499; }
+
+.sidebar-footer {
+  flex: 0 0 auto; margin-top: 16px; padding: 12px 10px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  color: #6d8499; font-size: .72rem;
+}
+.sidebar-footer span { display: block; color: #b9c8d6; font-weight: 700; margin-bottom: 4px; }
+.sidebar-footer .theme-toggle { width: 100%; background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.08); color: #b9c8d6; }
+.sidebar-footer .theme-toggle:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+.topbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+.topbar h1 { margin: 2px 0 0; font-size: clamp(1.35rem, 2.4vw, 1.9rem); }
+.eyebrow { display: inline-block; color: var(--primary-2); text-transform: uppercase; letter-spacing: .1em; font-size: .66rem; font-weight: 700; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+.public-header {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 40;
+}
+.public-header .public-brand { display: flex; align-items: center; gap: 10px; padding: 12px 3vw; }
+.public-header .public-brand .brand-mark {
+  background: linear-gradient(135deg, var(--primary-2), var(--primary));
+  color: #fff; width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center; font-weight: 800; font-size: .95rem;
+}
+.public-header .public-brand strong { display: block; color: var(--text); font-size: .95rem; line-height: 1.15; }
+.public-header .public-brand small { display: block; color: var(--muted); font-size: .68rem; }
+.public-nav { display: flex; align-items: center; gap: 2px; padding-right: 3vw; flex-wrap: wrap; }
+.public-nav a {
+  padding: 8px 12px; border-radius: 8px; color: var(--text-2);
+  font-weight: 600; font-size: .88rem;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.public-nav a:hover { background: var(--surface-2); color: var(--text); }
+.public-nav .nav-login {
+  color: var(--primary); font-weight: 700;
+  border: 1px solid var(--primary); border-radius: 999px; padding: 8px 14px;
+}
+.public-nav .nav-login:hover { background: var(--primary); color: var(--on-primary); }
+.public-logout-form { margin: 0; }
+.public-logout-form button {
+  border: 0; background: none; cursor: pointer; font-family: var(--font);
+  font-weight: 700; color: var(--danger); padding: 8px 12px; font-size: .88rem;
+}
+
+.public-footer {
+  margin-top: 80px; background: #0b1c2b; color: #b9c8d6;
+  padding: 40px 3vw; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+}
+.public-footer strong { color: #fff; font-size: 1rem; }
+.public-footer p { color: #8fa8bc; max-width: 440px; line-height: 1.6; }
+.public-footer span { display: block; color: #8fa8bc; margin-top: 6px; }
+.public-footer small { color: #6d8499; }
+.public-footer a { color: #c8d6e2; }
+.public-footer a:hover { color: #fff; text-decoration: underline; }
+[data-theme="dark"] .public-footer { background: #080f16; }

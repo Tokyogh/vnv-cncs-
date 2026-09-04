@@ -1,0 +1,119 @@
+/* VINOVA UI - responsive.css
+   Breakpoints globales (1200/1050/1000/900/760/600/480). */
+/* =========================================
+   8. RESPONSIVE
+   ========================================= */
+@media (max-width: 1200px) {
+  .role-metric-grid, .audit-metric-grid, .analytics-metric-grid, .executive-metric-grid { grid-template-columns: repeat(3, 1fr); }
+  .crm-detail-metrics { grid-template-columns: repeat(3, 1fr); }
+  .crm-filter-grid, .audit-filter-grid { grid-template-columns: repeat(2, 1fr); }
+  .crm-metric-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 1050px) {
+  .help-card-grid { grid-template-columns: repeat(2, 1fr); }
+  .help-article-layout { grid-template-columns: 1fr; }
+  .help-article-aside { position: static; }
+  .help-search-hero { grid-template-columns: 1fr; }
+  .vehicle-import-steps { grid-template-columns: 1fr; }
+  .reports-branch-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 1000px) {
+  .vehicle-grid { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-module-grid, .enterprise-module-grid, .reports-module-grid, .imports-module-grid { grid-template-columns: repeat(2, 1fr); }
+  .role-dashboard-hero, .profile-public-hero { display: block; }
+  .role-dashboard-actions { justify-content: flex-start; margin-top: 14px; }
+  .crm-pipeline { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+}
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; width: 100%; height: auto; overflow: visible; border-right: 0; }
+  .main-content { padding: 18px; }
+  .topbar { flex-direction: column; align-items: stretch; }
+  .topbar-actions { justify-content: flex-start; }
+  .public-hero {
+    grid-template-columns: 1fr; grid-template-areas: "content" "media" "stats";
+    min-height: auto;
+  }
+  .public-hero-media { min-height: 0; }
+  .hero-frame { position: relative; top: auto; right: auto; bottom: auto; left: auto; height: clamp(260px, 46vh, 380px); margin: 0 16px; }
+  .hero-vehicle-tag { left: 16px; right: 16px; bottom: 16px; min-width: 0; max-width: none; }
+  .public-hero-content { padding: 40px 24px 10px; }
+  .public-stats { padding: 20px 24px; }
+  .process-grid { grid-template-columns: 1fr; }
+  .public-lead-layout { grid-template-columns: 1fr; }
+  .public-lead-summary { position: static; }
+  .split-login { grid-template-columns: 1fr; }
+  .login-intro { min-height: 220px; }
+  .login-intro-body { min-height: 0; padding: 36px 26px; }
+  .login-intro .brand-mark { margin-bottom: 12px; }
+  .auth-cover-label { display: none; }
+  .login-feature-grid { display: none; }
+  .vehicle-grid { grid-template-columns: 1fr; }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); }
+  .gallery-layout { grid-template-columns: 1fr; }
+  .gallery-thumbs { grid-template-columns: repeat(4, 1fr); }
+  .public-footer { flex-direction: column; gap: 16px; }
+  .login-feature-grid { grid-template-columns: 1fr; }
+  .help-card-grid, .help-checklist-grid, .help-category-stack { grid-template-columns: 1fr; }
+  .crm-actions-grid, .audit-action-grid { grid-template-columns: repeat(2, 1fr); }
+  .qa-action-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .vehicle-grid, .parts-grid, .metric-grid { grid-template-columns: 1fr; }
+  .part-card { grid-template-columns: 1fr; }
+  .part-card img { width: 100%; }
+  .modal-header-split { display: block; }
+  .modal-price { text-align: left; }
+  .vehicle-detail-meta, .customer-detail-meta, .inventory-detail-meta,
+  .sales-detail-meta, .documents-detail-meta, .invoices-detail-meta { grid-template-columns: 1fr; }
+  .vehicle-status-grid, .customer-status-grid, .sales-status-grid, .inventory-status-grid,
+  .documents-status-grid, .notifications-status-grid, .invoices-status-grid,
+  .reports-status-grid, .imports-status-grid, .enterprise-status-grid,
+  .crm-detail-metrics, .vehicle-form-grid, .customer-form-grid, .sales-form-grid,
+  .invoices-form-grid, .documents-form-grid, .notifications-form-grid,
+  .inventory-form-grid, .enterprise-form-grid, .form-grid,
+  .crm-metric-grid, .analytics-metric-grid, .executive-metric-grid,
+  .crm-filter-grid, .audit-filter-grid, .audit-alert-filter-grid { grid-template-columns: 1fr; }
+  .reports-branch-grid { grid-template-columns: 1fr; }
+  .report-mini-metrics { grid-template-columns: 1fr; }
+  .public-stats { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .dashboard-module-grid, .enterprise-module-grid, .reports-module-grid, .imports-module-grid { grid-template-columns: 1fr; }
+  .enterprise-tabs, .imports-tabs { display: grid; }
+  .crm-actions-grid, .audit-action-grid { grid-template-columns: 1fr; }
+  .vehicle-import-steps { grid-template-columns: 1fr; }
+  .public-nav { gap: 2px; }
+  .public-nav a { padding: 6px 8px; font-size: .82rem; }
+}
+@media (max-width: 600px) {
+  .mobile-card-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  .mobile-card-table tbody { display: grid; gap: 10px; }
+  .mobile-card-table tr {
+    display: grid; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); box-shadow: var(--shadow-xs); overflow: hidden;
+  }
+  .mobile-card-table td {
+    display: grid; grid-template-columns: minmax(80px, 35%) 1fr; gap: 8px;
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+  }
+  .mobile-card-table td::before { content: attr(data-label); font-size: .68rem; font-weight: 700; text-transform: uppercase; color: var(--muted); grid-column: 1; }
+  .mobile-card-table td > * { grid-column: 2; }
+  .mobile-card-table .empty-table-row td { display: block; grid-column: auto; padding: 16px; text-align: center; }
+  .mobile-card-table .empty-table-row td::before { content: none; }
+  .sales-attention-list, .invoices-ready-list { grid-template-columns: 1fr; }
+  .funnel-row { grid-template-columns: 100px 1fr 30px; }
+  .advisor-pipeline { grid-template-columns: 1fr; }
+  .data-list div, .detail-list div { grid-template-columns: 1fr; }
+  .data-list dt, .detail-list span { margin-bottom: 2px; }
+  .btn { min-height: 42px; }
+  input, select, textarea, .searchable-select-input { min-height: 42px; font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .topbar h1 { font-size: 1.2rem; }
+  .public-hero-content h1 { font-size: 1.5rem; }
+  .public-header { padding: 10px 14px; }
+  .public-brand .brand-mark { width: 32px; height: 32px; font-size: .8rem; }
+  .public-brand small { display: none; }
+  .vehicle-card-body, .panel-card { padding: 12px; }
+  .modal-backdrop { padding: 6px; }
+  .vehicle-modal { padding: 14px; border-radius: var(--radius); }
+}
