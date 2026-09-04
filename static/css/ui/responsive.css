@@ -34,12 +34,12 @@
     grid-template-columns: 1fr; grid-template-areas: "content" "media" "benefits";
     min-height: auto;
   }
-  .public-hero-media { min-height: 0; }
-  .hero-frame { position: relative; top: auto; right: auto; bottom: auto; left: auto; height: clamp(280px, 46vh, 420px); margin: 0; }
+  .hero-media { min-height: 0; }
+  .hero-image { position: relative; top: auto; right: auto; bottom: auto; left: auto; height: clamp(280px, 46vh, 420px); margin: 0; }
+  .hero-image::after { display: none; }
+  .hero-image-fallback::before { width: min(70vw, 320px); height: 140px; }
   .public-hero-content { padding: 40px 24px 20px; }
   .hero-benefits { grid-template-columns: repeat(2, 1fr); }
-  .hero-benefit:nth-child(2) { border-right: 0; }
-  .hero-benefit:nth-child(n+3) { border-top: 1px solid var(--border); }
   .about-grid { grid-template-columns: 1fr; }
   .about-stats { grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .services-grid { grid-template-columns: repeat(2, 1fr); }
@@ -70,9 +70,7 @@
   .part-card img { width: 100%; }
   .modal-header-split { display: block; }
   .modal-price { text-align: left; }
-  .hero-benefit { border-right: 0; }
-  .hero-benefit:nth-child(n+2) { border-top: 1px solid var(--border); }
-  .hero-benefits { grid-template-columns: 1fr; }
+  .hero-benefits { grid-template-columns: 1fr; gap: 18px; }
   .services-grid { grid-template-columns: 1fr; }
   .vehicle-detail-meta, .customer-detail-meta, .inventory-detail-meta,
   .sales-detail-meta, .documents-detail-meta, .invoices-detail-meta { grid-template-columns: 1fr; }

@@ -4,25 +4,21 @@
 <section class="public-hero">
   <div class="public-hero-content">
     <span class="eyebrow">{{ public_settings.hero_eyebrow|default:'Concesionaria automotriz' }}</span>
-    <h1>Tu próximo <span class="accent-word">viaje</span> comienza aquí</h1>
+    <h1>Tu próximo viaje comienza <span class="accent-word">aquí</span></h1>
     <p>{{ public_settings.hero_subtitle|default:'Descubre vehículos listos para estrenar, financiamiento a tu medida y un equipo que acompaña cada decisión.' }}</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
       <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
     </div>
   </div>
-  <div class="public-hero-media">
-    <div class="hero-frame">
-      {% with vehicle=featured_vehicles.0 %}
-        {% with hero=vehicle.hero_media %}
-          {% if hero and hero.resource.file %}
-            <img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">
-          {% else %}
-            <div class="hero-frame-placeholder" role="img" aria-label="Fotografía del vehículo destacado"></div>
-          {% endif %}
-        {% endwith %}
+  <div class="hero-media">
+    {% with vehicle=featured_vehicles.0 %}
+      {% with hero=vehicle.hero_media %}
+        <div class="hero-image{% if not hero or not hero.resource.file %} hero-image-fallback{% endif %}" role="img" aria-label="{% if hero %}{{ hero.alt_text|default:vehicle }}{% else %}Fotografía del vehículo destacado{% endif %}">
+          {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% endif %}
+        </div>
       {% endwith %}
-    </div>
+    {% endwith %}
   </div>
   <div class="hero-benefits">
     <div class="hero-benefit">
@@ -107,6 +103,14 @@
     <span class="eyebrow">Servicios</span>
     <h2>Todo lo que tu vehículo necesita</h2>
     <p>Un flujo simple para clientes, completo para la empresa. Cada servicio está pensado para tu tranquilidad.</p>
+  </div>
+  <div class="service-band">
+    <div class="media-slot" role="img" aria-label="Taller y servicio postventa de Vinova Pro"></div>
+    <div class="service-band-content">
+      <span class="eyebrow">Servicio y postventa</span>
+      <h3>Un taller preparado para acompañarte después de la entrega</h3>
+      <p>Mantenimiento, garantía y asistencia de un equipo que conoce tu vehículo y su historial.</p>
+    </div>
   </div>
   <div class="services-grid">
     <article class="service-item">
