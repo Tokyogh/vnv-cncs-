@@ -10,38 +10,32 @@
       <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
       <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
     </div>
-    <div class="public-stats">
-      <article><strong>{{ public_vehicle_count }}</strong><span>Vehículos publicados</span></article>
-      <article><strong>{{ public_branch_count }}</strong><span>Puntos de atención</span></article>
-      <article><strong>360°</strong><span>Ficha comercial preparada</span></article>
-    </div>
   </div>
-  <div class="public-hero-card">
-    {% with vehicle=featured_vehicles.0 %}
-      {% if vehicle %}
+  <div class="public-hero-media">
+    <div class="hero-frame">
+      {% with vehicle=featured_vehicles.0 %}
         {% with hero=vehicle.hero_media %}
           {% if hero and hero.resource.file %}
             <img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">
           {% else %}
-            <div class="showroom-placeholder">Vehículo destacado</div>
+            <div class="hero-frame-placeholder">Fotografía del vehículo destacado — Showroom de la concesionaria</div>
           {% endif %}
         {% endwith %}
-        <div class="showroom-info">
-          <span>{{ vehicle.brand.name }}</span>
-          <h2>{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}</h2>
-          <p>{{ vehicle.short_description|default:'Ficha comercial disponible para presentación y cotización.' }}</p>
-          <a class="btn btn-secondary" href="{% url 'vehicles:catalog' %}">Explorar catálogo</a>
-        </div>
-      {% else %}
-        <div class="showroom-placeholder tall">Catálogo preparado para vehículos destacados</div>
-        <div class="showroom-info">
-          <span>Vinova Pro</span>
-          <h2>Portada comercial lista</h2>
-          <p>Cuando cargues vehículos disponibles, aparecerán aquí como presentación principal de la concesionaria.</p>
-          <a class="btn btn-secondary" href="{% url 'vehicles:catalog' %}">Ver catálogo</a>
-        </div>
-      {% endif %}
+      {% endwith %}
+    </div>
+    {% with vehicle=featured_vehicles.0 %}
+      <div class="hero-vehicle-tag">
+        <span>{{ vehicle.brand.name|default:'Vinova Pro' }}</span>
+        <h2>{% if vehicle %}{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}{% else %}Portada comercial lista{% endif %}</h2>
+        <p>{% if vehicle %}{{ vehicle.short_description|default:'Ficha comercial disponible para presentación y cotización.' }}{% else %}Cuando cargues vehículos disponibles, aparecerán aquí como presentación principal.{% endif %}</p>
+        <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">Explorar catálogo</a>
+      </div>
     {% endwith %}
+  </div>
+  <div class="public-stats">
+    <article><strong>{{ public_vehicle_count }}</strong><span>Vehículos publicados</span></article>
+    <article><strong>{{ public_branch_count }}</strong><span>Puntos de atención</span></article>
+    <article><strong>360°</strong><span>Ficha comercial preparada</span></article>
   </div>
 </section>
 

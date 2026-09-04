@@ -13,16 +13,20 @@
 <body class="login-body">
   <main class="login-card split-login">
     <section class="login-intro">
-      <div class="brand-block centered">
-        <div class="brand-mark">V</div>
-        <div><strong>Vinova Pro</strong><span>Acceso de cuenta</span></div>
-      </div>
-      <h1>Gestión automotriz segura y profesional</h1>
-      <p>Ingresa con tu usuario o correo. Los clientes acceden a su perfil; el personal autorizado entra al panel interno según sus permisos.</p>
-      <div class="login-feature-grid">
-        <span>Perfil privado</span>
-        <span>Catálogo público</span>
-        <span>Panel interno protegido</span>
+      <div class="auth-cover" role="img" aria-label="Instalaciones de la concesionaria Vinova Pro"></div>
+      <span class="auth-cover-label">Showroom · Vinova Pro</span>
+      <div class="login-intro-body">
+        <div class="brand-block">
+          <div class="brand-mark">V</div>
+          <div><strong>Vinova Pro</strong><span>Acceso de cuenta</span></div>
+        </div>
+        <h1>Gestión automotriz segura y profesional</h1>
+        <p>Ingresa con tu usuario o correo. Los clientes acceden a su perfil; el personal autorizado entra al panel interno según sus permisos.</p>
+        <div class="login-feature-grid">
+          <span>Perfil privado</span>
+          <span>Catálogo público</span>
+          <span>Panel interno protegido</span>
+        </div>
       </div>
     </section>
     <section class="login-form-panel">
@@ -36,7 +40,7 @@
         <button class="btn btn-primary full">Ingresar</button>
       </form>
       <p class="muted small-text">¿Solo quieres ver vehículos? <a href="{% url 'vehicles:catalog' %}">Volver al catálogo público</a>.</p>
-      <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema de color" style="margin-top:14px">
+      <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema de color">
         <span class="ico-sun" aria-hidden="true">☀</span><span class="ico-moon" aria-hidden="true">◐</span><span data-theme-label>Oscuro</span>
       </button>
     </section>
