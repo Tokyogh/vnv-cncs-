@@ -1053,3 +1053,47 @@ span-2, .span-2 { grid-column: 1 / -1; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- 26. ACCESIBILIDAD ADICIONAL ---------- */
+/* High contrast mode */
+@media (forced-colors: active) {
+  .btn { border: 1px solid ButtonText; }
+  .state, .status-badge, .crm-badge, .audit-badge, .role-badge { border: 1px solid; }
+  .side-nav a[aria-current='page'] { border: 2px solid Highlight; }
+}
+/* Visible focus for keyboard navigation */
+[data-theme-toggle]:focus-visible { box-shadow: 0 0 0 3px var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Ensure sufficient touch target spacing */
+.side-nav a { min-height: 42px; display: flex; align-items: center; }
+.public-nav a { min-height: 40px; }
+/* Hidden labels for screen readers but visible on focus */
+.sr-only-focusable:focus { position: static; width: auto; height: auto; padding: inherit; margin: inherit; overflow: visible; clip: auto; white-space: inherit; }
+/* Live region styling for messages */
+.message-stack[aria-live="polite"],
+.public-message-wrap[aria-live="polite"] { position: relative; }
+
+/* ---------- 27. PERFORMANCE ---------- */
+/* Preload critical CSS transitions only */
+.vehicle-card, .panel-card, .dashboard-module-card, .report-module-card,
+.pipeline-card, .help-card, .help-category-card, .compact-row {
+  will-change: transform, box-shadow;
+}
+/* Optimize paint: only animate opacity on non-critical elements */
+.theme-toggle, .btn, .public-nav a, .side-nav a, .enterprise-tabs a {
+  will-change: background-color, color;
+}
+/* Prevent layout shift from fonts */
+@font-face { font-family: 'Inter'; font-display: swap; src: local('Inter'); }
+
+/* ---------- 28. PRINT ---------- */
+@media print {
+  .sidebar, .topbar, .public-header, .public-footer, .theme-toggle,
+  .topbar-actions, .skip-link, .modal-backdrop, .public-nav, .pagination-bar,
+  .pagination, .public-pagination { display: none !important; }
+  .app-shell { display: block !important; }
+  .main-content { padding: 0 !important; }
+  .panel-card, .vehicle-card, .metric-card { box-shadow: none !important; border: 1px solid #ccc !important; }
+  body { background: #fff !important; color: #000 !important; }
+  a { color: #000 !important; text-decoration: underline !important; }
+  .btn-primary { background: #000 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
