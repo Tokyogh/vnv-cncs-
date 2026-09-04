@@ -18,7 +18,7 @@
           {% if hero and hero.resource.file %}
             <img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">
           {% else %}
-            <div class="hero-frame-placeholder">Fotografía del vehículo destacado — Showroom de la concesionaria</div>
+            <div class="hero-frame-placeholder"><span>Fotografía del vehículo destacado — Showroom de la concesionaria</span></div>
           {% endif %}
         {% endwith %}
       {% endwith %}
