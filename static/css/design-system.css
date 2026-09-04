@@ -609,6 +609,13 @@ body.modal-open { overflow: hidden; }
 .catalog-hero .btn-light { background: var(--surface); color: var(--primary); border: 1px solid var(--border-strong); }
 .catalog-hero .btn-light:hover { border-color: var(--primary-3); background: var(--primary-soft); }
 
+.profile-public-hero {
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--surface), var(--surface-2));
+  box-shadow: 0 16px 44px rgba(15,23,42,.07);
+}
+.profile-public-hero h1 { color: var(--text); font-size: clamp(1.85rem, 3.2vw, 2.7rem); }
+
 .public-section { margin: clamp(36px, 5vw, 64px) clamp(16px, 4vw, 48px); }
 .section-heading { margin-bottom: 18px; }
 .section-heading h2 { margin: 5px 0 4px; }
