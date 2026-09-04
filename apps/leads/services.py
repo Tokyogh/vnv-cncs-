@@ -50,6 +50,8 @@ def _require_branch_access(*, actor, permission_code: str, branch) -> None:
 def _validate_advisor_branch(*, advisor, branch) -> None:
     if advisor is None or branch is None:
         return
+    if advisor.is_superuser:
+        return
     if not advisor.active_role_assignments().filter(Q(branch=branch) | Q(branch__isnull=True)).exists():
         raise ValidationError("El asesor no tiene una asignación activa para esta sucursal.")
 

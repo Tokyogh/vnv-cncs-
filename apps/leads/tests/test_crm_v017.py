@@ -466,3 +466,26 @@ def test_crm_api_uses_services_and_keeps_history_append_only(client, crm_context
         {"lead": lead.pk, "activity_type": LeadActivity.ActivityType.NOTE, "title": "No autorizado"},
         content_type="application/json",
     ).status_code == 403
+
+
+@pytest.mark.django_db
+def test_superuser_without_userrole_can_create_internal_lead(client, crm_context, django_user_model):
+    admin = django_user_model.objects.create_superuser(
+        username="leaf_admin", email="leaf-admin@example.com", password="x", branch=crm_context["branch"]
+    )
+    client.force_login(admin)
+    response = client.post(
+        "/dashboard/leads/new/",
+        {
+            "request_type": Lead.RequestType.QUOTE,
+            "status": Lead.Status.NEW,
+            "priority": Lead.Priority.HIGH,
+            "source": Lead.Source.SHOWROOM,
+            "full_name": "Prospecto Regresión",
+            "email": "prospecto.regresion@example.com",
+            "branch": str(crm_context["branch"].pk),
+        },
+    )
+    assert response.status_code == 302
+    lead = Lead.objects.get(email="prospecto.regresion@example.com")
+    assert lead.assigned_advisor == admin
