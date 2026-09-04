@@ -2,7 +2,7 @@
 
 Rama objetivo: `feature/v0-2-auth-roles`. Fase de aseguramiento de calidad de cierre sobre la integridad comercial, seguridad, autorización y rendimiento de v2.0.0.
 
-Objetivo cumplido: cubrir huecos reales de cobertura con pruebas de regresión, corregir defectos genuinos hallados, validar la suite funcional, concurrencia, E2E UI y rendimiento, y dejar el árbol limpio con commits locales (sin push).
+Objetivo cumplido: cubrir huecos reales de cobertura con pruebas de regresión, corregir defectos genuinos hallados, validar la suite funcional, concurrencia, E2E UI y rendimiento, y dejar el árbol limpio con los commits de la fase pusheados a `feature/v0-2-auth-roles`.
 
 ---
 
@@ -72,8 +72,9 @@ No se detectó otro bottleneck claro ni N+1 severo fuera del caso de ventas corr
 - Concurrencia PG (doble reserva/venta, exclusividad, expiración) contra PostgreSQL real: **3/3 passed** (`apps/leads/tests/test_conversion_concurrency_v110.py` vía `TEST_DATABASE_URL`). Los 3 fallos que aparecen bajo SQLite son limitación esperada de SQLite (table locked), no regresión.
 
 ### E2E UI (Playwright)
-- Run completo: 9/10 previos; único fallo `test_06_crm_sales_and_invoice_flow` por el 500 de leads.
-- Tras el fix, re-ejecución de `test_06`: **1 passed, 0 failed** (flujo CRM → venta → factura completo).
+- Run completo final post-fixes: **10/10 PASS, 0 failed, 0 skipped** (`status: passed`, ~364s). Todos los módulos verdes: público, autenticación/navegación, vehículos, clientes, inventario, CRM/ventas/factura, documentos/reportes, privacidad/seguridad, roles, accesibilidad.
+- Fallo intermedio de infraestructura (no del producto): `test_02_authentication_and_internal_navigation` falló una vez por `Page.screenshot: Timeout 30000ms exceeded ... waiting for fonts to load` durante la captura de evidencias del teardown (el recorrido funcional de las 16 rutas pasaba; solo el screenshot excedió el timeout en el runner aislado). Se amplió el timeout del screenshot de evidencias a 120s en `tests/e2e/helpers/evidence.py` y el run completo quedó 10/10.
+- Defecto real previo (HTTP 500 leads en `test_06`) permanece corregido y verificado verde en el run final.
 
 ### Infraestructura
 - `manage.py check`: 0 issues.
@@ -94,4 +95,5 @@ No se detectó otro bottleneck claro ni N+1 severo fuera del caso de ventas corr
 - `964b2a8` — fix(qa): nav postventa para usuarios solo-postventa; test devops no frágil.
 - `91112f1` — fix(leads): superusuario como asesor evita HTTP 500.
 - `4426bd9` — perf(sales): prefetch `vehicle model brand` fija N+1 en listas.
-- (Commit final) — docs/QA_FULL_V200.md.
+- `fcbe3f2` — docs(qa): reporte QA_FULL_V200 (cobertura, defects, rendimiento, validación).
+- (Cierre E2E) — fix(harness e2e): ampliar timeout del screenshot de evidencias (120s) para eliminar el flake de espera de fuentes; E2E final 10/10 PASS.
