@@ -24,6 +24,15 @@ celerybeat-schedule*
 *.dump
 *.backup
 .ruff_cache/
+/backups/
+/evidence/
+/payload/
+/checksums/
+/MANIFEST.json
+/PATCH-MANIFEST.json
+/RELEASE-MANIFEST.json
+/BASELINE_MANIFEST.json
+/*SHA256SUMS.txt
 
 .env.staging
 .env.staging.local

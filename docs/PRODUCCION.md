@@ -102,7 +102,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py check_celery
 
 Solo debe existir una instancia de Beat. Puede escalar Workers, pero asegure que todos consuman `default,backups,webhooks` o separe workers por cola de forma deliberada.
 
-Celery 5.6 puede mostrar anotaciones como `apps.continuity.tasks.run_backup_task [rate_limit=2/h]`. v0.21 normaliza ese formato en `check_celery`; la anotación no significa que la tarea esté ausente. `task events: OFF` solo indica que el stream opcional de eventos está desactivado.
+Celery puede mostrar anotaciones como `apps.continuity.tasks.run_backup_task [rate_limit=2/h]`; la anotación no significa que la tarea esté ausente. `task events: OFF` solo indica que el stream opcional de eventos está desactivado.
 
 ## 7. Backups
 
@@ -171,7 +171,7 @@ docker compose -f docker-compose.prod.yml logs -f nginx
 
 Compose rota logs con `max-size=10m` y `max-file=5`. En instalaciones reguladas use un colector central con retención definida y acceso restringido.
 
-## 12. Comprobación de preparación v0.23
+## 12. Comprobación de preparación
 
 Antes y después de una actualización, ejecute:
 
@@ -187,7 +187,7 @@ python manage.py check_release_readiness --database --with-celery --strict
 
 La comprobación valida configuración y conectividad, pero no sustituye la prueba visual, el ensayo de restauración ni el monitoreo posterior al despliegue.
 
-## QA Bot empresarial (v0.23.1)
+## QA empresarial
 
 Las validaciones automáticas se ejecutan en el perfil Docker QA, separado de los servicios de producción. No habilite `VINOVA_QA_EXECUTION_ENABLED` en el contenedor web de producción ni monte el socket de Docker dentro de Vinova Pro. El runner acepta únicamente los perfiles cerrados `quick`, `full` y `release`, usa una base PostgreSQL temporal y conserva los reportes en almacenamiento privado.
 

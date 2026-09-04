@@ -11,7 +11,7 @@ Revisa:
 - vulnerabilidades de imágenes;
 - secretos expuestos únicamente cuando se activa esa opción.
 
-## Base NGINX fijada para v1.0.1
+## Base NGINX fijada para v2.0.0
 
 La imagen NGINX de Vinova Pro usa una base oficial no privilegiada, estable y fijada por digest:
 
@@ -79,13 +79,13 @@ Los reportes JSON se escriben en `security-reports/` y no se incluyen en Git ni 
 ### Windows
 
 ```powershell
-.\scripts\security-scan-trivy.ps1 -Target image -Image "vinova-pro-nginx:1.0.1" -Strict
+.\scripts\security-scan-trivy.ps1 -Target image -Image "vinova-pro-nginx:2.0.0" -Strict
 ```
 
 ### Linux o WSL
 
 ```bash
-./scripts/security-scan-trivy.sh image --image "vinova-pro-nginx:1.0.1" --strict
+./scripts/security-scan-trivy.sh image --image "vinova-pro-nginx:2.0.0" --strict
 ```
 
 Por defecto se aplica `--ignore-unfixed`: el gate bloquea vulnerabilidades `HIGH` o `CRITICAL` que sí tienen corrección disponible. Para inventario adicional puede usarse `-IncludeUnfixed` o `--include-unfixed`, pero esos hallazgos deben evaluarse por exposición y no ocultarse mediante excepciones injustificadas.

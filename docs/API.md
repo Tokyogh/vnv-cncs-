@@ -3,7 +3,7 @@
 ## Versiones
 
 - `/api/`: compatibilidad con endpoints acumulados anteriores.
-- `/api/v1/`: contrato recomendado para integraciones nuevas desde v0.21.
+- `/api/v1/`: contrato recomendado para integraciones nuevas.
 - `/api/v1/schema/`: OpenAPI de v1.
 - `/api/v1/docs/`: Swagger UI de v1.
 
@@ -75,7 +75,7 @@ X-Vinova-Signature: v1=<HMAC-SHA256>
 
 Se firma `<timestamp>.<cuerpo_json_exacto>`. El receptor debe validar además `X-Vinova-Timestamp` y rechazar solicitudes antiguas.
 
-## BI v0.21
+## BI
 
 Catálogo:
 

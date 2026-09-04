@@ -11,11 +11,9 @@ En cola → En ejecución → Completado/Verificado
 
 Se almacena el ID Celery, hora de encolado, modo de ejecución y cualquier fallo de publicación saneado. El archivo se construye con nombre temporal y solo se publica con su nombre final después de cerrar correctamente el TAR.GZ.
 
-## Aviso de v0.18/v0.19
+## Disponibilidad de Celery
 
-El mensaje “Celery no estaba disponible; el backup se ejecutó de forma síncrona” significaba que la publicación al broker falló y la vista ejecutó el trabajo dentro del proceso web. Si el registro terminó completado con archivo, tamaño y SHA-256, el archivo probablemente se generó.
-
-v0.20 corrige la carga de la aplicación Celery y los healthchecks. En producción el fallback está deshabilitado para evitar bloquear Gunicorn; en local sigue siendo configurable.
+En producción el fallback síncrono debe permanecer deshabilitado para evitar bloquear Gunicorn. Si la publicación al broker falla, investigue Redis y el worker antes de reintentar.
 
 ## Backup completo por comando
 

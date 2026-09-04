@@ -1,6 +1,6 @@
-# Manuales operativos de Vinova Pro v0.22
+# Manuales operativos de Vinova Pro 2.0.0
 
-Estos documentos son copias versionadas del contenido cargado por `seed_help_center`.
+Estos documentos corresponden al contenido funcional cargado por `seed_help_center`.
 Dentro de Vinova Pro, el acceso se filtra por permisos y roles.
 
 - [Primeros pasos en Vinova Pro](primeros-pasos-vinova-pro.md)

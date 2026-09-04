@@ -1,4 +1,4 @@
-# Instalación local de Vinova Pro v1.0.1
+# Instalación de Vinova Pro 2.0.0
 
 ## Requisitos
 
@@ -55,7 +55,7 @@ docker compose exec web python manage.py check_celery
 docker compose exec celery_worker celery -A config inspect registered
 ```
 
-El Worker v0.23 debe consumir `default,backups,webhooks`.
+El worker principal debe consumir `default,backups,webhooks`.
 
 ## Preparar la automatización QA
 

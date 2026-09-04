@@ -1,6 +1,6 @@
 # Conexión de Vinova Pro con Power BI
 
-Vinova Pro v0.21 ofrece datasets JSON/CSV preparados para BI. Power BI es opcional y no forma parte del runtime de Vinova Pro.
+Vinova Pro 2.0.0 ofrece datasets JSON/CSV preparados para BI. Power BI es opcional y no forma parte del runtime de Vinova Pro.
 
 ## Requisitos
 

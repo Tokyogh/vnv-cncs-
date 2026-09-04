@@ -24,12 +24,12 @@ Flujo principal:
 Catálogo público → Lead → Seguimiento/Test drive → Cliente → Cotización/Venta → Analítica
 ```
 
-## Topología de producción v0.20
+## Topología de producción
 
 Nginx es el único servicio expuesto. Web, PostgreSQL, Redis, Celery Worker y Celery Beat comparten una red interna. `app_init` ejecuta una sola vez checks, migraciones y collectstatic. El volumen privado no se monta en Nginx.
 
 
-## API, integraciones y BI v0.21
+## API, integraciones y BI
 
 `apps/api/` actúa como frontera de integración. Separa autenticación, permisos, alcance por sucursal, servicios de idempotencia, tareas webhook, datasets y vistas internas. Los tokens API se vinculan a usuarios de servicio y nunca sustituyen los permisos de negocio.
 
@@ -48,6 +48,6 @@ Cambio de negocio → señal mínima → WebhookEvent → Celery/webhooks → en
 Los datasets BI son contratos de lectura versionados; no consultan una base paralela ni introducen multi-tenancy.
 
 
-## Ayuda y capacitación v0.22
+## Ayuda y capacitación
 
 `apps/help_center/` mantiene separados los contenidos formativos de la lógica operativa. Los artículos y checklists se cargan mediante un seed idempotente, se filtran por permisos y roles y se asocian a nombres de URL reales para ayuda contextual. El progreso pertenece a cada usuario y los cambios relevantes se auditan. Las copias Markdown viven en `docs/manuals/`.

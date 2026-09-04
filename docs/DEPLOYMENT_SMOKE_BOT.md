@@ -1,6 +1,6 @@
 # Vinova Deployment Smoke Bot
 
-Estado del código fuente: **Vinova Pro v1.0.1**. Este bot es una capa separada de `qa-full`, `qa-release` y los E2E aislados de Docker.
+Estado del código fuente: **Vinova Pro 2.0.0**. Este bot es una capa separada de `qa-full`, `qa-release` y los E2E aislados de Docker.
 
 ## Alcance
 
