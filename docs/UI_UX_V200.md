@@ -1,9 +1,32 @@
-# VINOVA PRO — UI/UX Design System v3 (UI Recovery)
+# VINOVA PRO — UI/UX Design System v4 (Editorial Automotive)
 
 ## Resumen
 Sistema de diseño corporativo/automotriz profesional aplicado SOBRE la arquitectura existente (161 templates, 427+ clases CSS). Arquitectura en capas: TOKENS → BASE → COMPONENTS → LAYOUTS → PAGES → RESPONSIVE → A11Y → PRINT. Temas claro/oscuro nativos, responsive completo, accesibilidad y performance.
 
-Corresponde a la **UI recovery** de v2.0.0 (POST-ROADMAP). El primer intento fue rechazado por look genérico; esta versión (v3) reconstruye el sistema desde cero con superposición limpia sobre el legacy tokenizado.
+Corresponde a la **UI recovery** de v2.0.0 (POST-ROADMAP). El primer intento fue rechazado por look genérico; v3 reconstruyó el sistema con superposición limpia sobre el legacy tokenizado; v4 ejecuta el **RECOVERY PASS editorial**: azul como acento (nunca fondo pantalla), hero de portada con fotografía protagonista (50/50→46/54), login split con cover `auth-cover`, catálogo/solicitudes sin banner navy, responsive multi-viewport sin overflow.
+
+## Assets Pendientes
+- Logo oficial Vinova Pro (reemplazar marca "V" placeholder).
+- Favicon.
+- **hero-home** (`hero-frame`): fotografía editorial del vehículo destacado.
+- **vehicle-demo** (`vehicle-image-placeholder` / `.vehicle-media-grid`).
+- **showroom-about** / **workshop-services** (secciones institucionales).
+- **contact-location** (sucursales / ficha de contacto).
+- **auth-cover** (`login-intro .auth-cover`): fotografía de showroom con overlay dado en CSS (la imagen se reemplaza sin tocar CSS).
+- Fotos de vehículos en detalle/modal.
+
+## Cómo Ejecutar
+```bash
+# Sin Docker (desarrollo local)
+python manage.py runserver
+# El CSS se carga automáticamente, no hay build step
+
+# Con Docker
+docker compose up -d
+# Acceder a http://localhost:8000
+
+# Theme toggle: botón "Oscuro/Claro" en sidebar, topbar, nav pública, login
+```
 
 ## Arquitectura de Archivos
 
@@ -216,14 +239,13 @@ Oculta: sidebar, topbar, headers/nav pública, footer, theme toggle, pagination,
 
 ## Paleta Corporativa Automotriz
 - **NO**: neon, cyberpunk, gamer, RGB, glow, fluorescentes, glassmorphism, gradients chillones, colored shadows, animaciones exageradas, emoji como iconos.
-- **SÍ**: Azul corporativo profundo, dorado premium, superficies neutras, bordes limpios, sombras sutiles, transiciones suaves, tipografía profesional.
+- **SÍ**: Azul corporativo profundo como ACENTO (aplicado a: CTAs, links activos, chip eyebrow, números de estadísticas), superficies claras/neutras, fotografía automotriz protagonista, bordes limpios, sombras sutiles, tipografía profesional. Paleta 100% basada en tokens (`--primary`, `--primary-2`, `--primary-3`, `--primary-soft`) y reemplazable.
 
-## Assets Pendientes
-- Logo oficial Vinova Pro (reemplazar marca "V" placeholder).
-- Favicon.
-- Hero images oficiales para catálogo/portada (`.showroom-placeholder`, `.vehicle-image-placeholder`).
-- Fotos de sucursales (`vehicle-image-placeholder`, `public-lead-summary > img`).
-- Fotos de vehículos en detalle/modal.
+## Composición Editorial (v4)
+- **Portada**: grid `46fr/54fr` (texto 40-45%, fotografía 55-60%) + franja de estadísticas a pie ancho completo; fondo neutro claro; el único azul es acento. La foto va en `.hero-frame` (object-fit/cover) y cambia sin editar CSS; el degradado vive en CSS, no en la imagen.
+- **Login**: split `1.06/0.94` (~50-55% visual cover / 45-50% formulario); formulario constreñido a `min(440px,100%)`, centrado vertical, sin overflow; movil una columna con cover compacto y el form íntegro.
+- **Catálogo / Solicitudes**: `.catalog-hero` claro con borde y radiante suave (eliminado el banner navy `#102033→#1e5b8f`).
+- **Theme toggle**: funciona y persiste (`vinova-theme`); el icono ya no está bloqueado por posición `display:none`.
 
 ## Cómo Ejecutar
 ```bash
