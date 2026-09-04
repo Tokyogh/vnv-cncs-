@@ -119,6 +119,207 @@
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, .55);
 }
 
+/* Dark mode overrides for vinova.css hardcoded colors */
+[data-theme="dark"] .public-body { background: var(--bg); color: var(--text); }
+[data-theme="dark"] .public-header { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .public-hero,
+[data-theme="dark"] .catalog-hero,
+[data-theme="dark"] .lead-public-hero,
+[data-theme="dark"] .public-hero-content { background: linear-gradient(135deg, #0b1c2b, #0f2f4d 55%, #1b5e86); }
+[data-theme="dark"] .public-hero-card { background: rgba(22, 34, 47, .5); border-color: rgba(255,255,255,.08); }
+[data-theme="dark"] .vehicle-card,
+[data-theme="dark"] .part-card,
+[data-theme="dark"] .metric-card,
+[data-theme="dark"] .panel-card,
+[data-theme="dark"] .table-panel { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .vehicle-image-placeholder { background: var(--surface-3); }
+[data-theme="dark"] .vehicle-image-wrap { background: var(--surface-2); }
+[data-theme="dark"] .vehicle-meta span,
+[data-theme="dark"] .vehicle-meta strong { background: var(--surface-3); color: var(--text-2); }
+[data-theme="dark"] .status-badge { background: rgba(22,34,47,.88); color: var(--text); }
+[data-theme="dark"] .role-dashboard-hero,
+[data-theme="dark"] .profile-public-hero { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .admin-hero, [data-theme="dark"] .branch-hero,
+[data-theme="dark"] .commercial-hero, [data-theme="dark"] .seller-hero,
+[data-theme="dark"] .inventory-hero, [data-theme="dark"] .billing-hero,
+[data-theme="dark"] .support-hero, [data-theme="dark"] .marketing-hero,
+[data-theme="dark"] .auditor-hero, [data-theme="dark"] .worker-hero {
+  background: var(--surface);
+}
+[data-theme="dark"] .role-dashboard-hero h2,
+[data-theme="dark"] .profile-public-hero h1 { color: var(--text); }
+[data-theme="dark"] .role-dashboard-hero p,
+[data-theme="dark"] .profile-public-hero p { color: var(--muted); }
+[data-theme="dark"] .compact-row,
+[data-theme="dark"] .help-card,
+[data-theme="dark"] .checklist-card,
+[data-theme="dark"] .help-category-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .compact-row:hover,
+[data-theme="dark"] .help-card:hover,
+[data-theme="dark"] .help-category-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
+[data-theme="dark"] .compact-row strong,
+[data-theme="dark"] .compact-row-list strong { color: var(--text); }
+[data-theme="dark"] .vehicle-card h2, [data-theme="dark"] .vehicle-card h3,
+[data-theme="dark"] .help-card h2, [data-theme="dark"] .help-card h3 { color: var(--text); }
+[data-theme="dark"] .vehicle-card p, [data-theme="dark"] .help-card p,
+[data-theme="dark"] .checklist-card p, [data-theme="dark"] .help-category-card p { color: var(--muted); }
+[data-theme="dark"] .help-search-hero { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .help-type { background: var(--primary-soft); color: var(--primary); }
+[data-theme="dark"] .public-process article,
+[data-theme="dark"] .process-grid article { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .process-grid article strong { background: var(--primary-soft); color: var(--primary); }
+[data-theme="dark"] .process-grid article p { color: var(--muted); }
+[data-theme="dark"] .branch-public-card,
+[data-theme="dark"] .public-hero-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .branch-public-card h2,
+[data-theme="dark"] .branch-public-card h3 { color: var(--text); }
+[data-theme="dark"] .branch-public-card p { color: var(--muted); }
+[data-theme="dark"] .empty-public-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .vehicle-detail-meta span,
+[data-theme="dark"] .customer-detail-meta span,
+[data-theme="dark"] .inventory-detail-meta span,
+[data-theme="dark"] .sales-detail-meta span,
+[data-theme="dark"] .documents-detail-meta span,
+[data-theme="dark"] .invoices-detail-meta span { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
+[data-theme="dark"] .data-list dt { color: var(--muted); }
+[data-theme="dark"] .data-list dd { color: var(--text); }
+[data-theme="dark"] .data-list div { border-color: var(--border); }
+[data-theme="dark"] .vehicle-status-grid .metric-card strong,
+[data-theme="dark"] .customer-status-grid .metric-card strong,
+[data-theme="dark"] .sales-status-grid .metric-card strong,
+[data-theme="dark"] .inventory-status-grid .metric-card strong,
+[data-theme="dark"] .documents-status-grid .metric-card strong,
+[data-theme="dark"] .notifications-status-grid .metric-card strong,
+[data-theme="dark"] .invoices-status-grid .metric-card strong,
+[data-theme="dark"] .reports-status-grid .metric-card strong { color: var(--text); }
+[data-theme="dark"] .customer-avatar { background: linear-gradient(135deg, var(--primary), var(--primary-2)); }
+[data-theme="dark"] .avatar-lg { background: var(--primary); box-shadow: 0 12px 32px rgba(0,0,0,.3); }
+[data-theme="dark"] .profile-meta span:not(.state) { background: var(--surface-3); color: var(--text-2); }
+[data-theme="dark"] .role-row { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .role-row strong { color: var(--text); }
+[data-theme="dark"] .role-row span { color: var(--muted); }
+[data-theme="dark"] .enterprise-hero { background: var(--surface); }
+[data-theme="dark"] .enterprise-tabs { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .enterprise-tabs a { background: var(--surface-2); color: var(--text-2); border-color: var(--border); }
+[data-theme="dark"] .enterprise-tabs a:hover { background: var(--primary-soft); border-color: var(--primary-3); color: var(--primary); }
+[data-theme="dark"] .enterprise-tabs a[aria-current='true'] { background: var(--primary); color: var(--on-primary); }
+[data-theme="dark"] .sri-warning-card { background: #2a1e0a; border-color: #5c3e0e; }
+[data-theme="dark"] .sri-warning-card strong { color: #e3c06a; }
+[data-theme="dark"] .sri-warning-card p { color: #d4a850; }
+[data-theme="dark"] .template-download-card { background: var(--primary-soft); border-color: var(--primary-3); }
+[data-theme="dark"] .template-download-card strong { color: var(--primary); }
+[data-theme="dark"] .template-download-card p { color: var(--text-2); }
+[data-theme="dark"] .vehicle-import-step { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .vehicle-import-step strong { color: var(--text); }
+[data-theme="dark"] .vehicle-import-step p { color: var(--muted); }
+[data-theme="dark"] .security-checklist > div { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .secret-box { background: var(--primary-soft); border-color: var(--primary-3); }
+[data-theme="dark"] .backup-code-grid code { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+[data-theme="dark"] .session-card { color: var(--text); }
+[data-theme="dark"] .session-card p { color: var(--muted); }
+[data-theme="dark"] .training-tip { background: var(--primary-soft); border-color: var(--primary-3); }
+[data-theme="dark"] .training-tip p { color: var(--text-2); }
+[data-theme="dark"] .lead-public-hero { background: linear-gradient(135deg, #0b1c2b, #0f2f4d 55%, #1b5e86); }
+[data-theme="dark"] .audit-resolution-note { background: var(--surface-2); }
+[data-theme="dark"] .audit-json-grid pre,
+[data-theme="dark"] .panel-card > pre { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
+[data-theme="dark"] .crm-message,
+[data-theme="dark"] .privacy-note { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .pipeline-column { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .pipeline-column > header { background: var(--surface-2); border-color: var(--border); }
+[data-theme="dark"] .pipeline-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .pipeline-card:hover { border-color: var(--border-strong); }
+[data-theme="dark"] .help-article-aside { background: var(--surface); }
+[data-theme="dark"] .article-content { color: var(--text-2); }
+[data-theme="dark"] .checklist-step { border-color: var(--border); }
+[data-theme="dark"] .checklist-step.completed { background: var(--success-bg); border-color: var(--success); }
+[data-theme="dark"] .check-button { border-color: var(--border-strong); background: var(--surface); color: var(--primary); }
+[data-theme="dark"] .json-snippet, [data-theme="dark"] .uri-code { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
+[data-theme="dark"] .form-field input[type="file"] { background: var(--surface); border-color: var(--border-strong); }
+[data-theme="dark"] .form-field input[type="file"]::file-selector-button { background: var(--primary); color: #0b2132; }
+[data-theme="dark"] .public-footer { background: #081219; }
+[data-theme="dark"] .login-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .login-body { background: linear-gradient(135deg, #081219, #0b1c2b); }
+[data-theme="dark"] .login-intro { background: linear-gradient(135deg, #081219, #0b1c2b 55%, #0f2f4d); }
+[data-theme="dark"] .login-form-panel { background: var(--bg); }
+[data-theme="dark"] .login-feature-grid span { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
+[data-theme="dark"] .search-form input { background: var(--surface); border-color: var(--border); color: var(--text); }
+[data-theme="dark"] .form-error { color: var(--danger); }
+[data-theme="dark"] .mini-action-form textarea { background: var(--surface); border-color: var(--border); color: var(--text); }
+[data-theme="dark"] .sales-action-row form { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .public-toolbar { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .pagination a, [data-theme="dark"] .pagination span,
+[data-theme="dark"] .pagination-bar a, [data-theme="dark"] .pagination-bar span,
+[data-theme="dark"] .public-pagination a, [data-theme="dark"] .public-pagination span {
+  background: var(--surface); border-color: var(--border); color: var(--text);
+}
+[data-theme="dark"] .mobile-card-table tr { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .mobile-card-table td { border-color: var(--border); }
+[data-theme="dark"] .mobile-card-table td::before { color: var(--muted); }
+[data-theme="dark"] .vehicle-media-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .vehicle-media-file { background: var(--primary-soft); color: var(--primary); }
+[data-theme="dark"] .asset-preview { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
+[data-theme="dark"] .recent-movements-panel { background: var(--surface); }
+[data-theme="dark"] .help-article-body { background: var(--surface); }
+[data-theme="dark"] .help-search-form input { background: var(--surface); border-color: var(--border); color: var(--text); }
+[data-theme="dark"] .reports-home-grid .panel-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .report-mini-metrics span { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .report-mini-metrics strong { color: var(--text); }
+[data-theme="dark"] .detail-list div { border-color: var(--border); }
+[data-theme="dark"] .detail-list span { color: var(--muted); }
+[data-theme="dark"] .detail-list strong { color: var(--text); }
+[data-theme="dark"] .timeline-item { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .timeline-important { background: var(--surface-2); }
+[data-theme="dark"] .data-table td { border-color: var(--border); }
+[data-theme="dark"] .data-table th { background: var(--surface-2); border-color: var(--border); }
+[data-theme="dark"] .data-table tbody tr:hover { background: var(--surface-2); }
+[data-theme="dark"] .internal-filter-form select { background: var(--surface); border-color: var(--border); color: var(--text); }
+[data-theme="dark"] .customer-inline-form { border-color: var(--border); }
+[data-theme="dark"] .qa-action-grid form { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .audit-table code { color: var(--text-2); }
+[data-theme="dark"] .help-link-list > a { border-color: var(--border); }
+[data-theme="dark"] .help-search-results > a { border-color: var(--border); }
+[data-theme="dark"] .checklist-progress-summary { color: var(--text); }
+[data-theme="dark"] .empty-table-row { background: var(--surface); }
+[data-theme="dark"] .pagination .current,
+[data-theme="dark"] .pagination-bar .current { color: #0b2132; }
+[data-theme="dark"] .vehicle-media-card strong { color: var(--text); }
+[data-theme="dark"] .vehicle-media-card span,
+[data-theme="dark"] .vehicle-media-card .empty-inline { color: var(--muted); }
+[data-theme="dark"] .spec-list dt { color: var(--text-2); }
+[data-theme="dark"] .spec-list dd { color: var(--muted); }
+[data-theme="dark"] .spec-list div { border-color: var(--border); }
+[data-theme="dark"] .public-brand strong { color: var(--text); }
+[data-theme="dark"] .public-brand small { color: var(--muted); }
+[data-theme="dark"] .funnel-track { background: var(--surface-3); }
+[data-theme="dark"] .advisor-pipeline > div { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .branch-report-card h2 { color: var(--text); }
+[data-theme="dark"] .branch-report-card p { color: var(--muted); }
+[data-theme="dark"] .public-hero h2 { color: #fff; }
+[data-theme="dark"] .catalog-hero h1 { color: #fff; }
+[data-theme="dark"] .lead-public-hero h1 { color: #fff; }
+[data-theme="dark"] .public-hero-card .showroom-info h2 { color: var(--text); }
+[data-theme="dark"] .public-hero-card .showroom-info p { color: var(--muted); }
+[data-theme="dark"] .branch-public-card .eyebrow { color: var(--primary); }
+[data-theme="dark"] .sri-warning-card p { color: #d4a850; }
+[data-theme="dark"] .sri-warning-card strong { color: #e3c06a; }
+[data-theme="dark"] .alert-warning { background: var(--warning-bg); color: var(--warning); }
+[data-theme="dark"] .alert-danger { background: var(--danger-bg); color: var(--danger); }
+[data-theme="dark"] .alert-info { background: var(--info-bg); color: var(--info); }
+[data-theme="dark"] .message { background: var(--surface); border-color: var(--border); color: var(--text); }
+[data-theme="dark"] .continuity-warning { background: var(--warning-bg); border-color: var(--warning); }
+[data-theme="dark"] .public-lead-form-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .public-lead-summary { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .help-article-layout { background: transparent; }
+[data-theme="dark"] .mini-metrics { color: var(--text); }
+[data-theme="dark"] .public-hero .btn-primary { background: var(--accent); color: #1a1408; }
+[data-theme="dark"] .showroom-placeholder { background: var(--surface-3); border-color: var(--border-strong); color: var(--muted); }
+[data-theme="dark"] .vehicle-card h2 { color: var(--text); }
+[data-theme="dark"] .vehicle-card p { color: var(--muted); }
+[data-theme="dark"] .public-grid { color: var(--text); }
+[data-theme="dark"] .vehicle-grid { color: var(--text); }
+[data-theme="dark"] .public-section { color: var(--text); }
+
 /* ---------- 3. BASE ---------- */
 html { -webkit-text-size-adjust: 100%; }
 body {
