@@ -150,10 +150,6 @@
 [data-theme="dark"] .public-hero {
   background: linear-gradient(180deg, #0d1620 0%, #111d29 62%, var(--bg) 100%);
 }
-[data-theme="dark"] .hero-frame-placeholder {
-  background: linear-gradient(160deg, #16222d, #1c2b38);
-  border-color: var(--border-strong);
-}
 [data-theme="dark"] .public-section .role-dashboard-hero,
 [data-theme="dark"] .public-section .help-search-hero {
   box-shadow: none;
