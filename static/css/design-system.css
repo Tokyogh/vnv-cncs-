@@ -891,7 +891,53 @@ span-2, .span-2 { grid-column: 1 / -1; }
 
 /* ---------- 24. RESPONSIVE GLOBAL ---------- */
 @media (max-width: 1100px) { .vehicle-grid { grid-template-columns: repeat(2,1fr); } .metric-grid { grid-template-columns: repeat(2,1fr); } .gallery-layout { grid-template-columns: 1fr; } .gallery-thumbs { grid-template-columns: repeat(4,1fr); } .vehicle-detail-meta, .customer-detail-meta { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .vehicle-grid, .parts-grid, .metric-grid { grid-template-columns: 1fr; } .part-card { grid-template-columns: 1fr; } .part-card img { width: 100%; } .modal-header-split { display: block; } .modal-price { text-align: left; } .public-nav { justify-content: flex-start; flex-wrap: wrap; } }
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: minmax(0, 1fr); }
+  .main-content { padding: 18px; }
+  .sidebar { position: static; width: 100%; height: auto; overflow: visible; border-right: 0; }
+  .topbar { flex-direction: column; align-items: stretch; }
+  .topbar-actions { justify-content: flex-start; flex-wrap: wrap; }
+  .vehicle-grid, .parts-grid { grid-template-columns: 1fr; }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); }
+  .gallery-layout { grid-template-columns: 1fr; }
+  .gallery-thumbs { grid-template-columns: repeat(4, 1fr); }
+  .modal-header-split { display: block; }
+  .modal-price { text-align: left; }
+  .public-nav { justify-content: flex-start; flex-wrap: wrap; gap: 4px; }
+  .login-feature-grid { grid-template-columns: 1fr; }
+  .public-footer { flex-direction: column; gap: 18px; }
+}
+@media (max-width: 760px) {
+  .vehicle-grid, .parts-grid, .metric-grid { grid-template-columns: 1fr; }
+  .part-card { grid-template-columns: 1fr; }
+  .part-card img { width: 100%; }
+  .modal-header-split { display: block; }
+  .modal-price { text-align: left; }
+  .vehicle-grid .vehicle-actions-split { flex-direction: column; }
+  .vehicle-grid .vehicle-actions-split .btn { width: 100%; }
+  .public-stats { grid-template-columns: 1fr; }
+  .process-grid { grid-template-columns: 1fr; }
+  .public-lead-layout { grid-template-columns: 1fr; }
+  .public-lead-summary { position: static; }
+  .help-card-grid, .help-checklist-grid, .help-category-stack { grid-template-columns: 1fr; }
+  .enterprise-tabs, .imports-tabs { display: grid; }
+  .crm-actions-grid { grid-template-columns: 1fr; }
+  .vehicle-status-grid, .customer-status-grid, .sales-status-grid, .inventory-status-grid,
+  .documents-status-grid, .notifications-status-grid, .invoices-status-grid,
+  .reports-status-grid, .imports-status-grid, .enterprise-status-grid,
+  .crm-detail-metrics, .vehicle-form-grid, .customer-form-grid, .sales-form-grid,
+  .invoices-form-grid, .documents-form-grid, .notifications-form-grid,
+  .inventory-form-grid, .enterprise-form-grid, .form-grid { grid-template-columns: 1fr; }
+  .btn { min-height: 44px; } /* Touch-friendly minimum */
+  input, select, textarea, .searchable-select-input { min-height: 44px; font-size: 16px; } /* Prevent iOS zoom */
+}
+@media (max-width: 480px) {
+  .topbar h1 { font-size: 1.25rem; }
+  .public-hero h1, .catalog-hero h1, .lead-public-hero h1 { font-size: 1.6rem; }
+  .vehicle-card-body, .panel-card { padding: 14px; }
+  .modal-backdrop { padding: 8px; }
+  .vehicle-modal { padding: 16px; border-radius: 16px; }
+}
 
 /* ---------- 24b. PUBLIC WEB DETAIL ---------- */
 .public-section { margin: clamp(40px, 6vw, 70px) clamp(18px, 4vw, 56px); }
