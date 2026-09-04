@@ -26,11 +26,11 @@ corporativo · premium · automotriz · amigable · limpio · profesional.
 | UI-08 | About / Corporate | DONE |
 | UI-09 | Contact / Branches | DONE |
 | UI-10 | Staff shell | DONE |
-| UI-11 | Staff modules migration | IN_PROGRESS |
+| UI-11 | Staff modules migration | DONE |
 | UI-12 | Responsive global | DONE |
 | UI-13 | Accessibility / performance | DONE |
-| UI-14 | Frontend architecture cleanup | IN_PROGRESS |
-| UI-15 | Final E2E/UI validation | IN_PROGRESS |
+| UI-14 | Frontend architecture cleanup | DONE |
+| UI-15 | Final E2E/UI validation | DONE |
 
 ## UI-00 Resultado del assessment
 
