@@ -1,6 +1,48 @@
 (function () {
   'use strict';
 
+  var THEME_KEY = 'vinova-theme';
+
+  function getSystemTheme() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function getStoredTheme() {
+    try { return localStorage.getItem(THEME_KEY) || null; } catch (e) { return null; }
+  }
+
+  function applyTheme(theme) {
+    var resolved = theme === 'system' ? getSystemTheme() : theme;
+    document.documentElement.setAttribute('data-theme', resolved);
+    try { if (theme === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    var toggles = document.querySelectorAll('[data-theme-toggle]');
+    toggles.forEach(function (t) {
+      var label = t.querySelector('[data-theme-label]');
+      if (label) label.textContent = resolved === 'dark' ? 'Claro' : 'Oscuro';
+    });
+  }
+
+  function initTheme() {
+    var stored = getStoredTheme();
+    applyTheme(stored || 'system');
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+        if (!getStoredTheme()) applyTheme('system');
+      });
+    }
+  }
+
+  function bootThemeToggle(scope) {
+    (scope || document).querySelectorAll('[data-theme-toggle]').forEach(function (toggle) {
+      if (toggle.dataset.themeInit) return;
+      toggle.dataset.themeInit = 'true';
+      toggle.addEventListener('click', function () {
+        var current = document.documentElement.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+    });
+  }
+
   function normalize(value) {
     return (value || '')
       .toString()
@@ -211,6 +253,7 @@
     bootSearchableSelects(scope);
     bootImportForm(scope);
     bootVehicleModal(scope);
+    bootThemeToggle(scope);
   }
 
   document.addEventListener('click', (event) => {
@@ -238,8 +281,9 @@
   });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => boot(document));
+    document.addEventListener('DOMContentLoaded', function () { initTheme(); boot(document); });
   } else {
+    initTheme();
     boot(document);
   }
 

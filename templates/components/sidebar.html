@@ -54,8 +54,11 @@
       <a href="{% url 'help_center:home' %}">Ayuda y capacitación</a>
     {% endif %}
   </nav>
-  <div class="sidebar-footer">
+<div class="sidebar-footer">
+    <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema de color" style="margin-bottom:12px;width:100%">
+      <span class="ico-sun" aria-hidden="true">☀</span><span class="ico-moon" aria-hidden="true">◐</span><span data-theme-label>Oscuro</span>
+    </button>
     <span>v{{ vinova_product_version }} Stable</span>
-    <small>Flujos funcionales automatizados y preparación de release</small>
+    <small>Flujos funcionales automatizados y preparaci&oacute;n de release</small>
   </div>
 </aside>

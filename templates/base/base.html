@@ -5,7 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}Vinova Pro{% endblock %}</title>
+  <script>/*<![CDATA[*/!function(){try{var t=localStorage.getItem('vinova-theme')||'system',d='dark'===t||('system'===t&&matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light')}catch(e){} }();/*]]>*/</script>
   <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/design-system.css' %}?v={{ vinova_product_version }}">
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
   <script defer src="{% static 'js/vinova.js' %}?v={{ vinova_product_version }}"></script>
 </head>
@@ -22,6 +24,9 @@
         </div>
         <div class="topbar-actions">
           {% block topbar_actions %}{% endblock %}
+          <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema de color">
+            <span class="ico-sun" aria-hidden="true">☀</span><span class="ico-moon" aria-hidden="true">◐</span><span data-theme-label>Oscuro</span>
+          </button>
           {% if request.user.is_authenticated and request.user.can_view_help %}
             {% if contextual_help_article %}
               <a class="btn btn-light" href="{% url 'help_center:article' contextual_help_article.slug %}">Ayuda de esta pantalla</a>
