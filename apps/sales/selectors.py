@@ -19,7 +19,7 @@ def accessible_sales_queryset(user):
 def sale_list_queryset(user, *, query: str = "", status: str = "", kind: str = "", branch=None):
     qs = (
         accessible_sales_queryset(user)
-        .select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model")
+        .select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand")
         .annotate(line_count=Count("lines", distinct=True))
     )
     if query:
@@ -83,6 +83,6 @@ def sales_needing_attention_queryset(user):
     return (
         accessible_sales_queryset(user)
         .filter(Q(status=SaleRecord.Status.RESERVED, reserved_until__lt=now) | Q(status=SaleRecord.Status.QUOTED, valid_until__lt=now.date()))
-        .select_related("customer", "branch", "vehicle", "vehicle__brand", "vehicle__model")
+        .select_related("customer", "branch", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand")
         .order_by("reserved_until", "valid_until")
     )

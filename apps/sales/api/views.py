@@ -34,7 +34,7 @@ class SaleRecordViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at", "total", "status"]
 
     def get_queryset(self):
-        return accessible_sales_queryset(self.request.user).select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model").prefetch_related("lines", "payments")
+        return accessible_sales_queryset(self.request.user).select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand").prefetch_related("lines", "payments")
 
     @action(detail=True, methods=["post"])
     def reserve(self, request, pk=None):
