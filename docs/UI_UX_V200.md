@@ -9,11 +9,12 @@ Corresponde a la **UI recovery** de v2.0.0 (POST-ROADMAP). El primer intento fue
 - Logo oficial Vinova Pro (reemplazar marca "V" placeholder).
 - Favicon.
 - **hero-home** (`hero-frame`): fotografía editorial del vehículo destacado.
-- **vehicle-demo** (`vehicle-image-placeholder` / `.vehicle-media-grid`).
+- **vehicle-demo** (`vehicle-image-placeholder` / `.vehicle-media-grid`): las imágenes del vehículo.
 - **showroom-about** / **workshop-services** (secciones institucionales).
 - **contact-location** (sucursales / ficha de contacto).
 - **auth-cover** (`login-intro .auth-cover`): fotografía de showroom con overlay dado en CSS (la imagen se reemplaza sin tocar CSS).
 - Fotos de vehículos en detalle/modal.
+- Los placeholders ya presentan una silueta automotriz SVG (data-uri) hasta que existan los assets reales.
 
 ## Cómo Ejecutar
 ```bash
