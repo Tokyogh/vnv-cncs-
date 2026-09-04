@@ -9,6 +9,7 @@ from django.test import override_settings
 from django.urls import resolve, reverse
 
 from apps.common.tasks import system_heartbeat
+from apps.continuity.tasks import run_backup_task, schedule_policy_backups  # noqa: F401  (registro de tasks en el app de celery)
 from config import celery_app
 
 

@@ -7,7 +7,7 @@
     <span class="side-nav-label">Panel</span>
     <a href="{% url 'dashboard:staff_home' %}">Mi dashboard</a>
 
-    {% if request.user.can_view_internal_vehicles or request.user.can_view_customers or request.user.can_access_sales or request.user.can_view_inventory or request.user.can_view_leads %}
+    {% if request.user.can_view_internal_vehicles or request.user.can_view_customers or request.user.can_access_sales or request.user.can_view_inventory or request.user.can_view_leads or optional_modules.post_sales %}
       <span class="side-nav-label">Operación</span>
       {% if request.user.can_view_internal_vehicles %}<a href="{% url 'vehicles_internal:list' %}">Vehículos</a>{% endif %}
       {% if request.user.can_view_customers %}<a href="{% url 'customers_internal:list' %}">Clientes</a>{% endif %}
