@@ -5,59 +5,56 @@
   </div>
   <nav class="side-nav" aria-label="Navegación interna">
     <span class="side-nav-label">Panel</span>
-    <a href="{% url 'dashboard:staff_home' %}">Mi dashboard</a>
+    <a href="{% url 'dashboard:staff_home' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Mi dashboard</a>
 
     {% if request.user.can_view_internal_vehicles or request.user.can_view_customers or request.user.can_access_sales or request.user.can_view_inventory or request.user.can_view_leads or optional_modules.post_sales %}
       <span class="side-nav-label">Operación</span>
-      {% if request.user.can_view_internal_vehicles %}<a href="{% url 'vehicles_internal:list' %}">Vehículos</a>{% endif %}
-      {% if request.user.can_view_customers %}<a href="{% url 'customers_internal:list' %}">Clientes</a>{% endif %}
-      {% if request.user.can_view_leads %}<a href="{% url 'leads_internal:list' %}">CRM y leads</a>{% endif %}
-      {% if request.user.can_access_sales %}<a href="{% url 'sales_internal:list' %}">Ventas</a>{% endif %}
-      {% if request.user.can_view_inventory %}<a href="{% url 'inventory_internal:list' %}">Inventario</a>{% endif %}
-      {% if optional_modules.post_sales %}<a href="{% url 'post_sales:list' %}">Postventa</a>{% endif %}
+      {% if request.user.can_view_internal_vehicles %}<a href="{% url 'vehicles_internal:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14"/><path d="M5 20h14"/><path d="M6 17l2-8a2 2 0 0 1 2-1.5h4A2 2 0 0 1 16 9l2 8"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/></svg>Vehículos</a>{% endif %}
+      {% if request.user.can_view_customers %}<a href="{% url 'customers_internal:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Clientes</a>{% endif %}
+      {% if request.user.can_view_leads %}<a href="{% url 'leads_internal:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M4 20V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12"/><path d="M8 20v-8h8v8"/><rect x="9" y="5" width="6" height="3"/></svg>CRM y leads</a>{% endif %}
+      {% if request.user.can_access_sales %}<a href="{% url 'sales_internal:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9c1 0 2.4.4 3 1l3 3c.6.6 1 2 1 3v9H4"/><path d="M4 4 4 21"/><path d="M8 9h8"/><path d="M8 14h5"/></svg>Ventas</a>{% endif %}
+      {% if request.user.can_view_inventory %}<a href="{% url 'inventory_internal:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>Inventario</a>{% endif %}
+      {% if optional_modules.post_sales %}<a href="{% url 'post_sales:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Postventa</a>{% endif %}
     {% endif %}
 
     {% if request.user.can_view_documents or request.user.can_view_notifications or request.user.can_view_invoices %}
       <span class="side-nav-label">Seguimiento</span>
-      {% if request.user.can_view_documents %}<a href="{% url 'documents_internal:list' %}">Documentos</a>{% endif %}
-      {% if request.user.can_view_invoices %}<a href="{% url 'invoices_internal:list' %}">Facturación</a>{% endif %}
-      {% if request.user.can_view_notifications %}<a href="{% url 'notifications_internal:inbox' %}">Notificaciones</a>{% endif %}
+      {% if request.user.can_view_documents %}<a href="{% url 'documents_internal:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>Documentos</a>{% endif %}
+      {% if request.user.can_view_invoices %}<a href="{% url 'invoices_internal:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>Facturación</a>{% endif %}
+      {% if request.user.can_view_notifications %}<a href="{% url 'notifications_internal:inbox' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Notificaciones</a>{% endif %}
     {% endif %}
 
     {% if request.user.can_view_reports or request.user.can_manage_imports or request.user.can_export_data or request.user.can_view_analytics or request.user.can_view_integrations %}
       <span class="side-nav-label">Datos</span>
-      {% if request.user.can_view_reports %}<a href="{% url 'reports_internal:home' %}">Reportes</a>{% endif %}
-      {% if request.user.can_view_analytics %}<a href="{% url 'analytics_internal:home' %}">Analítica comercial</a>{% endif %}
-      {% if request.user.can_manage_imports %}<a href="{% url 'imports_internal:home' %}">Importaciones</a>{% endif %}
-      {% if request.user.can_view_integrations %}<a href="{% url 'api_internal:dashboard' %}">Integraciones y BI</a>{% endif %}
+      {% if request.user.can_view_reports %}<a href="{% url 'reports_internal:home' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17V9"/><path d="M13 17V5"/><path d="M18 17v-4"/></svg>Reportes</a>{% endif %}
+      {% if request.user.can_view_analytics %}<a href="{% url 'analytics_internal:home' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>Analítica comercial</a>{% endif %}
+      {% if request.user.can_manage_imports %}<a href="{% url 'imports_internal:home' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Importaciones</a>{% endif %}
+      {% if request.user.can_view_integrations %}<a href="{% url 'api_internal:dashboard' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M8 12h8"/></svg>Integraciones y BI</a>{% endif %}
     {% endif %}
 
     {% if request.user.can_manage_enterprise_settings or request.user.can_manage_companies or request.user.can_manage_branches or request.user.can_manage_users %}
       <span class="side-nav-label">Administración</span>
-      {% if request.user.can_manage_enterprise_settings %}<a href="{% url 'enterprise:home' %}">Centro empresarial</a>{% endif %}
-      {% if request.user.can_manage_companies %}<a href="{% url 'companies:list' %}">Empresas</a>{% endif %}
-      {% if request.user.can_manage_branches %}<a href="{% url 'branches:list' %}">Sucursales</a>{% endif %}
-      {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}">Usuarios y roles</a>{% endif %}
+      {% if request.user.can_manage_enterprise_settings %}<a href="{% url 'enterprise:home' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Centro empresarial</a>{% endif %}
+      {% if request.user.can_manage_companies %}<a href="{% url 'companies:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l6-4 6 4v14"/><path d="M21 21V13l-6-4"/><path d="M9 9v.01"/><path d="M9 13v.01"/><path d="M9 17v.01"/></svg>Empresas</a>{% endif %}
+      {% if request.user.can_manage_branches %}<a href="{% url 'branches:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Sucursales</a>{% endif %}
+      {% if request.user.can_manage_users %}<a href="{% url 'accounts:user_list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Usuarios y roles</a>{% endif %}
     {% endif %}
 
     {% if request.user.can_view_audit or request.user.can_view_continuity or request.user.can_view_privacy or request.user.can_view_security or request.user.can_view_quality %}
       <span class="side-nav-label">Control y cumplimiento</span>
-      {% if request.user.can_view_audit %}<a href="{% url 'audit_internal:list' %}">Auditoría avanzada</a><a href="{% url 'audit_internal:alerts' %}">Alertas de seguridad</a>{% endif %}
-      {% if request.user.can_view_continuity %}<a href="{% url 'continuity:dashboard' %}">Backups y recuperación</a>{% endif %}
-      {% if request.user.can_view_privacy %}<a href="{% url 'privacy:dashboard' %}">Protección de datos</a>{% endif %}
-      {% if request.user.can_view_security %}<a href="{% url 'security_center:dashboard' %}">Seguridad y hardening</a>{% endif %}
-      {% if request.user.can_view_quality %}<a href="{% url 'quality:run_list' %}">QA Bot y release</a>{% endif %}
+      {% if request.user.can_view_audit %}<a href="{% url 'audit_internal:list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9.5 15h5"/></svg>Auditoría avanzada</a><a href="{% url 'audit_internal:alerts' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas de seguridad</a>{% endif %}
+      {% if request.user.can_view_continuity %}<a href="{% url 'continuity:dashboard' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6"/><path d="M21 12l-9 9"/><path d="M21 12H15"/><path d="M15 18v-6"/></svg>Backups y recuperación</a>{% endif %}
+      {% if request.user.can_view_privacy %}<a href="{% url 'privacy:dashboard' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Protección de datos</a>{% endif %}
+      {% if request.user.can_view_security %}<a href="{% url 'security_center:dashboard' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Seguridad y hardening</a>{% endif %}
+      {% if request.user.can_view_quality %}<a href="{% url 'quality:run_list' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>QA Bot y release</a>{% endif %}
     {% endif %}
 
     {% if request.user.can_view_help %}
       <span class="side-nav-label">Soporte</span>
-      <a href="{% url 'help_center:home' %}">Ayuda y capacitación</a>
+      <a href="{% url 'help_center:home' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Ayuda y capacitación</a>
     {% endif %}
   </nav>
 <div class="sidebar-footer">
-    <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema de color" style="margin-bottom:12px;width:100%">
-      <span class="ico-sun" aria-hidden="true">☀</span><span class="ico-moon" aria-hidden="true">◐</span><span data-theme-label>Oscuro</span>
-    </button>
     <span>v{{ vinova_product_version }} Stable</span>
     <small>Flujos funcionales automatizados y preparaci&oacute;n de release</small>
   </div>

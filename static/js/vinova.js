@@ -15,10 +15,12 @@
     var resolved = theme === 'system' ? getSystemTheme() : theme;
     document.documentElement.setAttribute('data-theme', resolved);
     try { if (theme === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, theme); } catch (e) {}
-    var toggles = document.querySelectorAll('[data-theme-toggle]');
-    toggles.forEach(function (t) {
-      var label = t.querySelector('[data-theme-label]');
-      if (label) label.textContent = resolved === 'dark' ? 'Claro' : 'Oscuro';
+    var darkLabel = 'Cambiar a modo claro';
+    var lightLabel = 'Cambiar a modo oscuro';
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (t) {
+      var isDark = resolved === 'dark';
+      t.setAttribute('aria-label', isDark ? darkLabel : lightLabel);
+      t.setAttribute('title', isDark ? darkLabel : lightLabel);
     });
   }
 

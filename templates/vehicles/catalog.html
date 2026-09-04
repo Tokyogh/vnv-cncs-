@@ -23,22 +23,24 @@
     <article class="vehicle-card">
       <div class="vehicle-image-wrap">
         {% with hero=vehicle.hero_media %}
-          {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder">Imagen pendiente</div>{% endif %}
+          {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
         {% endwith %}
         <span class="status-badge status-{{ vehicle.status }}">Disponible</span>
       </div>
       <div class="vehicle-card-body">
-        <span class="eyebrow">{{ vehicle.brand.name }}</span>
-        <h2>{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}</h2>
-        <p>{{ vehicle.short_description|default:'Ficha comercial pendiente.' }}</p>
+        <span class="vehicle-brand-label">{{ vehicle.brand.name }}</span>
+        <h2 class="vehicle-name">{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}</h2>
+        <p>{{ vehicle.short_description|default:'Vehículo disponible para información comercial.' }}</p>
         <div class="vehicle-meta">
           <span>{{ vehicle.color|default:'Color N/D' }}</span>
           {% if vehicle.branch %}<span>{{ vehicle.branch.city|default:vehicle.branch.name }}</span>{% endif %}
-          {% if vehicle.price %}<strong>${{ vehicle.price }}</strong>{% endif %}
         </div>
-        <div class="vehicle-actions-split">
-          <button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button>
-          <a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a>
+        <div class="vehicle-card-bottom">
+          {% if vehicle.price %}<div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ vehicle.price }}</span></div>{% endif %}
+          <div class="vehicle-actions-split">
+            <button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button>
+            <a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a>
+          </div>
         </div>
       </div>
     </article>

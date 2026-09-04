@@ -24,7 +24,7 @@
   <header class="public-header">
     <a class="public-brand" href="{% url 'dashboard:home' %}" aria-label="Inicio Vinova Pro">
       <span class="brand-mark">V</span>
-      <span><strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong><small>Concesionaria</small></span>
+      <span class="public-brand-text"><strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong><small>Vehículos</small></span>
     </a>
     <nav class="public-nav" aria-label="Navegación principal">
       <a href="{% url 'dashboard:home' %}">Inicio</a>
@@ -32,17 +32,20 @@
       <a href="{% url 'dashboard:home' %}#concesionarias">Concesionarias</a>
       <a href="{% url 'leads:public_request' %}">Atención</a>
       <a href="{% url 'privacy_public:request' %}">Privacidad</a>
-      <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema de color">
-        <span class="ico-sun" aria-hidden="true">☀</span><span class="ico-moon" aria-hidden="true">◐</span><span data-theme-label>Oscuro</span>
+    </nav>
+    <div class="public-nav-actions">
+      <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+        <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       </button>
       {% if request.user.is_authenticated %}
-        <a href="{% url 'accounts:profile' %}">Mi perfil</a>
-        {% if request.user.can_access_internal_panel %}<a class="nav-staff" href="{% url 'dashboard:staff_home' %}">Panel interno</a>{% endif %}
+        <a class="public-nav-link" href="{% url 'accounts:profile' %}">Mi perfil</a>
+        {% if request.user.can_access_internal_panel %}<a class="btn btn-primary btn-small nav-staff" href="{% url 'dashboard:staff_home' %}">Panel interno</a>{% endif %}
         <form action="{% url 'accounts:logout' %}" method="post" class="public-logout-form">{% csrf_token %}<button type="submit">Salir</button></form>
       {% else %}
-        <a class="nav-login" href="{% url 'accounts:login' %}">Ingresar</a>
+        <a class="btn btn-primary nav-login" href="{% url 'accounts:login' %}">Ingresar</a>
       {% endif %}
-    </nav>
+    </div>
   </header>
 
   {% if messages %}

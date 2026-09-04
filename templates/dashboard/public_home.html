@@ -4,8 +4,8 @@
 <section class="public-hero">
   <div class="public-hero-content">
     <span class="eyebrow">{{ public_settings.hero_eyebrow|default:'Concesionaria automotriz' }}</span>
-    <h1>{{ public_settings.hero_title|default:'Encuentra vehículos, solicita información y conecta con la sucursal correcta.' }}</h1>
-    <p>{{ public_settings.hero_subtitle|default:'Vinova Pro presenta el catálogo al cliente de forma clara y profesional, mientras la operación interna queda protegida para el equipo autorizado.' }}</p>
+    <h1>Tu próximo <span class="accent-word">viaje</span> comienza aquí</h1>
+    <p>{{ public_settings.hero_subtitle|default:'Descubre vehículos listos para estrenar, financiamiento a tu medida y un equipo que acompaña cada decisión.' }}</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
       <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
@@ -18,52 +18,59 @@
           {% if hero and hero.resource.file %}
             <img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">
           {% else %}
-            <div class="hero-frame-placeholder"><span>Fotografía del vehículo destacado — Showroom de la concesionaria</span></div>
+            <div class="hero-frame-placeholder" role="img" aria-label="Fotografía del vehículo destacado"></div>
           {% endif %}
         {% endwith %}
       {% endwith %}
     </div>
-    {% with vehicle=featured_vehicles.0 %}
-      <div class="hero-vehicle-tag">
-        <span>{{ vehicle.brand.name|default:'Vinova Pro' }}</span>
-        <h2>{% if vehicle %}{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}{% else %}Portada comercial lista{% endif %}</h2>
-        <p>{% if vehicle %}{{ vehicle.short_description|default:'Ficha comercial disponible para presentación y cotización.' }}{% else %}Cuando cargues vehículos disponibles, aparecerán aquí como presentación principal.{% endif %}</p>
-        <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">Explorar catálogo</a>
-      </div>
-    {% endwith %}
   </div>
-  <div class="public-stats">
-    <article><strong>{{ public_vehicle_count }}</strong><span>Vehículos publicados</span></article>
-    <article><strong>{{ public_branch_count }}</strong><span>Puntos de atención</span></article>
-    <article><strong>360°</strong><span>Ficha comercial preparada</span></article>
+  <div class="hero-benefits">
+    <div class="hero-benefit">
+      <span class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h3l2-5h2.5L15 11h6"/><path d="M21 11l-1.5 6H6.5L5 11"/><path d="M5 17H3v3h2.2"/><path d="M18 20h3v-3h-1.5"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg></span>
+      <div><strong>Asesoría personalizada</strong><p>Acompañamiento humano antes, durante y después de tu compra.</p></div>
+    </div>
+    <div class="hero-benefit">
+      <span class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 17h.01"/><path d="M11 17h.01"/><path d="M7 13h.01"/><path d="M15 9h.01"/><path d="M7 9h.01"/><path d="M3 3l10 6 8-4"/></svg></span>
+      <div><strong>Opciones de financiamiento</strong><p>Planes flexibles para que tu vehículo entre en tu presupuesto.</p></div>
+    </div>
+    <div class="hero-benefit">
+      <span class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+      <div><strong>Servicio y postventa</strong><p>Mantenimiento y atención de taller para que tu vehículo rinda más.</p></div>
+    </div>
+    <div class="hero-benefit">
+      <span class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+      <div><strong>Sucursales</strong><p>Puntos de atención cercanos, coordinados para atenderte.</p></div>
+    </div>
   </div>
 </section>
 
-<section class="public-section">
+<section class="public-section" id="vehiculos">
   <div class="section-heading">
     <span class="eyebrow">Vehículos</span>
     <h2>{{ public_settings.catalog_intro_title|default:'Modelos destacados' }}</h2>
-    <p>{{ public_settings.catalog_intro_text|default:'Una presentación comercial limpia, distinta a Vinova Lite, pero conservando su lógica de catálogo, ficha visual y contacto.' }}</p>
+    <p>{{ public_settings.catalog_intro_text|default:'Explora la selección publicada por la concesionaria y solicita información del modelo que te interesa.' }}</p>
   </div>
   <div class="vehicle-grid public-grid">
     {% for vehicle in display_vehicles %}
       <article class="vehicle-card">
         <div class="vehicle-image-wrap">
           {% with hero=vehicle.hero_media %}
-            {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder">Imagen pendiente</div>{% endif %}
+            {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
           {% endwith %}
           <span class="status-badge status-{{ vehicle.status }}">Disponible</span>
         </div>
         <div class="vehicle-card-body">
-          <span class="eyebrow">{{ vehicle.brand.name }}</span>
-          <h3>{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}</h3>
+          <span class="vehicle-brand-label">{{ vehicle.brand.name }}</span>
+          <h3 class="vehicle-name">{{ vehicle.year }} {{ vehicle.model.name }} {{ vehicle.version }}</h3>
           <p>{{ vehicle.short_description|default:'Vehículo disponible para información comercial.' }}</p>
           <div class="vehicle-meta">
             <span>{{ vehicle.color|default:'Color N/D' }}</span>
             {% if vehicle.branch %}<span>{{ vehicle.branch.city|default:vehicle.branch.name }}</span>{% endif %}
-            {% if public_settings.show_vehicle_prices and vehicle.price %}<strong>${{ vehicle.price }}</strong>{% endif %}
           </div>
-          <div class="vehicle-actions-split"><button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button><a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a></div>
+          <div class="vehicle-card-bottom">
+            {% if public_settings.show_vehicle_prices and vehicle.price %}<div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ vehicle.price }}</span><a class="vehicle-details-link" href="{% url 'vehicles:catalog' %}">Ver detalles →</a></div>{% endif %}
+            <div class="vehicle-actions-split"><button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button><a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a></div>
+          </div>
         </div>
       </article>
     {% empty %}
@@ -72,23 +79,64 @@
   </div>
 </section>
 
-<section class="public-section public-process" id="atencion">
-  <div class="section-heading">
-    <span class="eyebrow">Atención comercial</span>
-    <h2>{{ public_settings.attention_title|default:'Un flujo simple para clientes, completo para la empresa' }}</h2>
+{% if public_settings.show_public_branches %}
+<section class="public-section public-about" id="nosotros">
+  <div class="about-grid">
+    <div class="about-content">
+      <span class="eyebrow">Sobre Vinova</span>
+      <h2>Más que vehículos,<br><span class="accent-word">impulsamos historias</span></h2>
+      <p>Somos una concesionaria que combina catálogo digital y atención cercana. Cada vehículo que publicamos viene con una ficha clara, un asesor real y el respaldo de una operación organizada.</p>
+      <a class="btn btn-primary" href="{% url 'leads:public_request' %}">Conversa con un asesor</a>
+    </div>
+    <div class="about-media">
+      <div class="media-slot" role="img" aria-label="Showroom de la concesionaria Vinova Pro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l4-3 4 3v14"/><path d="M13 21V10l7-4v15"/><path d="M9 10v.01"/><path d="M9 14v.01"/><path d="M9 18v.01"/></svg>
+        <small>Showroom de la concesionaria</small>
+      </div>
+    </div>
   </div>
-  <div class="process-grid">
-    <article><strong>1</strong><h3>Explora el catálogo</h3><p>El cliente ve vehículos, fotos, datos comerciales y disponibilidad sin entrar al área administrativa.</p></article>
-    <article><strong>2</strong><h3>Solicita información</h3><p>La solicitud entra al CRM, se asigna a un asesor y conserva vehículo, ciudad, origen y consentimiento.</p><a class="btn btn-light" href="{% url 'leads:public_request' %}">Crear solicitud</a></article>
-    <article><strong>3</strong><h3>La empresa gestiona</h3><p>El equipo realiza seguimiento, agenda test drives, genera cotizaciones y mide conversiones sin exponer datos internos.</p></article>
+  <div class="about-stats">
+    <article><strong>{{ public_vehicle_count }}</strong><span>Vehículos publicados</span></article>
+    <article><strong>{{ public_branch_count }}</strong><span>Puntos de atención</span></article>
+    <article><strong>360°</strong><span>Ficha comercial preparada</span></article>
   </div>
 </section>
 
-{% if public_settings.show_public_branches %}
+<section class="public-section" id="servicios">
+  <div class="section-heading">
+    <span class="eyebrow">Servicios</span>
+    <h2>Todo lo que tu vehículo necesita</h2>
+    <p>Un flujo simple para clientes, completo para la empresa. Cada servicio está pensado para tu tranquilidad.</p>
+  </div>
+  <div class="services-grid">
+    <article class="service-item">
+      <span class="service-icon service-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14"/><path d="M5 20h14"/><path d="M6 17l2-8a2 2 0 0 1 2-1.5h4A2 2 0 0 1 16 9l2 8"/></svg></span>
+      <h3>Venta de vehículos</h3>
+      <p>Catálogo claro con ficha visual, cotización y seguimiento por un asesor asignado.</p>
+    </article>
+    <article class="service-item">
+      <span class="service-icon service-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4"/><path d="M15 10v4"/></svg></span>
+      <h3>Pruebas de manejo</h3>
+      <p>Agenda un test drive en la sucursal más cercana y vive la experiencia antes de decidir.</p>
+    </article>
+    <article class="service-item">
+      <span class="service-icon service-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+      <h3>Servicio y postventa</h3>
+      <p>Mantenimiento, garantía y atención de taller para que tu vehículo se mantenga en forma.</p>
+    </article>
+    <article class="service-item">
+      <span class="service-icon service-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17V9"/><path d="M13 17V5"/><path d="M18 17v-4"/></svg></span>
+      <h3>Financiamiento</h3>
+      <p>Te orientamos con las opciones disponibles para que la compra encaje con tu presupuesto.</p>
+    </article>
+  </div>
+</section>
+
 <section class="public-section" id="concesionarias">
   <div class="section-heading">
-    <span class="eyebrow">Sucursales</span>
-    <h2>Concesionarias y puntos de atención</h2>
+    <span class="eyebrow">Concesionarias</span>
+    <h2>Encuentra tu punto de atención</h2>
+    <p>Visítanos o contáctanos. Una sola empresa, varias sucursales coordinadas para atenderte mejor.</p>
   </div>
   <div class="branch-public-grid">
     {% for branch in public_branches %}

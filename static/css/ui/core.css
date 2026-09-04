@@ -13,50 +13,54 @@
    1. TOKENS — Light theme (default)
    ========================================= */
 :root {
-  /* Primary: Azul corporativo automotriz profundo */
-  --primary: #0f2f4d;
-  --primary-2: #1b5e86;
-  --primary-3: #2b7cb4;
-  --primary-soft: #e6f0f8;
-  --primary-soft-2: #d7e6f2;
+  /* Primary: Azul corporativo vivo y moderno */
+  --primary: #1557d3;
+  --primary-2: #0e3fa0;
+  --primary-3: #4a83e7;
+  --primary-soft: #eaf1fd;
+  --primary-soft-2: #d7e4fb;
 
-  /* Accent: Dorado premium concesionario */
+  /* Navy profundo para contraste de marca */
+  --navy: #0b1f38;
+  --navy-2: #122c4d;
+
+  /* Accent: acceso premium discreto */
   --accent: #c8a24a;
   --accent-soft: #f5edda;
 
   /* Surfaces */
-  --bg: #eef1f5;
+  --bg: #f3f6fb;
   --surface: #ffffff;
-  --surface-2: #f5f7fa;
-  --surface-3: #e9eef4;
+  --surface-2: #f2f6fc;
+  --surface-3: #e7edf6;
   --surface-raised: #ffffff;
 
   /* Text */
-  --text: #16283a;
-  --text-2: #3d5167;
-  --muted: #6b7d90;
+  --text: #0f2239;
+  --text-2: #425a73;
+  --muted: #607890;
   --on-primary: #ffffff;
 
   /* Borders */
-  --border: #dbe3ec;
-  --border-strong: #c3d0dd;
+  --border: #e2e9f2;
+  --border-strong: #c8d5e3;
 
   /* Semantic */
-  --success: #1f7a4d;
-  --success-bg: #e4f4ec;
-  --warning: #9a6a12;
-  --warning-bg: #fbf1dc;
-  --danger: #b4231c;
-  --danger-bg: #fbe9e7;
-  --info: #1f6aa5;
-  --info-bg: #e7f1fa;
-  --neutral-bg: #eef2f6;
+  --success: #0f9d6b;
+  --success-bg: #e2f7ee;
+  --warning: #ad5a05;
+  --warning-bg: #fdf3e1;
+  --danger: #d92d20;
+  --danger-bg: #fdeae8;
+  --info: #1580c9;
+  --info-bg: #e6f3fc;
+  --neutral-bg: #edf1f7;
 
   /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(15,35,57,.04);
-  --shadow-sm: 0 2px 8px rgba(15,35,57,.06);
-  --shadow: 0 4px 16px rgba(15,35,57,.08);
-  --shadow-lg: 0 12px 40px rgba(15,35,57,.12);
+  --shadow-xs: 0 1px 2px rgba(12,28,49,.05);
+  --shadow-sm: 0 2px 10px rgba(12,28,49,.06);
+  --shadow: 0 6px 20px rgba(12,28,49,.08);
+  --shadow-lg: 0 16px 44px rgba(12,28,49,.12);
 
   /* Radius */
   --radius: 12px;
@@ -90,43 +94,46 @@
    2. TOKENS — Dark theme
    ========================================= */
 [data-theme="dark"] {
-  --primary: #7fb4e0;
-  --primary-2: #9cc7ea;
-  --primary-3: #5b93c4;
-  --primary-soft: #16324a;
-  --primary-soft-2: #1e3d57;
+  --primary: #4f94ec;
+  --primary-2: #79b1f5;
+  --primary-3: #3274cf;
+  --primary-soft: #16314f;
+  --primary-soft-2: #1c3c60;
 
-  --accent: #d3b576;
-  --accent-soft: #3a3120;
+  --navy: #0a1a2d;
+  --navy-2: #10273f;
 
-  --bg: #0e1620;
-  --surface: #16222f;
-  --surface-2: #1c2a39;
-  --surface-3: #223448;
-  --surface-raised: #1a2836;
+  --accent: #d0b473;
+  --accent-soft: #3a3220;
 
-  --text: #e6edf4;
-  --text-2: #c3d1de;
-  --muted: #8b9fb4;
-  --on-primary: #082033;
+  --bg: #0a1422;
+  --surface: #122031;
+  --surface-2: #182a3c;
+  --surface-3: #1f3549;
+  --surface-raised: #152435;
 
-  --border: #2a3b4d;
-  --border-strong: #3a4f63;
+  --text: #e6eef7;
+  --text-2: #bed0e2;
+  --muted: #8ba0b8;
+  --on-primary: #0a1e38;
 
-  --success: #62d1a0;
-  --success-bg: #163a2c;
-  --warning: #e3c06a;
-  --warning-bg: #3a3119;
-  --danger: #f07b74;
-  --danger-bg: #45211e;
-  --info: #7eb9e8;
-  --info-bg: #16324a;
-  --neutral-bg: #223448;
+  --border: #24384e;
+  --border-strong: #32495f;
 
-  --shadow-xs: 0 1px 2px rgba(0,0,0,.3);
-  --shadow-sm: 0 2px 8px rgba(0,0,0,.3);
-  --shadow: 0 4px 16px rgba(0,0,0,.35);
-  --shadow-lg: 0 12px 40px rgba(0,0,0,.45);
+  --success: #46c795;
+  --success-bg: #123327;
+  --warning: #e0b45c;
+  --warning-bg: #362d18;
+  --danger: #ef7b72;
+  --danger-bg: #41211e;
+  --info: #6db2ee;
+  --info-bg: #16314f;
+  --neutral-bg: #1f3549;
+
+  --shadow-xs: 0 1px 2px rgba(0,0,0,.35);
+  --shadow-sm: 0 2px 10px rgba(0,0,0,.35);
+  --shadow: 0 6px 20px rgba(0,0,0,.4);
+  --shadow-lg: 0 16px 44px rgba(0,0,0,.5);
 }
 
 /* Dark overrides: legacy hero cards with hardcoded white gradients */
@@ -146,9 +153,9 @@
 [data-theme="dark"] .worker-hero {
   background: linear-gradient(135deg, var(--surface), var(--surface-2));
 }
-[data-theme="dark"] .catalog-hero { background: linear-gradient(135deg, #0d1620, #17232f); }
+[data-theme="dark"] .catalog-hero { background: linear-gradient(135deg, var(--surface), var(--surface-2)); }
 [data-theme="dark"] .public-hero {
-  background: linear-gradient(180deg, #0d1620 0%, #111d29 62%, var(--bg) 100%);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
 }
 [data-theme="dark"] .public-section .role-dashboard-hero,
 [data-theme="dark"] .public-section .help-search-hero {
@@ -169,7 +176,7 @@ body {
 }
 a { text-decoration: none; color: inherit; }
 img { max-width: 100%; display: block; }
-h1, h2, h3, h4, h5, h6 { color: var(--text); font-weight: 750; letter-spacing: -.01em; line-height: 1.2; }
+h1, h2, h3, h4, h5, h6 { color: var(--text); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 p { color: var(--text-2); margin: 0 0 1em; }
 p:last-child { margin-bottom: 0; }
 
