@@ -13,8 +13,23 @@ VIDEO_EXTENSIONS = {'.mp4', '.webm', '.mov'}
 _PROJECT_HEADER = b"PK\x03\x04"
 _OLE2_HEADER = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 _ZIP_REQUIRED_NAMES = {
-    '.docx': ('word/document.xml',),
-    '.xlsx': ('xl/workbook.xml',),
+    '.docx': ('[Content_Types].xml', 'word/document.xml'),
+    '.xlsx': ('[Content_Types].xml', 'xl/workbook.xml'),
+}
+
+_PKCS7_DATA_OID = b"\x2a\x86\x48\x86\xf7\x0d\x01\x07\x01"
+_MP4_BRANDS = {
+    b"avc1",
+    b"dash",
+    b"iso2",
+    b"iso3",
+    b"iso4",
+    b"iso5",
+    b"iso6",
+    b"isom",
+    b"M4V ",
+    b"mp41",
+    b"mp42",
 }
 
 
@@ -37,8 +52,62 @@ def _check_ole2(value):
 
 
 def _check_pkcs12(value):
-    data = _read_prefix(value, 4)
-    return bool(data) and data[0] == 0x30
+    try:
+        value.seek(0)
+        data = value.read()
+        value.seek(0)
+    except Exception:
+        return False
+
+    def read_tlv(offset):
+        if offset + 2 > len(data):
+            raise ValueError
+        tag = data[offset]
+        first_length = data[offset + 1]
+        cursor = offset + 2
+        if first_length & 0x80:
+            length_bytes = first_length & 0x7F
+            if length_bytes == 0 or length_bytes > 4 or cursor + length_bytes > len(data):
+                raise ValueError
+            length = int.from_bytes(data[cursor : cursor + length_bytes], "big")
+            cursor += length_bytes
+        else:
+            length = first_length
+        end = cursor + length
+        if end > len(data):
+            raise ValueError
+        return tag, cursor, end
+
+    try:
+        tag, pfx_start, pfx_end = read_tlv(0)
+        if tag != 0x30 or pfx_end != len(data):
+            return False
+
+        tag, version_start, version_end = read_tlv(pfx_start)
+        if tag != 0x02 or data[version_start:version_end] != b"\x03":
+            return False
+
+        tag, auth_start, auth_end = read_tlv(version_end)
+        if tag != 0x30:
+            return False
+        tag, oid_start, oid_end = read_tlv(auth_start)
+        if tag != 0x06 or data[oid_start:oid_end] != _PKCS7_DATA_OID:
+            return False
+        tag, explicit_start, explicit_end = read_tlv(oid_end)
+        if tag != 0xA0 or explicit_end != auth_end:
+            return False
+        tag, payload_start, payload_end = read_tlv(explicit_start)
+        if tag != 0x04 or payload_start == payload_end or payload_end != explicit_end:
+            return False
+
+        cursor = auth_end
+        if cursor < pfx_end:
+            tag, _, cursor = read_tlv(cursor)
+            if tag != 0x30:
+                return False
+        return cursor == pfx_end
+    except (ValueError, IndexError):
+        return False
 
 
 def _check_csv(value):
@@ -106,8 +175,16 @@ def _check_gltf(value):
     return stripped.startswith(b"{") and b'"asset"' in data
 
 
-def _check_iso_bmff(value):
-    return _read_prefix(value, 12)[4:8] == b"ftyp"
+def _check_iso_bmff(value, allowed_brands):
+    data = _read_prefix(value, 512)
+    if len(data) < 16 or data[4:8] != b"ftyp":
+        return False
+    box_size = int.from_bytes(data[:4], "big")
+    if box_size < 16 or box_size > len(data):
+        return False
+    brands = {data[8:12]}
+    brands.update(data[offset : offset + 4] for offset in range(16, box_size, 4))
+    return bool(brands & allowed_brands)
 
 
 def _check_webm(value):
@@ -130,8 +207,8 @@ _CONTENT_CHECKERS = {
     '.pfx': _check_pkcs12,
     '.glb': _check_glb,
     '.gltf': _check_gltf,
-    '.mp4': _check_iso_bmff,
-    '.mov': _check_iso_bmff,
+    '.mp4': lambda value: _check_iso_bmff(value, _MP4_BRANDS),
+    '.mov': lambda value: _check_iso_bmff(value, {b"qt  "}),
     '.webm': _check_webm,
 }
 

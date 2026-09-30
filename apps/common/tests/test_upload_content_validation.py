@@ -1,7 +1,13 @@
 import io
 import zipfile
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.serialization import pkcs12
+from cryptography.x509.oid import NameOID
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -13,11 +19,37 @@ VALID_JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32
 VALID_WEBP = b"RIFF\x24\x00\x00\x00WEBPVP8 "
 VALID_CSV = b"ruc,nombre\n1799999999002,Acme\n"
 VALID_OLE2 = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 32
-VALID_PKCS12 = b"\x30\x82\x01\x00" + b"\x00" * 32
 VALID_GLB = b"glTF" + b"\x02\x00\x00\x00" + b"\x00" * 32
 VALID_GLTF = b'{"asset": {"version": "2.0"}}'
-VALID_MP4 = b"\x00\x00\x00\x20ftypisom\x00\x00\x02\x00isomiso2"
+VALID_MP4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2"
+VALID_MOV = b"\x00\x00\x00\x14ftypqt  \x00\x00\x00\x00qt  "
 VALID_WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 32
+
+
+def _pkcs12_bytes():
+    key = rsa.generate_private_key(public_exponent=65537, key_size=1024)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Vinova upload test")])
+    now = datetime.now(UTC)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=1))
+        .not_valid_after(now + timedelta(days=1))
+        .sign(key, hashes.SHA256())
+    )
+    return pkcs12.serialize_key_and_certificates(
+        b"vinova-test",
+        key,
+        certificate,
+        None,
+        serialization.BestAvailableEncryption(b"test-password"),
+    )
+
+
+VALID_PKCS12 = _pkcs12_bytes()
 
 
 def _zip_bytes(*members):
@@ -55,6 +87,7 @@ def _upload(filename, content, content_type="application/octet-stream"):
         ("modelo.glb", VALID_GLB),
         ("escena.gltf", VALID_GLTF),
         ("video.mp4", VALID_MP4),
+        ("video.mov", VALID_MOV),
         ("clip.webm", VALID_WEBM),
     ],
 )
@@ -81,6 +114,15 @@ def test_renamed_file_of_another_type_rejected():
         validate_upload_extension(_upload("foto.png", VALID_PDF))
     with pytest.raises(ValidationError):
         validate_upload_extension(_upload("video.mp4", VALID_PDF))
+    with pytest.raises(ValidationError):
+        validate_upload_extension(_upload("video.mp4", VALID_MOV))
+    with pytest.raises(ValidationError):
+        validate_upload_extension(_upload("video.mov", VALID_MP4))
+
+
+def test_pkcs12_requires_a_real_pfx_structure_not_only_a_sequence_byte():
+    with pytest.raises(ValidationError):
+        validate_upload_extension(_upload("certificado.p12", b"\x30\x82\x01\x00" + b"\x00" * 32))
 
 
 @pytest.mark.parametrize(
@@ -90,6 +132,8 @@ def test_renamed_file_of_another_type_rejected():
         ("datos.xlsx", VALID_DOCX),
         ("manual.docx", ZIP_WITHOUT_DOCX),
         ("datos.xlsx", ZIP_WITHOUT_XLSX),
+        ("manual.docx", _zip_bytes(("word/document.xml", b"<w:document/>"))),
+        ("datos.xlsx", _zip_bytes(("xl/workbook.xml", b"<workbook/>"))),
         ("manual.docx", b"PK\x03\x04 no es un zip real"),
         ("datos.xlsx", b"hola"),
     ],
