@@ -1,12 +1,11 @@
 /* VINOVA UI - core.css
    VINOVA PRO DESIGN SYSTEM v4 (modularizado)
    Capa CORE: tokens light/dark + base reset + typography.
-   Carga junto a vinova.css (legacy) y antes que el resto de modulos UI. */
+   Carga antes que el resto de modulos UI. */
 /* ============================================================================
    VINOVA PRO — DESIGN SYSTEM v3
    Arquitectura: TOKENS → BASE → COMPONENTS → LAYOUTS → PAGES
-   Aplica SOBRE vinova.css (legacy). vinova.css ya usa tokens var(--...).
-   Este archivo define valores de tokens, tema oscuro, y estilos component/pages.
+   Este archivo define valores de tokens, tema oscuro y estilos base.
    ============================================================================ */
 
 /* =========================================
