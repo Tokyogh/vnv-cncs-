@@ -6,7 +6,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
 from apps.accounts.models import Role
-from apps.accounts.scopes import accessible_branches_queryset
+from apps.accounts.scopes import accessible_branches_queryset, assignable_role_queryset_for
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
 
@@ -147,6 +147,7 @@ class UserRoleAssignForm(forms.Form):
         super().__init__(*args, **kwargs)
         if user is not None:
             self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=("accounts.assign_roles",))
+            self.fields["role"].queryset = assignable_role_queryset_for(user).order_by("level", "name")
         make_searchable_select(self.fields["role"], "Buscar rol...")
         make_searchable_select(self.fields["branch"], "Buscar sucursal para el rol...")
 

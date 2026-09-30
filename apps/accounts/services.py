@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.forms import BRANCH_REQUIRED_ROLE_CODES
 from apps.accounts.models import Role, UserRole
-from apps.accounts.scopes import accessible_branch_ids
+from apps.accounts.scopes import accessible_branch_ids, role_binding_in_authority
 from apps.audit.services import audit_log
 
 User = get_user_model()
@@ -94,6 +94,8 @@ def assign_role_to_user(*, actor, user, role: Role, branch=None, starts_at=None,
     _require_branch_scope(actor=actor, permission_codes=("accounts.assign_roles",), branch=branch)
     if role.code in BRANCH_REQUIRED_ROLE_CODES and branch is None:
         raise ValueError("Los roles operativos requieren sucursal específica.")
+    if not role_binding_in_authority(actor=actor, role=role, branch=branch):
+        raise PermissionDenied("No tienes autoridad para asignar este rol en este alcance.")
 
     user_role, created = UserRole.objects.update_or_create(
         user=user,
@@ -118,7 +120,8 @@ def assign_role_to_user(*, actor, user, role: Role, branch=None, starts_at=None,
 @transaction.atomic
 def remove_user_role(*, actor, user_role: UserRole):
     _require_user_scope(actor=actor, user=user_role.user)
-    _require_branch_scope(actor=actor, permission_codes=("accounts.assign_roles",), branch=user_role.branch)
+    if not role_binding_in_authority(actor=actor, role=user_role.role, branch=user_role.branch):
+        raise PermissionDenied("No tienes autoridad para retirar esta asignación.")
     user = user_role.user
     before = {"role": user_role.role.code, "branch_id": user_role.branch_id, "is_active": user_role.is_active}
     user_role.is_active = False

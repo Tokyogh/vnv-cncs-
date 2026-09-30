@@ -33,6 +33,54 @@ def accessible_management_branch_ids(user) -> tuple[int, ...] | None:
     return accessible_branch_ids(user, permission_codes=("accounts.manage_users", "accounts.assign_roles"))
 
 
+def _strongest_role_level(user) -> int | None:
+    levels = list(user.active_role_assignments().values_list("role__level", flat=True))
+    if not levels:
+        return None
+    return min(levels)
+
+
+def assignable_role_queryset_for(user):
+    """Active roles the actor may assign, derived from the role hierarchy.
+
+    The actor cannot grant a role strictly more privileged (lower level) than
+    their own strongest role. Superuser keeps full reach.
+    """
+    from apps.accounts.models import Role
+
+    qs = Role.objects.filter(is_active=True)
+    if user.is_superuser:
+        return qs
+    strongest = _strongest_role_level(user)
+    if strongest is None:
+        return qs.none()
+    return qs.filter(level__gte=strongest)
+
+
+def role_binding_in_authority(*, actor, role, branch) -> bool:
+    """Whether the actor may create or remove the (role, branch) binding.
+
+    A binding is within authority when:
+    - the assignment branch is covered by the actor's accounts.assign_roles
+      scope (a global binding requires a global assign scope), and
+    - the role is not strictly more privileged than the actor's strongest role.
+    """
+    if actor is None or not getattr(actor, "is_authenticated", False):
+        return False
+    if actor.is_superuser:
+        return True
+    branch_ids = accessible_branch_ids(actor, permission_codes=("accounts.assign_roles",))
+    if branch is None:
+        if branch_ids is not None:
+            return False
+    elif branch_ids is not None and branch.pk not in branch_ids:
+        return False
+    strongest = _strongest_role_level(actor)
+    if strongest is None or role.level < strongest:
+        return False
+    return True
+
+
 def scope_queryset_to_user_branches(queryset: QuerySet, *, user, permission_codes: Iterable[str], branch_lookup: str = "branch") -> QuerySet:
     branch_ids = accessible_branch_ids(user, permission_codes=permission_codes)
     if branch_ids is None:

@@ -18,7 +18,7 @@ from apps.accounts.forms import (
     VinovaLoginForm,
 )
 from apps.accounts.models import User, UserRole
-from apps.accounts.selectors import active_user_roles_for, manageable_users_queryset, user_detail_queryset, user_list_queryset
+from apps.accounts.selectors import active_user_roles_for, manageable_users_queryset, user_detail_queryset, user_list_queryset, visible_user_roles_for
 from apps.accounts.services import (
     assign_role_to_user,
     create_internal_user,
@@ -133,7 +133,7 @@ class UserDetailView(PermissionCodeRequiredMixin, DetailView):
         ctx = super().get_context_data(**kwargs)
         ctx["role_form"] = UserRoleAssignForm(user=self.request.user)
         ctx["password_form"] = AdminPasswordSetForm(user=self.object)
-        ctx["active_roles"] = active_user_roles_for(self.object)
+        ctx["active_roles"] = visible_user_roles_for(self.request.user, self.object)
         return ctx
 
 

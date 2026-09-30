@@ -62,3 +62,17 @@ def active_roles_queryset() -> QuerySet[Role]:
 
 def active_user_roles_for(user: User) -> QuerySet[UserRole]:
     return user.user_roles.filter(is_active=True).select_related("role", "branch").order_by("role__level", "role__name")
+
+
+def visible_user_roles_for(actor: User, target_user: User) -> list[UserRole]:
+    """Active role bindings of target_user the actor may manage and see.
+
+    Only bindings within the actor's real authority are returned, so a
+    branch-bound manager does not leak global or more privileged assignments.
+    """
+    from apps.accounts.scopes import role_binding_in_authority
+
+    qs = active_user_roles_for(target_user)
+    if getattr(actor, "is_superuser", False):
+        return list(qs)
+    return [binding for binding in qs if role_binding_in_authority(actor=actor, role=binding.role, branch=binding.branch)]
