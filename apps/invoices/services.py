@@ -20,7 +20,7 @@ def _money(value) -> Decimal:
 
 def _require_invoice_branch_access(*, actor, branch, permission_codes) -> None:
     if actor is None or not getattr(actor, "is_authenticated", False):
-        return
+        raise ValidationError("Debes autenticarte para operar facturas.")
     branch_ids = accessible_branch_ids(actor, permission_codes=permission_codes)
     if branch_ids is not None and (branch is None or branch.pk not in branch_ids):
         raise ValidationError("No tienes permiso para operar facturas en esta sucursal.")

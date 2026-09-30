@@ -3,6 +3,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -174,6 +175,17 @@ def test_invoice_services_reject_other_branch_actor(cross_branch_scope, invoices
         apply_payment(actor=user_a, invoice=invoice_b, amount=Decimal("10.00"))
     with pytest.raises(ValidationError):
         void_invoice(actor=user_a, invoice=invoice_b, reason="fuera de scope")
+
+
+@pytest.mark.parametrize("actor", [None, AnonymousUser()])
+def test_invoice_services_deny_missing_or_anonymous_actor(actor, invoices_in_both_branches):
+    branch_a, branch_b, user_a, invoice_a, invoice_b, sale_a, sale_b = invoices_in_both_branches
+
+    with pytest.raises(ValidationError, match="autenticarte"):
+        issue_invoice(actor=actor, invoice=invoice_a)
+
+    invoice_a.refresh_from_db()
+    assert invoice_a.status == InvoiceRecord.Status.DRAFT
 
 
 def test_global_user_keeps_full_scope(cross_branch_scope, invoices_in_both_branches):
