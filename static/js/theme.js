@@ -22,19 +22,33 @@
     return document.documentElement.getAttribute('data-theme') || 'light';
   }
 
-  function applyTheme(theme) {
-    const resolved = theme === 'dark' || theme === 'light' ? theme : getSystemTheme();
-    document.documentElement.setAttribute('data-theme', resolved);
-    setStoredTheme(theme === 'dark' || theme === 'light' ? theme : 'system');
-    const label = resolved === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  function toggleLabel(resolved) {
+    return resolved === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  }
+
+  function refreshToggleLabels() {
+    const resolved = currentTheme() === 'dark' ? 'dark' : 'light';
+    const label = toggleLabel(resolved);
     document.querySelectorAll('[data-theme-toggle]').forEach(function (toggle) {
       toggle.setAttribute('aria-label', label);
       toggle.setAttribute('title', label);
     });
   }
 
+  function applyTheme(theme) {
+    const resolved = theme === 'dark' || theme === 'light' ? theme : getSystemTheme();
+    document.documentElement.setAttribute('data-theme', resolved);
+    setStoredTheme(theme === 'dark' || theme === 'light' ? theme : 'system');
+    refreshToggleLabels();
+  }
+
   function init() {
     applyTheme(getStoredTheme() || 'system');
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', refreshToggleLabels);
+    } else {
+      refreshToggleLabels();
+    }
   }
 
   function syncWithSystem() {
@@ -48,7 +62,12 @@
   });
 
   if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncWithSystem);
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', syncWithSystem);
+    } else if (typeof mediaQuery.addListener === 'function') {
+      mediaQuery.addListener(syncWithSystem);
+    }
   }
 
   init();
