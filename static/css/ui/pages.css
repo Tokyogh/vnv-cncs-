@@ -711,7 +711,7 @@
 .role-row span { display:block;font-size:.86rem;margin-top:3px }
 .split-login { gap:0;padding:0 }
 .split-login .login-intro { padding:0 }
-.login-intro .brand-block span { color:var(--info-bg) }
+.login-intro .brand-block span { color:rgba(230,237,244,.72) }
 .login-intro h1 { line-height:1.05;overflow-wrap:normal;word-break:normal }
 .login-intro p { overflow-wrap:normal;word-break:normal }
 .login-feature-grid { flex-wrap:wrap }
