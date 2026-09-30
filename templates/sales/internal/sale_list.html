@@ -15,13 +15,12 @@
 </section>
 
 <section class="toolbar panel-card compact">
-  <form method="get" class="search-form internal-filter-form sales-filter-form">
-    {{ search_form.q }}
-    {{ search_form.status }}
-    {{ search_form.kind }}
-    {{ search_form.branch }}
-    <button class="btn btn-primary">Filtrar</button>
-    <a class="btn btn-light" href="{% url 'sales_internal:list' %}">Limpiar</a>
+  <form method="get" class="search-form internal-filter-form sales-filter-form dense-filter-form">
+    <label class="filter-field"><span>{{ search_form.q.label }}</span>{{ search_form.q }}</label>
+    <label class="filter-field"><span>{{ search_form.status.label }}</span>{{ search_form.status }}</label>
+    <label class="filter-field"><span>{{ search_form.kind.label }}</span>{{ search_form.kind }}</label>
+    <label class="filter-field"><span>{{ search_form.branch.label }}</span>{{ search_form.branch }}</label>
+    <div class="filter-actions"><button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'sales_internal:list' %}">Limpiar</a></div>
   </form>
 </section>
 
@@ -42,21 +41,21 @@
 <section class="panel-card table-panel">
   <div class="panel-header"><div><h2>Pipeline comercial</h2><p>{{ page_obj.paginator.count }} resultado(s). El cliente común no ve esta área.</p></div></div>
   <div class="responsive-table">
-    <table class="data-table">
+    <table class="data-table mobile-card-table">
       <thead><tr><th>Número</th><th>Cliente</th><th>Vehículo</th><th>Sucursal / asesor</th><th>Total</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         {% for sale in sales %}
           <tr>
-            <td><strong>{{ sale.number }}</strong><span class="table-subtext">{{ sale.get_kind_display }} · {{ sale.created_at|date:'d/m/Y H:i' }}</span></td>
-            <td>{{ sale.customer.display_name }}<span class="table-subtext">{{ sale.customer.primary_contact }}</span></td>
-            <td>{% if sale.vehicle %}{{ sale.vehicle }}<span class="table-subtext">{{ sale.vehicle.internal_code }}{% if sale.vehicle.vin %} · VIN {{ sale.vehicle.vin }}{% endif %}</span>{% else %}<span class="muted">Sin vehículo</span>{% endif %}</td>
-            <td>{{ sale.branch.name }}{% if sale.advisor %}<span class="table-subtext">{{ sale.advisor.get_full_name|default:sale.advisor.username }}</span>{% endif %}</td>
-            <td><strong>${{ sale.total }}</strong><span class="table-subtext">Saldo: ${{ sale.balance_due }}</span></td>
-            <td><span class="state state-sale-{{ sale.status }}">{{ sale.get_status_display }}</span></td>
-            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'sales_internal:detail' sale.pk %}">Gestionar</a></td>
+            <td data-label="Número"><strong>{{ sale.number }}</strong><span class="table-subtext">{{ sale.get_kind_display }} · {{ sale.created_at|date:'d/m/Y H:i' }}</span></td>
+            <td data-label="Cliente">{{ sale.customer.display_name }}<span class="table-subtext">{{ sale.customer.primary_contact }}</span></td>
+            <td data-label="Vehículo">{% if sale.vehicle %}{{ sale.vehicle }}<span class="table-subtext">{{ sale.vehicle.internal_code }}{% if sale.vehicle.vin %} · VIN {{ sale.vehicle.vin }}{% endif %}</span>{% else %}<span class="muted">Sin vehículo</span>{% endif %}</td>
+            <td data-label="Sucursal / asesor">{{ sale.branch.name }}{% if sale.advisor %}<span class="table-subtext">{{ sale.advisor.get_full_name|default:sale.advisor.username }}</span>{% endif %}</td>
+            <td data-label="Total"><strong>${{ sale.total }}</strong><span class="table-subtext">Saldo: ${{ sale.balance_due }}</span></td>
+            <td data-label="Estado"><span class="state state-sale-{{ sale.status }}">{{ sale.get_status_display }}</span></td>
+            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'sales_internal:detail' sale.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}
-          <tr><td colspan="7">No hay operaciones comerciales con estos filtros.</td></tr>
+          <tr class="empty-table-row"><td colspan="7">No hay operaciones comerciales con estos filtros.</td></tr>
         {% endfor %}
       </tbody>
     </table>

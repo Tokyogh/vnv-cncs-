@@ -15,10 +15,12 @@
 </section>
 
 <section class="toolbar panel-card compact">
-  <form method="get" class="search-form internal-filter-form invoices-filter-form">
-    {{ search_form.q }} {{ search_form.status }} {{ search_form.invoice_type }} {{ search_form.branch }}
-    <button class="btn btn-primary">Filtrar</button>
-    <a class="btn btn-light" href="{% url 'invoices_internal:list' %}">Limpiar</a>
+  <form method="get" class="search-form internal-filter-form invoices-filter-form dense-filter-form">
+    <label class="filter-field"><span>{{ search_form.q.label }}</span>{{ search_form.q }}</label>
+    <label class="filter-field"><span>{{ search_form.status.label }}</span>{{ search_form.status }}</label>
+    <label class="filter-field"><span>{{ search_form.invoice_type.label }}</span>{{ search_form.invoice_type }}</label>
+    <label class="filter-field"><span>{{ search_form.branch.label }}</span>{{ search_form.branch }}</label>
+    <div class="filter-actions"><button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'invoices_internal:list' %}">Limpiar</a></div>
   </form>
 </section>
 
@@ -39,20 +41,20 @@
 <section class="panel-card table-panel">
   <div class="panel-header"><div><h2>Comprobantes</h2><p>{{ page_obj.paginator.count }} resultado(s). Usa búsqueda en filtros para evitar listas enormes.</p></div></div>
   <div class="responsive-table">
-    <table class="data-table">
+    <table class="data-table mobile-card-table">
       <thead><tr><th>Número</th><th>Cliente</th><th>Sucursal</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         {% for invoice in invoices %}
           <tr>
-            <td><strong>{{ invoice.number }}</strong><span class="table-subtext">{{ invoice.get_invoice_type_display }}{% if invoice.sale %} · {{ invoice.sale.number }}{% endif %}</span></td>
-            <td>{{ invoice.customer_name }}<span class="table-subtext">{{ invoice.customer_document|default:'Sin documento' }}</span></td>
-            <td>{{ invoice.branch.name }}<span class="table-subtext">{{ invoice.company.commercial_name }}</span></td>
-            <td>{{ invoice.issue_date|date:'d/m/Y' }}<span class="table-subtext">Vence: {{ invoice.due_date|date:'d/m/Y'|default:'N/D' }}</span></td>
-            <td><strong>${{ invoice.total }}</strong><span class="table-subtext">Saldo: ${{ invoice.balance_due }}</span></td>
-            <td><span class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</span></td>
-            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'invoices_internal:detail' invoice.pk %}">Gestionar</a></td>
+            <td data-label="Número"><strong>{{ invoice.number }}</strong><span class="table-subtext">{{ invoice.get_invoice_type_display }}{% if invoice.sale %} · {{ invoice.sale.number }}{% endif %}</span></td>
+            <td data-label="Cliente">{{ invoice.customer_name }}<span class="table-subtext">{{ invoice.customer_document|default:'Sin documento' }}</span></td>
+            <td data-label="Sucursal">{{ invoice.branch.name }}<span class="table-subtext">{{ invoice.company.commercial_name }}</span></td>
+            <td data-label="Fecha">{{ invoice.issue_date|date:'d/m/Y' }}<span class="table-subtext">Vence: {{ invoice.due_date|date:'d/m/Y'|default:'N/D' }}</span></td>
+            <td data-label="Total"><strong>${{ invoice.total }}</strong><span class="table-subtext">Saldo: ${{ invoice.balance_due }}</span></td>
+            <td data-label="Estado"><span class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</span></td>
+            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'invoices_internal:detail' invoice.pk %}">Gestionar</a></td>
           </tr>
-        {% empty %}<tr><td colspan="7">No hay comprobantes con estos filtros.</td></tr>{% endfor %}
+        {% empty %}<tr class="empty-table-row"><td colspan="7">No hay comprobantes con estos filtros.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

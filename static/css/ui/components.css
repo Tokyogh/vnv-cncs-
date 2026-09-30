@@ -77,6 +77,21 @@ select[multiple] { min-height: 140px; }
 .notifications-filter-form select, .invoices-filter-form select {
   min-width: 170px;
 }
+.internal-filter-form.dense-filter-form {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px; align-items: end; width: 100%;
+}
+.dense-filter-form .filter-field { min-width: 0; gap: 5px; }
+.dense-filter-form .filter-field > span {
+  color: var(--muted); font-size: .7rem; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase;
+}
+.internal-filter-form.dense-filter-form .filter-field input,
+.internal-filter-form.dense-filter-form .filter-field select,
+.internal-filter-form.dense-filter-form .searchable-select-wrap {
+  width: 100%; min-width: 0; max-width: 100%;
+}
+.filter-actions { display: flex; align-items: center; gap: 8px; min-width: max-content; }
 
 /* --- Cards --- */
 .metric-card, .panel-card, .vehicle-card, .part-card {

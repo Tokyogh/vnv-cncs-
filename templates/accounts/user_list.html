@@ -16,24 +16,24 @@
     <div><h2>Directorio interno</h2><p>{{ total_users }} usuario{{ total_users|pluralize }} encontrados</p></div>
   </div>
   <div class="responsive-table">
-    <table class="data-table">
+    <table class="data-table mobile-card-table">
       <thead><tr><th>Usuario</th><th>Contacto</th><th>Sucursal</th><th>Roles activos</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         {% for user in users %}
           <tr>
-            <td><strong>{{ user.get_full_name|default:user.username }}</strong><span class="table-subtext">@{{ user.username }}</span></td>
-            <td>{{ user.email }}{% if user.phone %}<span class="table-subtext">{{ user.phone }}</span>{% endif %}</td>
-            <td>{% if user.branch %}{{ user.branch.name }}{% else %}<span class="muted">Sin sucursal</span>{% endif %}</td>
-            <td>
+            <td data-label="Usuario"><strong>{{ user.get_full_name|default:user.username }}</strong><span class="table-subtext">@{{ user.username }}</span></td>
+            <td data-label="Contacto">{{ user.email }}{% if user.phone %}<span class="table-subtext">{{ user.phone }}</span>{% endif %}</td>
+            <td data-label="Sucursal">{% if user.branch %}{{ user.branch.name }}{% else %}<span class="muted">Sin sucursal</span>{% endif %}</td>
+            <td data-label="Roles activos">
               <div class="role-badge-wrap">
                 {% for user_role in user.active_user_roles %}<span class="role-badge">{{ user_role.role.name }}</span>{% empty %}<span class="muted">Sin roles</span>{% endfor %}
               </div>
             </td>
-            <td>{% if user.is_active %}<span class="state state-ok">Activo</span>{% else %}<span class="state state-danger">Inactivo</span>{% endif %}</td>
-            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'accounts:user_detail' user.pk %}">Gestionar</a></td>
+            <td data-label="Estado">{% if user.is_active %}<span class="state state-ok">Activo</span>{% else %}<span class="state state-danger">Inactivo</span>{% endif %}</td>
+            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'accounts:user_detail' user.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}
-          <tr><td colspan="6">No hay usuarios para mostrar.</td></tr>
+          <tr class="empty-table-row"><td colspan="6">No hay usuarios para mostrar.</td></tr>
         {% endfor %}
       </tbody>
     </table>

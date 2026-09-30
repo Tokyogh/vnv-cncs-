@@ -51,7 +51,7 @@
       </div>
     </div>
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table mobile-card-table">
         <thead>
           <tr>
             <th>Lead</th>
@@ -69,33 +69,33 @@
         <tbody>
           {% for lead in leads %}
             <tr>
-              <td>
+              <td data-label="Lead">
                 <strong>{{ lead.full_name }}</strong><span class="table-subtext">{{ lead.code }} · {{ lead.contact_value }}</span>
               </td>
-              <td>{{ lead.get_request_type_display }}<span class="table-subtext">{{ lead.get_source_display }}</span>
+              <td data-label="Solicitud">{{ lead.get_request_type_display }}<span class="table-subtext">{{ lead.get_source_display }}</span>
               </td>
-              <td>{{ lead.vehicle_interest_label|truncatechars:45 }}</td>
-              <td>{{ lead.city|default:'N/D' }}<span class="table-subtext">{{ lead.province }}</span>
+              <td data-label="Interés">{{ lead.vehicle_interest_label|truncatechars:45 }}</td>
+              <td data-label="Ubicación">{{ lead.city|default:'N/D' }}<span class="table-subtext">{{ lead.province }}</span>
               </td>
-              <td>
+              <td data-label="Asignación">
                 {% if lead.assigned_advisor %}{{ lead.assigned_advisor.get_full_name|default:lead.assigned_advisor.username }}{% else %}<span class="state state-warning">Sin asesor</span>{% endif %}<span class="table-subtext">{{ lead.branch.name|default:'Sin sucursal' }}</span>
               </td>
-              <td>
+              <td data-label="Seguimiento">
                 {% if lead.next_follow_up_at %}{{ lead.next_follow_up_at|date:'d/m/Y H:i' }}{% if lead.next_follow_up_at < now %}<span class="table-subtext field-error">Vencido</span>{% endif %}
                   {% else %}Sin programar{% endif %}
               </td>
-              <td>
+              <td data-label="Estado">
                 <span class="crm-badge crm-status-{{ lead.status }}">{{ lead.get_status_display }}</span><span class="table-subtext">{{ lead.get_priority_display }}</span>
               </td>
-              <td>
+              <td data-label="Puntaje">
                 <strong>{{ lead.score }}/100</strong>
               </td>
-              <td>
+              <td data-label="Acciones" class="table-actions">
                 <a class="btn btn-light btn-small" href="{% url 'leads_internal:detail' lead.pk %}">Gestionar</a>
               </td>
             </tr>
             {% empty %}
-            <tr>
+            <tr class="empty-table-row">
               <td colspan="9">No existen leads con estos filtros.</td>
             </tr>
           {% endfor %}

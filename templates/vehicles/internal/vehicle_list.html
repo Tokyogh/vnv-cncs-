@@ -20,12 +20,11 @@
 </section>
 
 <section class="toolbar panel-card compact">
-  <form method="get" class="search-form internal-filter-form">
-    {{ search_form.q }}
-    {{ search_form.status }}
-    {{ search_form.branch }}
-    <button class="btn btn-primary">Filtrar</button>
-    <a class="btn btn-light" href="{% url 'vehicles_internal:list' %}">Limpiar</a>
+  <form method="get" class="search-form internal-filter-form dense-filter-form">
+    <label class="filter-field"><span>{{ search_form.q.label }}</span>{{ search_form.q }}</label>
+    <label class="filter-field"><span>{{ search_form.status.label }}</span>{{ search_form.status }}</label>
+    <label class="filter-field"><span>{{ search_form.branch.label }}</span>{{ search_form.branch }}</label>
+    <div class="filter-actions"><button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'vehicles_internal:list' %}">Limpiar</a></div>
   </form>
 </section>
 
@@ -37,23 +36,23 @@
     </div>
   </div>
   <div class="responsive-table">
-    <table class="data-table">
+    <table class="data-table mobile-card-table">
       <thead>
         <tr><th>Vehículo</th><th>Código / VIN / Placa</th><th>Sucursal</th><th>Precio</th><th>Estado</th><th>Destacado</th><th></th></tr>
       </thead>
       <tbody>
         {% for vehicle in vehicles %}
           <tr>
-            <td><strong>{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}</strong><span class="table-subtext">{{ vehicle.version|default:'Versión no indicada' }}</span></td>
-            <td>{{ vehicle.internal_code }}{% if vehicle.vin %}<span class="table-subtext">VIN: {{ vehicle.vin }}</span>{% endif %}{% if vehicle.plate %}<span class="table-subtext">Placa: {{ vehicle.plate }}</span>{% endif %}</td>
-            <td>{% if vehicle.branch %}{{ vehicle.branch.name }}<span class="table-subtext">{{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}</span>{% else %}<span class="state state-warning">Sin sucursal</span>{% endif %}</td>
-            <td>{% if vehicle.price %}${{ vehicle.price }}{% else %}<span class="table-subtext">No definido</span>{% endif %}</td>
-            <td><span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></td>
-            <td>{% if vehicle.is_featured %}<span class="state state-ok">Sí</span>{% else %}<span class="table-subtext">No</span>{% endif %}</td>
-            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'vehicles_internal:detail' vehicle.pk %}">Gestionar</a></td>
+            <td data-label="Vehículo"><strong>{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}</strong><span class="table-subtext">{{ vehicle.version|default:'Versión no indicada' }}</span></td>
+            <td data-label="Código / VIN / placa">{{ vehicle.internal_code }}{% if vehicle.vin %}<span class="table-subtext">VIN: {{ vehicle.vin }}</span>{% endif %}{% if vehicle.plate %}<span class="table-subtext">Placa: {{ vehicle.plate }}</span>{% endif %}</td>
+            <td data-label="Sucursal">{% if vehicle.branch %}{{ vehicle.branch.name }}<span class="table-subtext">{{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}</span>{% else %}<span class="state state-warning">Sin sucursal</span>{% endif %}</td>
+            <td data-label="Precio">{% if vehicle.price %}${{ vehicle.price }}{% else %}<span class="table-subtext">No definido</span>{% endif %}</td>
+            <td data-label="Estado"><span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></td>
+            <td data-label="Destacado">{% if vehicle.is_featured %}<span class="state state-ok">Sí</span>{% else %}<span class="table-subtext">No</span>{% endif %}</td>
+            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'vehicles_internal:detail' vehicle.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}
-          <tr><td colspan="7">No hay vehículos registrados con estos filtros.</td></tr>
+          <tr class="empty-table-row"><td colspan="7">No hay vehículos registrados con estos filtros.</td></tr>
         {% endfor %}
       </tbody>
     </table>

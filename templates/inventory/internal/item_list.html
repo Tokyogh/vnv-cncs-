@@ -23,13 +23,12 @@
 </section>
 
 <section class="toolbar panel-card compact">
-  <form method="get" class="search-form internal-filter-form inventory-filter-form">
-    {{ search_form.q }}
-    {{ search_form.status }}
-    {{ search_form.item_type }}
-    {{ search_form.category }}
-    <button class="btn btn-primary">Filtrar</button>
-    <a class="btn btn-light" href="{% url 'inventory_internal:list' %}">Limpiar</a>
+  <form method="get" class="search-form internal-filter-form inventory-filter-form dense-filter-form">
+    <label class="filter-field"><span>{{ search_form.q.label }}</span>{{ search_form.q }}</label>
+    <label class="filter-field"><span>{{ search_form.status.label }}</span>{{ search_form.status }}</label>
+    <label class="filter-field"><span>{{ search_form.item_type.label }}</span>{{ search_form.item_type }}</label>
+    <label class="filter-field"><span>{{ search_form.category.label }}</span>{{ search_form.category }}</label>
+    <div class="filter-actions"><button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'inventory_internal:list' %}">Limpiar</a></div>
   </form>
 </section>
 
