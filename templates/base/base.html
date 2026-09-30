@@ -5,18 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2f4d'/%3E%3Ctext x='16' y='23' font-family='Inter,Arial,sans-serif' font-size='20' font-weight='800' text-anchor='middle' fill='%23ffffff'%3EV%3C/text%3E%3C/svg%3E">
-  <title>{% block title %}Vinova Pro{% endblock %}</title>
-  <script src="{% static 'js/theme.js' %}?v={{ vinova_product_version }}"></script>
-  <link rel="stylesheet" href="{% static 'css/vinova.css' %}?v={{ vinova_product_version }}">
-  <link rel="stylesheet" href="{% static 'css/ui/core.css' %}?v={{ vinova_product_version }}">
-  <link rel="stylesheet" href="{% static 'css/ui/components.css' %}?v={{ vinova_product_version }}">
-  <link rel="stylesheet" href="{% static 'css/ui/layouts.css' %}?v={{ vinova_product_version }}">
-  <link rel="stylesheet" href="{% static 'css/ui/pages.css' %}?v={{ vinova_product_version }}">
-  <link rel="stylesheet" href="{% static 'css/ui/themes/light.css' %}?v={{ vinova_product_version }}">
-  <link rel="stylesheet" href="{% static 'css/ui/responsive.css' %}?v={{ vinova_product_version }}">
-  <link rel="stylesheet" href="{% static 'css/ui/accessibility.css' %}?v={{ vinova_product_version }}">
+<title>{% block title %}Vinova Pro{% endblock %}</title>
+  {% include 'components/head_assets.html' %}
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
-  <script defer src="{% static 'js/vinova.js' %}?v={{ vinova_product_version }}"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
