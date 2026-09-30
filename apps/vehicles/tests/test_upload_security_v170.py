@@ -4,8 +4,10 @@ from django.test import override_settings
 from apps.vehicles.forms import VehicleMediaUploadForm
 from apps.vehicles.models import VehicleMedia
 
+VALID_PDF = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n"
 
-def media_form(*, media_type, filename, content=b"content"):
+
+def media_form(*, media_type, filename, content=VALID_PDF):
     return VehicleMediaUploadForm(
         data={"media_type": media_type, "order": 0, "is_public": True},
         files={"file": SimpleUploadedFile(filename, content)},
