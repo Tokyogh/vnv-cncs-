@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
-from apps.invoices.selectors import INVOICE_SCOPE_PERMISSIONS
+from apps.invoices.selectors import INVOICE_ISSUE_PERMISSIONS, INVOICE_VOID_PERMISSIONS
 from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceRecord, InvoiceSequence, InvoiceStatusHistory
 from apps.sales.models import SalePayment, SaleRecord
 
@@ -18,10 +18,10 @@ def _money(value) -> Decimal:
     return Decimal(value or 0).quantize(Decimal("0.01"))
 
 
-def _require_invoice_branch_access(*, actor, branch) -> None:
+def _require_invoice_branch_access(*, actor, branch, permission_codes) -> None:
     if actor is None or not getattr(actor, "is_authenticated", False):
         return
-    branch_ids = accessible_branch_ids(actor, permission_codes=INVOICE_SCOPE_PERMISSIONS)
+    branch_ids = accessible_branch_ids(actor, permission_codes=permission_codes)
     if branch_ids is not None and (branch is None or branch.pk not in branch_ids):
         raise ValidationError("No tienes permiso para operar facturas en esta sucursal.")
 
@@ -109,7 +109,7 @@ def recalculate_invoice_totals(invoice: InvoiceRecord) -> InvoiceRecord:
 
 @transaction.atomic
 def create_invoice_from_sale(*, actor, sale: SaleRecord, invoice_type: str, issue_date, due_date=None, notes="", internal_notes="") -> InvoiceRecord:
-    _require_invoice_branch_access(actor=actor, branch=sale.branch)
+    _require_invoice_branch_access(actor=actor, branch=sale.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if sale.status not in {SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED}:
         raise ValidationError("Solo se puede facturar una operación aprobada, reservada o vendida.")
     company = sale.branch.company
@@ -159,7 +159,7 @@ def create_invoice_from_sale(*, actor, sale: SaleRecord, invoice_type: str, issu
 
 @transaction.atomic
 def add_invoice_line(*, actor, invoice: InvoiceRecord, form) -> InvoiceLine:
-    _require_invoice_branch_access(actor=actor, branch=invoice.branch)
+    _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if invoice.status != InvoiceRecord.Status.DRAFT:
         raise ValidationError("Solo se pueden agregar líneas a facturas en borrador.")
     line = form.save(commit=False)
@@ -174,7 +174,7 @@ def add_invoice_line(*, actor, invoice: InvoiceRecord, form) -> InvoiceLine:
 
 @transaction.atomic
 def issue_invoice(*, actor, invoice: InvoiceRecord, note="") -> InvoiceRecord:
-    _require_invoice_branch_access(actor=actor, branch=invoice.branch)
+    _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if not invoice.can_be_issued:
         raise ValidationError("La factura debe estar en borrador y tener al menos una línea.")
     before = _invoice_snapshot(invoice)
@@ -192,7 +192,7 @@ def issue_invoice(*, actor, invoice: InvoiceRecord, note="") -> InvoiceRecord:
 
 @transaction.atomic
 def apply_payment(*, actor, invoice: InvoiceRecord, amount, sale_payment=None, notes=""):
-    _require_invoice_branch_access(actor=actor, branch=invoice.branch)
+    _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if invoice.status in {InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.VOID, InvoiceRecord.Status.CANCELLED}:
         raise ValidationError("Solo se pueden aplicar pagos a facturas emitidas, parciales o pagadas.")
     amount = _money(amount)
@@ -217,7 +217,7 @@ def apply_payment(*, actor, invoice: InvoiceRecord, amount, sale_payment=None, n
 
 @transaction.atomic
 def apply_confirmed_sale_payments(*, actor, invoice: InvoiceRecord, note=""):
-    _require_invoice_branch_access(actor=actor, branch=invoice.branch)
+    _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if not invoice.sale_id:
         return []
     created = []
@@ -233,7 +233,7 @@ def apply_confirmed_sale_payments(*, actor, invoice: InvoiceRecord, note=""):
 
 @transaction.atomic
 def void_invoice(*, actor, invoice: InvoiceRecord, reason: str) -> InvoiceRecord:
-    _require_invoice_branch_access(actor=actor, branch=invoice.branch)
+    _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_VOID_PERMISSIONS)
     if not invoice.can_be_voided:
         raise ValidationError("Esta factura ya no puede anularse desde su estado actual.")
     if not reason.strip():

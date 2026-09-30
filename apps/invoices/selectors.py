@@ -7,7 +7,9 @@ from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.invoices.models import InvoiceRecord
 from apps.sales.models import SaleRecord
 
-INVOICE_SCOPE_PERMISSIONS = ("invoices.view", "invoices.issue", "invoices.manage", "invoices.void")
+INVOICE_SCOPE_PERMISSIONS = ("invoices.view", "invoices.issue", "invoices.manage")
+INVOICE_ISSUE_PERMISSIONS = ("invoices.issue", "invoices.manage")
+INVOICE_VOID_PERMISSIONS = ("invoices.void", "invoices.manage")
 
 
 def accessible_invoices_queryset(user):

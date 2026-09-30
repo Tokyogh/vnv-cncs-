@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
@@ -21,6 +21,17 @@ class InvoiceAccessMixin(PermissionCodeRequiredMixin):
                 self.permission_code = "invoices.issue"
             elif request.user.has_perm_code("invoices.manage"):
                 self.permission_code = "invoices.manage"
+        return super().dispatch(request, *args, **kwargs)
+
+
+class InvoiceIssueRequiredMixin(PermissionCodeRequiredMixin):
+    permission_code = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not (request.user.has_perm_code("invoices.issue") or request.user.has_perm_code("invoices.manage")):
+            raise PermissionDenied("No tienes permiso para emitir comprobantes.")
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -48,8 +59,7 @@ class InvoiceListView(InvoiceAccessMixin, ListView):
         return ctx
 
 
-class InvoiceCreateFromSaleView(PermissionCodeRequiredMixin, TemplateView):
-    permission_code = "invoices.issue"
+class InvoiceCreateFromSaleView(InvoiceIssueRequiredMixin, TemplateView):
     template_name = "invoices/internal/invoice_form.html"
 
     def get(self, request, *args, **kwargs):
@@ -99,9 +109,7 @@ class InvoiceDetailView(InvoiceAccessMixin, DetailView):
         return ctx
 
 
-class InvoiceLineCreateView(PermissionCodeRequiredMixin, View):
-    permission_code = "invoices.issue"
-
+class InvoiceLineCreateView(InvoiceIssueRequiredMixin, View):
     def post(self, request, pk):
         invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
         form = InvoiceLineForm(request.POST)
@@ -116,9 +124,7 @@ class InvoiceLineCreateView(PermissionCodeRequiredMixin, View):
         return redirect("invoices_internal:detail", pk=invoice.pk)
 
 
-class InvoicePaymentApplyView(PermissionCodeRequiredMixin, View):
-    permission_code = "invoices.issue"
-
+class InvoicePaymentApplyView(InvoiceIssueRequiredMixin, View):
     def post(self, request, pk):
         invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
         form = InvoicePaymentApplicationForm(request.POST, invoice=invoice)
@@ -137,7 +143,7 @@ class InvoiceActionView(View):
     def post(self, request, pk, action):
         invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
         if action == "issue":
-            if not request.user.has_perm_code("invoices.issue"):
+            if not (request.user.has_perm_code("invoices.issue") or request.user.has_perm_code("invoices.manage")):
                 messages.error(request, "No tienes permiso para emitir comprobantes.")
                 return redirect("invoices_internal:detail", pk=invoice.pk)
             form = InvoiceActionForm(request.POST)
@@ -148,7 +154,7 @@ class InvoiceActionView(View):
                 except ValidationError as exc:
                     messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         elif action == "apply_sale_payments":
-            if not request.user.has_perm_code("invoices.issue"):
+            if not (request.user.has_perm_code("invoices.issue") or request.user.has_perm_code("invoices.manage")):
                 messages.error(request, "No tienes permiso para aplicar pagos.")
                 return redirect("invoices_internal:detail", pk=invoice.pk)
             try:

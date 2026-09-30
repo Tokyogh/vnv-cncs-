@@ -246,3 +246,198 @@ def test_invoice_lines_sequence_history_api_scoped(client, invoices_in_both_bran
     sequences = client.get("/api/invoice-sequences/")
     seq_branch_ids = {item["branch"] for item in sequences.json()["results"]}
     assert branch_b.pk not in seq_branch_ids
+
+
+def _role(**kwargs):
+    return Role.objects.create(**kwargs)
+
+
+@pytest.fixture
+def mixed_action_scope(django_user_model, invoice_permissions):
+    """Usuario con invoices.view global + invoices.issue solo en A."""
+    company = Company.objects.create(
+        legal_name="Mixta Scope S.A.", commercial_name="MixtaScope", ruc="1799999999002"
+    )
+    branch_a = make_branch(company, "Mixta Norte", "MIX-A")
+    branch_b = make_branch(company, "Mixta Sur", "MIX-B")
+    view_role = _role(code="view-global", name="Lectura global")
+    view_role.permissions.add(invoice_permissions["invoices.view"])
+    issue_a_role = _role(code="issue-a", name="Emisión A")
+    issue_a_role.permissions.add(invoice_permissions["invoices.issue"])
+    user = make_user(django_user_model, "view-global-issue-a")
+    UserRole.objects.create(user=user, role=view_role)
+    UserRole.objects.create(user=user, role=issue_a_role, branch=branch_a)
+    global_billing = _role(code="mixta-global-billing", name="Facturación global")
+    global_billing.permissions.add(*invoice_permissions.values())
+    global_actor = make_user(django_user_model, "mixta-seller")
+    UserRole.objects.create(user=global_actor, role=global_billing)
+    return branch_a, branch_b, user, global_actor
+
+
+def _mixed_invoices(mixed_action_scope):
+    branch_a, branch_b, user, global_actor = mixed_action_scope
+    customer_a = Customer.objects.create(
+        first_name="Ana", last_name="Mixta", identification_number="0900000020", assigned_branch=branch_a
+    )
+    customer_b = Customer.objects.create(
+        first_name="Beto", last_name="Mixta", identification_number="0900000021", assigned_branch=branch_b
+    )
+    sale_a = make_sold_sale(branch_a, customer_a, global_actor)
+    sale_b = make_sold_sale(branch_b, customer_b, global_actor)
+    invoice_a = make_invoice(global_actor, sale_a)
+    invoice_b = make_invoice(global_actor, sale_b)
+    return user, global_actor, sale_a, sale_b, invoice_a, invoice_b
+
+
+def test_view_global_with_issue_a_cannot_issue_other_branch(mixed_action_scope):
+    user, global_actor, sale_a, sale_b, invoice_a, invoice_b = _mixed_invoices(mixed_action_scope)
+
+    with pytest.raises(ValidationError):
+        issue_invoice(actor=user, invoice=invoice_b)
+    with pytest.raises(ValidationError):
+        create_invoice_from_sale(
+            actor=user,
+            sale=sale_b,
+            invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+            issue_date=timezone.localdate(),
+        )
+
+    issue_invoice(actor=user, invoice=invoice_a)
+    invoice_a.refresh_from_db()
+    assert invoice_a.status == InvoiceRecord.Status.ISSUED
+
+
+def test_view_global_with_issue_a_http_mutations_blocked_on_b(client, mixed_action_scope):
+    user, global_actor, sale_a, sale_b, invoice_a, invoice_b = _mixed_invoices(mixed_action_scope)
+    client.force_login(user)
+
+    detail = client.get(f"/dashboard/invoices/{invoice_b.pk}/")
+    assert detail.status_code == 200
+
+    resp = client.post(f"/dashboard/invoices/{invoice_b.pk}/action/issue/", {"note": "x"})
+    assert resp.status_code == 302
+    invoice_b.refresh_from_db()
+    assert invoice_b.status == InvoiceRecord.Status.DRAFT
+
+    lines_before = invoice_b.lines.count()
+    client.post(
+        f"/dashboard/invoices/{invoice_b.pk}/lines/",
+        {"description": "Línea ajena", "quantity": "1.00", "unit_price": "10.00", "discount_amount": "0.00", "tax_rate": "0.00"},
+    )
+    assert invoice_b.lines.count() == lines_before
+
+    client.post(f"/dashboard/invoices/{invoice_b.pk}/action/void/", {"reason": "sin permiso"})
+    invoice_b.refresh_from_db()
+    assert invoice_b.status == InvoiceRecord.Status.DRAFT
+
+
+def test_issue_global_keeps_global_issue_scope(mixed_action_scope, django_user_model, invoice_permissions):
+    branch_a, branch_b, user, global_actor = mixed_action_scope
+    customer_b = Customer.objects.create(
+        first_name="Global", last_name="Emisor", identification_number="0900000022", assigned_branch=branch_b
+    )
+    sale_b = make_sold_sale(branch_b, customer_b, global_actor)
+    invoice_b = make_invoice(global_actor, sale_b)
+
+    issue_global_role = _role(code="issue-global", name="Emisión global")
+    issue_global_role.permissions.add(invoice_permissions["invoices.issue"])
+    issue_global = make_user(django_user_model, "issue-global")
+    UserRole.objects.create(user=issue_global, role=issue_global_role)
+
+    issue_invoice(actor=issue_global, invoice=invoice_b)
+    invoice_b.refresh_from_db()
+    assert invoice_b.status == InvoiceRecord.Status.ISSUED
+    assert (
+        create_invoice_from_sale(
+            actor=issue_global,
+            sale=sale_b,
+            invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+            issue_date=timezone.localdate(),
+        ).branch_id
+        == branch_b.pk
+    )
+
+
+def test_branch_only_actor_cannot_touch_other_branch(mixed_action_scope, django_user_model, invoice_permissions):
+    branch_a, branch_b, user, global_actor = mixed_action_scope
+    customer_a = Customer.objects.create(
+        first_name="Solo", last_name="A", identification_number="0900000023", assigned_branch=branch_a
+    )
+    customer_b = Customer.objects.create(
+        first_name="Solo", last_name="B", identification_number="0900000024", assigned_branch=branch_b
+    )
+    sale_a = make_sold_sale(branch_a, customer_a, global_actor)
+    sale_b = make_sold_sale(branch_b, customer_b, global_actor)
+    invoice_a = make_invoice(global_actor, sale_a)
+    invoice_b = make_invoice(global_actor, sale_b)
+
+    issue_a_only_role = _role(code="issue-a-only", name="Emisión solo A")
+    issue_a_only_role.permissions.add(invoice_permissions["invoices.issue"])
+    issue_a_only = make_user(django_user_model, "issue-a-only")
+    UserRole.objects.create(user=issue_a_only, role=issue_a_only_role, branch=branch_a)
+
+    with pytest.raises(ValidationError):
+        create_invoice_from_sale(
+            actor=issue_a_only,
+            sale=sale_b,
+            invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+            issue_date=timezone.localdate(),
+        )
+    with pytest.raises(ValidationError):
+        issue_invoice(actor=issue_a_only, invoice=invoice_b)
+    assert (
+        create_invoice_from_sale(
+            actor=issue_a_only,
+            sale=sale_a,
+            invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+            issue_date=timezone.localdate(),
+        ).branch_id
+        == branch_a.pk
+    )
+
+    issue_invoice(actor=issue_a_only, invoice=invoice_a)
+    invoice_a.refresh_from_db()
+    assert invoice_a.status == InvoiceRecord.Status.ISSUED
+
+
+def test_view_global_with_issue_a_payment_scope(client, mixed_action_scope):
+    user, global_actor, sale_a, sale_b, invoice_a, invoice_b = _mixed_invoices(mixed_action_scope)
+    issue_invoice(actor=global_actor, invoice=invoice_a)
+    issue_invoice(actor=global_actor, invoice=invoice_b)
+    invoice_a.refresh_from_db()
+    invoice_b.refresh_from_db()
+    assert invoice_a.status == InvoiceRecord.Status.ISSUED
+    with pytest.raises(ValidationError):
+        apply_payment(actor=user, invoice=invoice_b, amount=Decimal("10.00"))
+    apply_payment(actor=user, invoice=invoice_a, amount=Decimal("10.00"))
+    invoice_a.refresh_from_db()
+    assert invoice_a.amount_paid == Decimal("10.00")
+
+
+def test_manage_scope_acts_as_superset_for_issue_and_void(mixed_action_scope, django_user_model, invoice_permissions):
+    branch_a, branch_b, user, global_actor = mixed_action_scope
+    customer_a = Customer.objects.create(
+        first_name="Mgr", last_name="A", identification_number="0900000025", assigned_branch=branch_a
+    )
+    customer_b = Customer.objects.create(
+        first_name="Mrg", last_name="B", identification_number="0900000026", assigned_branch=branch_b
+    )
+    sale_a = make_sold_sale(branch_a, customer_a, global_actor)
+    sale_b = make_sold_sale(branch_b, customer_b, global_actor)
+    invoice_a = make_invoice(global_actor, sale_a)
+    invoice_b = make_invoice(global_actor, sale_b)
+
+    manage_a_role = _role(code="manage-a", name="Gestión A")
+    manage_a_role.permissions.add(invoice_permissions["invoices.manage"])
+    manager_a = make_user(django_user_model, "manager-a")
+    UserRole.objects.create(user=manager_a, role=manage_a_role, branch=branch_a)
+
+    issue_invoice(actor=manager_a, invoice=invoice_a)
+    void_invoice(actor=manager_a, invoice=invoice_a, reason="prueba")
+    invoice_a.refresh_from_db()
+    assert invoice_a.status == InvoiceRecord.Status.VOID
+
+    with pytest.raises(ValidationError):
+        issue_invoice(actor=manager_a, invoice=invoice_b)
+    with pytest.raises(ValidationError):
+        void_invoice(actor=manager_a, invoice=invoice_b, reason="fuera de scope")
