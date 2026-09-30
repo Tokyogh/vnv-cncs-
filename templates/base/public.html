@@ -9,7 +9,7 @@
   {% include 'components/head_assets.html' %}
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
   {% if vinova_company %}<style>:root{--primary:{{ vinova_company.primary_color|default:'#123b63' }};--primary-2:{{ vinova_company.secondary_color|default:'#1f5b8f' }};}</style>{% endif %}
-  <script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+  <script defer src="{% static 'js/model_viewer.js' %}?v={{ vinova_product_version }}"></script>
 </head>
 <body class="public-body">
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
