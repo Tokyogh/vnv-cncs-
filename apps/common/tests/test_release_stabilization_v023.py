@@ -67,6 +67,18 @@ def test_base_templates_keep_accessibility_and_pinned_scripts():
     assert "x-data" not in modal
 
 
+def test_modal_actions_use_one_canonical_component_rule_without_legacy_css():
+    root = Path(settings.BASE_DIR)
+    components = (root / "static/css/ui/components.css").read_text(encoding="utf-8")
+    pages = (root / "static/css/ui/pages.css").read_text(encoding="utf-8")
+    head_assets = (root / "templates/components/head_assets.html").read_text(encoding="utf-8")
+
+    assert components.count(".modal-commercial-actions {") == 1
+    assert "display: flex" in components.split(".modal-commercial-actions {", maxsplit=1)[1].split("}", maxsplit=1)[0]
+    assert ".modal-commercial-actions {" not in pages
+    assert "css/vinova.css" not in head_assets
+
+
 @pytest.mark.django_db
 def test_user_api_serializer_reuses_active_role_prefetch(django_assert_num_queries):
     user = User.objects.create_user(username="api-user", email="api-user@example.com", password="test-password")
@@ -173,4 +185,3 @@ def test_internal_shell_uses_consolidated_mobile_inventory_layout():
     assert "min-width:720px" not in css
     assert "mobile-card-table inventory-item-table" in inventory
     assert 'data-label="Artículo"' in inventory
-

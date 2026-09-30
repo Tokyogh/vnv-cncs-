@@ -242,7 +242,10 @@ body.modal-open { overflow: hidden; }
 }
 .modal-price span { color: var(--muted); font-size: .74rem; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
 .modal-price strong { font-size: 1.6rem; color: var(--primary); letter-spacing: -.02em; font-weight: 750; }
-.modal-commercial-actions { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+.modal-commercial-actions {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);
+}
 .modal-commercial-actions .btn { min-height: 44px; justify-content: center; }
 .gallery-layout { display: grid; gap: 12px; }
 .gallery-main {
