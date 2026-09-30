@@ -76,6 +76,19 @@ def test_user_detail_direct_other_branch_returns_404(client, management_scope):
     assert client.get(f"/accounts/users/{employee_a.pk}/").status_code == 200
 
 
+def test_user_detail_has_plain_title_and_unique_security_section(client, management_scope):
+    branch_a, branch_b, manager_a, manager_b, employee_a, employee_b = management_scope
+    client.force_login(manager_a)
+
+    response = client.get(f"/accounts/users/{employee_a.pk}/")
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert f"<title>{employee_a.username} | Vinova Pro</title>" in content
+    assert "<section" not in content.split("</title>", 1)[0]
+    assert content.count("<h2>Seguridad avanzada</h2>") == 1
+
+
 def test_user_actions_direct_other_branch_returns_404(client, management_scope):
     branch_a, branch_b, manager_a, manager_b, employee_a, employee_b = management_scope
     client.force_login(manager_a)
