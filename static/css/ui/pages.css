@@ -91,6 +91,32 @@
 [data-theme="dark"] .hero-image-fallback::after {
   background: linear-gradient(180deg, transparent 0%, rgba(4,9,14,.4) 100%);
 }
+[data-theme="dark"] .public-body .public-hero-content .eyebrow,
+[data-theme="dark"] .public-body .public-hero-content h1 .accent-word,
+[data-theme="dark"] .public-body .about-content h2 .accent-word,
+[data-theme="dark"] .public-body .catalog-hero .eyebrow,
+[data-theme="dark"] .public-body .status-badge {
+  color: var(--public-accent);
+}
+[data-theme="dark"] .public-body .public-hero-content .eyebrow {
+  background: color-mix(in srgb, var(--public-accent) 16%, var(--surface));
+}
+[data-theme="dark"] .public-body .btn-primary,
+[data-theme="dark"] .public-header .nav-login,
+[data-theme="dark"] .public-header .nav-staff {
+  background: color-mix(in srgb, var(--public-accent) 72%, var(--navy));
+  color: #fff;
+}
+[data-theme="dark"] .public-body .btn-primary:hover,
+[data-theme="dark"] .public-header .nav-login:hover,
+[data-theme="dark"] .public-header .nav-staff:hover {
+  background: var(--public-accent);
+  color: var(--public-ink);
+}
+[data-theme="dark"] .public-body .btn-light { color: var(--public-accent); }
+[data-theme="dark"] .public-body .status-badge {
+  background: var(--surface-raised); border: 1px solid var(--border-strong);
+}
 
 /* Franja de beneficios: fila limpia, separada por whitespace */
 .hero-benefits {
