@@ -30,7 +30,7 @@ class InvoiceListView(InvoiceAccessMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        self.search_form = InvoiceSearchForm(self.request.GET)
+        self.search_form = InvoiceSearchForm(self.request.GET, user=self.request.user)
         query = status = invoice_type = ""
         branch = None
         if self.search_form.is_valid():
@@ -38,13 +38,13 @@ class InvoiceListView(InvoiceAccessMixin, ListView):
             status = self.search_form.cleaned_data.get("status", "")
             invoice_type = self.search_form.cleaned_data.get("invoice_type", "")
             branch = self.search_form.cleaned_data.get("branch")
-        return invoice_list_queryset(query=query, status=status, invoice_type=invoice_type, branch=branch)
+        return invoice_list_queryset(self.request.user, query=query, status=status, invoice_type=invoice_type, branch=branch)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["search_form"] = self.search_form
-        ctx["metrics"] = invoice_metrics()
-        ctx["ready_sales"] = ready_sales_for_invoicing_queryset()[:8]
+        ctx["metrics"] = invoice_metrics(self.request.user)
+        ctx["ready_sales"] = ready_sales_for_invoicing_queryset(self.request.user)[:8]
         return ctx
 
 
@@ -57,10 +57,10 @@ class InvoiceCreateFromSaleView(PermissionCodeRequiredMixin, TemplateView):
         sale_id = request.GET.get("sale")
         if sale_id:
             initial["sale"] = sale_id
-        return self.render_to_response({"form": InvoiceFromSaleForm(initial=initial), "ready_sales": ready_sales_for_invoicing_queryset()[:8]})
+        return self.render_to_response({"form": InvoiceFromSaleForm(initial=initial, user=self.request.user), "ready_sales": ready_sales_for_invoicing_queryset(self.request.user)[:8]})
 
     def post(self, request, *args, **kwargs):
-        form = InvoiceFromSaleForm(request.POST)
+        form = InvoiceFromSaleForm(request.POST, user=self.request.user)
         if form.is_valid():
             try:
                 invoice = create_invoice_from_sale(
@@ -77,7 +77,7 @@ class InvoiceCreateFromSaleView(PermissionCodeRequiredMixin, TemplateView):
             else:
                 messages.success(request, "Comprobante creado en borrador. Revisa las líneas antes de emitir.")
                 return redirect("invoices_internal:detail", pk=invoice.pk)
-        return self.render_to_response({"form": form, "ready_sales": ready_sales_for_invoicing_queryset()[:8]})
+        return self.render_to_response({"form": form, "ready_sales": ready_sales_for_invoicing_queryset(self.request.user)[:8]})
 
 
 class InvoiceDetailView(InvoiceAccessMixin, DetailView):
@@ -85,7 +85,7 @@ class InvoiceDetailView(InvoiceAccessMixin, DetailView):
     context_object_name = "invoice"
 
     def get_queryset(self):
-        return invoice_detail_queryset()
+        return invoice_detail_queryset(self.request.user)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -103,7 +103,7 @@ class InvoiceLineCreateView(PermissionCodeRequiredMixin, View):
     permission_code = "invoices.issue"
 
     def post(self, request, pk):
-        invoice = get_object_or_404(invoice_detail_queryset(), pk=pk)
+        invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
         form = InvoiceLineForm(request.POST)
         if form.is_valid():
             try:
@@ -120,7 +120,7 @@ class InvoicePaymentApplyView(PermissionCodeRequiredMixin, View):
     permission_code = "invoices.issue"
 
     def post(self, request, pk):
-        invoice = get_object_or_404(invoice_detail_queryset(), pk=pk)
+        invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
         form = InvoicePaymentApplicationForm(request.POST, invoice=invoice)
         if form.is_valid():
             try:
@@ -135,7 +135,7 @@ class InvoicePaymentApplyView(PermissionCodeRequiredMixin, View):
 
 class InvoiceActionView(View):
     def post(self, request, pk, action):
-        invoice = get_object_or_404(invoice_detail_queryset(), pk=pk)
+        invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
         if action == "issue":
             if not request.user.has_perm_code("invoices.issue"):
                 messages.error(request, "No tienes permiso para emitir comprobantes.")
@@ -179,4 +179,4 @@ class InvoicePrintView(InvoiceAccessMixin, DetailView):
     context_object_name = "invoice"
 
     def get_queryset(self):
-        return invoice_detail_queryset()
+        return invoice_detail_queryset(self.request.user)

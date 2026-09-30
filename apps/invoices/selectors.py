@@ -3,12 +3,24 @@ from __future__ import annotations
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.invoices.models import InvoiceRecord
 from apps.sales.models import SaleRecord
 
+INVOICE_SCOPE_PERMISSIONS = ("invoices.view", "invoices.issue", "invoices.manage", "invoices.void")
 
-def invoice_list_queryset(*, query="", status="", invoice_type="", branch=None):
-    qs = InvoiceRecord.objects.filter(is_deleted=False).select_related("company", "branch", "customer", "sale", "created_by", "issued_by")
+
+def accessible_invoices_queryset(user):
+    return scope_queryset_to_user_branches(
+        InvoiceRecord.objects.filter(is_deleted=False),
+        user=user,
+        permission_codes=INVOICE_SCOPE_PERMISSIONS,
+        branch_lookup="branch",
+    )
+
+
+def invoice_list_queryset(user, *, query="", status="", invoice_type="", branch=None):
+    qs = accessible_invoices_queryset(user).select_related("company", "branch", "customer", "sale", "created_by", "issued_by")
     if query:
         qs = qs.filter(
             Q(number__icontains=query)
@@ -28,13 +40,13 @@ def invoice_list_queryset(*, query="", status="", invoice_type="", branch=None):
     return qs
 
 
-def invoice_detail_queryset():
-    return InvoiceRecord.objects.filter(is_deleted=False).select_related("company", "branch", "customer", "sale", "linked_document", "created_by", "issued_by", "voided_by").prefetch_related("lines", "payment_applications", "status_history")
+def invoice_detail_queryset(user):
+    return accessible_invoices_queryset(user).select_related("company", "branch", "customer", "sale", "linked_document", "created_by", "issued_by", "voided_by").prefetch_related("lines", "payment_applications", "status_history")
 
 
-def invoice_metrics():
+def invoice_metrics(user):
     month_start = timezone.localdate().replace(day=1)
-    active = InvoiceRecord.objects.filter(is_deleted=False)
+    active = accessible_invoices_queryset(user)
     return {
         "draft": active.filter(status=InvoiceRecord.Status.DRAFT).count(),
         "issued": active.filter(status=InvoiceRecord.Status.ISSUED).count(),
@@ -44,9 +56,14 @@ def invoice_metrics():
     }
 
 
-def ready_sales_for_invoicing_queryset():
+def ready_sales_for_invoicing_queryset(user):
     return (
-        SaleRecord.objects.filter(is_deleted=False, status__in=[SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED])
+        scope_queryset_to_user_branches(
+            SaleRecord.objects.filter(is_deleted=False, status__in=[SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED]),
+            user=user,
+            permission_codes=INVOICE_SCOPE_PERMISSIONS,
+            branch_lookup="branch",
+        )
         .select_related("customer", "branch", "vehicle", "advisor")
         .exclude(invoices__status__in=[InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID])
         .distinct()

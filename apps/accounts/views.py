@@ -18,7 +18,7 @@ from apps.accounts.forms import (
     VinovaLoginForm,
 )
 from apps.accounts.models import User, UserRole
-from apps.accounts.selectors import active_user_roles_for, user_detail_queryset, user_list_queryset
+from apps.accounts.selectors import active_user_roles_for, manageable_users_queryset, user_detail_queryset, user_list_queryset
 from apps.accounts.services import (
     assign_role_to_user,
     create_internal_user,
@@ -88,7 +88,7 @@ class UserListView(PermissionCodeRequiredMixin, ListView):
         query = ""
         if self.search_form.is_valid():
             query = self.search_form.cleaned_data.get("q", "")
-        return user_list_queryset(query=query)
+        return user_list_queryset(self.request.user, query=query)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -103,6 +103,11 @@ class UserCreateView(PermissionCodeRequiredMixin, CreateView):
     template_name = "accounts/user_form.html"
     form_class = InternalUserCreateForm
     model = User
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
 
     def form_valid(self, form):
         self.object = create_internal_user(actor=self.request.user, form=form)
@@ -122,11 +127,11 @@ class UserDetailView(PermissionCodeRequiredMixin, DetailView):
     context_object_name = "managed_user"
 
     def get_queryset(self):
-        return user_detail_queryset()
+        return user_detail_queryset(self.request.user)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["role_form"] = UserRoleAssignForm()
+        ctx["role_form"] = UserRoleAssignForm(user=self.request.user)
         ctx["password_form"] = AdminPasswordSetForm(user=self.object)
         ctx["active_roles"] = active_user_roles_for(self.object)
         return ctx
@@ -139,7 +144,12 @@ class UserUpdateView(PermissionCodeRequiredMixin, UpdateView):
     context_object_name = "managed_user"
 
     def get_queryset(self):
-        return user_detail_queryset()
+        return user_detail_queryset(self.request.user)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
 
     def form_valid(self, form):
         self.object = update_internal_user(actor=self.request.user, user=self.object, form=form)
@@ -157,17 +167,21 @@ class UserAssignRoleView(PermissionCodeRequiredMixin, View):
     permission_code = "accounts.assign_roles"
 
     def post(self, request, pk):
-        user = get_object_or_404(User, pk=pk)
-        form = UserRoleAssignForm(request.POST)
+        user = get_object_or_404(manageable_users_queryset(request.user, active_only=False), pk=pk)
+        form = UserRoleAssignForm(request.POST, user=request.user)
         if form.is_valid():
-            assign_role_to_user(
-                actor=request.user,
-                user=user,
-                role=form.cleaned_data["role"],
-                branch=form.cleaned_data.get("branch"),
-                starts_at=form.cleaned_data.get("starts_at"),
-                expires_at=form.cleaned_data.get("expires_at"),
-            )
+            try:
+                assign_role_to_user(
+                    actor=request.user,
+                    user=user,
+                    role=form.cleaned_data["role"],
+                    branch=form.cleaned_data.get("branch"),
+                    starts_at=form.cleaned_data.get("starts_at"),
+                    expires_at=form.cleaned_data.get("expires_at"),
+                )
+            except (PermissionDenied, ValueError) as exc:
+                messages.error(request, str(exc))
+                return redirect("accounts:user_detail", pk=user.pk)
             messages.success(request, "Rol asignado correctamente.")
         else:
             errors = []
@@ -183,9 +197,17 @@ class UserRemoveRoleView(PermissionCodeRequiredMixin, View):
     permission_code = "accounts.assign_roles"
 
     def post(self, request, pk, user_role_pk):
-        user_role = get_object_or_404(UserRole.objects.select_related("user", "role", "branch"), pk=user_role_pk, user_id=pk)
-        remove_user_role(actor=request.user, user_role=user_role)
-        messages.success(request, "Rol retirado correctamente.")
+        user_role = get_object_or_404(
+            UserRole.objects.select_related("user", "role", "branch"),
+            pk=user_role_pk,
+            user_id=pk,
+            user__in=manageable_users_queryset(request.user, active_only=False),
+        )
+        try:
+            remove_user_role(actor=request.user, user_role=user_role)
+            messages.success(request, "Rol retirado correctamente.")
+        except PermissionDenied as exc:
+            messages.error(request, str(exc))
         return redirect("accounts:user_detail", pk=pk)
 
 
@@ -193,7 +215,7 @@ class UserToggleActiveView(PermissionCodeRequiredMixin, View):
     permission_code = "accounts.manage_users"
 
     def post(self, request, pk):
-        user = get_object_or_404(User, pk=pk)
+        user = get_object_or_404(manageable_users_queryset(request.user, active_only=False), pk=pk)
         if user.pk == request.user.pk:
             messages.error(request, "No puedes desactivar tu propio usuario desde esta acción.")
             return redirect("accounts:user_detail", pk=user.pk)
@@ -208,7 +230,7 @@ class UserAdminPasswordView(PermissionCodeRequiredMixin, View):
     permission_code = "accounts.manage_users"
 
     def post(self, request, pk):
-        user = get_object_or_404(User, pk=pk)
+        user = get_object_or_404(manageable_users_queryset(request.user, active_only=False), pk=pk)
         form = AdminPasswordSetForm(request.POST, user=user)
         if form.is_valid():
             set_user_password_by_admin(

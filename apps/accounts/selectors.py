@@ -3,11 +3,35 @@ from __future__ import annotations
 from django.db.models import Count, Prefetch, Q, QuerySet
 
 from apps.accounts.models import Role, User, UserRole
+from apps.accounts.scopes import accessible_management_branch_ids
 
 
-def user_list_queryset(*, query: str = "") -> QuerySet[User]:
+def manageable_users_queryset(user, *, active_only: bool = False) -> QuerySet[User]:
+    """Users the actor can manage in the HTML backend.
+
+    Global actors (any role assignment with the management permission without a
+    branch) keep full reach. Branch-bound actors only see users tied to their
+    accessible branches: through an active role assignment in those branches or
+    through their optional main branch.
+    """
+    branch_ids = accessible_management_branch_ids(user)
+    if branch_ids is None:
+        return User.objects.all().order_by("username")
+    if not branch_ids:
+        return User.objects.none()
+    qs = User.objects.filter(
+        Q(branch_id__in=branch_ids)
+        | Q(user_roles__is_active=True, user_roles__role__is_active=True, user_roles__branch_id__in=branch_ids)
+    )
+    if active_only:
+        qs = qs.filter(is_active=True)
+    return qs.distinct().order_by("username")
+
+
+def user_list_queryset(user, *, query: str = "") -> QuerySet[User]:
     qs = (
-        User.objects.select_related("branch")
+        manageable_users_queryset(user)
+        .select_related("branch")
         .prefetch_related(
             Prefetch(
                 "user_roles",
@@ -16,7 +40,6 @@ def user_list_queryset(*, query: str = "") -> QuerySet[User]:
             )
         )
         .annotate(active_roles_count=Count("user_roles", filter=Q(user_roles__is_active=True), distinct=True))
-        .order_by("username")
     )
     if query:
         qs = qs.filter(
@@ -29,8 +52,8 @@ def user_list_queryset(*, query: str = "") -> QuerySet[User]:
     return qs
 
 
-def user_detail_queryset() -> QuerySet[User]:
-    return User.objects.select_related("branch").prefetch_related("user_roles__role", "user_roles__branch")
+def user_detail_queryset(user) -> QuerySet[User]:
+    return manageable_users_queryset(user).select_related("branch").prefetch_related("user_roles__role", "user_roles__branch")
 
 
 def active_roles_queryset() -> QuerySet[Role]:

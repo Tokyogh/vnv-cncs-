@@ -3,9 +3,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.invoices.api.serializers import InvoiceLineSerializer, InvoicePaymentApplicationSerializer, InvoiceRecordSerializer, InvoiceSequenceSerializer, InvoiceStatusHistorySerializer
-from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceRecord, InvoiceSequence, InvoiceStatusHistory
-from apps.invoices.selectors import invoice_metrics, ready_sales_for_invoicing_queryset
+from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceSequence, InvoiceStatusHistory
+from apps.invoices.selectors import INVOICE_SCOPE_PERMISSIONS, accessible_invoices_queryset, invoice_metrics, ready_sales_for_invoicing_queryset
 from apps.sales.api.serializers import SaleRecordSerializer
 
 
@@ -26,15 +27,15 @@ class InvoiceRecordViewSet(InvoiceApiPermissionMixin, ReadOnlyModelViewSet):
     ordering_fields = ["issue_date", "created_at", "total", "balance_due"]
 
     def get_queryset(self):
-        return InvoiceRecord.objects.filter(is_deleted=False).select_related("company", "branch", "customer", "sale")
+        return accessible_invoices_queryset(self.request.user).select_related("company", "branch", "customer", "sale")
 
     @action(detail=False, methods=["get"])
     def metrics(self, request):
-        return Response(invoice_metrics())
+        return Response(invoice_metrics(request.user))
 
     @action(detail=False, methods=["get"], url_path="ready-sales")
     def ready_sales(self, request):
-        serializer = SaleRecordSerializer(ready_sales_for_invoicing_queryset()[:50], many=True, context={"request": request})
+        serializer = SaleRecordSerializer(ready_sales_for_invoicing_queryset(request.user)[:50], many=True, context={"request": request})
         return Response(serializer.data)
 
 
@@ -43,7 +44,7 @@ class InvoiceLineViewSet(InvoiceApiPermissionMixin, ReadOnlyModelViewSet):
     filterset_fields = ["invoice"]
 
     def get_queryset(self):
-        return InvoiceLine.objects.select_related("invoice", "source_sale_line")
+        return InvoiceLine.objects.filter(invoice_id__in=accessible_invoices_queryset(self.request.user).values("pk")).select_related("invoice", "source_sale_line")
 
 
 class InvoicePaymentApplicationViewSet(InvoiceApiPermissionMixin, ReadOnlyModelViewSet):
@@ -51,7 +52,7 @@ class InvoicePaymentApplicationViewSet(InvoiceApiPermissionMixin, ReadOnlyModelV
     filterset_fields = ["invoice", "sale_payment"]
 
     def get_queryset(self):
-        return InvoicePaymentApplication.objects.select_related("invoice", "sale_payment", "applied_by")
+        return InvoicePaymentApplication.objects.filter(invoice_id__in=accessible_invoices_queryset(self.request.user).values("pk")).select_related("invoice", "sale_payment", "applied_by")
 
 
 class InvoiceSequenceViewSet(InvoiceApiPermissionMixin, ReadOnlyModelViewSet):
@@ -59,7 +60,11 @@ class InvoiceSequenceViewSet(InvoiceApiPermissionMixin, ReadOnlyModelViewSet):
     filterset_fields = ["branch", "prefix", "is_active"]
 
     def get_queryset(self):
-        return InvoiceSequence.objects.select_related("branch")
+        qs = InvoiceSequence.objects.select_related("branch")
+        branch_ids = accessible_branch_ids(self.request.user, permission_codes=INVOICE_SCOPE_PERMISSIONS)
+        if branch_ids is not None:
+            qs = qs.filter(branch_id__in=branch_ids)
+        return qs
 
 
 class InvoiceStatusHistoryViewSet(InvoiceApiPermissionMixin, ReadOnlyModelViewSet):
@@ -67,4 +72,4 @@ class InvoiceStatusHistoryViewSet(InvoiceApiPermissionMixin, ReadOnlyModelViewSe
     filterset_fields = ["invoice", "new_status"]
 
     def get_queryset(self):
-        return InvoiceStatusHistory.objects.select_related("invoice", "changed_by")
+        return InvoiceStatusHistory.objects.filter(invoice_id__in=accessible_invoices_queryset(self.request.user).values("pk")).select_related("invoice", "changed_by")

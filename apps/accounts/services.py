@@ -2,14 +2,38 @@ from __future__ import annotations
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.forms import BRANCH_REQUIRED_ROLE_CODES
 from apps.accounts.models import Role, UserRole
+from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
 
 User = get_user_model()
+
+MANAGEMENT_PERMISSION_CODES = ("accounts.manage_users", "accounts.assign_roles")
+
+
+def _require_branch_scope(*, actor, permission_codes, branch) -> None:
+    if branch is None:
+        return
+    branch_ids = accessible_branch_ids(actor, permission_codes=permission_codes)
+    if branch_ids is not None and branch.pk not in branch_ids:
+        raise PermissionDenied("No tienes permiso para gestionar usuarios en esta sucursal.")
+
+
+def _require_user_scope(*, actor, user, permission_codes=MANAGEMENT_PERMISSION_CODES) -> None:
+    if actor is None or not getattr(actor, "is_authenticated", False):
+        raise PermissionDenied("No tienes permiso para gestionar este usuario.")
+    branch_ids = accessible_branch_ids(actor, permission_codes=permission_codes)
+    if branch_ids is None:
+        return
+    from apps.accounts.selectors import manageable_users_queryset
+
+    if not manageable_users_queryset(actor).filter(pk=user.pk).exists():
+        raise PermissionDenied("No tienes permiso para gestionar este usuario.")
 
 
 def user_operational_branch(user):
@@ -32,6 +56,7 @@ def user_operational_branch(user):
 
 @transaction.atomic
 def create_internal_user(*, actor, form):
+    _require_branch_scope(actor=actor, permission_codes=MANAGEMENT_PERMISSION_CODES, branch=form.cleaned_data.get("branch"))
     user = form.save(commit=False)
     password = form.cleaned_data["password1"]
     validate_password(password, user=user)
@@ -44,6 +69,8 @@ def create_internal_user(*, actor, form):
 
 @transaction.atomic
 def update_internal_user(*, actor, user, form):
+    _require_user_scope(actor=actor, user=user)
+    _require_branch_scope(actor=actor, permission_codes=MANAGEMENT_PERMISSION_CODES, branch=form.cleaned_data.get("branch"))
     before = {
         "email": user.email,
         "is_active": user.is_active,
@@ -63,6 +90,8 @@ def update_internal_user(*, actor, user, form):
 
 @transaction.atomic
 def assign_role_to_user(*, actor, user, role: Role, branch=None, starts_at=None, expires_at=None):
+    _require_user_scope(actor=actor, user=user)
+    _require_branch_scope(actor=actor, permission_codes=("accounts.assign_roles",), branch=branch)
     if role.code in BRANCH_REQUIRED_ROLE_CODES and branch is None:
         raise ValueError("Los roles operativos requieren sucursal específica.")
 
@@ -88,6 +117,8 @@ def assign_role_to_user(*, actor, user, role: Role, branch=None, starts_at=None,
 
 @transaction.atomic
 def remove_user_role(*, actor, user_role: UserRole):
+    _require_user_scope(actor=actor, user=user_role.user)
+    _require_branch_scope(actor=actor, permission_codes=("accounts.assign_roles",), branch=user_role.branch)
     user = user_role.user
     before = {"role": user_role.role.code, "branch_id": user_role.branch_id, "is_active": user_role.is_active}
     user_role.is_active = False
@@ -98,6 +129,7 @@ def remove_user_role(*, actor, user_role: UserRole):
 
 @transaction.atomic
 def toggle_user_active_state(*, actor, user):
+    _require_user_scope(actor=actor, user=user)
     before = {"is_active": user.is_active}
     user.is_active = not user.is_active
     user.save(update_fields=["is_active"])
@@ -107,6 +139,7 @@ def toggle_user_active_state(*, actor, user):
 
 @transaction.atomic
 def set_user_password_by_admin(*, actor, user, password: str, must_change_password: bool = True):
+    _require_user_scope(actor=actor, user=user)
     validate_password(password, user=user)
     from apps.security_center.services import set_password_securely
     return set_password_securely(

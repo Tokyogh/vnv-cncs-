@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from rest_framework.exceptions import ValidationError
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.customers.models import Customer
 from apps.inventory.models import BranchStock
 from apps.invoices.models import InvoiceRecord
@@ -19,6 +20,15 @@ DATASET_VERSION = "1.0"
 MAX_DATASET_LIMIT = 5000
 DEFAULT_DATASET_LIMIT = 1000
 SUPPORTED_DATASETS = ("sales", "invoices", "inventory", "customers", "leads", "vehicles")
+
+DATASET_BRANCH_LOOKUPS = {
+    "sales": "branch_id",
+    "invoices": "branch_id",
+    "inventory": "branch_id",
+    "customers": "assigned_branch_id",
+    "leads": "branch_id",
+    "vehicles": "branch_id",
+}
 
 
 @dataclass(frozen=True)
@@ -79,6 +89,13 @@ def _branch_id(request):
     return client.branch_id if client and client.branch_id else request.query_params.get("branch")
 
 
+def _apply_user_branch_scope(queryset, request, name, permission_codes):
+    branch_ids = accessible_branch_ids(request.user, permission_codes=permission_codes)
+    if branch_ids is None:
+        return queryset
+    return queryset.filter(**{f"{DATASET_BRANCH_LOOKUPS[name]}__in": branch_ids})
+
+
 def _apply_created_window(queryset, window: DatasetWindow, *, field: str = "created_at"):
     if window.start:
         queryset = queryset.filter(**{f"{field}__date__gte": window.start})
@@ -99,6 +116,7 @@ def dataset_rows(name: str, request):
 
     if name == "sales":
         queryset = SaleRecord.objects.filter(is_deleted=False).select_related("branch", "vehicle", "advisor")
+        queryset = _apply_user_branch_scope(queryset, request, name, ("data.export", "analytics.export"))
         queryset = _apply_created_window(queryset, window)
         if branch_id:
             queryset = queryset.filter(branch_id=branch_id)
@@ -129,6 +147,7 @@ def dataset_rows(name: str, request):
         )
     elif name == "invoices":
         queryset = InvoiceRecord.objects.filter(is_deleted=False).select_related("branch", "company")
+        queryset = _apply_user_branch_scope(queryset, request, name, ("data.export", "analytics.export"))
         if window.start:
             queryset = queryset.filter(issue_date__gte=window.start)
         if window.end:
@@ -163,6 +182,7 @@ def dataset_rows(name: str, request):
         queryset = BranchStock.objects.select_related("branch", "item", "item__category").annotate(
             available_quantity=Greatest(F("quantity") - F("reserved_quantity"), Value(0))
         )
+        queryset = _apply_user_branch_scope(queryset, request, name, ("data.export", "analytics.export"))
         if branch_id:
             queryset = queryset.filter(branch_id=branch_id)
         queryset = _apply_updated_since(queryset, window)
@@ -183,6 +203,7 @@ def dataset_rows(name: str, request):
         )
     elif name == "customers":
         queryset = Customer.objects.filter(is_deleted=False)
+        queryset = _apply_user_branch_scope(queryset, request, name, ("data.export", "analytics.export"))
         queryset = _apply_created_window(queryset, window)
         if branch_id:
             queryset = queryset.filter(assigned_branch_id=branch_id)
@@ -202,6 +223,7 @@ def dataset_rows(name: str, request):
         )
     elif name == "leads":
         queryset = Lead.objects.filter(is_deleted=False)
+        queryset = _apply_user_branch_scope(queryset, request, name, ("data.export", "analytics.export"))
         queryset = _apply_created_window(queryset, window)
         if branch_id:
             queryset = queryset.filter(branch_id=branch_id)
@@ -227,6 +249,7 @@ def dataset_rows(name: str, request):
         )
     elif name == "vehicles":
         queryset = Vehicle.objects.filter(is_deleted=False).select_related("branch", "brand", "model")
+        queryset = _apply_user_branch_scope(queryset, request, name, ("data.export", "analytics.export"))
         if branch_id:
             queryset = queryset.filter(branch_id=branch_id)
         queryset = _apply_updated_since(queryset, window)
@@ -274,6 +297,7 @@ def accounting_rows(request):
         .exclude(status=InvoiceRecord.Status.DRAFT)
         .select_related("branch", "company")
     )
+    queryset = _apply_user_branch_scope(queryset, request, "invoices", ("data.export", "invoices.view"))
     if window.start:
         queryset = queryset.filter(issue_date__gte=window.start)
     if window.end:

@@ -5,9 +5,10 @@ from django.utils import timezone
 
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
+from apps.accounts.scopes import accessible_branches_queryset
 from apps.invoices.models import InvoiceLine, InvoiceRecord
+from apps.invoices.selectors import INVOICE_SCOPE_PERMISSIONS, ready_sales_for_invoicing_queryset
 from apps.sales.models import SalePayment, SaleRecord
-from apps.invoices.selectors import ready_sales_for_invoicing_queryset
 
 
 class InvoiceSearchForm(forms.Form):
@@ -16,11 +17,14 @@ class InvoiceSearchForm(forms.Form):
     invoice_type = forms.ChoiceField(required=False, label="Tipo")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["status"].choices = [("", "Todos los estados")] + list(InvoiceRecord.Status.choices)
         self.fields["invoice_type"].choices = [("", "Todos los tipos")] + list(InvoiceRecord.InvoiceType.choices)
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        if user is not None:
+            self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=INVOICE_SCOPE_PERMISSIONS)
+        else:
+            self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
         self.fields["branch"].empty_label = "Todas las sucursales"
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
         for field in self.fields.values():
@@ -35,9 +39,12 @@ class InvoiceFromSaleForm(forms.Form):
     notes = forms.CharField(label="Notas visibles", required=False, widget=forms.Textarea(attrs={"rows": 3}))
     internal_notes = forms.CharField(label="Notas internas", required=False, widget=forms.Textarea(attrs={"rows": 3}))
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["sale"].queryset = ready_sales_for_invoicing_queryset()
+        if user is not None:
+            self.fields["sale"].queryset = ready_sales_for_invoicing_queryset(user)
+        else:
+            self.fields["sale"].queryset = ready_sales_for_invoicing_queryset(None)
         make_searchable_select(self.fields["sale"], "Buscar venta/cotización por número, cliente o vehículo...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")

@@ -6,6 +6,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
 from apps.accounts.models import Role
+from apps.accounts.scopes import accessible_branches_queryset
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
 
@@ -63,8 +64,10 @@ class InternalUserCreateForm(UserCreationForm):
     is_active = forms.BooleanField(label="Usuario activo", required=False, initial=True)
     must_change_password = forms.BooleanField(label="Exigir cambio de contraseña al iniciar", required=False, initial=True)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if user is not None:
+            self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=("accounts.manage_users",))
         make_searchable_select(self.fields["branch"], "Buscar sucursal principal...")
 
     class Meta(UserCreationForm.Meta):
@@ -109,8 +112,10 @@ class InternalUserUpdateForm(forms.ModelForm):
             "branch": forms.Select(attrs={"class": "form-control"}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if user is not None:
+            self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=("accounts.manage_users",))
         make_searchable_select(self.fields["branch"], "Buscar sucursal principal...")
 
 
@@ -138,8 +143,10 @@ class UserRoleAssignForm(forms.Form):
         widget=forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if user is not None:
+            self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=("accounts.assign_roles",))
         make_searchable_select(self.fields["role"], "Buscar rol...")
         make_searchable_select(self.fields["branch"], "Buscar sucursal para el rol...")
 
