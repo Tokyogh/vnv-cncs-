@@ -13,7 +13,24 @@
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
   <div class="app-shell">
     {% include 'components/sidebar.html' %}
+    <button class="drawer-overlay" type="button" data-drawer-overlay="staff-sidebar" aria-label="Cerrar navegación" tabindex="-1"></button>
     <main class="main-content" id="main-content" tabindex="-1">
+      <div class="staff-mobile-bar">
+        <a class="staff-mobile-brand" href="{% url 'dashboard:staff_home' %}" aria-label="Ir al dashboard">
+          <span class="brand-mark">V</span>
+          <span><strong>Vinova Pro</strong><small>Área interna</small></span>
+        </a>
+        <div class="staff-mobile-actions">
+          <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+            <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button class="drawer-menu-button" type="button" data-drawer-open="staff-sidebar" aria-controls="staff-sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+            <span>Menú</span>
+          </button>
+        </div>
+      </div>
       <header class="topbar">
         <div>
           <span class="eyebrow">Vinova Pro Enterprise</span>

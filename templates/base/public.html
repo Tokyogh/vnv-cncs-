@@ -18,27 +18,40 @@
       <span class="brand-mark">V</span>
       <span class="public-brand-text"><strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong><small>Vehículos</small></span>
     </a>
-    <nav class="public-nav" aria-label="Navegación principal">
-      <a href="{% url 'dashboard:home' %}">Inicio</a>
-      <a href="{% url 'vehicles:catalog' %}">Vehículos</a>
-      <a href="{% url 'dashboard:home' %}#servicios">Servicios</a>
-      <a href="{% url 'dashboard:home' %}#nosotros">Nosotros</a>
-      <a href="{% url 'leads:public_request' %}">Contacto</a>
-    </nav>
-    <div class="public-nav-actions">
-      <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
-        <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-        <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-      </button>
-      {% if request.user.is_authenticated %}
-        <a class="public-nav-link" href="{% url 'accounts:profile' %}">Mi perfil</a>
-        {% if request.user.can_access_internal_panel %}<a class="btn btn-primary btn-small nav-staff" href="{% url 'dashboard:staff_home' %}">Panel interno</a>{% endif %}
-        <form action="{% url 'accounts:logout' %}" method="post" class="public-logout-form">{% csrf_token %}<button type="submit">Salir</button></form>
-      {% else %}
-        <a class="btn btn-primary nav-login" href="{% url 'accounts:login' %}">Ingresar</a>
-      {% endif %}
+    <button class="drawer-menu-button public-menu-toggle" type="button" data-drawer-open="public-nav-drawer" aria-controls="public-nav-drawer" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+      <span>Menú</span>
+    </button>
+    <div class="public-nav-drawer" id="public-nav-drawer" data-drawer data-drawer-query="(max-width: 760px)" aria-label="Menú principal">
+      <div class="public-drawer-head">
+        <strong>Navegación</strong>
+        <button class="drawer-close-button public-drawer-close" type="button" data-drawer-close aria-label="Cerrar menú">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <nav class="public-nav" aria-label="Navegación principal">
+        <a href="{% url 'dashboard:home' %}">Inicio</a>
+        <a href="{% url 'vehicles:catalog' %}">Vehículos</a>
+        <a href="{% url 'dashboard:home' %}#servicios">Servicios</a>
+        <a href="{% url 'dashboard:home' %}#nosotros">Nosotros</a>
+        <a href="{% url 'leads:public_request' %}">Contacto</a>
+      </nav>
+      <div class="public-nav-actions">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        {% if request.user.is_authenticated %}
+          <a class="public-nav-link" href="{% url 'accounts:profile' %}">Mi perfil</a>
+          {% if request.user.can_access_internal_panel %}<a class="btn btn-primary btn-small nav-staff" href="{% url 'dashboard:staff_home' %}">Panel interno</a>{% endif %}
+          <form action="{% url 'accounts:logout' %}" method="post" class="public-logout-form">{% csrf_token %}<button type="submit">Salir</button></form>
+        {% else %}
+          <a class="btn btn-primary nav-login" href="{% url 'accounts:login' %}">Ingresar</a>
+        {% endif %}
+      </div>
     </div>
   </header>
+  <button class="drawer-overlay" type="button" data-drawer-overlay="public-nav-drawer" aria-label="Cerrar navegación" tabindex="-1"></button>
 
   {% if messages %}
     <section class="public-message-wrap" aria-label="Mensajes del sistema" aria-live="polite">

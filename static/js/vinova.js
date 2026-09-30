@@ -88,6 +88,86 @@
     return document.getElementById('modal-root');
   }
 
+  let drawerReturnFocus = null;
+
+  function drawerUsesOverlay(drawer) {
+    return window.matchMedia(drawer.dataset.drawerQuery || '(max-width: 900px)').matches;
+  }
+
+  function drawerOverlay(drawer) {
+    return document.querySelector(`[data-drawer-overlay="${drawer.id}"]`);
+  }
+
+  function updateDrawerScrollLock() {
+    document.body.classList.toggle('drawer-open', Boolean(document.querySelector('[data-drawer].is-open')));
+  }
+
+  function closeDrawer(drawer, restoreFocus) {
+    if (!drawer) return;
+    drawer.classList.remove('is-open');
+    const overlay = drawerOverlay(drawer);
+    if (overlay) overlay.classList.remove('is-active');
+    document.querySelectorAll(`[data-drawer-open="${drawer.id}"]`).forEach((trigger) => {
+      trigger.setAttribute('aria-expanded', 'false');
+    });
+    if (drawerUsesOverlay(drawer)) drawer.setAttribute('aria-hidden', 'true');
+    else drawer.removeAttribute('aria-hidden');
+    updateDrawerScrollLock();
+    if (restoreFocus && drawerReturnFocus && document.contains(drawerReturnFocus)) drawerReturnFocus.focus();
+    drawerReturnFocus = null;
+  }
+
+  function openDrawer(drawer, trigger) {
+    if (!drawer || !drawerUsesOverlay(drawer)) return;
+    document.querySelectorAll('[data-drawer].is-open').forEach((open) => closeDrawer(open, false));
+    drawerReturnFocus = trigger;
+    drawer.classList.add('is-open');
+    drawer.setAttribute('aria-hidden', 'false');
+    const overlay = drawerOverlay(drawer);
+    if (overlay) overlay.classList.add('is-active');
+    document.querySelectorAll(`[data-drawer-open="${drawer.id}"]`).forEach((button) => {
+      button.setAttribute('aria-expanded', 'true');
+    });
+    updateDrawerScrollLock();
+    const first = drawer.querySelector('[data-drawer-close], a[href], button:not([disabled])');
+    if (first) first.focus();
+  }
+
+  function syncDrawers() {
+    document.querySelectorAll('[data-drawer]').forEach((drawer) => {
+      if (drawerUsesOverlay(drawer)) {
+        if (!drawer.classList.contains('is-open')) drawer.setAttribute('aria-hidden', 'true');
+      } else {
+        closeDrawer(drawer, false);
+        drawer.removeAttribute('aria-hidden');
+      }
+    });
+  }
+
+  function trapDrawerFocus(event, drawer) {
+    if (event.key !== 'Tab') return;
+    const focusable = [...drawer.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )].filter((element) => element.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function bootDrawers() {
+    if (document.documentElement.dataset.vinovaDrawersReady === 'true') return;
+    document.documentElement.dataset.vinovaDrawersReady = 'true';
+    syncDrawers();
+    window.addEventListener('resize', syncDrawers);
+  }
+
   function closeModal() {
     const root = modalRoot();
     if (!root) return;
@@ -208,12 +288,37 @@
   }
 
   function boot(scope) {
+    bootDrawers();
     bootSearchableSelects(scope);
     bootImportForm(scope);
     bootVehicleModal(scope);
   }
 
   document.addEventListener('click', (event) => {
+    const drawerTrigger = event.target.closest('[data-drawer-open]');
+    if (drawerTrigger) {
+      openDrawer(document.getElementById(drawerTrigger.dataset.drawerOpen), drawerTrigger);
+      return;
+    }
+
+    const drawerClose = event.target.closest('[data-drawer-close]');
+    if (drawerClose) {
+      closeDrawer(drawerClose.closest('[data-drawer]'), true);
+      return;
+    }
+
+    const overlay = event.target.closest('[data-drawer-overlay]');
+    if (overlay) {
+      closeDrawer(document.getElementById(overlay.dataset.drawerOverlay), true);
+      return;
+    }
+
+    const drawerLink = event.target.closest('[data-drawer] a[href]');
+    if (drawerLink) {
+      const drawer = drawerLink.closest('[data-drawer]');
+      if (drawerUsesOverlay(drawer)) closeDrawer(drawer, false);
+    }
+
     const printButton = event.target.closest('[data-print-page]');
     if (printButton) {
       window.print();
@@ -234,6 +339,13 @@
   });
 
   document.addEventListener('keydown', (event) => {
+    const openDrawer = document.querySelector('[data-drawer].is-open');
+    if (openDrawer && event.key === 'Escape') {
+      event.preventDefault();
+      closeDrawer(openDrawer, true);
+      return;
+    }
+    if (openDrawer) trapDrawerFocus(event, openDrawer);
     if (event.key === 'Escape' && modalRoot() && modalRoot().children.length) closeModal();
   });
 

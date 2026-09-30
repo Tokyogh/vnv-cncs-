@@ -55,6 +55,27 @@
 .eyebrow { display: inline-block; color: var(--primary-2); text-transform: uppercase; letter-spacing: .1em; font-size: .66rem; font-weight: 700; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .topbar-theme-toggle { order: 10; }
+.staff-mobile-bar { display: none; }
+.staff-mobile-brand { display: flex; align-items: center; gap: 10px; color: var(--text); }
+.staff-mobile-brand .brand-mark {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--primary-3), var(--primary-2)); color: #fff; font-weight: 800;
+}
+.staff-mobile-brand strong, .staff-mobile-brand small { display: block; line-height: 1.15; }
+.staff-mobile-brand small { color: var(--muted); font-size: .7rem; margin-top: 3px; }
+.staff-mobile-actions { display: flex; align-items: center; gap: 8px; }
+
+.drawer-menu-button, .drawer-close-button {
+  display: none; align-items: center; justify-content: center; gap: 7px;
+  min-height: 40px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text); font: inherit; font-weight: 650; cursor: pointer;
+}
+.drawer-menu-button { padding: 0 12px; }
+.drawer-close-button { width: 40px; padding: 0; }
+.drawer-menu-button svg, .drawer-close-button svg { width: 20px; height: 20px; }
+.drawer-overlay { display: none; border: 0; padding: 0; background: rgba(5, 14, 25, .58); }
+.public-nav-drawer { display: contents; }
+.public-drawer-head { display: none; }
 
 /* --- Public header: limpio y compacto --- */
 .public-header {
@@ -106,6 +127,8 @@
 }
 .public-logout-form button:hover { color: var(--danger); }
 
+body.drawer-open { overflow: hidden; }
+
 .public-footer {
   margin-top: 80px; background: #0a1a2d; color: #b9c8d6;
   padding: 40px 3vw; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap;
@@ -134,7 +157,7 @@
 .toolbar .search-form select { min-width:220px;border:1px solid var(--border);border-radius:11px;padding:11px 12px;background:var(--surface);color:var(--text) }
 .public-brand { display:flex;align-items:center;gap:12px;min-width:max-content }
 .public-brand .brand-mark { background:var(--primary);color:var(--surface);box-shadow:0 12px 28px rgba(18,59,99,.16) }
-.public-brand strong { display:block;color:#0f2438;font-size:1rem;line-height:1 }
+.public-brand strong { display:block;color:var(--text);font-size:1rem;line-height:1 }
 .public-brand small { display:block;color:var(--muted);font-size:.76rem;margin-top:3px }
 .action-row.wrap { display:flex;flex-wrap:wrap;gap:10px;margin-top:20px }
 .role-metric-grid { margin-top:0 }

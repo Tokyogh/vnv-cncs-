@@ -6,7 +6,8 @@
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 3px solid var(--accent); outline-offset: 3px;
 }
-.btn:focus-visible, .theme-toggle:focus-visible, .side-nav a:focus-visible,
+.btn:focus-visible, .theme-toggle:focus-visible, .drawer-menu-button:focus-visible,
+.drawer-close-button:focus-visible, .side-nav a:focus-visible,
 .public-nav a:focus-visible { box-shadow: 0 0 0 4px rgba(200,162,74,.2); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
