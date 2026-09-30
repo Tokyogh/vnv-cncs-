@@ -26,7 +26,7 @@ VALID_MOV = b"\x00\x00\x00\x14ftypqt  \x00\x00\x00\x00qt  "
 VALID_WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 32
 
 
-def _pkcs12_bytes():
+def _pkcs12_bytes(encryption):
     key = rsa.generate_private_key(public_exponent=65537, key_size=1024)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Vinova upload test")])
     now = datetime.now(UTC)
@@ -45,11 +45,13 @@ def _pkcs12_bytes():
         key,
         certificate,
         None,
-        serialization.BestAvailableEncryption(b"test-password"),
+        encryption,
     )
 
 
-VALID_PKCS12 = _pkcs12_bytes()
+VALID_PKCS12 = _pkcs12_bytes(serialization.BestAvailableEncryption(b"test-password"))
+VALID_PKCS12_WITHOUT_PASSWORD = _pkcs12_bytes(serialization.NoEncryption())
+ARTIFICIAL_PKCS12 = bytes.fromhex("3015020103301006092a864886f70d010701a003040100")
 
 
 def _zip_bytes(*members):
@@ -84,6 +86,7 @@ def _upload(filename, content, content_type="application/octet-stream"):
         ("tabla.xls", VALID_OLE2),
         ("certificado.p12", VALID_PKCS12),
         ("llave.pfx", VALID_PKCS12),
+        ("certificado-sin-clave.p12", VALID_PKCS12_WITHOUT_PASSWORD),
         ("modelo.glb", VALID_GLB),
         ("escena.gltf", VALID_GLTF),
         ("video.mp4", VALID_MP4),
@@ -123,6 +126,8 @@ def test_renamed_file_of_another_type_rejected():
 def test_pkcs12_requires_a_real_pfx_structure_not_only_a_sequence_byte():
     with pytest.raises(ValidationError):
         validate_upload_extension(_upload("certificado.p12", b"\x30\x82\x01\x00" + b"\x00" * 32))
+    with pytest.raises(ValidationError):
+        validate_upload_extension(_upload("certificado.p12", ARTIFICIAL_PKCS12))
 
 
 @pytest.mark.parametrize(

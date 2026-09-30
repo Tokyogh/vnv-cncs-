@@ -1,7 +1,7 @@
 import zipfile
-
 from pathlib import Path
 
+from cryptography.hazmat.primitives.serialization import pkcs12
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
@@ -10,7 +10,6 @@ DOCUMENT_EXTENSIONS = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.p12',
 MODEL_3D_EXTENSIONS = {'.glb', '.gltf', '.usdz'}
 VIDEO_EXTENSIONS = {'.mp4', '.webm', '.mov'}
 
-_PROJECT_HEADER = b"PK\x03\x04"
 _OLE2_HEADER = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 _ZIP_REQUIRED_NAMES = {
     '.docx': ('[Content_Types].xml', 'word/document.xml'),
@@ -18,6 +17,8 @@ _ZIP_REQUIRED_NAMES = {
 }
 
 _PKCS7_DATA_OID = b"\x2a\x86\x48\x86\xf7\x0d\x01\x07\x01"
+_PKCS7_ENCRYPTED_DATA_OID = b"\x2a\x86\x48\x86\xf7\x0d\x01\x07\x06"
+_PKCS12_BAG_OID_PREFIX = b"\x2a\x86\x48\x86\xf7\x0d\x01\x0c\x0a\x01"
 _MP4_BRANDS = {
     b"avc1",
     b"dash",
@@ -51,62 +52,167 @@ def _check_ole2(value):
     return _read_prefix(value, 8) == _OLE2_HEADER
 
 
+def _der_tlv(data, offset):
+    if offset + 2 > len(data):
+        raise ValueError
+    tag = data[offset]
+    first_length = data[offset + 1]
+    cursor = offset + 2
+    if first_length & 0x80:
+        length_bytes = first_length & 0x7F
+        if length_bytes == 0 or length_bytes > 4 or cursor + length_bytes > len(data):
+            raise ValueError
+        length = int.from_bytes(data[cursor : cursor + length_bytes], "big")
+        cursor += length_bytes
+    else:
+        length = first_length
+    end = cursor + length
+    if end > len(data):
+        raise ValueError
+    return tag, cursor, end
+
+
+def _der_expected(data, offset, expected_tag):
+    tag, start, end = _der_tlv(data, offset)
+    if tag != expected_tag:
+        raise ValueError
+    return start, end
+
+
+def _valid_algorithm_identifier(data, offset, parent_end):
+    start, end = _der_expected(data, offset, 0x30)
+    oid_start, oid_end = _der_expected(data, start, 0x06)
+    if oid_start == oid_end or end > parent_end:
+        raise ValueError
+    cursor = oid_end
+    if cursor < end:
+        _, _, cursor = _der_tlv(data, cursor)
+    if cursor != end:
+        raise ValueError
+    return end
+
+
+def _valid_mac_data(data, offset, pfx_end):
+    start, end = _der_expected(data, offset, 0x30)
+    if end != pfx_end:
+        return False
+    digest_start, digest_end = _der_expected(data, start, 0x30)
+    cursor = _valid_algorithm_identifier(data, digest_start, digest_end)
+    value_start, cursor = _der_expected(data, cursor, 0x04)
+    if value_start == cursor or cursor != digest_end:
+        return False
+    salt_start, cursor = _der_expected(data, digest_end, 0x04)
+    if salt_start == cursor:
+        return False
+    if cursor < end:
+        iterations_start, cursor = _der_expected(data, cursor, 0x02)
+        if iterations_start == cursor or int.from_bytes(data[iterations_start:cursor], "big") < 1:
+            return False
+    return cursor == end
+
+
+def _valid_safe_contents(data):
+    start, end = _der_expected(data, 0, 0x30)
+    if end != len(data) or start == end:
+        return False
+    cursor = start
+    while cursor < end:
+        bag_start, bag_end = _der_expected(data, cursor, 0x30)
+        oid_start, oid_end = _der_expected(data, bag_start, 0x06)
+        oid = data[oid_start:oid_end]
+        if len(oid) != len(_PKCS12_BAG_OID_PREFIX) + 1 or not oid.startswith(_PKCS12_BAG_OID_PREFIX):
+            return False
+        value_start, value_end = _der_expected(data, oid_end, 0xA0)
+        if value_start == value_end:
+            return False
+        bag_cursor = value_end
+        if bag_cursor < bag_end:
+            _, _, bag_cursor = _der_tlv(data, bag_cursor)
+        if bag_cursor != bag_end:
+            return False
+        cursor = bag_end
+    return cursor == end
+
+
+def _valid_encrypted_data(data, start, end):
+    encrypted_start, encrypted_end = _der_expected(data, start, 0x30)
+    if encrypted_end != end:
+        return False
+    version_start, cursor = _der_expected(data, encrypted_start, 0x02)
+    if version_start == cursor:
+        return False
+    info_start, info_end = _der_expected(data, cursor, 0x30)
+    oid_start, cursor = _der_expected(data, info_start, 0x06)
+    if data[oid_start:cursor] != _PKCS7_DATA_OID:
+        return False
+    cursor = _valid_algorithm_identifier(data, cursor, info_end)
+    encrypted_content_start, cursor = _der_expected(data, cursor, 0x80)
+    if encrypted_content_start == cursor or cursor != info_end:
+        return False
+    return info_end == encrypted_end
+
+
+def _valid_password_protected_authenticated_safe(data):
+    start, end = _der_expected(data, 0, 0x30)
+    if end != len(data) or start == end:
+        return False
+    cursor = start
+    encrypted_content_found = False
+    while cursor < end:
+        info_start, info_end = _der_expected(data, cursor, 0x30)
+        oid_start, info_cursor = _der_expected(data, info_start, 0x06)
+        content_oid = data[oid_start:info_cursor]
+        explicit_start, explicit_end = _der_expected(data, info_cursor, 0xA0)
+        if explicit_end != info_end:
+            return False
+        if content_oid == _PKCS7_DATA_OID:
+            safe_start, safe_end = _der_expected(data, explicit_start, 0x04)
+            if safe_end != explicit_end or not _valid_safe_contents(data[safe_start:safe_end]):
+                return False
+        elif content_oid == _PKCS7_ENCRYPTED_DATA_OID:
+            if not _valid_encrypted_data(data, explicit_start, explicit_end):
+                return False
+            encrypted_content_found = True
+        else:
+            return False
+        cursor = info_end
+    return cursor == end and encrypted_content_found
+
+
 def _check_pkcs12(value):
     try:
         value.seek(0)
         data = value.read()
         value.seek(0)
-    except Exception:
-        return False
 
-    def read_tlv(offset):
-        if offset + 2 > len(data):
-            raise ValueError
-        tag = data[offset]
-        first_length = data[offset + 1]
-        cursor = offset + 2
-        if first_length & 0x80:
-            length_bytes = first_length & 0x7F
-            if length_bytes == 0 or length_bytes > 4 or cursor + length_bytes > len(data):
-                raise ValueError
-            length = int.from_bytes(data[cursor : cursor + length_bytes], "big")
-            cursor += length_bytes
-        else:
-            length = first_length
-        end = cursor + length
-        if end > len(data):
-            raise ValueError
-        return tag, cursor, end
-
-    try:
-        tag, pfx_start, pfx_end = read_tlv(0)
-        if tag != 0x30 or pfx_end != len(data):
+        pfx_start, pfx_end = _der_expected(data, 0, 0x30)
+        if pfx_end != len(data):
+            return False
+        version_start, cursor = _der_expected(data, pfx_start, 0x02)
+        if data[version_start:cursor] != b"\x03":
+            return False
+        auth_start, auth_end = _der_expected(data, cursor, 0x30)
+        oid_start, auth_cursor = _der_expected(data, auth_start, 0x06)
+        if data[oid_start:auth_cursor] != _PKCS7_DATA_OID:
+            return False
+        explicit_start, explicit_end = _der_expected(data, auth_cursor, 0xA0)
+        payload_start, payload_end = _der_expected(data, explicit_start, 0x04)
+        if payload_start == payload_end or payload_end != explicit_end or explicit_end != auth_end:
             return False
 
-        tag, version_start, version_end = read_tlv(pfx_start)
-        if tag != 0x02 or data[version_start:version_end] != b"\x03":
-            return False
+        try:
+            key, certificate, additional = pkcs12.load_key_and_certificates(data, None)
+        except ValueError:
+            key = certificate = additional = None
+        if key is not None or certificate is not None or additional:
+            return True
 
-        tag, auth_start, auth_end = read_tlv(version_end)
-        if tag != 0x30:
-            return False
-        tag, oid_start, oid_end = read_tlv(auth_start)
-        if tag != 0x06 or data[oid_start:oid_end] != _PKCS7_DATA_OID:
-            return False
-        tag, explicit_start, explicit_end = read_tlv(oid_end)
-        if tag != 0xA0 or explicit_end != auth_end:
-            return False
-        tag, payload_start, payload_end = read_tlv(explicit_start)
-        if tag != 0x04 or payload_start == payload_end or payload_end != explicit_end:
-            return False
-
-        cursor = auth_end
-        if cursor < pfx_end:
-            tag, _, cursor = read_tlv(cursor)
-            if tag != 0x30:
-                return False
-        return cursor == pfx_end
-    except (ValueError, IndexError):
+        return (
+            auth_end < pfx_end
+            and _valid_mac_data(data, auth_end, pfx_end)
+            and _valid_password_protected_authenticated_safe(data[payload_start:payload_end])
+        )
+    except (TypeError, ValueError, IndexError):
         return False
 
 
