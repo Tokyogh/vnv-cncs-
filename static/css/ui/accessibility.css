@@ -27,3 +27,7 @@
   .panel-card, .vehicle-card, .metric-card { box-shadow: none !important; border: 1px solid #ccc !important; }
   .btn-primary { background: #000 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after { animation-iteration-count:1!important }
+}

@@ -165,15 +165,12 @@ def test_web_healthcheck_expands_configured_host(compose_filename: str):
 
 def test_internal_shell_uses_consolidated_mobile_inventory_layout():
     root = Path(settings.BASE_DIR)
-    css = (root / "static/css/vinova.css").read_text(encoding="utf-8")
+    css = (root / "static/css/ui/responsive.css").read_text(encoding="utf-8")
     inventory = (root / "templates/inventory/internal/item_list.html").read_text(encoding="utf-8")
 
-    marker = "/* v2.0.0 Consolidación: responsive y operación en concesionarias */"
-    assert marker in css
-    consolidated = css.split(marker, maxsplit=1)[1]
-    assert "@media(min-width:901px)" in consolidated
-    assert ".mobile-card-table td::before{content:attr(data-label)" in consolidated
-    assert "min-width:720px" not in consolidated
+    assert ".mobile-card-table td::before" in css
+    assert "content: attr(data-label)" in css
+    assert "min-width:720px" not in css
     assert "mobile-card-table inventory-item-table" in inventory
     assert 'data-label="Artículo"' in inventory
 

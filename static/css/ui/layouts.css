@@ -117,3 +117,29 @@
 .public-footer a { color: #c8d6e2; }
 .public-footer a:hover { color: #fff; text-decoration: underline; }
 [data-theme="dark"] .public-footer { background: #080f16; }
+
+.user-pill { padding:9px 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted) }
+.metric-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px }
+.toolbar { margin-bottom:18px }
+.page-lead { margin:.35rem 0 0;color:var(--muted);max-width:760px }
+.sidebar-footer { position:absolute;left:24px;right:24px;bottom:24px;padding-top:16px;display:grid;gap:3px }
+.sidebar-footer small { color:var(--muted) }
+.role-badge-wrap { display:flex;flex-wrap:wrap;gap:6px }
+.form-grid.compact-grid { grid-template-columns:1fr }
+.form-grid input:not([type=checkbox]), .form-grid select, .form-grid textarea { width:100%;border:1px solid var(--border);border-radius:11px;padding:11px 12px;background:var(--surface);color:var(--text) }
+.detail-grid { display:grid;grid-template-columns:360px 1fr;gap:18px;margin-bottom:18px }
+.detail-grid.two-columns { grid-template-columns:1fr 1fr }
+.mini-metrics { grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px }
+.mini-metrics .metric-card strong { font-size:1.6rem }
+.toolbar .search-form select { min-width:220px;border:1px solid var(--border);border-radius:11px;padding:11px 12px;background:var(--surface);color:var(--text) }
+.public-brand { display:flex;align-items:center;gap:12px;min-width:max-content }
+.public-brand .brand-mark { background:var(--primary);color:var(--surface);box-shadow:0 12px 28px rgba(18,59,99,.16) }
+.public-brand strong { display:block;color:#0f2438;font-size:1rem;line-height:1 }
+.public-brand small { display:block;color:var(--muted);font-size:.76rem;margin-top:3px }
+.action-row.wrap { display:flex;flex-wrap:wrap;gap:10px;margin-top:20px }
+.role-metric-grid { margin-top:0 }
+.sidebar .brand-block { flex:0 0 auto }
+.sidebar-footer { position:static }
+.user-pill:focus-visible { box-shadow:0 0 0 5px rgba(245,158,11,.22) }
+.topbar, .topbar>*, .topbar-actions, .toolbar, .panel-card, .table-panel, .responsive-table { min-width:0 }
+.topbar-actions>* { min-width:0;max-width:100% }
