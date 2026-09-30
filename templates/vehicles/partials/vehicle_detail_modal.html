@@ -51,17 +51,17 @@
           <div class="gallery-main">
             {% for media in vehicle.media.all %}
               {% if media.media_type == 'hero' or media.media_type == 'image' %}
-                <img data-gallery-image src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:media.title|default:vehicle }}">
+                <img class="asset-slot-image" data-gallery-image src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:media.title|default:vehicle }}" loading="lazy" decoding="async">
               {% endif %}
             {% endfor %}
-            {% if not hero %}<div class="vehicle-image-placeholder large">Sin fotos cargadas</div>{% endif %}
+            {% if not hero %}<div class="vehicle-image-placeholder large asset-slot" data-asset-slot="vehicle-gallery">Sin fotos cargadas</div>{% endif %}
           </div>
           {% if hero %}
             <div class="gallery-thumbs" aria-label="Miniaturas de la galería">
               {% for media in vehicle.media.all %}
                 {% if media.media_type == 'hero' or media.media_type == 'image' %}
                   <button type="button" data-gallery-thumb aria-label="Mostrar {{ media.title|default:'imagen del vehículo' }}">
-                    <img src="{{ media.resource.file.url }}" alt="">
+                    <img src="{{ media.resource.file.url }}" alt="" loading="lazy" decoding="async">
                   </button>
                 {% endif %}
               {% endfor %}
@@ -87,7 +87,7 @@
               class="model-viewer-box"
             ></model-viewer>
           {% elif hero and hero.resource.file %}
-            <img class="slide-fallback" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">
+            <img class="slide-fallback asset-slot-image" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="lazy" decoding="async">
             <p class="muted">Este vehículo aún no tiene modelo 3D; se muestra la imagen comercial principal.</p>
           {% else %}
             <div class="vehicle-image-placeholder large">Sin modelo 3D ni imagen alternativa.</div>
@@ -104,7 +104,7 @@
         >
           {% for part in vehicle.part_specs.all %}
             <article class="part-card">
-              {% if part.image and part.image.file %}<img src="{{ part.image.file.url }}" alt="{{ part.title }}">{% endif %}
+              {% if part.image and part.image.file %}<img class="asset-slot-image" src="{{ part.image.file.url }}" alt="{{ part.title }}" loading="lazy" decoding="async">{% endif %}
               <div>
                 <span class="eyebrow">{{ part.get_part_code_display }}</span>
                 <h3>{{ part.title }}</h3>

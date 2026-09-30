@@ -14,8 +14,8 @@
   <div class="hero-media">
     {% with vehicle=featured_vehicles.0 %}
       {% with hero=vehicle.hero_media %}
-        <div class="hero-image{% if not hero or not hero.resource.file %} hero-image-fallback{% endif %}" role="img" aria-label="{% if hero %}{{ hero.alt_text|default:vehicle }}{% else %}Fotografía del vehículo destacado{% endif %}">
-          {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% endif %}
+        <div class="hero-image asset-slot{% if not hero or not hero.resource.file %} hero-image-fallback{% endif %}" data-asset-slot="hero-home" role="img" aria-label="{% if hero %}{{ hero.alt_text|default:vehicle }}{% else %}Fotografía del vehículo destacado{% endif %}">
+          {% if hero and hero.resource.file %}<img class="asset-slot-image" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="eager" fetchpriority="high" decoding="async">{% endif %}
         </div>
       {% endwith %}
     {% endwith %}
@@ -51,7 +51,7 @@
       <article class="vehicle-card">
         <div class="vehicle-image-wrap">
           {% with hero=vehicle.hero_media %}
-            {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
+            {% if hero and hero.resource.file %}<img class="asset-slot-image" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="lazy" decoding="async">{% else %}<div class="vehicle-image-placeholder asset-slot" data-asset-slot="vehicle-photo" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
           {% endwith %}
           <span class="status-badge status-{{ vehicle.status }}">Disponible</span>
         </div>
@@ -85,7 +85,7 @@
       <a class="btn btn-primary" href="{% url 'leads:public_request' %}">Conversa con un asesor</a>
     </div>
     <div class="about-media">
-      <div class="media-slot" role="img" aria-label="Showroom de la concesionaria Vinova Pro">
+      <div class="media-slot asset-slot" data-asset-slot="showroom-about" role="img" aria-label="Showroom de la concesionaria Vinova Pro">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l4-3 4 3v14"/><path d="M13 21V10l7-4v15"/><path d="M9 10v.01"/><path d="M9 14v.01"/><path d="M9 18v.01"/></svg>
         <small>Showroom de la concesionaria</small>
       </div>
@@ -105,7 +105,7 @@
     <p>Un flujo simple para clientes, completo para la empresa. Cada servicio está pensado para tu tranquilidad.</p>
   </div>
   <div class="service-band">
-    <div class="media-slot" role="img" aria-label="Taller y servicio postventa de Vinova Pro"></div>
+    <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de Vinova Pro"></div>
     <div class="service-band-content">
       <span class="eyebrow">Servicio y postventa</span>
       <h3>Un taller preparado para acompañarte después de la entrega</h3>

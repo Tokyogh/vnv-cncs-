@@ -23,7 +23,7 @@
     <article class="vehicle-card">
       <div class="vehicle-image-wrap">
         {% with hero=vehicle.hero_media %}
-          {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
+          {% if hero and hero.resource.file %}<img class="asset-slot-image" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="lazy" decoding="async">{% else %}<div class="vehicle-image-placeholder asset-slot" data-asset-slot="vehicle-photo" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
         {% endwith %}
         <span class="status-badge status-{{ vehicle.status }}">Disponible</span>
       </div>
