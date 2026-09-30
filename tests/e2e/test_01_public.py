@@ -12,6 +12,38 @@ pytestmark = pytest.mark.e2e
 
 
 class TestPublicCatalogAndRequests(VinovaE2EBase):
+    def _assert_theme_toggle(self, theme, next_theme):
+        toggle = self.page.locator("[data-theme-toggle]").first
+        expected_label = f"Cambiar a modo {next_theme}"
+        assert self.page.locator("html").get_attribute("data-theme") == theme
+        assert toggle.get_attribute("aria-label") == expected_label
+        assert toggle.get_attribute("title") == expected_label
+        assert toggle.locator(".ico-sun").is_visible() is (theme == "dark")
+        assert toggle.locator(".ico-moon").is_visible() is (theme == "light")
+
+    def test_00_theme_toggle_initial_state_and_preference(self):
+        self.page.goto(f"{self.live_server_url}/")
+
+        self.page.evaluate("localStorage.setItem('vinova-theme', 'dark')")
+        self.page.reload(wait_until="load")
+        self._assert_theme_toggle("dark", "claro")
+
+        self.page.emulate_media(color_scheme="light")
+        self._assert_theme_toggle("dark", "claro")
+
+        self.page.locator("[data-theme-toggle]").first.click()
+        self._assert_theme_toggle("light", "oscuro")
+        assert self.page.evaluate("localStorage.getItem('vinova-theme')") == "light"
+
+        self.page.evaluate("localStorage.removeItem('vinova-theme')")
+        self.page.emulate_media(color_scheme="dark")
+        self.page.reload(wait_until="load")
+        self._assert_theme_toggle("dark", "claro")
+
+        self.page.emulate_media(color_scheme="light")
+        self.page.wait_for_function("document.documentElement.dataset.theme === 'light'")
+        self._assert_theme_toggle("light", "oscuro")
+
     def test_01_public_catalog_and_requests(self):
         self.page.goto(f"{self.live_server_url}/")
         assert self.page.get_by_role("main").is_visible()
