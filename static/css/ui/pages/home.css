@@ -1,0 +1,180 @@
+/* VINOVA UI - pages/home.css
+   Home: hero horizontal, indicadores de carrusel y franja de beneficios. */
+
+/* =========================================
+   HERO — composición horizontal, sin tarjeta
+   ========================================= */
+.public-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  grid-template-areas:
+    "content media"
+    "benefits benefits";
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 8% 0%, var(--primary-soft) 0%, rgba(238, 246, 253, 0) 58%),
+    linear-gradient(180deg, #ffffff 0%, var(--bg) 72%);
+}
+
+.public-hero-content {
+  position: relative;
+  z-index: 2;
+  grid-area: content;
+  align-self: center;
+  width: 100%;
+  /* El texto se alinea al borde del container público de 1200px
+     mientras la fotografía sigue hasta el borde de la ventana. */
+  padding-block: var(--space-64);
+  padding-inline: max(var(--container-gutter), calc((100vw - var(--container)) / 2));
+}
+
+.public-hero-content .eyebrow {
+  display: inline-block;
+  margin-bottom: var(--space-20);
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.public-hero-content h1 {
+  margin: 0 0 var(--space-20);
+  max-width: 14ch;
+  color: var(--text);
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-bold);
+  line-height: 1.06;
+  letter-spacing: var(--tracking-tight);
+}
+
+.public-hero-content h1 .accent-word { color: var(--primary); }
+
+.public-hero-content p {
+  margin: 0 0 var(--space-32);
+  max-width: 46ch;
+  color: var(--text-2);
+  font-size: var(--fs-18);
+  line-height: var(--lh-relaxed);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+}
+
+/* --- Media: fotografía integrada con el fondo --- */
+.hero-media {
+  position: relative;
+  grid-area: media;
+  min-height: clamp(420px, 46vw, 560px);
+}
+
+.hero-image {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.hero-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 60%;
+}
+
+/* Máscara izquierda: la foto se funde con el fondo hielo, sin borde duro */
+.hero-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #ffffff 0%, rgba(255, 255, 255, .72) 12%, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 62%, rgba(11, 31, 56, .10) 100%);
+}
+
+[data-theme="dark"] .hero-image::after {
+  background:
+    linear-gradient(90deg, #0b1f3a 0%, rgba(11, 31, 56, .72) 12%, rgba(11, 31, 56, 0) 38%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 62%, rgba(2, 8, 14, .38) 100%);
+}
+
+/* --- Indicadores de carrusel --- */
+.hero-indicators {
+  position: absolute;
+  z-index: 3;
+  right: var(--container-gutter);
+  bottom: calc(var(--space-32) + 12px);
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.hero-indicators span {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-pill);
+  background: rgba(11, 31, 56, .18);
+}
+
+.hero-indicators span.is-active {
+  width: var(--space-24);
+  background: var(--primary);
+}
+
+[data-theme="dark"] .hero-indicators span { background: rgba(255, 255, 255, .22); }
+[data-theme="dark"] .hero-indicators span.is-active { background: var(--primary); }
+
+/* =========================================
+   FRANJA DE BENEFICIOS
+   ========================================= */
+.hero-benefits {
+  grid-area: benefits;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-32);
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: var(--space-48) var(--container-gutter) var(--space-64);
+}
+
+.hero-benefit { display: grid; gap: var(--space-12); align-content: start; }
+
+.hero-benefit .benefit-icon {
+  width: var(--space-40);
+  height: var(--space-40);
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.hero-benefit .benefit-icon svg { width: 20px; height: 20px; }
+
+.hero-benefit strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+}
+
+.hero-benefit p {
+  margin: 0;
+  max-width: 30ch;
+  color: var(--text-muted);
+  font-size: var(--fs-14);
+  line-height: var(--lh-normal);
+}

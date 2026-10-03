@@ -1,139 +1,9 @@
 /* VINOVA UI - pages.css
-   Paginas: public home, catalog, login, profile, dashboards, help,
-   detalles internos y grids por modulo. */
+   Paginas composed: home (hero), catalog, login, profile, dashboards,
+   help y detalle interno. Se migran a pages/*.css por fase. */
 /* =========================================
    7. PAGES
    ========================================= */
-.public-hero {
-  position: relative; display: grid;
-  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
-  grid-template-areas: "content media" "benefits benefits";
-  min-height: 620px; overflow: hidden;
-  background: linear-gradient(180deg, var(--public-hero-1) 0%, var(--public-hero-2) 58%, var(--bg) 100%);
-}
-.public-hero::before {
-  content: ""; position: absolute; top: -240px; right: 4%; z-index: 0;
-  width: 700px; height: 700px; border-radius: 999px; pointer-events: none;
-  background: radial-gradient(circle, rgba(23,105,232,.12) 0%, rgba(23,105,232,0) 62%);
-}
-.public-hero-content {
-  position: relative; z-index: 2; grid-area: content; align-self: center;
-  padding: clamp(48px, 6vw, 84px) clamp(20px, 4.5vw, 56px);
-}
-.public-hero-content .eyebrow {
-  display: inline-block; padding: 6px 13px; border-radius: 999px;
-  background: var(--primary-soft); color: var(--primary);
-  font-size: .7rem; letter-spacing: .08em; font-weight: 700; margin-bottom: 20px;
-}
-.public-hero-content h1 {
-  color: var(--text); font-size: clamp(2.5rem, 4.6vw, 4rem); font-weight: 750;
-  letter-spacing: -.032em; line-height: 1.08; margin: 0 0 18px; max-width: 13ch;
-}
-.public-hero-content h1 .accent-word { color: var(--primary); }
-.public-hero-content p {
-  color: var(--muted); font-size: 1.04rem; line-height: 1.7;
-  max-width: 46ch; margin: 0 0 30px;
-}
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.public-hero .btn-primary {
-  background: var(--primary); color: var(--on-primary);
-  box-shadow: 0 6px 18px rgba(23,105,232,.24);
-  min-height: 44px; padding: 0 22px;
-}
-.public-hero .btn-primary:hover { background: var(--primary-2); }
-.public-hero .btn-light { background: var(--surface); color: var(--primary); border: 1px solid var(--border-strong); min-height: 44px; padding: 0 22px; }
-.public-hero .btn-light:hover { border-color: var(--primary-3); background: var(--primary-soft); color: var(--primary); }
-
-.hero-media { position: relative; grid-area: media; min-height: 560px; }
-.hero-image {
-  position: absolute; top: 0; right: 0; bottom: 0; left: -3vw;
-  overflow: hidden; background: var(--surface-2);
-}
-.hero-image img {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: center 62%;
-}
-.hero-image::after {
-  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background:
-    linear-gradient(90deg, var(--public-hero-1) 0%, rgba(247,251,255,.5) 10%, rgba(247,251,255,0) 44%),
-    linear-gradient(180deg, rgba(255,255,255,0) 60%, rgba(8,24,40,.26) 100%);
-}
-[data-theme="dark"] .hero-image::after {
-  background:
-    linear-gradient(90deg, var(--public-hero-1) 0%, rgba(14,28,45,.55) 10%, rgba(14,28,45,0) 44%),
-    linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(2,8,14,.4) 100%);
-}
-/* Fallback elegante: composición luminosa + silueta discreta, nunca un bloque gigante */
-.hero-image-fallback {
-  background:
-    radial-gradient(120% 80% at 80% 4%, rgba(23,105,232,.14) 0%, rgba(23,105,232,0) 52%),
-    radial-gradient(150% 95% at 45% 120%, rgba(109,161,246,.22) 0%, rgba(109,161,246,0) 60%),
-    linear-gradient(165deg, var(--public-hero-1) 0%, #edf4fe 55%, #dfebfa 100%);
-}
-.hero-image-fallback::before {
-  content: ""; display: block; position: absolute; right: -26px; bottom: 26px;
-  width: min(46vw, 400px); height: 190px; opacity: .5;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 30' fill='none' stroke='%23adc6e4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='32' cy='25.6' rx='25' ry='2' fill='%23000000' fill-opacity='.10' stroke='none'/%3E%3Cpath d='M6 22h3.6l4.6-6.4c1.8-2.4 4-3.1 6.6-3.1h4.1l2.3-6a3 3 0 0 1 2.9-2h6.1a3 3 0 0 1 2.9 2l2.3 6h4.1c2.6 0 4.8.7 6.6 3.1L54.4 22H58'/%3E%3Ccircle cx='17.5' cy='22.5' r='3'/%3E%3Ccircle cx='46.5' cy='22.5' r='3'/%3E%3C/svg%3E") center/contain no-repeat;
-}
-.hero-image-fallback::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%;
-  background: linear-gradient(180deg, transparent 0%, rgba(11,31,56,.09) 100%);
-  pointer-events: none;
-}
-[data-theme="dark"] .hero-image-fallback {
-  background:
-    radial-gradient(120% 80% at 80% 4%, rgba(79,148,236,.18) 0%, rgba(79,148,236,0) 52%),
-    radial-gradient(150% 95% at 45% 120%, rgba(50,116,207,.24) 0%, rgba(50,116,207,0) 60%),
-    linear-gradient(165deg, #10243a 0%, #0e1c2d 55%, #081828 100%);
-}
-[data-theme="dark"] .hero-image-fallback::before { opacity: .38; }
-[data-theme="dark"] .hero-image-fallback::after {
-  background: linear-gradient(180deg, transparent 0%, rgba(4,9,14,.4) 100%);
-}
-[data-theme="dark"] .public-body .public-hero-content .eyebrow,
-[data-theme="dark"] .public-body .public-hero-content h1 .accent-word,
-[data-theme="dark"] .public-body .about-content h2 .accent-word,
-[data-theme="dark"] .public-body .catalog-hero .eyebrow,
-[data-theme="dark"] .public-body .status-badge {
-  color: var(--public-accent);
-}
-[data-theme="dark"] .public-body .public-hero-content .eyebrow {
-  background: color-mix(in srgb, var(--public-accent) 16%, var(--surface));
-}
-[data-theme="dark"] .public-body .btn-primary,
-[data-theme="dark"] .public-header .nav-login,
-[data-theme="dark"] .public-header .nav-staff {
-  background: color-mix(in srgb, var(--public-accent) 72%, var(--navy));
-  color: #fff;
-}
-[data-theme="dark"] .public-body .btn-primary:hover,
-[data-theme="dark"] .public-header .nav-login:hover,
-[data-theme="dark"] .public-header .nav-staff:hover {
-  background: var(--public-accent);
-  color: var(--public-ink);
-}
-[data-theme="dark"] .public-body .btn-light { color: var(--public-accent); }
-[data-theme="dark"] .public-body .status-badge {
-  background: var(--surface-raised); border: 1px solid var(--border-strong);
-}
-
-/* Franja de beneficios: fila limpia, separada por whitespace */
-.hero-benefits {
-  grid-area: benefits; position: relative; z-index: 2;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(16px, 2.5vw, 28px);
-  padding: clamp(28px, 4vw, 48px) clamp(20px, 4.5vw, 56px) clamp(36px, 5vw, 64px);
-}
-.hero-benefit { display: grid; gap: 10px; align-content: start; }
-.hero-benefit .benefit-icon {
-  width: 38px; height: 38px; border-radius: 10px;
-  display: grid; place-items: center; color: var(--primary);
-  background: var(--primary-soft);
-}
-.hero-benefit .benefit-icon svg { width: 19px; height: 19px; }
-.hero-benefit strong { display: block; color: var(--text); font-size: .92rem; font-weight: 650; }
-.hero-benefit p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.55; max-width: 30ch; }
 
 /* Sección Nosotros (SOBRE VINOVA) */
 .public-about { padding-top: 0; }
@@ -729,12 +599,6 @@ html { scroll-behavior:smooth }
 .public-nav .nav-login:hover, .public-nav .nav-staff:hover { background:var(--primary-2);color:var(--on-primary) }
 .public-logout-form { display:inline }
 .public-message-wrap { padding:16px clamp(18px,4vw,56px) 0 }
-.public-hero { align-items:center;gap:38px;padding:clamp(42px,7vw,86px) clamp(18px,4vw,56px) }
-.public-hero:before { content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:999px;background:rgba(18,59,99,.08);pointer-events:none }
-.public-hero h1 { margin:10px 0 16px;color:var(--text);font-size:clamp(2.3rem,5vw,4.8rem);line-height:.98;letter-spacing:-.055em;max-width:920px }
-.public-hero p { color:var(--muted);font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.75;max-width:730px;margin:0 }
-.hero-actions { margin-top:26px }
-.hero-actions .btn { padding:13px 18px;border-radius:13px }
 .public-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:30px;max-width:760px }
 .public-stats article { background:color-mix(in srgb, var(--surface) 88%, transparent);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow-sm) }
 .public-stats strong { display:block;color:var(--primary);font-size:1.65rem }

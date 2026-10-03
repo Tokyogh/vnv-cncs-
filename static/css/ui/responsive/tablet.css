@@ -56,12 +56,12 @@
     grid-template-columns: 1fr; grid-template-areas: "content" "media" "benefits";
     min-height: auto;
   }
-  .hero-media { min-height: 0; }
-  .hero-image { position: relative; top: auto; right: auto; bottom: auto; left: auto; height: clamp(280px, 46vh, 420px); margin: 0; }
-  .hero-image::after { display: none; }
+  .hero-media { min-height: clamp(280px, 42vw, 420px); }
+  .hero-image::after { background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,.6) 12%, rgba(255,255,255,0) 34%); }
+  [data-theme="dark"] .hero-image::after { background: linear-gradient(180deg, #0b1f3a 0%, rgba(11,31,56,.6) 12%, rgba(11,31,56,0) 34%); }
   .hero-image-fallback::before { width: min(70vw, 320px); height: 140px; }
-  .public-hero-content { padding: 40px 24px 20px; }
-  .hero-benefits { grid-template-columns: repeat(2, 1fr); }
+  .public-hero-content { padding-block: var(--space-48) var(--space-24); padding-inline: var(--container-gutter); }
+  .hero-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-24); padding-block: var(--space-40) var(--space-48); }
   .about-grid { grid-template-columns: 1fr; }
   .about-stats { grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .services-grid { grid-template-columns: repeat(2, 1fr); }

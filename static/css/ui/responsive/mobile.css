@@ -7,7 +7,7 @@
   .part-card img { width: 100%; }
   .modal-header-split { display: block; }
   .modal-price { text-align: left; }
-  .hero-benefits { grid-template-columns: 1fr; gap: 18px; }
+  .hero-benefits { grid-template-columns: 1fr; gap: var(--space-24); padding-block: var(--space-32) var(--space-40); }
   .services-grid { grid-template-columns: 1fr; }
   .vehicle-detail-meta, .customer-detail-meta, .inventory-detail-meta,
   .sales-detail-meta, .documents-detail-meta, .invoices-detail-meta { grid-template-columns: 1fr; }
@@ -59,8 +59,8 @@
 
 @media (max-width: 480px) {
   .topbar h1 { font-size: 1.2rem; }
-  .public-hero-content h1 { font-size: 1.5rem; }
-  .public-header { padding: 10px 14px; }
+  .public-hero-content h1 { font-size: 2rem; }
+  .public-header { padding-block: 10px; }
   .public-brand .brand-mark { width: 32px; height: 32px; font-size: .8rem; }
   .public-brand small { display: none; }
   .vehicle-card-body, .panel-card { padding: 12px; }
@@ -86,7 +86,8 @@
 }
 
 @media (max-width:760px) {
-  .public-header { flex-direction:row;min-height:64px;padding:8px 14px }
+  :root { --container-gutter: var(--space-16); }
+  .public-header { flex-direction:row;min-height:var(--header-h);padding-block:8px }
   .public-menu-toggle { display:inline-flex }
   .public-nav-drawer {
     display:flex;flex-direction:column;position:fixed;inset:0 0 0 auto;z-index:110;
@@ -105,12 +106,14 @@
   .public-nav-actions .nav-login, .public-nav-actions .nav-staff,
   .public-nav-actions .public-nav-link, .public-logout-form button { width:100%;justify-content:center;text-align:center }
   #servicios, #nosotros { scroll-margin-top:76px }
-  .public-hero, .public-section, .catalog-hero { padding-left:16px;padding-right:16px }
+  .hero-media { min-height: clamp(240px, 40vh, 340px) }
+  .hero-indicators { right: var(--container-gutter); bottom: var(--space-16); }
   .public-stats { grid-template-columns:1fr }
-  .public-hero h1 { font-size:2.35rem }
+  .public-hero-content h1 { font-size: var(--fs-hero); }
+  .public-hero-content p { font-size: var(--fs-16); }
   .catalog-hero .btn { margin-top:18px }
   .public-toolbar { margin-left:16px;margin-right:16px }
-  .public-footer { padding-left:16px;padding-right:16px }
+  
   .asset-grid, .vehicle-media-grid { grid-template-columns:1fr }
   .documents-filter-form select { width:100% }
   .asset-preview.large { height:240px }

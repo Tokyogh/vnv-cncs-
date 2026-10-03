@@ -19,6 +19,9 @@
         </div>
       {% endwith %}
     {% endwith %}
+    <div class="hero-indicators" role="presentation" aria-label="Vehículos destacados">
+      {% for v in featured_vehicles %}<span class="{% if forloop.first %}is-active{% endif %}"></span>{% endfor %}
+    </div>
   </div>
   <div class="hero-benefits">
     <div class="hero-benefit">

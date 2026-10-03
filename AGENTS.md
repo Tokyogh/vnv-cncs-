@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 3
+CURRENT_PHASE: FASE 4
 PHASE_STATUS: READY
-CURRENT_STEP: F3-1
-RESUME: F00-F02 cerradas. F01 tokens+core+components modulares; F02 shell público (header 68px alineado a container 1200, nav activa, buscador, drawer móvil), layouts/{public,staff,auth,containers,grids}, components/{header,navigation,sidebar,drawer}, responsive/{breakpoints,tablet,mobile}, sidebar staff 240px. E2E 13/13 verde, 48 capturas f02e sin overflow. Siguiente: hero Home según referencia.
-LAST_COMPLETED: F02
+CURRENT_STEP: F4-1
+RESUME: F00-F03 cerradas. F01 tokens+core+components; F02 shell publico (header 68px alineado a container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home en pages/home.css (horizontal, texto alineado a container, foto con mascara, indicadores, franja de 4 beneficios, movil apilado). E2E 13/13 verde. Siguiente: catalogo publico con filtros + grid de vehiculos.
+LAST_COMPLETED: F03
 
 REGLA:
 
@@ -912,57 +912,6 @@ NO fusionar varias fases sin completar sus validaciones.
 ==================================================
 
 ==================================================
-BEGIN PHASE F03
-HOME
-==================================================
-
-Referencia:
-
-"Tu próximo viaje comienza aquí"
-
-Composición:
-
-hero horizontal.
-
-Izquierda:
-- eyebrow/contexto
-- H1 grande
-- "aquí" azul
-- descripción
-- CTA principal azul
-- CTA secundario blanco
-
-Derecha:
-- SUV protagonista
-- showroom
-- integración con fondo
-
-Abajo:
-- indicadores de carrusel
-- franja de 4 beneficios
-
-Beneficios:
-
-- asesoría personalizada
-- opciones de financiamiento
-- servicio y postventa
-- sucursales
-
-Visual:
-
-- fondo blanco/ice
-- mucho aire
-- azul corporativo
-- imagen dominante
-- texto oscuro navy
-
-No convertir hero en una tarjeta genérica.
-
-Mobile:
-hero apilado y fotografía preservando protagonismo.
-
-==================================================
-END PHASE F03
 
 
 ==================================================
