@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 0
-PHASE_STATUS: READY
-CURRENT_STEP: F0-0
-RESUME: Iniciar auditoría visual/CSS.
-LAST_COMPLETED: NONE
+CURRENT_PHASE: FASE 1
+PHASE_STATUS: IN_PROGRESS
+CURRENT_STEP: F1-2
+RESUME: F00 cerrada (audit-f00.md). F01 core layer en pie: core/{tokens,reset,base,typography}.css + components/*.css, paleta canónica viva (#006BC7). Falta cerrar F01 con verificación de tokens sin regresión y pasar a F02.
+LAST_COMPLETED: F00
 
 REGLA:
 
