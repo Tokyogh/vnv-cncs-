@@ -1,0 +1,136 @@
+/* VINOVA UI - components/header.css
+   Barra de header pública y topbar del shell staff. */
+
+.public-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  gap: var(--space-24);
+  min-height: var(--header-h);
+  /* El contenido del header se alinea con el container público de 1200px */
+  padding-inline: max(var(--container-gutter), calc((100% - var(--container)) / 2));
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.public-header .public-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  flex-shrink: 0;
+}
+
+.public-header .public-brand .brand-mark {
+  width: var(--space-40);
+  height: var(--space-40);
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-16);
+  background: var(--brand-primary);
+}
+
+.public-header .public-brand-text {
+  display: grid;
+  line-height: 1.15;
+}
+
+.public-header .public-brand strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-normal);
+}
+
+.public-header .public-brand small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+
+.public-header .nav-login,
+.public-header .nav-staff {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-h);
+  padding: 0 var(--space-20);
+  border-radius: var(--radius);
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: var(--on-primary);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-14);
+}
+
+.public-header .nav-login:hover,
+.public-header .nav-staff:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: var(--on-primary);
+}
+
+.public-nav-link {
+  color: var(--text-2);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-14);
+  padding: 0 var(--space-4);
+}
+
+.public-nav-link:hover { color: var(--text); }
+
+.public-logout-form { margin: 0; }
+
+.public-logout-form button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  padding: var(--space-8) var(--space-8);
+  font-size: var(--fs-14);
+}
+
+.public-logout-form button:hover { color: var(--danger); }
+
+/* --- Topbar staff --- */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-16);
+  min-height: var(--topbar-h);
+  margin-bottom: var(--space-24);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: var(--fs-24);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-normal);
+}
+
+.topbar .eyebrow {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  letter-spacing: var(--tracking-caps);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.topbar-theme-toggle { order: 10; }

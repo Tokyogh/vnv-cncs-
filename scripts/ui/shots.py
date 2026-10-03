@@ -109,6 +109,31 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+def qa_login(browser, width: int, height: int) -> dict | None:
+    """Autentica la cuenta QA y devuelve el storage_state reutilizable."""
+    ctx = browser.new_context(viewport={"width": width, "height": height}, locale="es-EC")
+    page = ctx.new_page()
+    try:
+        for attempt in range(3):
+            try:
+                page.goto(f"{BASE}/accounts/login/", wait_until="load", timeout=60000)
+                page.fill("#id_username", QA_USER, timeout=60000)
+                page.fill("#id_password", QA_PASS, timeout=60000)
+                page.click("form button.btn-primary")
+                page.wait_for_load_state("networkidle")
+                if not page.url.startswith(f"{BASE}/dashboard"):
+                    raise RuntimeError(f"login redirected to {page.url}")
+                return ctx.storage_state()
+            except Exception as exc:  # noqa: BLE001
+                if attempt == 2:
+                    print(f"[shots] login failed: {exc}"[:300])
+                    return None
+                page.wait_for_timeout(2000)
+    finally:
+        page.close()
+        ctx.close()
+
+
 def main() -> int:
     args = parse_args()
     out = OUT_ROOT / args.label
@@ -123,26 +148,21 @@ def main() -> int:
         browser = pw.chromium.launch(args=["--no-sandbox"])
         for vp in vps:
             w, h = VIEWPORTS.get(vp, (1440, 900))
-            ctx = browser.new_context(viewport={"width": w, "height": h}, locale="es-EC")
+            # Sesion independiente del tema: se autentica una vez por viewport
+            # y se reutiliza el storage_state en un contexto por tema.
+            state = None
+            if any(needs_auth for _, _, needs_auth in screens):
+                state = qa_login(browser, w, h)
             for theme in themes:
+                ctx = browser.new_context(
+                    viewport={"width": w, "height": h},
+                    locale="es-EC",
+                    storage_state=state,
+                )
                 ctx.add_init_script(
                     script="try{localStorage.setItem('vinova-theme', '%s')}catch(e){}" % theme
                 )
-                logged = False
                 for name, path, needs_auth in screens:
-                    if needs_auth and not logged:
-                        page = ctx.new_page()
-                        try:
-                            page.goto(f"{BASE}/accounts/login/", wait_until="load")
-                            page.fill("#id_username", QA_USER)
-                            page.fill("#id_password", QA_PASS)
-                            page.click("form button.btn-primary")
-                            page.wait_for_load_state("networkidle")
-                            logged = True
-                        except Exception as exc:  # noqa: BLE001
-                            print(f"[shots] login failed: {exc}"[:200])
-                        finally:
-                            page.close()
                     page = ctx.new_page()
                     try:
                         page.goto(f"{BASE}{path}", wait_until="load", timeout=60000)

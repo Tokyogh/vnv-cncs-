@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 1
-PHASE_STATUS: IN_PROGRESS
-CURRENT_STEP: F1-2
-RESUME: F00 cerrada (audit-f00.md). F01 core layer en pie: core/{tokens,reset,base,typography}.css + components/*.css, paleta canónica viva (#006BC7). Falta cerrar F01 con verificación de tokens sin regresión y pasar a F02.
-LAST_COMPLETED: F00
+CURRENT_PHASE: FASE 3
+PHASE_STATUS: READY
+CURRENT_STEP: F3-1
+RESUME: F00-F02 cerradas. F01 tokens+core+components modulares; F02 shell público (header 68px alineado a container 1200, nav activa, buscador, drawer móvil), layouts/{public,staff,auth,containers,grids}, components/{header,navigation,sidebar,drawer}, responsive/{breakpoints,tablet,mobile}, sidebar staff 240px. E2E 13/13 verde, 48 capturas f02e sin overflow. Siguiente: hero Home según referencia.
+LAST_COMPLETED: F02
 
 REGLA:
 
@@ -910,134 +910,6 @@ NO saltar.
 NO fusionar varias fases sin completar sus validaciones.
 
 ==================================================
-BEGIN PHASE F00
-AUDITORÍA + REFERENCE LOCK
-==================================================
-
-Objetivo:
-
-determinar exactamente qué CSS/HTML/JS está generando
-actualmente las pantallas.
-
-Analizar:
-
-- CSS activo
-- CSS legacy
-- imports
-- variables
-- componentes
-- layouts
-- templates
-- media queries
-- inline styles/scripts
-- duplicaciones
-- !important
-- reglas globales
-
-Mapear:
-
-pantalla → template → layout → CSS → JS → assets.
-
-Confirmar que:
-
-docs/ui/reference-v2.png
-
-es la referencia canónica.
-
-NO rediseñar todavía.
-
-Resultado:
-
-mapa de arquitectura visual + plan técnico para F01.
-
-==================================================
-END PHASE F00
-
-
-==================================================
-BEGIN PHASE F01
-FOUNDATIONS / DESIGN TOKENS
-==================================================
-
-Construir/normalizar:
-
-- colores
-- typography
-- spacing
-- radius
-- shadows
-- borders
-- containers
-- breakpoints
-- transitions
-- z-index
-
-Usar la paleta definida arriba.
-
-Objetivo:
-
-crear una base visual única que permita reproducir la referencia
-sin valores arbitrarios.
-
-NO reconstruir todavía las páginas completas.
-
-Validar que los tokens no rompan funcionalidad existente.
-
-==================================================
-END PHASE F01
-
-
-==================================================
-BEGIN PHASE F02
-PUBLIC SHELL
-==================================================
-
-Reconstruir el shell público.
-
-Header objetivo:
-
-izquierda:
-VINOVA
-
-centro:
-Vehículos
-Servicios
-Nosotros
-Contacto
-
-derecha:
-buscar
-usuario
-Ingresar
-
-Características:
-
-- blanco
-- compacto
-- limpio
-- alineación precisa
-- border inferior sutil
-- azul corporativo
-- navegación activa clara
-
-Desktop:
-navegación horizontal.
-
-Mobile:
-logo + acciones + drawer.
-
-Debe ser compartido por:
-
-Home
-Catálogo
-Detalle
-Servicios
-Nosotros
-Contacto
-
-==================================================
-END PHASE F02
-
 
 ==================================================
 BEGIN PHASE F03

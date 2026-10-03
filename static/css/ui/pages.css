@@ -220,8 +220,8 @@
 
 .catalog-hero {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
-  margin: clamp(28px, 4vw, 48px) clamp(16px, 4vw, 48px) 0;
-  padding: 0 clamp(2px, 1vw, 12px) 6px;
+  margin-block: clamp(28px, 4vw, 48px) 0;
+  padding-block: 0 6px;
   color: var(--text);
 }
 .catalog-hero h1 { margin: 4px 0 8px; font-size: clamp(1.8rem, 3vw, 2.6rem); letter-spacing: -.025em; }
@@ -235,7 +235,7 @@
 }
 .profile-public-hero h1 { color: var(--text); font-size: clamp(1.85rem, 3.2vw, 2.7rem); }
 
-.public-section { margin: clamp(36px, 5vw, 64px) clamp(16px, 4vw, 48px); }
+.public-section { margin-block: clamp(36px, 5vw, 64px); }
 .section-heading { display: block; margin-bottom: 20px; }
 .section-heading .eyebrow { margin-bottom: 8px; }
 .section-heading h2 { margin: 5px 0 8px; font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -.022em; }
