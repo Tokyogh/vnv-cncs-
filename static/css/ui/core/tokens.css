@@ -43,6 +43,8 @@
   --surface-soft: #f4f8fc;
   --surface-raised: #ffffff;
   --surface-inverse: #0b1f3a;
+  --asset-position: center;
+  --asset-ratio: 4 / 3;
   --media-slot-from: #e9eef5;
   --media-slot-to: #d6dfe9;
 
@@ -82,10 +84,13 @@
      ========================================= */
   --space-4: 4px;
   --space-8: 8px;
+  --space-10: 10px;
   --space-12: 12px;
+  --space-14: 14px;
   --space-16: 16px;
   --space-20: 20px;
   --space-24: 24px;
+  --space-28: 28px;
   --space-32: 32px;
   --space-40: 40px;
   --space-48: 48px;
@@ -142,6 +147,8 @@
   --fs-24: 24px;
   --fs-30: 30px;
   --fs-36: 36px;
+  --fs-28: 28px;
+  --fs-32: 32px;
   --fs-42: 42px;
   --fs-48: 48px;
   --fs-56: 56px;

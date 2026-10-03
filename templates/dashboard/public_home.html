@@ -67,7 +67,7 @@
             {% if vehicle.branch %}<span>{{ vehicle.branch.city|default:vehicle.branch.name }}</span>{% endif %}
           </div>
           <div class="vehicle-card-bottom">
-            {% if public_settings.show_vehicle_prices and vehicle.price %}<div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ vehicle.price }}</span><a class="vehicle-details-link" href="{% url 'vehicles:catalog' %}">Ver detalles →</a></div>{% endif %}
+            {% if public_settings.show_vehicle_prices and vehicle.price %}<div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ vehicle.price }}</span><a class="vehicle-details-link" href="{% url 'vehicles:detail' vehicle.public_slug %}">Ver detalles →</a></div>{% endif %}
             <div class="vehicle-actions-split"><button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button><a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a></div>
           </div>
         </div>

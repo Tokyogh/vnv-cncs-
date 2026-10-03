@@ -105,7 +105,7 @@
             </div>
             <div class="vehicle-card-bottom">
               {% if vehicle.price %}
-                <div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ vehicle.price|floatformat:"0" }}</span></div>
+                <div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ vehicle.price|floatformat:"0" }}</span><a class="vehicle-details-link" href="{% url 'vehicles:detail' vehicle.public_slug %}">Ver detalle →</a></div>
               {% endif %}
               <button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button>
               <a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a>

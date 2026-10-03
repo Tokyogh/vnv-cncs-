@@ -120,6 +120,15 @@
   .public-hero-content p { font-size: var(--fs-16); }
   .catalog-hero .btn { margin-top:18px }
   .public-toolbar { margin-left:16px;margin-right:16px }
+  .breadcrumbs { padding-top: var(--space-12); font-size: var(--fs-12) }
+  .vehicle-detail { padding-bottom: var(--space-32); }
+  .vehicle-title { font-size: var(--fs-28) }
+  .vehicle-summary { padding: var(--space-20) }
+  .vehicle-highlight-list { grid-template-columns: 1fr }
+  .vehicle-price-block .vehicle-price { font-size: var(--fs-28) }
+  .tabs-list { gap: 0 }
+  .tabs-list button { padding: 0 var(--space-12); font-size: var(--fs-13) }
+  .vehicle-spec-cards, .vehicle-gallery-grid { grid-template-columns: 1fr }
   
   .asset-grid, .vehicle-media-grid { grid-template-columns:1fr }
   .documents-filter-form select { width:100% }

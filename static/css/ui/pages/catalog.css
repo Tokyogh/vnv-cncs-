@@ -72,7 +72,7 @@
 
 .filter-field-search input { padding-inline: var(--space-12); }
 
-.catalog-filter-actions { display: flex; align-items: center; gap: var(--space-08); }
+.catalog-filter-actions { display: flex; align-items: center; gap: var(--space-8); }
 .catalog-filter-actions .btn { white-space: nowrap; }
 
 /* =========================================

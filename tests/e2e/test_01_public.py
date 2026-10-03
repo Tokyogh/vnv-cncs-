@@ -88,6 +88,31 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.reload(wait_until="load")
         assert self.page.locator(".vehicle-favorite").first.get_attribute("aria-pressed") == "false"
 
+    def test_04_public_vehicle_detail_page(self):
+        self.page.goto(f"{self.live_server_url}/vehicles/")
+        detail_link = self.page.locator(".vehicle-details-link").first
+        assert detail_link.is_visible()
+        detail_link.click()
+        self.page.wait_for_url(re.compile(r".*/vehicles/[a-z0-9-]+/$"))
+
+        assert self.page.get_by_role("heading", level=1).inner_text().strip() != ""
+        assert self.page.locator(".vehicle-stage").is_visible()
+        assert self.page.locator(".vehicle-summary").is_visible()
+        assert self.page.locator("[data-detail-tab]").count() == 4
+
+        self.page.locator('[data-detail-tab="equipment"]').click()
+        assert self.page.locator('[data-detail-panel="equipment"]').is_visible()
+        assert self.page.locator('[data-detail-panel="features"]').is_hidden()
+
+        self.page.locator('[data-detail-tab="gallery"]').click()
+        assert self.page.locator('[data-detail-panel="gallery"]').is_visible()
+
+        cta = self.page.locator(".vehicle-summary-actions a").first
+        assert cta.get_attribute("href").startswith("/leads/")
+
+        self.page.goto(f"{self.live_server_url}/vehicles/no-existe/")
+        assert self.page.locator("h1").count() >= 1
+
     def test_01_public_catalog_and_requests(self):
         self.page.goto(f"{self.live_server_url}/")
         assert self.page.get_by_role("main").is_visible()

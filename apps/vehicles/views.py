@@ -16,7 +16,7 @@ from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction
 from apps.common.http import safe_next_url
 from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleMediaUploadForm, VehicleModelForm, VehicleSearchForm
-from apps.vehicles.models import Vehicle
+from apps.vehicles.models import Vehicle, VehicleMedia, VehiclePartSpecification
 from apps.vehicles.selectors import (
     accessible_vehicle_queryset,
     brand_list_queryset,
@@ -144,6 +144,115 @@ class VehicleDetailModalView(View):
         vehicle = get_object_or_404(public_vehicle_queryset(), pk=pk)
         record_vehicle_interaction(request=request, event_type=VehicleInteraction.EventType.DETAIL_VIEW, vehicle=vehicle)
         return render(request, self.template_name, {"vehicle": vehicle})
+
+
+class VehiclePublicDetailView(View):
+    """Ficha pública de vehículo.
+
+    Usa el mismo queryset público que el catálogo y la ficha modal, de modo que
+    nunca expone vehículos sin publicar. El contenido se deriva de datos
+    existentes (medios, especificaciones por parte, sucursal y precio).
+    """
+
+    template_name = "vehicles/detail.html"
+
+    HEADLINE_SPEC_LABELS = {
+        "transmision": ("Transmisión", "Transmisión"),
+        "transmission": ("Transmisión", "Transmisión"),
+        "combustible": ("Combustible", "Combustible"),
+        "fuel": ("Combustible", "Combustible"),
+        "pasajeros": ("Pasajeros", "Pasajeros"),
+        "passengers": ("Pasajeros", "Pasajeros"),
+        "ocupantes": ("Pasajeros", "Pasajeros"),
+        "motor": ("Motor", "Motor"),
+        "cilindrada": ("Cilindrada", "Cilindrada"),
+        "potencia": ("Potencia", "Potencia"),
+        "traccion": ("Tracción", "Tracción"),
+        "longitud": ("Largo", "Dimensiones"),
+        "ancho": ("Ancho", "Dimensiones"),
+        "altura": ("Alto", "Dimensiones"),
+        "distancia": ("Distancia entre ejes", "Dimensiones"),
+    }
+
+    FEATURE_CODES = ("engine", "transmission", "suspension")
+    EQUIPMENT_CODES = ("technology", "interior", "safety", "exterior")
+    DIMENSION_CODES = ("cargo", "other")
+
+    def get(self, request, slug):
+        vehicle = get_object_or_404(
+            public_vehicle_queryset().prefetch_related("media__resource", "part_specs__image"),
+            public_slug=slug,
+        )
+        record_vehicle_interaction(request=request, event_type=VehicleInteraction.EventType.DETAIL_VIEW, vehicle=vehicle)
+
+        gallery = [
+            media
+            for media in vehicle.media.all()
+            if media.is_public and media.media_type in {VehicleMedia.MediaType.HERO, VehicleMedia.MediaType.IMAGE} and media.resource.file
+        ]
+        gallery.sort(key=lambda media: media.order)
+
+        specs = list(vehicle.part_specs.all())
+        by_code: dict[str, list[VehiclePartSpecification]] = {}
+        for part in specs:
+            by_code.setdefault(part.part_code, []).append(part)
+
+        related = (
+            public_vehicle_queryset()
+            .filter(model__segment=vehicle.model.segment)
+            .exclude(pk=vehicle.pk)
+            .order_by("-is_featured", "-created_at")[:3]
+        )
+
+        context = {
+            "vehicle": vehicle,
+            "gallery": gallery,
+            "model_3d": vehicle.active_model_3d,
+            "headline_specs": self._headline_specs(vehicle, specs),
+            "feature_parts": self._flatten(by_code, self.FEATURE_CODES),
+            "equipment_parts": self._flatten(by_code, self.EQUIPMENT_CODES),
+            "dimension_parts": self._flatten(by_code, self.DIMENSION_CODES),
+            "related_vehicles": related,
+            "tab_groups": [
+                ("features", "Características", self._flatten(by_code, self.FEATURE_CODES)),
+                ("equipment", "Equipamiento", self._flatten(by_code, self.EQUIPMENT_CODES)),
+                ("dimensions", "Dimensiones", self._flatten(by_code, self.DIMENSION_CODES)),
+            ],
+        }
+        return render(request, self.template_name, context)
+
+    @classmethod
+    def _flatten(cls, by_code, codes):
+        parts = []
+        for code in codes:
+            parts.extend(by_code.get(code, []))
+        return parts
+
+    @classmethod
+    def _headline_specs(cls, vehicle, parts):
+        specs: list[tuple[str, str, str | None]] = []
+        seen: set[str] = set()
+
+        def add(label, value, group=None):
+            if not value or label in seen:
+                return
+            seen.add(label)
+            specs.append((label, value, group))
+
+        for part in parts:
+            for raw_key, value in (part.specs or {}).items():
+                normalized = str(raw_key).strip().lower()
+                match = cls.HEADLINE_SPEC_LABELS.get(normalized)
+                if match:
+                    add(match[0], str(value).strip(), match[1])
+
+        if vehicle.model.segment:
+            add("Tipo", vehicle.model.segment)
+        if vehicle.mileage:
+            add("Kilometraje", f"{vehicle.mileage:,} km".replace(",", "."))
+        if vehicle.color:
+            add("Color", vehicle.color)
+        return specs
 
 
 class InternalVehicleListView(PermissionCodeRequiredMixin, ListView):

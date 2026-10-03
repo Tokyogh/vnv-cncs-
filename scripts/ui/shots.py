@@ -37,7 +37,7 @@ VIEWPORTS = {
 SCREENS = [
     ("home", "/", False),
     ("catalog", "/vehicles/", False),
-    ("detail", "/vehicles/6/", False),
+    ("detail", "/vehicles/{detail_slug}/", False),
     ("services", "/#servicios", False),
     ("about", "/#nosotros", False),
     ("contact", "/leads/request/", False),
@@ -134,6 +134,22 @@ def qa_login(browser, width: int, height: int) -> dict | None:
         ctx.close()
 
 
+def resolve_detail_slug(page) -> str:
+    """Resuelve el slug publico del primer vehiculo disponible en el catalogo."""
+
+    page.goto(f"{BASE}/vehicles/", wait_until="load", timeout=60000)
+    href = page.evaluate(
+        """() => {
+            const link = document.querySelector('.vehicle-details-link')
+                || [...document.querySelectorAll('.vehicle-card a')].find((a) => a.getAttribute('href').includes('/vehicles/'));
+            return link ? link.getAttribute('href') : '';
+        }"""
+    )
+    if not href:
+        raise RuntimeError("no hay vehiculo publico para capturar la ficha")
+    return href.rstrip("/").split("/")[-1]
+
+
 def main() -> int:
     args = parse_args()
     out = OUT_ROOT / args.label
@@ -165,7 +181,10 @@ def main() -> int:
                 for name, path, needs_auth in screens:
                     page = ctx.new_page()
                     try:
-                        page.goto(f"{BASE}{path}", wait_until="load", timeout=60000)
+                        target = path
+                        if "{detail_slug}" in path:
+                            target = path.replace("{detail_slug}", resolve_detail_slug(page))
+                        page.goto(f"{BASE}{target}", wait_until="load", timeout=60000)
                         page.wait_for_timeout(700)
                         if theme != "light":
                             page.wait_for_timeout(200)
