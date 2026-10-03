@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
@@ -27,17 +29,40 @@ from apps.vehicles.services import archive_vehicle, create_brand, create_model, 
 
 
 class VehicleCatalogView(View):
-    """Catálogo público de vehículos.
+    """Catǭlogo pǧblico de veh��culos.
 
-    No requiere login y no muestra información de staff. La administración de
-    vehículos vive en /dashboard/vehicles/.
+    No requiere login y no muestra informaci��n de staff. La administraci��n de
+    veh��culos vive en /dashboard/vehicles/.
     """
 
     template_name = "vehicles/catalog.html"
 
+    ORDERING_CHOICES = {
+        "destacados": ["-is_featured", "-created_at"],
+        "precio-asc": ["price", "-created_at"],
+        "precio-desc": ["-price", "-created_at"],
+        "anio-desc": ["-year", "-created_at"],
+        "anio-asc": ["year", "-created_at"],
+        "kilometraje": ["mileage", "-created_at"],
+    }
+
     def get(self, request):
-        qs = public_vehicle_queryset()
-        query = request.GET.get("q", "").strip()
+        base = public_vehicle_queryset()
+        params = request.GET
+
+        query = params.get("q", "").strip()
+        brand = params.get("marca", "").strip()
+        model = params.get("modelo", "").strip()
+        segment = params.get("tipo", "").strip()
+        price_min = self._decimal(params.get("precio_min"))
+        price_max = self._decimal(params.get("precio_max"))
+        year_min = self._int(params.get("anio_min"))
+        year_max = self._int(params.get("anio_max"))
+        ordering = params.get("orden", "")
+        if ordering not in self.ORDERING_CHOICES:
+            ordering = ""
+
+        qs = base
         if query:
             qs = qs.filter(
                 Q(model__name__icontains=query)
@@ -47,8 +72,69 @@ class VehicleCatalogView(View):
                 | Q(color__icontains=query)
                 | Q(branch__city__icontains=query)
             )
-        page = Paginator(qs, 12).get_page(request.GET.get("page"))
-        return render(request, self.template_name, {"page": page, "query": query})
+        if brand:
+            qs = qs.filter(brand_id=brand)
+        if model:
+            qs = qs.filter(model_id=model)
+        if segment:
+            qs = qs.filter(model__segment__iexact=segment)
+        if price_min is not None:
+            qs = qs.filter(price__gte=price_min)
+        if price_max is not None:
+            qs = qs.filter(price__lte=price_max)
+        if year_min:
+            qs = qs.filter(year__gte=year_min)
+        if year_max:
+            qs = qs.filter(year__lte=year_max)
+
+        qs = qs.order_by(*self.ORDERING_CHOICES[ordering or "destacados"])
+
+        total = qs.count()
+        page = Paginator(qs, 12).get_page(params.get("page"))
+
+        years = base.order_by().values_list("year", flat=True).distinct()
+        context = {
+            "page": page,
+            "query": query,
+            "total_results": total,
+            "brands": base.values("brand_id", "brand__name").annotate(total=Count("id")).order_by("brand__name"),
+            "models": base.values("model_id", "model__name", "brand_id").annotate(total=Count("id")).order_by("model__name"),
+            "segments": base.exclude(model__segment="").values("model__segment").annotate(total=Count("id")).order_by("model__segment"),
+            "year_bounds": (years.order_by("year").first(), years.order_by("-year").first()),
+            "selected": {
+                "marca": brand,
+                "modelo": model,
+                "tipo": segment,
+                "precio_min": params.get("precio_min", "").strip(),
+                "precio_max": params.get("precio_max", "").strip(),
+                "anio_min": params.get("anio_min", "").strip(),
+                "anio_max": params.get("anio_max", "").strip(),
+            },
+            "ordering": ordering,
+            "ordering_choices": (
+                ("destacados", "Destacados"),
+                ("precio-asc", "Menor precio"),
+                ("precio-desc", "Mayor precio"),
+                ("anio-desc", "Más reciente"),
+                ("anio-asc", "Más antiguo"),
+                ("kilometraje", "Menor kilometraje"),
+            ),
+        }
+        return render(request, self.template_name, context)
+
+    @staticmethod
+    def _decimal(value):
+        try:
+            return Decimal(str(value).replace(",", ".").strip())
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _int(value):
+        try:
+            return int(str(value).strip())
+        except (TypeError, ValueError):
+            return None
 
 
 class VehicleDetailModalView(View):

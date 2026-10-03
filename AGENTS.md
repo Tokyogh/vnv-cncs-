@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 4
+CURRENT_PHASE: FASE 5
 PHASE_STATUS: READY
-CURRENT_STEP: F4-1
-RESUME: F00-F03 cerradas. F01 tokens+core+components; F02 shell publico (header 68px alineado a container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home en pages/home.css (horizontal, texto alineado a container, foto con mascara, indicadores, franja de 4 beneficios, movil apilado). E2E 13/13 verde. Siguiente: catalogo publico con filtros + grid de vehiculos.
-LAST_COMPLETED: F03
+CURRENT_STEP: F5-1
+RESUME: F00-F04 cerradas. F01 tokens+core+components; F02 shell publico (header 64px alineado a container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home en pages/home.css; F04 catalogo publico en pages/catalog.css + components/vehicle-card.css (filtros q/marca/modelo/tipo/precio/anio en una fila, orden whitelist, sidebar de categorias, grid 3 columnas, favoritos client-side, estado vacio, paginacion). Geometria alineada a panel_02 (header 64, H1 104, filtros 229, toolbar 336, card 398). E2E 15/15 verde. Siguiente: detalle de vehiculo.
+LAST_COMPLETED: F04
 
 REGLA:
 
@@ -908,74 +908,6 @@ Las siguientes fases son SECUENCIALES.
 NO saltar.
 
 NO fusionar varias fases sin completar sus validaciones.
-
-==================================================
-
-==================================================
-
-
-==================================================
-BEGIN PHASE F04
-CATÁLOGO
-==================================================
-
-Header igual al público.
-
-Zona superior:
-
-- H1
-- subtítulo
-- filtros
-- búsqueda
-
-Filtros:
-
-Marca
-Modelo
-Precio
-Año
-Tipo
-
-Búsqueda a la derecha.
-
-Debajo:
-
-contador de resultados
-ordenamiento
-
-Contenido:
-
-sidebar de categorías + grid.
-
-Categorías:
-
-SUV
-Sedán
-Hatchback
-Pickup
-Híbrido/Eléctrico
-Comercial
-
-Vehicle card:
-
-- fotografía
-- favorito
-- badge
-- marca/modelo
-- metadata
-- precio
-- CTA
-
-Cards compactas.
-
-No crear filtros verticales gigantes en desktop.
-
-Mobile:
-filtros compactos/panel.
-
-==================================================
-END PHASE F04
-
 
 ==================================================
 BEGIN PHASE F05

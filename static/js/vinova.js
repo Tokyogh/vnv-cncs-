@@ -287,11 +287,49 @@
     if (closeButton) closeButton.focus();
   }
 
+  function bootAutoSubmit(scope) {
+    (scope || document).querySelectorAll('[data-auto-submit]').forEach((control) => {
+      if (control.dataset.autoSubmitReady) return;
+      control.dataset.autoSubmitReady = '1';
+      control.addEventListener('change', () => {
+        const form = control.form || control.closest('form');
+        if (form) form.requestSubmit();
+      });
+    });
+  }
+
+  function bootFavorites(scope) {
+    (scope || document).querySelectorAll('[data-favorite]').forEach((button) => {
+      if (button.dataset.favoriteReady) return;
+      button.dataset.favoriteReady = '1';
+      const key = `vinova-favorite-${button.dataset.favoriteKey || button.closest('[data-vehicle]')?.dataset.vehicle || button.id}`;
+      try {
+        if (window.localStorage.getItem(key) === '1') {
+          button.setAttribute('aria-pressed', 'true');
+        }
+      } catch (error) {
+        /* Almacenamiento no disponible: el control queda solo como estado visual. */
+      }
+      button.addEventListener('click', () => {
+        const next = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', next ? 'true' : 'false');
+        try {
+          if (next) window.localStorage.setItem(key, '1');
+          else window.localStorage.removeItem(key);
+        } catch (error) {
+          /* Estado visual sin persistencia. */
+        }
+      });
+    });
+  }
+
   function boot(scope) {
     bootDrawers();
     bootSearchableSelects(scope);
     bootImportForm(scope);
     bootVehicleModal(scope);
+    bootAutoSubmit(scope);
+    bootFavorites(scope);
   }
 
   document.addEventListener('click', (event) => {

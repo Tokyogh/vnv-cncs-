@@ -107,6 +107,13 @@
   .public-nav-actions .public-nav-link, .public-logout-form button { width:100%;justify-content:center;text-align:center }
   #servicios, #nosotros { scroll-margin-top:76px }
   .hero-media { min-height: clamp(240px, 40vh, 340px) }
+  .catalog-filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .catalog-filters { padding: var(--space-16); }
+  .catalog-filter-actions > * { flex: 1; justify-content: center; }
+  .catalog-categories { grid-template-columns: minmax(0, 1fr); }
+  .catalog-toolbar { align-items: stretch; }
+  .catalog-order { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+  .catalog-order select { min-width: 0; }
   .hero-indicators { right: var(--container-gutter); bottom: var(--space-16); }
   .public-stats { grid-template-columns:1fr }
   .public-hero-content h1 { font-size: var(--fs-hero); }

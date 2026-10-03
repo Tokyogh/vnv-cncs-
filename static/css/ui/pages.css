@@ -88,16 +88,6 @@
 .service-band-content h3 { color: #fff; margin: 0 0 8px; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -.02em; max-width: 34ch; }
 .service-band-content p { margin: 0; color: rgba(230,237,244,.88); font-size: .94rem; line-height: 1.65; max-width: 46ch; }
 
-.catalog-hero {
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
-  margin-block: clamp(28px, 4vw, 48px) 0;
-  padding-block: 0 6px;
-  color: var(--text);
-}
-.catalog-hero h1 { margin: 4px 0 8px; font-size: clamp(1.8rem, 3vw, 2.6rem); letter-spacing: -.025em; }
-.catalog-hero p { margin: 0; color: var(--muted); max-width: 640px; line-height: 1.65; }
-.catalog-hero .btn-light { background: var(--surface); color: var(--primary); border: 1px solid var(--border-strong); }
-
 .profile-public-hero {
   border: 1px solid var(--border);
   background: linear-gradient(135deg, var(--surface), var(--surface-2));
@@ -125,45 +115,10 @@
 .process-grid article h3 { margin: 0 0 6px; font-size: 1rem; }
 .process-grid article p { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
 
-.public-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(282px, 1fr)); gap: 18px; }
-.vehicle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.vehicle-card {
-  overflow: hidden; display: flex; flex-direction: column;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-xs);
-  transition: transform var(--t-fast), box-shadow var(--t-fast), border-color var(--t-fast);
-}
-.vehicle-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-sm); border-color: var(--border-strong); }
-.vehicle-image-wrap { height: clamp(230px, 27vw, 300px); position: relative; background: var(--surface-2); overflow: hidden; }
-.vehicle-image-wrap img { width: 100%; height: 100%; object-fit: cover; }
-.vehicle-image-wrap .status-badge { position: absolute; top: 12px; left: 12px; z-index: 1; box-shadow: var(--shadow-xs); }
-.vehicle-image-placeholder {
-  height: 100%; display: grid; place-items: center; align-content: center; gap: 10px;
-  color: var(--muted); background:
-    radial-gradient(120% 70% at 50% 120%, rgba(74,131,231,.18) 0%, rgba(14,26,42,0) 60%),
-    var(--surface-2); font-size: .78rem; text-align: center; padding: 14px;
-}
-.vehicle-image-placeholder::before {
-  content: ""; display: block; width: 84px; height: 40px; opacity: .72;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 30' fill='none' stroke='%237d91a8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='32' cy='25.6' rx='25' ry='2' fill='%23000000' fill-opacity='.12' stroke='none'/%3E%3Cpath d='M6 22h3.6l4.6-6.4c1.8-2.4 4-3.1 6.6-3.1h4.1l2.3-6a3 3 0 0 1 2.9-2h6.1a3 3 0 0 1 2.9 2l2.3 6h4.1c2.6 0 4.8.7 6.6 3.1L54.4 22H58'/%3E%3Ccircle cx='17.5' cy='22.5' r='3'/%3E%3Ccircle cx='46.5' cy='22.5' r='3'/%3E%3Ccircle cx='17.5' cy='22.5' r='1.1' fill='%237d91a8' stroke='none'/%3E%3Ccircle cx='46.5' cy='22.5' r='1.1' fill='%237d91a8' stroke='none'/%3E%3C/svg%3E") center/contain no-repeat;
-}
-.vehicle-image-placeholder.large { min-height: 320px; border-radius: var(--radius); }
-.vehicle-card-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-.vehicle-brand-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
-.vehicle-name { font-size: 1.08rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; color: var(--text); }
-.vehicle-card-body > p { color: var(--muted); font-size: .86rem; line-height: 1.55; margin: 0; }
-.vehicle-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.vehicle-meta span { padding: 4px 9px; border-radius: 999px; background: var(--surface-2); font-size: .76rem; color: var(--text-2); font-weight: 600; }
-.vehicle-card-bottom { margin-top: auto; display: grid; gap: 10px; }
-.vehicle-price-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.vehicle-price { font-size: 1.22rem; font-weight: 750; color: var(--text); letter-spacing: -.01em; }
-.vehicle-price small { display: block; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.vehicle-details-link {
   display: inline-flex; align-items: center; gap: 6px;
   color: var(--primary); font-weight: 650; font-size: .88rem;
   transition: gap var(--t-fast), color var(--t-fast);
 }
-.vehicle-details-link:hover { gap: 9px; color: var(--primary-2); }
 .vehicle-actions-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 .branch-public-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
@@ -551,10 +506,6 @@
 
 .brand-block { margin-bottom:28px }
 .brand-block span { color:#b9c6d3 }
-.vehicle-image-wrap img { display:block }
-.vehicle-card h2 { margin:5px 0 8px;font-size:1.1rem }
-.vehicle-card p { color:var(--muted);min-height:46px }
-.vehicle-meta strong { padding:7px 9px;border-radius:999px;background:var(--surface-2);font-size:.82rem }
 .gallery-layout { grid-template-columns:1fr 150px }
 .gallery-main img { display:block }
 .gallery-thumbs { align-content:start;max-height:430px;overflow:auto }
@@ -607,11 +558,6 @@ html { scroll-behavior:smooth }
 .public-section:nth-of-type(odd) { background:var(--surface-2) }
 .section-heading { align-items:end;justify-content:space-between;gap:22px }
 .section-heading h2 { color:var(--text) }
-.public-grid .vehicle-card { transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease }
-.public-grid .vehicle-card:hover { transform:translateY(-4px);box-shadow:0 24px 58px rgba(15,23,42,.12);border-color:#c6d4e2 }
-.public-grid .vehicle-image-wrap { height:245px }
-.public-grid .vehicle-card h3, .public-grid .vehicle-card h2 { font-size:1.22rem;color:var(--text) }
-.public-grid .vehicle-card p { line-height:1.55 }
 .public-process { background:linear-gradient(135deg,#102033,#173e63);color:var(--surface) }
 .public-process .eyebrow { color:#a9d5ff }
 .public-process h2 { color:#fff }

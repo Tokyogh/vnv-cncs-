@@ -44,6 +44,50 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.wait_for_function("document.documentElement.dataset.theme === 'light'")
         self._assert_theme_toggle("light", "oscuro")
 
+    def test_02_public_catalog_filters_and_ordering(self):
+        self.page.goto(f"{self.live_server_url}/vehicles/")
+
+        assert self.page.locator("#catalog-filters").count() == 1
+        assert self.page.locator(".catalog-sidebar").is_visible()
+        assert self.page.locator(".vehicle-card").count() == 1
+        assert "1" in self.page.locator(".catalog-count").inner_text()
+
+        self.page.locator("select[name='marca']").select_option(str(self.brand.pk))
+        submit_form_and_wait_for_url(
+            self.page,
+            self.page.locator("#catalog-filters"),
+            re.compile(rf".*/vehicles/\?.*marca={self.brand.pk}.*"),
+        )
+        assert self.page.locator(".vehicle-card").count() == 1
+
+        self.page.goto(f"{self.live_server_url}/vehicles/?precio_min=99999999")
+        assert self.page.locator(".vehicle-card").count() == 0
+        assert self.page.locator(".catalog-empty").is_visible()
+
+        self.page.goto(f"{self.live_server_url}/vehicles/")
+        self.page.locator("select[name='orden']").select_option("precio-asc")
+        self.page.wait_for_url(re.compile(r".*/vehicles/\?.*orden=precio-asc.*"))
+        assert self.page.locator(".vehicle-card").count() == 1
+
+        self.page.goto(f"{self.live_server_url}/vehicles/?marca=999999")
+        assert self.page.locator(".catalog-empty").is_visible()
+
+    def test_03_public_catalog_vehicle_favorite_is_local_state(self):
+        self.page.goto(f"{self.live_server_url}/vehicles/")
+
+        favorite = self.page.locator(".vehicle-favorite").first
+        assert favorite.get_attribute("aria-pressed") == "false"
+        favorite.click()
+        assert favorite.get_attribute("aria-pressed") == "true"
+
+        self.page.reload(wait_until="load")
+        assert self.page.locator(".vehicle-favorite").first.get_attribute("aria-pressed") == "true"
+
+        self.page.locator(".vehicle-favorite").first.click()
+        assert self.page.locator(".vehicle-favorite").first.get_attribute("aria-pressed") == "false"
+        self.page.reload(wait_until="load")
+        assert self.page.locator(".vehicle-favorite").first.get_attribute("aria-pressed") == "false"
+
     def test_01_public_catalog_and_requests(self):
         self.page.goto(f"{self.live_server_url}/")
         assert self.page.get_by_role("main").is_visible()
