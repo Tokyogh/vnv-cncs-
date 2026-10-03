@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 5
+CURRENT_PHASE: FASE 6
 PHASE_STATUS: READY
-CURRENT_STEP: F5-1
-RESUME: F00-F04 cerradas. F01 tokens+core+components; F02 shell publico (header 64px alineado a container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home en pages/home.css; F04 catalogo publico en pages/catalog.css + components/vehicle-card.css (filtros q/marca/modelo/tipo/precio/anio en una fila, orden whitelist, sidebar de categorias, grid 3 columnas, favoritos client-side, estado vacio, paginacion). Geometria alineada a panel_02 (header 64, H1 104, filtros 229, toolbar 336, card 398). E2E 15/15 verde. Siguiente: detalle de vehiculo.
-LAST_COMPLETED: F04
+CURRENT_STEP: F6-1
+RESUME: F00-F05 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, galeria con rail vertical de thumbs + stage 4/3, resumen comercial, highlights, tabs Caracteristicas/Equipamiento/Dimensiones/Galeria, specs cards, relacionados). Geometria detalle: crumbs 64, stage 124 (603x452), resumen x=843, tabs 1028. E2E 16/16 verde. Siguiente: servicios/postventa.
+LAST_COMPLETED: F05
 
 REGLA:
 
@@ -908,56 +908,6 @@ Las siguientes fases son SECUENCIALES.
 NO saltar.
 
 NO fusionar varias fases sin completar sus validaciones.
-
-==================================================
-BEGIN PHASE F05
-DETALLE DE VEHÍCULO
-==================================================
-
-Layout:
-
-izquierda:
-galería
-
-derecha:
-información comercial.
-
-Galería:
-
-- thumbnails verticales
-- imagen principal
-- botón 360°
-
-Información:
-
-- marca
-- modelo
-- disponibilidad
-- precio
-- CTA principal
-- CTA secundario
-
-Specs:
-
-- transmisión
-- combustible
-- pasajeros
-- tipo
-
-Tabs:
-
-Características
-Equipamiento
-Dimensiones
-Galería
-
-Cards de especificaciones debajo.
-
-Fotografía debe ser protagonista.
-
-==================================================
-END PHASE F05
-
 
 ==================================================
 BEGIN PHASE F06
