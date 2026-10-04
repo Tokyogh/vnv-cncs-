@@ -66,27 +66,46 @@
 .media-slot svg { width: 40px; height: 40px; opacity: .5; }
 .media-slot small { font-size: .74rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 
-/* Bandas editoriales: fotografía protagonista con overlay navy sobre foto */
-.service-band {
-  position: relative; height: clamp(290px, 36vh, 420px);
-  border-radius: var(--radius-lg); overflow: hidden;
-  margin-bottom: clamp(20px, 3vw, 28px); border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
+/* Hero de postventa: fotografía de taller a ancho completo con overlay navy */
+.service-hero {
+  position: relative; overflow: hidden;
+  min-height: clamp(360px, 42vw, 480px);
+  display: flex; align-items: center;
 }
-.service-band .media-slot,
-.service-band img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.service-band::after {
-  content: ""; position: absolute; inset: 0; z-index: 1;
-  background: linear-gradient(100deg, rgba(8,24,40,.82) 0%, rgba(8,24,40,.42) 46%, rgba(8,24,40,.06) 78%);
+.service-hero .media-slot { position: absolute; inset: 0; border: 0; }
+.service-hero-overlay {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(96deg, rgba(8,24,40,.93) 0%, rgba(8,24,40,.87) 44%, rgba(8,24,40,.74) 100%),
+    linear-gradient(180deg, rgba(8,24,40,.22) 0%, rgba(8,24,40,.06) 38%, rgba(8,24,40,.40) 100%);
 }
-.service-band-content {
-  position: absolute; inset: 0; z-index: 2;
-  display: flex; flex-direction: column; justify-content: flex-end;
-  padding: clamp(22px, 3.4vw, 38px); color: #fff;
+.service-hero-content {
+  position: relative; z-index: 2; width: 100%;
+  /* Texto alineado al container público de 1200px; la fotografía llega al borde. */
+  padding-inline: max(var(--container-gutter), calc((100vw - var(--container)) / 2));
+  padding-block: clamp(28px, 4.2vw, 52px);
+  color: #fff;
 }
-.service-band-content .eyebrow { color: #a6c6f0; margin-bottom: 8px; }
-.service-band-content h3 { color: #fff; margin: 0 0 8px; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -.02em; max-width: 34ch; }
-.service-band-content p { margin: 0; color: rgba(230,237,244,.88); font-size: .94rem; line-height: 1.65; max-width: 46ch; }
+.service-hero-content > * { max-width: 620px; }
+.service-hero-content .eyebrow { color: #a6c6f0; margin-bottom: var(--space-10); }
+.service-hero-content h2 {
+  margin: 0 0 var(--space-14); color: #fff;
+  font-size: clamp(2rem, 3.6vw, 2.9rem); line-height: 1.14; letter-spacing: -.025em;
+}
+.service-hero-content p {
+  margin: 0 0 var(--space-20); max-width: 52ch;
+  color: rgba(230,237,244,.90); font-size: clamp(.95rem, 1.1vw, 1.02rem); line-height: 1.68;
+}
+.service-hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-12); }
+.service-hero-actions .btn { min-width: 172px; }
+.services-body { padding-top: 0; }
+.services-grid { padding-inline: 0; }
+.services-intro { margin: 0 0 var(--space-24); max-width: 62ch; }
+.services-intro h3 {
+  margin: 0 0 var(--space-8);
+  font-size: clamp(1.25rem, 1.9vw, 1.6rem); letter-spacing: -.02em;
+}
+.services-intro p { margin: 0; color: var(--text-2); line-height: 1.65; }
 
 .profile-public-hero {
   border: 1px solid var(--border);
@@ -556,6 +575,11 @@ html { scroll-behavior:smooth }
 .public-stats span { display:block;margin-top:4px;color:var(--muted);font-size:.9rem }
 .public-section { padding:clamp(42px,6vw,76px) clamp(18px,4vw,56px);background:var(--surface) }
 .public-section:nth-of-type(odd) { background:var(--surface-2) }
+/* Los servicios usan el ancho del container público sin padding adicional:
+   la banda hero ya resolvió el sangrado y la fila de 4 servicios cierra
+   en el mismo borde que el resto del contenido institucional. */
+.public-section.services-body { padding: clamp(28px,3.4vw,44px) 0 var(--space-24); background:var(--surface) }
+.public-section.services-body .services-intro { margin-top: 0 }
 .section-heading { align-items:end;justify-content:space-between;gap:22px }
 .section-heading h2 { color:var(--text) }
 .public-process { background:linear-gradient(135deg,#102033,#173e63);color:var(--surface) }

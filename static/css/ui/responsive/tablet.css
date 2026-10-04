@@ -80,6 +80,8 @@
   .about-grid { grid-template-columns: 1fr; }
   .about-stats { grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .services-grid { grid-template-columns: repeat(2, 1fr); }
+  .service-hero { min-height: 360px; }
+  .service-hero-content { max-width: 560px; }
   .vehicle-modal-split { grid-template-columns: 1fr; }
   .vehicle-modal-aside { position: static; }
   .process-grid { grid-template-columns: 1fr; }

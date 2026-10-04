@@ -44,6 +44,29 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.wait_for_function("document.documentElement.dataset.theme === 'light'")
         self._assert_theme_toggle("light", "oscuro")
 
+    def test_01_public_services_hero_and_items(self):
+        self.page.goto(f"{self.live_server_url}/")
+
+        hero = self.page.locator("#servicios")
+        assert hero.evaluate("e => e.tagName") == "SECTION"
+        assert self.page.locator(".service-hero-content h2").inner_text().split() == [
+            "Tu", "vehículo", "siempre", "en", "las", "mejores", "manos",
+        ]
+        assert self.page.locator(".service-hero-actions a").count() == 2
+        assert self.page.locator(".service-hero-actions a").first.is_visible()
+
+        items = self.page.locator(".services-body .service-item")
+        assert items.count() == 4
+        titles = [items.nth(i).locator("h3").inner_text().strip() for i in range(4)]
+        assert titles == [
+            "Servicio técnico", "Repuestos originales",
+            "Agendamiento en línea", "Asesoría postventa",
+        ]
+        for index, accent in enumerate(("service-blue", "service-cyan", "service-green", "service-violet")):
+            assert accent in (items.nth(index).locator(".service-icon").get_attribute("class") or "")
+            assert items.nth(index).locator(".service-icon svg").count() == 1
+            assert items.nth(index).locator("p").inner_text().strip() != ""
+
     def test_02_public_catalog_filters_and_ordering(self):
         self.page.goto(f"{self.live_server_url}/vehicles/")
 

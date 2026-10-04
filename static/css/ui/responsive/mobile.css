@@ -9,6 +9,15 @@
   .modal-price { text-align: left; }
   .hero-benefits { grid-template-columns: 1fr; gap: var(--space-24); padding-block: var(--space-32) var(--space-40); }
   .services-grid { grid-template-columns: 1fr; }
+  .service-hero { min-height: 0; align-items: flex-end; }
+  .service-hero-overlay {
+    background:
+      linear-gradient(180deg, rgba(8,24,40,.62) 0%, rgba(8,24,40,.86) 42%, rgba(8,24,40,.94) 100%);
+  }
+  .service-hero-content { padding: var(--space-24) var(--space-20) var(--space-28); }
+  .service-hero-actions { flex-direction: column; align-items: stretch; }
+  .service-hero-actions .btn { width: 100%; min-width: 0; }
+  .services-intro { margin-top: var(--space-32); }
   .vehicle-detail-meta, .customer-detail-meta, .inventory-detail-meta,
   .sales-detail-meta, .documents-detail-meta, .invoices-detail-meta { grid-template-columns: 1fr; }
   .vehicle-status-grid, .customer-status-grid, .sales-status-grid, .inventory-status-grid,

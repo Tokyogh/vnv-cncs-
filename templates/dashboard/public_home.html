@@ -101,40 +101,46 @@
   </div>
 </section>
 
-<section class="public-section" id="servicios">
-  <div class="section-heading">
-    <span class="eyebrow">Servicios</span>
-    <h2>Todo lo que tu vehículo necesita</h2>
-    <p>Un flujo simple para clientes, completo para la empresa. Cada servicio está pensado para tu tranquilidad.</p>
-  </div>
-  <div class="service-band">
-    <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de Vinova Pro"></div>
-    <div class="service-band-content">
-      <span class="eyebrow">Servicio y postventa</span>
-      <h3>Un taller preparado para acompañarte después de la entrega</h3>
-      <p>Mantenimiento, garantía y asistencia de un equipo que conoce tu vehículo y su historial.</p>
+<section class="service-hero" id="servicios">
+  <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de Vinova Pro"></div>
+  <div class="service-hero-overlay" aria-hidden="true"></div>
+  <div class="service-hero-content">
+    <span class="eyebrow">Servicio y postventa</span>
+    <h2>Tu vehículo<br>siempre en las<br>mejores manos</h2>
+    <p>Taller propio, repuestos originales y asesoría dedicada para mantener tu vehículo en las mejores condiciones después de la entrega.</p>
+    <div class="service-hero-actions">
+      <a class="btn btn-primary" href="{% url 'leads:public_request' %}">Agendar servicio</a>
+      <a class="btn btn-light" href="{% url 'leads:public_request' %}">Consultar repuestos</a>
     </div>
   </div>
+</section>
+
+<section class="public-section services-body">
+    <div class="services-intro">
+      <h3>Servicios para cada etapa</h3>
+      <p>Atención directa en sucursal y seguimiento digital de tu vehículo.</p>
+    </div>
+
   <div class="services-grid">
     <article class="service-item">
-      <span class="service-icon service-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14"/><path d="M5 20h14"/><path d="M6 17l2-8a2 2 0 0 1 2-1.5h4A2 2 0 0 1 16 9l2 8"/></svg></span>
-      <h3>Venta de vehículos</h3>
-      <p>Catálogo claro con ficha visual, cotización y seguimiento por un asesor asignado.</p>
+      <span class="service-icon service-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 0 5.7l1.4 1.4a4 4 0 0 0 5.7 0l2.6-2.6"/><path d="m12.6 8.4-2.9-2.9-6 6a2.1 2.1 0 0 0 0 3l1.6 1.6a2.1 2.1 0 0 0 3 0l6-6z"/><path d="m9.6 8.4 2.9 2.9"/><path d="m7.4 10.6 2.9 2.9"/></svg></span>
+      <h3>Servicio técnico</h3>
+      <p>Mantenimiento preventivo y correctivo con revisão por etapas y reporte digital de cada intervención.</p>
     </article>
     <article class="service-item">
-      <span class="service-icon service-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4"/><path d="M15 10v4"/></svg></span>
-      <h3>Pruebas de manejo</h3>
-      <p>Agenda un test drive en la sucursal más cercana y vive la experiencia antes de decidir.</p>
+      <span class="service-icon service-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5z"/><path d="M3 12.5 12 17l9-4.5"/><path d="M3 16.5 12 21l9-4.5"/></svg></span>
+      <h3>Repuestos originales</h3>
+      <p>Despiece de marca con garantía y trazabilidad de cada componente instalado.</p>
     </article>
     <article class="service-item">
-      <span class="service-icon service-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
-      <h3>Servicio y postventa</h3>
-      <p>Mantenimiento, garantía y atención de taller para que tu vehículo se mantenga en forma.</p>
+      <span class="service-icon service-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/><path d="m9 15 2 2 4-4"/></svg></span>
+      <h3>Agendamiento en línea</h3>
+      <p>Reserva tu hora por canales digitales y recibe confirmación y recordatorios automáticos.</p>
     </article>
     <article class="service-item">
-      <span class="service-icon service-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17V9"/><path d="M13 17V5"/><path d="M18 17v-4"/></svg></span>
-      <h3>Financiamiento</h3>
-      <p>Te orientamos con las opciones disponibles para que la compra encaje con tu presupuesto.</p>
+      <span class="service-icon service-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="1.6"/><rect x="17" y="13" width="4" height="6" rx="1.6"/><path d="M19 19v1a2 2 0 0 1-2 2h-3"/></svg></span>
+      <h3>Asesoría postventa</h3>
+      <p>Un asesor asignado que conoce el historial de tu vehículo y resuelve cada consulta.</p>
     </article>
   </div>
 </section>
