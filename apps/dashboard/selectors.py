@@ -62,6 +62,8 @@ def public_home_context():
         "latest_vehicles": latest,
         "display_vehicles": featured or latest,
         "public_vehicle_count": vehicles_qs.count(),
+        "public_brand_count": vehicles_qs.values("brand_id").distinct().count(),
+        "public_model_count": vehicles_qs.values("model_id").distinct().count(),
         "public_branch_count": branches_qs.count(),
         "public_branches": branches_qs[:4],
     }

@@ -67,6 +67,18 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             assert items.nth(index).locator(".service-icon svg").count() == 1
             assert items.nth(index).locator("p").inner_text().strip() != ""
 
+        about = self.page.locator("#nosotros")
+        assert about.locator(".about-content h2").is_visible()
+        assert about.locator(".about-content .btn").is_visible()
+        assert about.locator(".about-media").is_visible()
+
+        stats = about.locator(".about-stats article")
+        assert stats.count() == 4
+        for index in range(4):
+            value = stats.nth(index).locator("strong").inner_text().strip()
+            assert value.isdigit(), f"cifra publica no numerica: {value!r}"
+            assert stats.nth(index).locator("span").inner_text().strip() != ""
+
     def test_02_public_catalog_filters_and_ordering(self):
         self.page.goto(f"{self.live_server_url}/vehicles/")
 
