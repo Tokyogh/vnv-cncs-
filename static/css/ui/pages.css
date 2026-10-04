@@ -156,7 +156,6 @@
 .branch-public-card p { margin: 0; color: var(--muted); font-size: .88rem; }
 .branch-public-card small { color: var(--text-2); font-weight: 600; }
 
-
 .role-dashboard-hero {
   display: flex; justify-content: space-between; gap: 20px; align-items: center;
   margin-bottom: 18px; padding: 22px 24px; border: 1px solid var(--border);
@@ -165,14 +164,9 @@
 .role-dashboard-hero h2 { margin: 0 0 6px; font-size: clamp(1.3rem, 2.4vw, 1.8rem); }
 .role-dashboard-hero p { margin: 0; color: var(--muted); max-width: 600px; line-height: 1.6; }
 .role-dashboard-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
-.compact-row-list { display: grid; gap: 8px; margin-top: 12px; }
-.compact-row {
   display: grid; gap: 3px; padding: 12px 14px; border: 1px solid var(--border);
   border-radius: var(--radius); background: var(--surface); transition: border-color var(--t-fast);
 }
-.compact-row:hover { border-color: var(--border-strong); }
-.compact-row strong { color: var(--text); }
-.compact-row span { color: var(--muted); font-size: .86rem; }
 .dashboard-module-grid, .enterprise-module-grid, .reports-module-grid, .imports-module-grid {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;
 }
@@ -270,7 +264,6 @@
   display: block; color: var(--text); margin-bottom: 2px; font-size: .74rem;
   font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
 }
-.timeline-list { display: grid; gap: 10px; margin: 12px 0 18px; }
 .timeline-item { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px; }
 .timeline-item strong { display: block; color: var(--text); margin-bottom: 4px; }
 .timeline-item p { margin: 6px 0; color: var(--text-2); font-size: .88rem; }
@@ -298,7 +291,6 @@
 .audit-result-success { background: var(--success-bg); color: var(--success); }
 .audit-result-denied, .audit-result-failed { background: var(--danger-bg); color: var(--danger); }
 .audit-result-warning { background: var(--warning-bg); color: var(--warning); }
-.audit-json-grid pre, .panel-card > pre {
   max-height: 380px; overflow: auto; white-space: pre-wrap; word-break: break-word;
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
   padding: 12px; font-size: .78rem;
@@ -368,8 +360,6 @@
   display: grid; place-items: center; font-size: 2.4rem; font-weight: 900;
   margin: 0 auto 14px; box-shadow: 0 12px 28px rgba(18,59,99,.18);
 }
-.profile-meta { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
-.profile-meta span:not(.state) {
   padding: 6px 10px; border-radius: 99px; background: var(--surface-2);
   color: var(--text-2); font-weight: 700; font-size: .84rem;
 }
@@ -398,7 +388,6 @@
 .branch-report-card h2 { margin: 0 0 3px; }
 .branch-report-card p { margin: 0 0 12px; color: var(--muted); }
 
-.funnel-list { display: grid; gap: 10px; }
 .funnel-row { display: grid; grid-template-columns: 140px 1fr 38px; gap: 10px; align-items: center; }
 .funnel-row > span { font-weight: 700; color: var(--text-2); font-size: .86rem; }
 .profile-executive-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
@@ -449,9 +438,7 @@
   font-size: 2rem; font-weight: 900;
 }
 /* Tables scroll + misc grids */
-.table-scroll, .inventory-item-table, .inventory-movement-table { overflow-x: auto; }
 .crm-detail-grid, .crm-activity-grid { gap: 18px; }
-.imports-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .import-template-row { align-items: center; }
 .import-template-row strong { font-size: .92rem; }
 .template-actions { display: flex; gap: 10px; margin-top: 2px; }
@@ -480,15 +467,11 @@
 .spec-list dt { font-weight:700 }
 .spec-list dd { margin:0;color:var(--muted);text-align:right }
 .form-stack label { font-weight:700 }
-.responsive-table { overflow:auto }
 .role-badge { border:1px solid var(--border);background:var(--surface-2);color:var(--text-2) }
-.pagination-bar { padding:16px }
 .form-panel-wide { max-width:980px }
 .form-actions { grid-column:1/-1;align-items:center;padding-top:8px }
 .profile-card h2 { margin:0 }
 .profile-card p { color:var(--muted);margin:6px 0 14px }
-.profile-meta { margin:16px 0 }
-.profile-meta span:not(.state) { border:1px solid var(--border) }
 .role-row span { display:block;font-size:.86rem;margin-top:3px }
 .role-row span { display:block;font-size:.86rem }
 code { background:var(--surface-2);border:1px solid var(--border);padding:2px 6px;border-radius:6px }
@@ -552,8 +535,6 @@ html { scroll-behavior:smooth }
 .public-footer div:last-child { text-align:right;color:var(--info-bg) }
 .public-footer small { display:block;margin-top:5px }
 .side-nav-disabled span { float:right }
-.vehicle-status-grid .metric-card strong { font-size:2rem }
-.internal-filter-form select { border:1px solid var(--border);border-radius:11px;padding:11px 12px;background:var(--surface);color:var(--text) }
 .vehicle-form-grid .span-2 { grid-column:1/-1 }
 .vehicle-summary-card h2 { margin:8px 0 8px;color:var(--text) }
 .vehicle-summary-card p { color:var(--muted);line-height:1.6 }
@@ -562,7 +543,6 @@ html { scroll-behavior:smooth }
 .data-list { margin:0 }
 .stacked-form .form-field { margin:0 }
 .public-nav .nav-staff { margin-left:4px }
-.customer-status-grid .metric-card strong { font-size:2rem }
 .customer-filter-form select { min-width:180px }
 .customer-detail-grid { align-items:start }
 .customer-summary-card h2 { margin:8px 0;color:var(--text) }
@@ -575,7 +555,6 @@ html { scroll-behavior:smooth }
 .customer-inline-form { margin-top:18px;border-top:1px solid var(--border);padding-top:18px }
 .customer-inline-form h3 { margin:0;color:var(--text) }
 .customer-form-grid .span-2 { grid-column:1/-1 }
-.inventory-status-grid .metric-card strong { font-size:2rem }
 .inventory-detail-grid, .inventory-activity-grid { align-items:start }
 .inventory-summary-card h2 { margin:8px 0;color:var(--text) }
 .inventory-summary-card p { color:var(--muted);line-height:1.65 }
@@ -583,8 +562,6 @@ html { scroll-behavior:smooth }
 .inventory-inline-form { margin-top:6px }
 .inventory-form-grid .span-2 { grid-column:1/-1 }
 .recent-movements-panel { margin-top:18px }
-.sales-status-grid .metric-card strong { font-size:2rem }
-.sales-status-grid .metric-card small { display:block;color:var(--muted);font-weight:700;margin-top:6px }
 .sales-attention-card { margin-bottom:18px }
 .sales-detail-grid, .sales-lines-grid, .sales-payments-grid { align-items:start }
 .sales-summary-card h2 { margin:8px 0;color:var(--text) }
@@ -592,13 +569,11 @@ html { scroll-behavior:smooth }
 .sales-detail-meta em { font-style:normal;display:inline-flex;width:max-content }
 .sales-vehicle-box { margin-top:18px;border:1px solid var(--border);border-radius:16px;background:var(--surface-2);padding:14px;display:grid;gap:4px }
 .sales-vehicle-box span, .sales-vehicle-box small { color:var(--muted) }
-.sales-total-card .panel-header { padding:0 0 16px;border-bottom:0 }
 .sales-totals-list div:last-child dd strong, .sales-totals-list div:nth-last-child(2) dd strong { font-size:1.25rem;color:var(--primary) }
 .sales-inline-form { margin-top:8px }
 .sales-form-grid .span-2 { grid-column:1/-1 }
 .sales-action-row { align-items:start }
 .sales-action-row .btn { width:100% }
-.documents-status-grid .metric-card strong { font-size:2rem }
 .documents-detail-grid { align-items:start }
 .documents-summary-card h2 { margin:8px 0;color:var(--text) }
 .documents-summary-card p { color:var(--muted);line-height:1.65 }
@@ -618,7 +593,6 @@ html { scroll-behavior:smooth }
 .vehicle-media-card strong { color:var(--text) }
 .vehicle-media-card span, .empty-inline { color:var(--muted) }
 .vehicle-media-file { height:145px;border-radius:12px;background:var(--info-bg);color:var(--info);display:grid;place-items:center;font-weight:900;text-align:center }
-.notifications-status-grid .metric-card strong { font-size:2rem }
 .notifications-form-grid .span-2 { grid-column:1/-1 }
 .notifications-detail-grid { align-items:start }
 .notifications-summary-card h2 { margin:12px 0;color:var(--text) }
@@ -629,7 +603,6 @@ html { scroll-behavior:smooth }
 .side-nav-label { padding:0 14px }
 .role-dashboard-hero span { display:inline-block;margin-bottom:8px;color:var(--primary-2);font-size:.74rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em }
 .role-dashboard-hero h2 { color:var(--text) }
-.compact-row:hover { background:var(--surface-2) }
 .dashboard-module-grid { margin-top:18px }
 .dashboard-module-card:hover { background:var(--primary-soft) }
 .commercial-hero { background:linear-gradient(135deg,#ffffff,#eef6ff) }
@@ -638,7 +611,6 @@ html { scroll-behavior:smooth }
 .public-profile-grid { align-items:start }
 .profile-card h2 { margin:0 0 6px;color:var(--text) }
 .profile-card p { margin:0 0 14px;color:var(--muted) }
-.invoices-status-grid .metric-card strong { font-size:2rem }
 .invoices-ready-card { margin-bottom:18px }
 .invoices-form-layout, .invoices-detail-grid, .invoices-lines-grid, .invoices-payments-grid { align-items:start }
 .invoices-summary-card h2 { margin:8px 0;color:var(--text) }
@@ -646,21 +618,16 @@ html { scroll-behavior:smooth }
 .invoices-detail-meta em { font-style:normal;display:inline-flex;width:max-content }
 .invoices-form-grid .span-2 { grid-column:1/-1 }
 .print-only-note { color:var(--muted);font-size:.9rem }
-.reports-toolbar { margin-bottom:18px }
-.reports-status-grid .metric-card strong { font-size:2rem }
-.reports-status-grid .metric-card small { display:block;margin-top:6px;color:var(--muted);font-weight:700 }
 .report-module-card { min-height:118px }
 .reports-home-grid { align-items:start }
 .branch-report-card h2 { color:var(--text) }
 .enterprise-tabs a:hover { border-color:var(--border-strong) }
-.enterprise-status-grid .metric-card strong { font-size:1.55rem }
 .enterprise-form-panel { margin-top:16px }
 .sri-warning-card p { line-height:1.6 }
 .side-nav { padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.38) transparent }
 .side-nav::-webkit-scrollbar { width:7px }
 .side-nav::-webkit-scrollbar-track { background:transparent }
 .side-nav::-webkit-scrollbar-thumb { background:rgba(255,255,255,.26);border-radius:999px }
-.imports-status-grid .metric-card strong { font-size:2rem }
 .import-template-card .module-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:8px }
 .imports-form-layout, .imports-detail-grid { align-items:start }
 .imports-help-card { background:var(--surface-2) }
@@ -671,20 +638,16 @@ html { scroll-behavior:smooth }
 .vehicle-import-step>span { display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--info-bg);color:#1d5f96;font-weight:800 }
 .vehicle-import-step p { line-height:1.45 }
 .template-download-card p { line-height:1.5 }
-.vehicle-import-field-list .compact-row { padding:12px 0 }
 .imported-vehicle-summary { display:grid;gap:3px;min-width:300px }
 .imported-vehicle-summary strong { color:var(--text) }
 .imported-vehicle-summary span { font-size:.82rem;color:var(--muted) }
 .vehicle-only-field[hidden] { display:none!important }
 .audit-metric-grid { grid-template-columns:repeat(5,minmax(0,1fr)) }
-.audit-filter-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
-.audit-alert-filter-grid { grid-template-columns:2fr 1fr 1fr 1fr auto }
 .audit-table code, .audit-integrity-card code { font-size:.78rem }
 .audit-action-grid>div { display:flex;justify-content:space-between;gap:1rem;padding:.8rem;border:1px solid var(--border);border-radius:10px;background:var(--surface-2) }
 .audit-resolution-note { margin-top:1rem;padding:1rem;border-radius:10px;background:var(--surface-2) }
 .crm-metric-grid, .analytics-metric-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
 .crm-detail-metrics { grid-template-columns:repeat(5,minmax(0,1fr)) }
-.crm-filter-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
 .crm-lead-form, .lead-public-form { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .crm-badge { width:max-content }
 .crm-pipeline { padding:2px 2px 18px }
@@ -703,12 +666,10 @@ html { scroll-behavior:smooth }
 .public-success-card h1 { font-size:clamp(2rem,5vw,3.6rem);margin:10px 0 }
 .public-success-card>p { font-size:1.08rem;color:var(--muted);line-height:1.7 }
 .public-success-card .hero-actions { justify-content:center }
-.analytics-toolbar { margin-bottom:18px }
 .analytics-main-grid, .analytics-secondary-grid { align-items:start }
 .funnel-row>span { font-weight:700;color:var(--text-2) }
 .executive-metric-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
 .advisor-pipeline>div { display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2) }
-.metric-card small { display:block;margin-top:6px }
 .continuity-warning { background:var(--warning-bg);border-color:var(--warning) }
 .privacy-note code { word-break:break-all }
 .security-grid { align-items:start }
@@ -766,7 +727,4 @@ html { scroll-behavior:smooth }
 .gallery-thumbs button[aria-current="true"] { box-shadow:0 0 0 3px rgba(31,91,143,.2) }
 .qa-action-grid small { color:var(--muted);line-height:1.45 }
 .recent-movements-panel { max-width:100%;overflow:hidden }
-.responsive-table { max-width:100%;overflow-y:hidden }
 .inventory-filter-form>* { min-width:0;max-width:100% }
-.inventory-status-grid>.metric-card { min-width:0 }
-.inventory-status-grid .metric-card span, .inventory-status-grid .metric-card strong { overflow-wrap:anywhere }

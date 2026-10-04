@@ -34,7 +34,7 @@
             <td><span class="state state-notification-{{ recipient.notification.priority }}">{{ recipient.notification.get_priority_display }}</span><span class="table-subtext">{{ recipient.notification.get_message_type_display }}</span></td>
             <td><span class="state state-recipient-{{ recipient.status }}">{{ recipient.get_status_display }}</span></td>
             <td>{{ recipient.notification.sent_at|date:'d/m/Y H:i' }}</td>
-            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'notifications_internal:detail' recipient.notification.pk %}">Abrir</a></td>
+            <td class="table-actions-cell"><a class="btn btn-light btn-small" href="{% url 'notifications_internal:detail' recipient.notification.pk %}">Abrir</a></td>
           </tr>
         {% empty %}<tr><td colspan="6">No hay mensajes con estos filtros.</td></tr>{% endfor %}
       </tbody>

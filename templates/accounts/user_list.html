@@ -5,10 +5,12 @@
 {% block topbar_actions %}<a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Crear usuario</a>{% endblock %}
 {% block content %}
 <section class="panel-card compact toolbar">
-  <form method="get" class="search-form">
-    {{ search_form.q }}
-    <button class="btn btn-primary">Buscar</button>
-    {% if query %}<a class="btn btn-light" href="{% url 'accounts:user_list' %}">Limpiar</a>{% endif %}
+  <form method="get" class="internal-filter-form dense-filter-form">
+    <label class="filter-field"><span>{{ search_form.q.label }}</span>{{ search_form.q }}</label>
+    <div class="filter-actions">
+      <button class="btn btn-primary">Buscar</button>
+      {% if query %}<a class="btn btn-light" href="{% url 'accounts:user_list' %}">Limpiar</a>{% endif %}
+    </div>
   </form>
 </section>
 <section class="panel-card table-panel">
@@ -30,7 +32,7 @@
               </div>
             </td>
             <td data-label="Estado">{% if user.is_active %}<span class="state state-ok">Activo</span>{% else %}<span class="state state-danger">Inactivo</span>{% endif %}</td>
-            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'accounts:user_detail' user.pk %}">Gestionar</a></td>
+            <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'accounts:user_detail' user.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}
           <tr class="empty-table-row"><td colspan="6">No hay usuarios para mostrar.</td></tr>

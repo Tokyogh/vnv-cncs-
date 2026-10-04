@@ -45,8 +45,8 @@
                 <span class="state state-notification-{{ notification.priority }}">{{ notification.get_priority_display }}</span>
               </td>
               <td>{{ notification.sent_at|date:'d/m/Y H:i' }}</td>
-              <td class="table-actions">
-                <a class="btn btn-secondary" href="{% url 'notifications_internal:detail' notification.pk %}">Ver</a>
+              <td class="table-actions-cell">
+                <a class="btn btn-light btn-small" href="{% url 'notifications_internal:detail' notification.pk %}">Ver</a>
               </td>
             </tr>
             {% empty %}

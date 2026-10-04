@@ -17,15 +17,6 @@
 
 .message-stack { margin-bottom: var(--space-16); }
 
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-16);
-  margin-bottom: var(--space-24);
-}
-
-.toolbar { margin-bottom: var(--space-24); }
-
 .page-lead {
   margin: var(--space-8) 0 0;
   color: var(--text-muted);

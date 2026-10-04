@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 12
+CURRENT_PHASE: FASE 13
 PHASE_STATUS: READY
-CURRENT_STEP: F12-1
-LAST_COMPLETED: F11
-RESUME: F00-F11 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico; F05 detalle vehicular; F06 postventa; F07 nosotros; F08 contacto en pages/contact.css (/leads/request/); F09 login en pages/login.css (/accounts/login/); F10 staff shell (sidebar navy con estado activo real, topbar con buscador/campana/sucursal, staff_shell_context, drawer <=900px); F11 resumen ejecutivo: nuevo executive_summary_context en apps/dashboard/selectors.py (KPIs de 30 dias con variacion real vs periodo anterior, evolucion mensual en CSS puro, actividad reciente de ventas y leads), include templates/dashboard/snippets/executive_summary.html en /dashboard/, /dashboard/admin/ y /dashboard/sucursal/, CSS static/css/ui/pages/dashboard.css (grid 4 KPI desktop, 2 tablet, 1 mobile; paneles 1.35fr/1fr), E2E test_02c. E2E 21/21 + unit 21 verde. Siguiente: staff modules (filtros compactos, tablas, acciones).
+CURRENT_STEP: F13-1
+LAST_COMPLETED: F12
+RESUME: F00-F12 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico; F05 detalle vehicular; F06 postventa; F07 nosotros; F08 contacto en pages/contact.css (/leads/request/); F09 login en pages/login.css (/accounts/login/); F10 staff shell (sidebar navy con estado activo real, topbar con buscador/campana/sucursal, staff_shell_context, drawer <=900px); F11 resumen ejecutivo con KPIs reales, evolucion y actividad; F12 sistema staff compartido en vehiculos, inventario, CRM, ventas, postventa, clientes, facturacion, reportes y usuarios/roles (filtros compactos, tablas responsive, acciones consistentes), E2E staff 5/5, capturas de 9 listados desktop y movil sin overflow, pruebas unitarias focalizadas 138 passed. Siguiente: F13 responsive global (390x844, 430x932, 768x1024, 1024x768, 1280x800, 1440x900).
 
 REGLA:
 
@@ -928,36 +928,6 @@ NO fusionar varias fases sin completar sus validaciones.
 
 
 ==================================================
-BEGIN PHASE F12
-STAFF MODULES
-==================================================
-
-Aplicar el mismo sistema visual a:
-
-- Vehículos
-- Inventario
-- CRM
-- Ventas
-- Postventa
-- Clientes
-- Finanzas
-- Reportes
-- Usuarios
-- Roles
-
-Reglas:
-
-- filtros compactos
-- tablas legibles
-- acciones consistentes
-- cards KPI cuando correspondan
-- forms compactos
-- spacing empresarial
-
-No reconstruir cada módulo como sistema independiente.
-
-==================================================
-END PHASE F12
 
 
 ==================================================

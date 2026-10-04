@@ -49,7 +49,7 @@
             <td data-label="Precio">{% if vehicle.price %}${{ vehicle.price }}{% else %}<span class="table-subtext">No definido</span>{% endif %}</td>
             <td data-label="Estado"><span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></td>
             <td data-label="Destacado">{% if vehicle.is_featured %}<span class="state state-ok">Sí</span>{% else %}<span class="table-subtext">No</span>{% endif %}</td>
-            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'vehicles_internal:detail' vehicle.pk %}">Gestionar</a></td>
+            <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'vehicles_internal:detail' vehicle.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}
           <tr class="empty-table-row"><td colspan="7">No hay vehículos registrados con estos filtros.</td></tr>

@@ -52,7 +52,7 @@
             <td data-label="Sucursal / asesor">{{ sale.branch.name }}{% if sale.advisor %}<span class="table-subtext">{{ sale.advisor.get_full_name|default:sale.advisor.username }}</span>{% endif %}</td>
             <td data-label="Total"><strong>${{ sale.total }}</strong><span class="table-subtext">Saldo: ${{ sale.balance_due }}</span></td>
             <td data-label="Estado"><span class="state state-sale-{{ sale.status }}">{{ sale.get_status_display }}</span></td>
-            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'sales_internal:detail' sale.pk %}">Gestionar</a></td>
+            <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'sales_internal:detail' sale.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}
           <tr class="empty-table-row"><td colspan="7">No hay operaciones comerciales con estos filtros.</td></tr>

@@ -17,7 +17,7 @@
   background: var(--success-bg); color: var(--success);
 }
 .state-warning, .state-pending, .state-planned, .state-running, .state-processing, .state-in_progress,
-.state-sale-approved, .state-customer-vip, .state-interest-quoted, .state-vehicle-reserved,
+.state-scheduled, .state-sale-approved, .state-customer-vip, .state-interest-quoted, .state-vehicle-reserved,
 .state-document-pending_review, .state-invoice-partial, .state-notification-high,
 .state-import-uploaded, .state-import-processing, .crm-status-negotiation,
 .audit-severity-medium, .audit-result-warning {
@@ -30,7 +30,7 @@
   background: var(--danger-bg); color: var(--danger);
 }
 .state-info, .state-sale-quoted, .state-sale-draft, .state-customer-prospect, .state-interest-open,
-.state-vehicle-available, .state-document-confidential, .state-invoice-draft, .state-invoice-issued,
+.state-draft, .state-vehicle-available, .state-document-confidential, .state-invoice-draft, .state-invoice-issued,
 .state-recipient-unread, .state-notification-normal, .crm-status-new, .crm-status-contacted,
 .crm-status-interested, .crm-status-test_drive, .crm-status-quoted, .crm-status-lost,
 .state-vehicle-maintenance, .state-vehicle-hidden, .state-vehicle-sold,

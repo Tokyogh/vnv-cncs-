@@ -26,7 +26,7 @@
             <td>{{ branch.get_branch_type_display }}</td>
             <td><span class="table-subtext">Usuarios: {{ branch.user_count }}</span><span class="table-subtext">Vehículos: {{ branch.vehicle_count }}</span></td>
             <td>{% if branch.is_active %}<span class="state state-ok">Activa</span>{% else %}<span class="state state-danger">Inactiva</span>{% endif %}</td>
-            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'branches:detail' branch.pk %}">Gestionar</a></td>
+            <td class="table-actions-cell"><a class="btn btn-light btn-small" href="{% url 'branches:detail' branch.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}
           <tr><td colspan="6">No hay sucursales registradas.</td></tr>

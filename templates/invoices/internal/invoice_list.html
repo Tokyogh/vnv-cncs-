@@ -52,7 +52,7 @@
             <td data-label="Fecha">{{ invoice.issue_date|date:'d/m/Y' }}<span class="table-subtext">Vence: {{ invoice.due_date|date:'d/m/Y'|default:'N/D' }}</span></td>
             <td data-label="Total"><strong>${{ invoice.total }}</strong><span class="table-subtext">Saldo: ${{ invoice.balance_due }}</span></td>
             <td data-label="Estado"><span class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</span></td>
-            <td class="table-actions" data-label="Acciones"><a class="btn btn-secondary" href="{% url 'invoices_internal:detail' invoice.pk %}">Gestionar</a></td>
+            <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'invoices_internal:detail' invoice.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}<tr class="empty-table-row"><td colspan="7">No hay comprobantes con estos filtros.</td></tr>{% endfor %}
       </tbody>

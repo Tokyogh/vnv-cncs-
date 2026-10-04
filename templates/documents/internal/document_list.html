@@ -51,7 +51,7 @@
             <td>{{ document.branch.name|default:'Global' }}</td>
             <td><span class="state state-document-{{ document.status }}">{{ document.get_status_display }}</span></td>
             <td>{{ document.size_bytes|filesizeformat }}<span class="table-subtext">{{ document.extension|default:'N/D' }}</span></td>
-            <td class="table-actions"><a class="btn btn-secondary" href="{% url 'documents_internal:detail' document.pk %}">Ver</a></td>
+            <td class="table-actions-cell"><a class="btn btn-light btn-small" href="{% url 'documents_internal:detail' document.pk %}">Ver</a></td>
           </tr>
         {% empty %}
           <tr><td colspan="7">No hay documentos con estos filtros.</td></tr>

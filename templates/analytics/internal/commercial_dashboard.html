@@ -8,7 +8,13 @@
 {% endblock %}
 {% block content %}
   <section class="panel-card compact analytics-toolbar">
-    <form method="get" class="search-form analytics-filter-form">{{ filter_form.start_date }} {{ filter_form.end_date }} {{ filter_form.branch }} {{ filter_form.advisor }} {{ filter_form.source }}<button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a>
+    <form method="get" class="internal-filter-form dense-filter-form analytics-filter-form">
+      <label class="filter-field"><span>{{ filter_form.start_date.label }}</span>{{ filter_form.start_date }}</label>
+      <label class="filter-field"><span>{{ filter_form.end_date.label }}</span>{{ filter_form.end_date }}</label>
+      <label class="filter-field"><span>{{ filter_form.branch.label }}</span>{{ filter_form.branch }}</label>
+      <label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}</label>
+      <label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}</label>
+      <div class="filter-actions"><button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a></div>
     </form>
   </section>
   <section class="metric-grid analytics-metric-grid">
