@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 11
+CURRENT_PHASE: FASE 12
 PHASE_STATUS: READY
-CURRENT_STEP: F11-1
-LAST_COMPLETED: F10
-RESUME: F00-F10 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, rail de thumbs + stage 4/3, resumen, highlights, tabs, specs, relacionados); F06 postventa: banda hero de taller a ancho completo (1440x480, overlay navy) + 4 servicios blue/cyan/green/violet; F07 nosotros: copy + showroom 42/58fr y 4 cifras reales; F08 contacto en pages/contact.css (ruta /leads/request/): hero + tres zonas (canales, formulario de 13 campos, foto 3/4 + sucursales); F09 login en pages/login.css (ruta /accounts/login/): 50/50 a ancho completo, panel izq con foto + VINOVA + Bienvenido de vuelta + info al pie, panel der blanco con Iniciar sesion, 2 campos de 46px y CTA azul, contacto inferior real; F10 staff shell: sidebar navy 240px con estado activo real (aria-current=page por prefijo de ruta, azul #006BC7; se elimino el override legacy que lo dejaba gris), topbar con buscador que consulta el listado interno segun permiso, chip de sucursal asignada (User.branch), campana de notificaciones con conteo real de NotificationRecipient sin leer, usuario y tema; nuevo context processor staff_shell_context; drawer off-canvas <=900px verificado sin ocupacion permanente. E2E 20/20 + unit 21 verde. Siguiente: dashboard staff.
+CURRENT_STEP: F12-1
+LAST_COMPLETED: F11
+RESUME: F00-F11 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico; F05 detalle vehicular; F06 postventa; F07 nosotros; F08 contacto en pages/contact.css (/leads/request/); F09 login en pages/login.css (/accounts/login/); F10 staff shell (sidebar navy con estado activo real, topbar con buscador/campana/sucursal, staff_shell_context, drawer <=900px); F11 resumen ejecutivo: nuevo executive_summary_context en apps/dashboard/selectors.py (KPIs de 30 dias con variacion real vs periodo anterior, evolucion mensual en CSS puro, actividad reciente de ventas y leads), include templates/dashboard/snippets/executive_summary.html en /dashboard/, /dashboard/admin/ y /dashboard/sucursal/, CSS static/css/ui/pages/dashboard.css (grid 4 KPI desktop, 2 tablet, 1 mobile; paneles 1.35fr/1fr), E2E test_02c. E2E 21/21 + unit 21 verde. Siguiente: staff modules (filtros compactos, tablas, acciones).
 
 REGLA:
 
@@ -925,49 +925,6 @@ NO fusionar varias fases sin completar sus validaciones.
 
 
 ==================================================
-BEGIN PHASE F11
-STAFF DASHBOARD
-==================================================
-
-Referencia:
-
-sidebar navy + contenido claro.
-
-Top:
-
-search
-notifications
-branch
-user
-
-Heading:
-
-Resumen ejecutivo
-
-KPI cards:
-
-Ventas
-Ingresos
-Reservas
-Conversión
-
-Cada KPI:
-
-valor grande
-variación
-indicador
-
-Contenido inferior:
-
-gráfico de evolución
-actividad reciente
-
-Mantener alta densidad empresarial.
-
-No convertir en dashboard de marketing.
-
-==================================================
-END PHASE F11
 
 
 ==================================================
