@@ -9,7 +9,7 @@ Both images are normalised to the same CSS width (1440). Metrics reported:
   * palette distance (mean abs RGB diff over a 24-colour histogram)
 
 Usage:
-  python scripts/ui/compare.py --shot run/ui/f01b/home-1440x900-light.png \
+  python scripts/ui/compare.py --shot run/ui/f16-final-public/home-1440x900-light.png \
       --ref docs/ui/panels/panel_01.png --name home
 """
 from __future__ import annotations
