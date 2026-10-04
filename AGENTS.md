@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 8
+CURRENT_PHASE: FASE 9
 PHASE_STATUS: READY
-CURRENT_STEP: F8-1
-LAST_COMPLETED: F07
-RESUME: F00-F07 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, galeria con rail de thumbs + stage 4/3, resumen comercial, highlights, tabs, specs, relacionados); F06 postventa: banda hero de taller a ancho completo (1440x480, overlay navy) + 4 servicios con acentos blue/cyan/green/violet; F07 nosotros: copy izquierda + showroom derecha (42/58fr) y 4 cifras institucionales reales (vehiculos/sucursales/marcas/modelos) con separadores, todo alineado al container (1200+2*gutter) sin gutter doble. Patron de container público: max-width calc(var(--container) + 2*var(--container-gutter)) con padding-inline var(--container-gutter). E2E 17/17 + unit 21 verde. Siguiente: contacto.
+CURRENT_STEP: F9-1
+LAST_COMPLETED: F08
+RESUME: F00-F08 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, rail de thumbs + stage 4/3, resumen, highlights, tabs, specs, relacionados); F06 postventa: banda hero de taller a ancho completo (1440x480, overlay navy) + 4 servicios blue/cyan/green/violet; F07 nosotros: copy + showroom 42/58fr y 4 cifras reales; F08 contacto en pages/contact.css (ruta /leads/request/): hero + tres zonas (canales Ventas/Postventa/Matriz con datos reales de CompanyPublicSettings, formulario de 13 campos con CTA Enviar solicitud, fotografia vertical 3/4 + tarjeta Nuestras sucursales con Branch activos); el form mantiene todos los campos del modelo Lead, sin inventar datos. E2E 18/18 + unit 21 verde. Siguiente: login.
 
 REGLA:
 
@@ -912,59 +912,10 @@ NO fusionar varias fases sin completar sus validaciones.
 ==================================================
 
 
-
 ==================================================
 
 
-
 ==================================================
-BEGIN PHASE F08
-CONTACTO
-==================================================
-
-Tres zonas:
-
-izquierda:
-información
-
-centro:
-formulario
-
-derecha:
-fotografía vertical + tarjeta.
-
-Información:
-
-Ventas
-Postventa
-Matriz
-
-Formulario:
-
-Nombre
-Correo
-Teléfono
-Motivo
-Mensaje
-
-CTA:
-
-Enviar solicitud
-
-Fotografía:
-
-sucursal/showroom.
-
-Tarjeta:
-
-"Nuestras sucursales"
-
-Responsive:
-
-apilar sin overflow.
-
-==================================================
-END PHASE F08
 
 
 ==================================================
