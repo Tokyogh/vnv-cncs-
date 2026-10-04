@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 10
+CURRENT_PHASE: FASE 11
 PHASE_STATUS: READY
-CURRENT_STEP: F10-1
-LAST_COMPLETED: F09
-RESUME: F00-F09 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, rail de thumbs + stage 4/3, resumen, highlights, tabs, specs, relacionados); F06 postventa: banda hero de taller a ancho completo (1440x480, overlay navy) + 4 servicios blue/cyan/green/violet; F07 nosotros: copy + showroom 42/58fr y 4 cifras reales; F08 contacto en pages/contact.css (ruta /leads/request/): hero + tres zonas (canales Ventas/Postventa/Matriz con datos reales de CompanyPublicSettings, formulario de 13 campos, fotografia vertical 3/4 + tarjeta Nuestras sucursales); F09 login en pages/login.css (ruta /accounts/login/): 50/50 a ancho completo, panel izq con foto + VINOVA + Bienvenido de vuelta + info al pie, panel der blanco con Iniciar sesion, 2 campos de 46px y CTA azul de 46px, contacto inferior real; se elimino el CSS legacy de login de pages.css y el esqueleto quedo en layouts/auth.css; mobile recompone banda visual 260px + formulario apilado. E2E 19/19 + unit 21 verde. Siguiente: staff shell.
+CURRENT_STEP: F11-1
+LAST_COMPLETED: F10
+RESUME: F00-F10 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, rail de thumbs + stage 4/3, resumen, highlights, tabs, specs, relacionados); F06 postventa: banda hero de taller a ancho completo (1440x480, overlay navy) + 4 servicios blue/cyan/green/violet; F07 nosotros: copy + showroom 42/58fr y 4 cifras reales; F08 contacto en pages/contact.css (ruta /leads/request/): hero + tres zonas (canales, formulario de 13 campos, foto 3/4 + sucursales); F09 login en pages/login.css (ruta /accounts/login/): 50/50 a ancho completo, panel izq con foto + VINOVA + Bienvenido de vuelta + info al pie, panel der blanco con Iniciar sesion, 2 campos de 46px y CTA azul, contacto inferior real; F10 staff shell: sidebar navy 240px con estado activo real (aria-current=page por prefijo de ruta, azul #006BC7; se elimino el override legacy que lo dejaba gris), topbar con buscador que consulta el listado interno segun permiso, chip de sucursal asignada (User.branch), campana de notificaciones con conteo real de NotificationRecipient sin leer, usuario y tema; nuevo context processor staff_shell_context; drawer off-canvas <=900px verificado sin ocupacion permanente. E2E 20/20 + unit 21 verde. Siguiente: dashboard staff.
 
 REGLA:
 
@@ -922,49 +922,6 @@ NO fusionar varias fases sin completar sus validaciones.
 
 
 ==================================================
-BEGIN PHASE F10
-STAFF SHELL
-==================================================
-
-Staff diferente al público.
-
-Sidebar:
-
-navy profundo.
-
-Items:
-
-Inicio
-CRM
-Ventas
-Inventario
-Postventa
-Clientes
-Finanzas
-Reportes
-Administración
-
-Elemento activo:
-
-blue.
-
-Content:
-
-fondo claro
-topbar
-search
-usuario
-notificaciones
-branch selector
-
-Mobile:
-
-sidebar => drawer.
-
-Nunca sidebar fijo ocupando toda la pantalla.
-
-==================================================
-END PHASE F10
 
 
 ==================================================
