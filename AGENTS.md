@@ -6,12 +6,12 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 16
-PHASE_STATUS: IN_PROGRESS
-CURRENT_STEP: F16-2
+CURRENT_PHASE: FASE 15
+PHASE_STATUS: INCOMPLETE/BLOCKED
+CURRENT_STEP: F15-1
 LAST_COMPLETED: F14
-SUSPENDED_PHASE: FASE 15 — INCOMPLETA/BLOQUEADA; checkpoint F15-1 conservado
-RESUME: F15-1 sigue INCOMPLETA/BLOQUEADA: la API devolvio credit_balance_exhausted y no genero assets; conservar y retomar F15-1 cuando haya credito o se compartan los archivos finales. F16-1 independiente de assets completado: captura de 8 pantallas en 1440x900, 768x1024 y 390x844, claro/oscuro (48 capturas, cero overflow horizontal); corregido el solapamiento de la etiqueta del login y preparados object-position para showroom, taller, contacto y login. F16-2 parcial: Home ahora fuerza el titular en las 3 lineas de la referencia; verificado a 1440x900 y 390x844 en ambos temas. Servicios/Nosotros validados como viewport anclado a desktop y mobile en claro/oscuro (8 capturas, cero overflow). Capturas intermedias en run/ui/f16-progress-public, run/ui/f16-progress-dashboard, run/ui/f16-headline-check y run/ui/f16-anchors. Continuar polish posible con placeholders, sin revision visual final; cuando haya assets, volver a F15-1, integrar/validar y luego acabar crop/contraste dependiente de imagenes y regresion F16.
+SUSPENDED_PHASE: FASE 16 — TRABAJO INDEPENDIENTE DE ASSETS COMPLETADO; validacion fotografica final pendiente tras F15
+RESUME: F15-1 sigue INCOMPLETA/BLOQUEADA porque faltan los assets fotograficos finales; no llamar a la API ni reemplazar placeholders. Se conservaron las ranuras existentes y se preparo su integracion opcional: colocar los archivos definidos en docs/ui/final-assets-manifest.md los activa sin cambiar layouts; las fotos de vehiculos siguen usando los registros de medios existentes. F16 queda terminada en todo lo realizable sin esos archivos: Home, catalogo, detalle, Servicios, Nosotros, Contacto, Login, dashboard y 9 rutas staff verificadas. Evidencia: 42 capturas publicas, 6 de dashboard, 12 de anchors y 36 de modulos en run/ui/f16-final-*; tres viewports 1440x900, 768x1024, 390x844 y ambos temas; 0 overflow, 0 errores HTTP y 0 errores JS. Comparacion contra docs/ui/reference-v2.png y sus paneles realizada; las diferencias dependientes de fotografia siguen pendientes. Validacion: manage.py check y regresion E2E 21/21 pasan. Al recibir los archivos, reanudar F15-1, integrarlos y validar recortes, contraste, responsive y dark mode; despues completar el cierre fotografico de F16 y preparar la revision visual final. Unico pendiente de la iniciativa: assets finales F15 + su integracion y validacion final. No declarar VISUAL APPROVED.
 
 REGLA:
 

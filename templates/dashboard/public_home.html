@@ -1,4 +1,5 @@
 {% extends 'base/public.html' %}
+{% load ui_assets %}
 {% block title %}Vinova Pro | Concesionaria{% endblock %}
 {% block content %}
 <section class="public-hero">
@@ -14,8 +15,9 @@
   <div class="hero-media">
     {% with vehicle=featured_vehicles.0 %}
       {% with hero=vehicle.hero_media %}
+        {% ui_final_asset "home-hero" as final_hero %}
         <div class="hero-image asset-slot{% if not hero or not hero.resource.file %} hero-image-fallback{% endif %}" data-asset-slot="hero-home" role="img" aria-label="{% if hero %}{{ hero.alt_text|default:vehicle }}{% else %}Fotografía del vehículo destacado{% endif %}">
-          {% if hero and hero.resource.file %}<img class="asset-slot-image" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="eager" fetchpriority="high" decoding="async">{% endif %}
+          {% if hero and hero.resource.file %}<img class="asset-slot-image" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="eager" fetchpriority="high" decoding="async">{% elif final_hero %}<img class="asset-slot-image" src="{{ final_hero }}" alt="Fotografía del vehículo destacado" loading="eager" fetchpriority="high" decoding="async">{% endif %}
         </div>
       {% endwith %}
     {% endwith %}
@@ -88,9 +90,9 @@
       <a class="btn btn-primary" href="{% url 'leads:public_request' %}">Conversa con un asesor</a>
     </div>
     <div class="about-media">
+      {% ui_final_asset "showroom-about" as showroom_asset %}
       <div class="media-slot asset-slot" data-asset-slot="showroom-about" role="img" aria-label="Showroom de la concesionaria Vinova Pro">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l4-3 4 3v14"/><path d="M13 21V10l7-4v15"/><path d="M9 10v.01"/><path d="M9 14v.01"/><path d="M9 18v.01"/></svg>
-        <small>Showroom de la concesionaria</small>
+        {% if showroom_asset %}<img class="asset-slot-image" src="{{ showroom_asset }}" alt="" aria-hidden="true" loading="lazy" decoding="async">{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l4-3 4 3v14"/><path d="M13 21V10l7-4v15"/><path d="M9 10v.01"/><path d="M9 14v.01"/><path d="M9 18v.01"/></svg><small>Showroom de la concesionaria</small>{% endif %}
       </div>
     </div>
   </div>
@@ -103,7 +105,8 @@
 </section>
 
 <section class="service-hero" id="servicios">
-  <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de Vinova Pro"></div>
+  {% ui_final_asset "workshop-services" as workshop_asset %}
+  <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de Vinova Pro">{% if workshop_asset %}<img class="asset-slot-image" src="{{ workshop_asset }}" alt="" aria-hidden="true" loading="lazy" decoding="async">{% endif %}</div>
   <div class="service-hero-overlay" aria-hidden="true"></div>
   <div class="service-hero-content">
     <span class="eyebrow">Servicio y postventa</span>

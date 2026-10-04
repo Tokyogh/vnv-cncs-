@@ -25,7 +25,7 @@
     <div class="vehicle-stage">
       <div class="vehicle-stage-media" data-gallery-stage>
         {% for media in gallery %}
-          <img class="vehicle-stage-image asset-slot-image" data-gallery-image src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:vehicle }}"{% if not forloop.first %} hidden{% endif %} decoding="async">
+          <img class="vehicle-stage-image asset-slot-image" data-gallery-image src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:vehicle }}"{% if forloop.first %} loading="eager" fetchpriority="high"{% else %} loading="lazy"{% endif %}{% if not forloop.first %} hidden{% endif %} decoding="async">
         {% empty %}
           <div class="vehicle-image-placeholder large asset-slot" data-asset-slot="vehicle-detail" role="img" aria-label="Fotografía de {{ vehicle }}"></div>
         {% endfor %}

@@ -1,4 +1,4 @@
-{% load static %}
+{% load static ui_assets %}
 <!doctype html>
 <html lang="es">
 <head>
@@ -15,7 +15,7 @@
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
   <header class="public-header">
     <a class="public-brand" href="{% url 'dashboard:home' %}" aria-label="Inicio Vinova Pro">
-      <span class="brand-mark">V</span>
+      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark">{% if brand_logo %}<img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" decoding="async">{% else %}V{% endif %}</span>
       <span class="public-brand-text"><strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong><small>Vehículos</small></span>
     </a>
     <button class="drawer-menu-button public-menu-toggle" type="button" data-drawer-open="public-nav-drawer" aria-controls="public-nav-drawer" aria-expanded="false">

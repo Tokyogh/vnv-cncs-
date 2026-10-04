@@ -1,4 +1,4 @@
-{% load static %}
+{% load static ui_assets %}
 <!doctype html>
 <html lang="es">
 <head>
@@ -17,7 +17,7 @@
     <main class="main-content" id="main-content" tabindex="-1">
       <div class="staff-mobile-bar">
         <a class="staff-mobile-brand" href="{% url 'dashboard:staff_home' %}" aria-label="Ir al dashboard">
-          <span class="brand-mark">V</span>
+          {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark">{% if brand_logo %}<img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" decoding="async">{% else %}V{% endif %}</span>
           <span><strong>Vinova Pro</strong><small>Área interna</small></span>
         </a>
         <div class="staff-mobile-actions">
