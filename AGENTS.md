@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 9
+CURRENT_PHASE: FASE 10
 PHASE_STATUS: READY
-CURRENT_STEP: F9-1
-LAST_COMPLETED: F08
-RESUME: F00-F08 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, rail de thumbs + stage 4/3, resumen, highlights, tabs, specs, relacionados); F06 postventa: banda hero de taller a ancho completo (1440x480, overlay navy) + 4 servicios blue/cyan/green/violet; F07 nosotros: copy + showroom 42/58fr y 4 cifras reales; F08 contacto en pages/contact.css (ruta /leads/request/): hero + tres zonas (canales Ventas/Postventa/Matriz con datos reales de CompanyPublicSettings, formulario de 13 campos con CTA Enviar solicitud, fotografia vertical 3/4 + tarjeta Nuestras sucursales con Branch activos); el form mantiene todos los campos del modelo Lead, sin inventar datos. E2E 18/18 + unit 21 verde. Siguiente: login.
+CURRENT_STEP: F10-1
+LAST_COMPLETED: F09
+RESUME: F00-F09 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, rail de thumbs + stage 4/3, resumen, highlights, tabs, specs, relacionados); F06 postventa: banda hero de taller a ancho completo (1440x480, overlay navy) + 4 servicios blue/cyan/green/violet; F07 nosotros: copy + showroom 42/58fr y 4 cifras reales; F08 contacto en pages/contact.css (ruta /leads/request/): hero + tres zonas (canales Ventas/Postventa/Matriz con datos reales de CompanyPublicSettings, formulario de 13 campos, fotografia vertical 3/4 + tarjeta Nuestras sucursales); F09 login en pages/login.css (ruta /accounts/login/): 50/50 a ancho completo, panel izq con foto + VINOVA + Bienvenido de vuelta + info al pie, panel der blanco con Iniciar sesion, 2 campos de 46px y CTA azul de 46px, contacto inferior real; se elimino el CSS legacy de login de pages.css y el esqueleto quedo en layouts/auth.css; mobile recompone banda visual 260px + formulario apilado. E2E 19/19 + unit 21 verde. Siguiente: staff shell.
 
 REGLA:
 
@@ -919,60 +919,6 @@ NO fusionar varias fases sin completar sus validaciones.
 
 
 ==================================================
-BEGIN PHASE F09
-LOGIN
-==================================================
-
-Desktop:
-
-50/50.
-
-Izquierda:
-
-fotografía oscura de vehículo.
-
-VINOVA.
-
-"Bienvenido de vuelta"
-
-texto.
-
-Información inferior.
-
-Derecha:
-
-fondo blanco.
-
-"Iniciar sesión"
-
-subtexto.
-
-Campos:
-
-Correo electrónico
-Contraseña
-
-Recordarme.
-
-¿Olvidaste tu contraseña?
-
-CTA azul.
-
-Contacto inferior.
-
-Evitar absolutamente:
-
-- texto partido verticalmente
-- columnas demasiado estrechas
-- contenido cortado
-- overflow
-
-Mobile:
-
-recomposición real.
-
-==================================================
-END PHASE F09
 
 
 ==================================================
