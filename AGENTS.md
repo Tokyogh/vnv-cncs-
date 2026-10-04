@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 13
+CURRENT_PHASE: FASE 14
 PHASE_STATUS: READY
-CURRENT_STEP: F13-1
-LAST_COMPLETED: F12
-RESUME: F00-F12 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico; F05 detalle vehicular; F06 postventa; F07 nosotros; F08 contacto en pages/contact.css (/leads/request/); F09 login en pages/login.css (/accounts/login/); F10 staff shell (sidebar navy con estado activo real, topbar con buscador/campana/sucursal, staff_shell_context, drawer <=900px); F11 resumen ejecutivo con KPIs reales, evolucion y actividad; F12 sistema staff compartido en vehiculos, inventario, CRM, ventas, postventa, clientes, facturacion, reportes y usuarios/roles (filtros compactos, tablas responsive, acciones consistentes), E2E staff 5/5, capturas de 9 listados desktop y movil sin overflow, pruebas unitarias focalizadas 138 passed. Siguiente: F13 responsive global (390x844, 430x932, 768x1024, 1024x768, 1280x800, 1440x900).
+CURRENT_STEP: F14-1
+LAST_COMPLETED: F13
+RESUME: F00-F13 cerradas. F13 responsive global validada a 390x844, 430x932, 768x1024, 1024x768, 1280x800 y 1440x900 en pantallas publicas, dashboard y modulos staff; drawer publico/staff probado, cero overflow, regresion E2E 14/14 y manage.py check limpio. Correccion: catalogo cambia a tres columnas de filtros hasta 1200px. Siguiente: F14 modo oscuro mediante tokens, conservando geometria.
 
 REGLA:
 
@@ -931,44 +931,6 @@ NO fusionar varias fases sin completar sus validaciones.
 
 
 ==================================================
-BEGIN PHASE F13
-RESPONSIVE GLOBAL
-==================================================
-
-Validar:
-
-390x844
-430x932
-768x1024
-1024x768
-1280x800
-1440x900
-
-Revisar:
-
-- header
-- navegación
-- drawer
-- sidebar
-- grids
-- cards
-- filtros
-- tablas
-- formularios
-- modales
-- imágenes
-- botones
-
-Eliminar:
-
-- overflow
-- cortes
-- columnas imposibles
-- scroll accidental
-- controles inaccesibles
-
-==================================================
-END PHASE F13
 
 
 ==================================================

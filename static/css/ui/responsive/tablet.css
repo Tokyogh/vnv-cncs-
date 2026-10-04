@@ -6,6 +6,8 @@
   .crm-detail-metrics { grid-template-columns: repeat(3, 1fr); }
   .crm-filter-grid, .audit-filter-grid { grid-template-columns: repeat(2, 1fr); }
   .crm-metric-grid { grid-template-columns: repeat(3, 1fr); }
+  .catalog-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .catalog-filter-grid .filter-field-search { grid-column: 1 / -1; }
 }
 
 @media (max-width: 1050px) {
