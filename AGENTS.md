@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 6
+CURRENT_PHASE: FASE 7
 PHASE_STATUS: READY
-CURRENT_STEP: F6-1
-RESUME: F00-F05 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, galeria con rail vertical de thumbs + stage 4/3, resumen comercial, highlights, tabs Caracteristicas/Equipamiento/Dimensiones/Galeria, specs cards, relacionados). Geometria detalle: crumbs 64, stage 124 (603x452), resumen x=843, tabs 1028. E2E 16/16 verde. Siguiente: servicios/postventa.
-LAST_COMPLETED: F05
+CURRENT_STEP: F7-1
+LAST_COMPLETED: F06
+RESUME: F00-F06 cerradas. F01 tokens+core+components; F02 shell publico (header 64px, container 1200, nav activa, buscador, drawer movil), sidebar staff 240px; F03 hero Home; F04 catalogo publico (filtros en una fila, orden whitelist, sidebar de categorias, grid 3 col, favoritos client-side); F05 detalle publico en pages/vehicle-detail.css (ruta /vehicles/<slug>/, galeria con rail vertical de thumbs + stage 4/3, resumen comercial, highlights, tabs Caracteristicas/Equipamiento/Dimensiones/Galeria, specs cards, relacionados); F06 postventa en Home: banda hero de taller a ancho completo (1440x480, overlay navy) fuera del container con texto alineado a 120px, y 4 servicios (Servicio tecnico/Repuestos originales/Agendamiento en linea/Asesoria postventa) con acentos blue/cyan/green/violet en grid de 4/2/1 columnas. E2E 17/17 verde. Siguiente: nosotros.
 
 REGLA:
 
@@ -910,50 +910,7 @@ NO saltar.
 NO fusionar varias fases sin completar sus validaciones.
 
 ==================================================
-BEGIN PHASE F06
-SERVICIOS / POSTVENTA
-==================================================
 
-Hero:
-
-fotografía de taller a ancho completo.
-
-Overlay navy/oscuro.
-
-Izquierda:
-
-"Tu vehículo
-siempre en las
-mejores manos"
-
-Texto + CTA.
-
-Debajo:
-
-4 servicios.
-
-1. Servicio técnico
-2. Repuestos originales
-3. Agendamiento en línea
-4. Asesoría postventa
-
-Cada uno:
-
-icono
-título
-descripción
-
-Acentos:
-
-blue
-cyan
-green
-violet
-
-moderados.
-
-==================================================
-END PHASE F06
 
 
 ==================================================
