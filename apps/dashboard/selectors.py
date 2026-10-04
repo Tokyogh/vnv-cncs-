@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+
 from django.core.cache import cache
 from django.db.models import F, Sum
 from django.utils import timezone
@@ -72,6 +75,146 @@ def public_home_context():
 def _branch_filter(user):
     branch = getattr(user, "branch", None)
     return branch
+
+
+MONTH_LABELS = ("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
+
+
+def _shift_month(anchor, offset):
+    """Desplaza un primer día de mes sin depender de aritmética de días."""
+
+    index = anchor.year * 12 + (anchor.month - 1) + offset
+    return date(index // 12, index % 12 + 1, 1)
+
+
+def _percent_delta(current, previous):
+    """Variación porcentual segura ante divisor cero."""
+
+    current = float(current or 0)
+    previous = float(previous or 0)
+    if previous <= 0:
+        return 100.0 if current > 0 else 0.0
+    return round((current - previous) / previous * 100, 1)
+
+
+def executive_summary_context(user, *, months: int = 6):
+    """Resumen ejecutivo: KPIs del periodo, evolución mensual y actividad real.
+
+    Todos los valores provienen de la base y respetan la sucursal asignada al
+    usuario y sus permisos; no se inventan cifras ni se usan datos de otras
+    sucursales.
+    """
+
+    period_start = timezone.now() - timedelta(days=30)
+    previous_start = timezone.now() - timedelta(days=60)
+    branch = _branch_filter(user)
+    branch_filter = {"branch": branch} if branch else {}
+
+    can_view_sales = user.has_perm_code("sales.view") or user.has_perm_code("sales.manage")
+    sales_qs = SaleRecord.objects.filter(is_deleted=False, **branch_filter)
+    sales_current = sales_qs.filter(created_at__gte=period_start) if can_view_sales else sales_qs.none()
+    sales_previous = sales_qs.filter(created_at__gte=previous_start, created_at__lt=period_start) if can_view_sales else sales_qs.none()
+
+    sold_statuses = [SaleRecord.Status.SOLD]
+    revenue_current = sales_current.filter(status__in=sold_statuses).aggregate(total=Sum("total"))["total"] or Decimal("0.00")
+    revenue_previous = sales_previous.filter(status__in=sold_statuses).aggregate(total=Sum("total"))["total"] or Decimal("0.00")
+
+    reservations_qs = sales_qs.filter(status=SaleRecord.Status.RESERVED) if can_view_sales else sales_qs.none()
+    reservations_current = reservations_qs.filter(updated_at__gte=period_start).count()
+
+    lead_qs = scoped_lead_queryset(user) if user.can_view_leads else Lead.objects.none()
+    leads_total = lead_qs.count()
+    converted = sales_qs.filter(customer__crm_leads__isnull=False).distinct().count() if can_view_sales else 0
+    conversion = round(converted / leads_total * 100, 1) if leads_total else 0.0
+
+    kpis = [
+        {
+            "key": "sales",
+            "label": "Ventas del periodo",
+            "value": sales_current.count(),
+            "delta": _percent_delta(sales_current.count(), sales_previous.count()),
+            "hint": "Documentos creados en los últimos 30 días",
+            "tone": "primary",
+        },
+        {
+            "key": "revenue",
+            "label": "Ingresos confirmados",
+            "value": revenue_current,
+            "delta": _percent_delta(revenue_current, revenue_previous),
+            "hint": "Suma de ventas en estado vendido",
+            "tone": "success",
+            "is_currency": True,
+        },
+        {
+            "key": "reservations",
+            "label": "Reservas activas",
+            "value": reservations_current,
+            "delta": _percent_delta(reservations_current, reservations_qs.count()),
+            "hint": "Documentos reservados con vigencia",
+            "tone": "warning",
+        },
+        {
+            "key": "conversion",
+            "label": "Conversión comercial",
+            "value": conversion,
+            "delta": _percent_delta(conversion, 0.0),
+            "hint": "Clientes con lead frente a leads totales",
+            "tone": "violet",
+            "is_percent": True,
+        },
+    ]
+
+    # Evolución mensual de ventas (barras CSS, sin dependencias JS).
+    evolution = []
+    month_anchor = timezone.localdate().replace(day=1)
+    for offset in range(months - 1, -1, -1):
+        first_month = _shift_month(month_anchor, -offset)
+        next_month = _shift_month(first_month, 1)
+        count = sales_qs.filter(
+            created_at__gte=timezone.make_aware(
+                datetime.combine(first_month, time.min), timezone.get_current_timezone()
+            ),
+            created_at__lt=timezone.make_aware(
+                datetime.combine(next_month, time.min), timezone.get_current_timezone()
+            ),
+        ).count() if can_view_sales else 0
+        evolution.append({
+            "label": MONTH_LABELS[first_month.month - 1],
+            "count": count,
+            "is_current": offset == 0,
+        })
+    peak = max((item["count"] for item in evolution), default=0) or 1
+    for item in evolution:
+        item["height"] = max(6, round(item["count"] / peak * 100))
+
+    activity = []
+    if can_view_sales:
+        for sale in sales_qs.select_related("customer", "branch").order_by("-created_at")[:5]:
+            activity.append({
+                "kind": "Venta",
+                "title": sale.number,
+                "detail": getattr(sale.customer, "display_name", "") or sale.customer.full_name,
+                "meta": getattr(sale.branch, "name", ""),
+                "at": sale.created_at,
+            })
+    if user.can_view_leads:
+        for lead in lead_qs.order_by("-created_at")[:5]:
+            activity.append({
+                "kind": "Lead",
+                "title": lead.code or lead.public_id.hex[:8],
+                "detail": lead.full_name,
+                "meta": lead.get_status_display(),
+                "at": lead.created_at,
+            })
+    activity.sort(key=lambda item: item["at"], reverse=True)
+
+    return {
+        "executive_kpis": kpis,
+        "executive_evolution": evolution,
+        "executive_activity": activity[:6],
+        "executive_has_sales": can_view_sales,
+        "executive_has_leads": bool(user.can_view_leads),
+    }
 
 
 def admin_dashboard_context(user):

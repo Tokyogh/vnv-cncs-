@@ -3,6 +3,7 @@
 {% block page_title %}Dashboard de sucursal{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Panel operativo para administrar una sucursal sin mostrar configuraciones globales innecesarias.</p>{% endblock %}
 {% block content %}
+{% include 'dashboard/snippets/executive_summary.html' %}
 <section class="role-dashboard-hero branch-hero">
   <div><span>Administración de sucursal</span><h2>{% if branch %}{{ branch.name }}{% else %}Sucursal asignada pendiente{% endif %}</h2><p>Controla vehículos, clientes, ventas, documentos y stock del punto operativo.</p></div>
   <div class="role-dashboard-actions">

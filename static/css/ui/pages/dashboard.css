@@ -1,0 +1,241 @@
+/* VINOVA UI - pages/dashboard.css
+   F11 - Resumen ejecutivo del dashboard staff: KPI del periodo, evolución
+   mensual y actividad reciente. Alta densidad empresarial, sin decoración. */
+
+.executive-summary { margin-bottom: var(--space-24); }
+
+.executive-summary-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin-bottom: var(--space-16);
+}
+
+.executive-summary-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-20);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -.01em;
+}
+
+.executive-summary-note {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  text-align: right;
+}
+
+/* ---- KPI ---- */
+.executive-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-16);
+  margin-bottom: var(--space-16);
+}
+
+.executive-kpi {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-16) var(--space-20);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.executive-kpi::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--primary);
+}
+
+.executive-kpi--success::before { background: var(--success); }
+.executive-kpi--warning::before { background: var(--warning); }
+.executive-kpi--violet::before { background: var(--violet); }
+
+.executive-kpi-label {
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.executive-kpi-value {
+  color: var(--text);
+  font-size: var(--fs-30);
+  font-weight: var(--fw-bold);
+  line-height: 1.1;
+  letter-spacing: -.02em;
+}
+
+.executive-kpi-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+}
+
+.executive-kpi-delta svg { width: 14px; height: 14px; }
+.executive-kpi-delta.is-up { color: var(--success); }
+.executive-kpi-delta.is-down { color: var(--danger); }
+
+.executive-kpi-hint {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  line-height: 1.4;
+}
+
+/* ---- Paneles inferiores ---- */
+.executive-panels {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: var(--space-16);
+}
+
+.executive-panel {
+  padding: var(--space-20);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.executive-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-bottom: var(--space-16);
+}
+
+.executive-panel h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-semibold);
+}
+
+.executive-panel-tag {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-semibold);
+}
+
+.executive-empty {
+  margin: 0;
+  padding: var(--space-24) 0;
+  color: var(--text-muted);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+.executive-chart {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Gráfico de evolución: barras CSS, sin librerías. */
+.executive-bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-12);
+  flex: 1 1 auto;
+  min-height: 168px;
+  align-items: end;
+}
+
+.executive-bar {
+  display: grid;
+  grid-template-rows: 16px 1fr 18px;
+  gap: var(--space-4);
+  height: 100%;
+  text-align: center;
+}
+
+.executive-bar-value {
+  color: var(--text-2);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-semibold);
+}
+
+.executive-bar-track {
+  display: flex;
+  align-items: flex-end;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.executive-bar-track i {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--primary-soft-2);
+}
+
+.executive-bar.is-current .executive-bar-track i { background: var(--primary); }
+.executive-bar.is-current .executive-bar-value { color: var(--primary); }
+
+.executive-bar-label {
+  color: var(--text-muted);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-medium);
+}
+
+.executive-bar.is-current .executive-bar-label { color: var(--text-2); font-weight: var(--fw-semibold); }
+
+/* Actividad reciente */
+.executive-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-10);
+}
+
+.executive-activity-item {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-12);
+  padding-bottom: var(--space-10);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.executive-activity-item:last-child { padding-bottom: 0; border-bottom: 0; }
+
+.executive-activity-kind {
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--blue-soft);
+  color: var(--primary-3);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+
+.executive-activity-item--lead .executive-activity-kind { background: var(--violet-soft); color: var(--accent); }
+
+.executive-activity-text { min-width: 0; }
+.executive-activity-text strong { display: block; color: var(--text); font-size: var(--fs-13); }
+.executive-activity-text small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

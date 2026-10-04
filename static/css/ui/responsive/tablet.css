@@ -102,6 +102,10 @@
   .login-form-panel { padding: var(--space-40) var(--space-32); border-left: 0; border-top: 1px solid var(--border-soft); }
   .vehicle-grid { grid-template-columns: 1fr; }
   .metric-grid { grid-template-columns: repeat(2, 1fr); }
+  .executive-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .executive-panels { grid-template-columns: 1fr; }
+  .executive-summary-head { flex-direction: column; align-items: flex-start; }
+  .executive-summary-note { text-align: left; }
   .gallery-layout { grid-template-columns: 1fr; }
   .gallery-thumbs { grid-template-columns: repeat(4, 1fr); }
   .public-footer { flex-direction: column; gap: 16px; }

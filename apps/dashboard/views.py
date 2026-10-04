@@ -13,6 +13,7 @@ from apps.dashboard.selectors import (
     branch_dashboard_context,
     commercial_dashboard_context,
     dashboard_metrics,
+    executive_summary_context,
     inventory_dashboard_context,
     marketing_dashboard_context,
     public_home_context,
@@ -60,6 +61,7 @@ class DashboardRouterView(LoginRequiredMixin, TemplateView):
         ctx["dashboard_profile"] = profile
         ctx["recommended_url"] = reverse(profile.url_name)
         ctx["is_client_profile"] = profile.code == "client"
+        ctx.update(executive_summary_context(self.request.user))
         return ctx
 
 
@@ -105,6 +107,7 @@ class AdminDashboardView(InternalDashboardAccessMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx.update(admin_dashboard_context(self.request.user))
+        ctx.update(executive_summary_context(self.request.user))
         return ctx
 
 
@@ -120,6 +123,7 @@ class BranchDashboardView(InternalDashboardAccessMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx.update(branch_dashboard_context(self.request.user))
+        ctx.update(executive_summary_context(self.request.user))
         return ctx
 
 

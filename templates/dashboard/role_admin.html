@@ -4,6 +4,7 @@
 {% block page_subtitle %}<p class="page-lead">Centro de control para administración general. Aquí sí aparecen módulos globales, staff, sucursales y operación completa.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'leads_internal:list' %}">CRM</a><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Analítica</a><a class="btn btn-primary" href="{% url 'accounts:user_list' %}">Gestionar staff</a>{% endblock %}
 {% block content %}
+{% include 'dashboard/snippets/executive_summary.html' %}
 <section class="role-dashboard-hero admin-hero">
   <div><span>Administración general</span><h2>Control empresarial completo</h2><p>Resumen global de operación, equipos, sucursales, documentos y actividad comercial.</p></div>
   <div class="role-dashboard-actions">

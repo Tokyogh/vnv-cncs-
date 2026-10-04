@@ -57,6 +57,32 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
         )
 
+    def test_02c_staff_executive_summary(self):
+        self.login()
+        self.page.goto(f"{self.live_server_url}/dashboard/admin/")
+
+        assert self.page.get_by_role("heading", name="Resumen ejecutivo").is_visible()
+
+        kpis = self.page.locator(".executive-kpi")
+        assert kpis.count() == 4
+        labels = [kpis.nth(i).locator(".executive-kpi-label").inner_text().strip().lower() for i in range(4)]
+        assert labels == [
+            "ventas del periodo",
+            "ingresos confirmados",
+            "reservas activas",
+            "conversión comercial",
+        ]
+        for i in range(4):
+            assert kpis.nth(i).locator(".executive-kpi-value").inner_text().strip() != ""
+            assert kpis.nth(i).locator(".executive-kpi-delta").is_visible()
+
+        assert self.page.locator(".executive-bar").count() == 6
+        assert self.page.locator(".executive-bar.is-current").count() == 1
+        assert self.page.locator(".executive-activity").is_visible()
+        assert self.page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+        )
+
     def test_02_authentication_and_internal_navigation(self):
         self.login()
         routes = [
