@@ -53,8 +53,6 @@
   --border-soft: #e8eef6;
   --border-strong: #c3d4e6;
   --border-inverse: #2a3b50;
-  --media-slot-from: #1c2d43;
-  --media-slot-to: #142235;
 
   /* --- Semánticos --- */
   --success: #18b67a;
@@ -253,9 +251,12 @@
   --bg-blue: #101f33;
   --surface: #101d2e;
   --surface-2: #16263a;
+  --surface-3: #1d3047;
   --surface-soft: #16263a;
   --surface-raised: #16263a;
   --surface-inverse: #f5f8fc;
+  --media-slot-from: #1c2d43;
+  --media-slot-to: #142235;
 
   --border: #2a3b50;
   --border-soft: #223146;

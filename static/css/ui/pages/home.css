@@ -14,7 +14,7 @@
   overflow: hidden;
   background:
     radial-gradient(90% 70% at 8% 0%, var(--primary-soft) 0%, rgba(238, 246, 253, 0) 58%),
-    linear-gradient(180deg, #ffffff 0%, var(--bg) 72%);
+    linear-gradient(180deg, var(--surface) 0%, var(--bg) 72%);
 }
 
 .public-hero-content {

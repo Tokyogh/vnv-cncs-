@@ -6,11 +6,11 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 14
+CURRENT_PHASE: FASE 15
 PHASE_STATUS: READY
-CURRENT_STEP: F14-1
-LAST_COMPLETED: F13
-RESUME: F00-F13 cerradas. F13 responsive global validada a 390x844, 430x932, 768x1024, 1024x768, 1280x800 y 1440x900 en pantallas publicas, dashboard y modulos staff; drawer publico/staff probado, cero overflow, regresion E2E 14/14 y manage.py check limpio. Correccion: catalogo cambia a tres columnas de filtros hasta 1200px. Siguiente: F14 modo oscuro mediante tokens, conservando geometria.
+CURRENT_STEP: F15-1
+LAST_COMPLETED: F14
+RESUME: F00-F14 cerradas. F14 dark validada en 17 rutas publicas/staff a 1440x900 y 390x844, toggle verificado, cero overflow; regresion E2E 14/14 y manage.py check limpio. Corregidos tokens surface/media slots y fondos claros residuales de hero Home, Catalogo y Contacto. Siguiente: integrar assets definitivos.
 
 REGLA:
 
@@ -934,37 +934,6 @@ NO fusionar varias fases sin completar sus validaciones.
 
 
 ==================================================
-BEGIN PHASE F14
-DARK MODE
-==================================================
-
-Aplicar Light/Dark mediante tokens.
-
-Dark:
-
-navy
-graphite
-dark surfaces
-white/light text
-blue primary
-
-Validar:
-
-Home
-Catálogo
-Detalle
-Servicios
-Contacto
-Login
-Dashboard
-Staff modules
-
-No cambiar la geometría para implementar Dark.
-
-Solo adaptar superficie, contraste y tokens.
-
-==================================================
-END PHASE F14
 
 
 ==================================================
