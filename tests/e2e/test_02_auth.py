@@ -27,6 +27,36 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
         )
 
+    def test_02b_staff_shell_sidebar_topbar(self):
+        self.login()
+        self.page.goto(f"{self.live_server_url}/dashboard/")
+
+        sidebar = self.page.locator("#staff-sidebar")
+        assert sidebar.is_visible()
+        box = sidebar.bounding_box()
+        assert 230 <= box["width"] <= 250
+
+        active = self.page.locator('#staff-sidebar .side-nav a[aria-current="page"]')
+        assert active.count() == 1
+        assert active.first.inner_text().strip() == "Mi dashboard"
+        background = active.first.evaluate("el => getComputedStyle(el).backgroundColor")
+        assert background == "rgb(0, 107, 199)"
+
+        search = self.page.locator(".topbar-search")
+        assert search.count() == 1
+        assert search.locator("input[name='q']").count() == 1
+
+        self.page.goto(f"{self.live_server_url}/dashboard/vehicles/")
+        assert self.page.locator('#staff-sidebar .side-nav a[aria-current="page"]').inner_text().strip() == "Vehículos"
+        assert "Tunland" in self.page.locator("body").inner_text()
+
+        assert self.page.locator(".topbar-branch").count() == 1
+        assert self.page.locator(".topbar-branch").inner_text().strip() != ""
+        assert self.page.locator(".user-pill").is_visible()
+        assert self.page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+        )
+
     def test_02_authentication_and_internal_navigation(self):
         self.login()
         routes = [

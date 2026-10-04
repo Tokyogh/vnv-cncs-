@@ -51,6 +51,8 @@
   .topbar-theme-toggle { display: none; }
   .topbar { flex-direction: column; align-items: stretch; }
   .topbar-actions { justify-content: flex-start; }
+  .topbar-search { width: 100%; }
+  .topbar-actions .topbar-help { display: none; }
   .internal-filter-form.dense-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .public-hero {
     grid-template-columns: 1fr; grid-template-areas: "content" "media" "benefits";

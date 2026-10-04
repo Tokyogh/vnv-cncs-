@@ -17,3 +17,29 @@ def optional_modules_context(request):
             "post_sales": can_view_post_sales,
         }
     }
+
+
+def staff_shell_context(request):
+    """Datos del shell interno: sucursal asignada y notificaciones sin leer.
+
+    El conteo respeta los permisos del usuario y solo consulta cuando el módulo
+    de notificaciones está habilitado; nunca expone datos de otras sucursales.
+    """
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return {"staff_unread_notifications": 0, "staff_branch_label": None}
+
+    branch = getattr(user, "branch", None)
+    unread = 0
+    if user.has_perm_code("notifications.view"):
+        from apps.notifications.models import NotificationRecipient
+
+        unread = NotificationRecipient.objects.filter(
+            user=user,
+            status=NotificationRecipient.DeliveryStatus.UNREAD,
+        ).count()
+
+    return {
+        "staff_unread_notifications": unread,
+        "staff_branch_label": getattr(branch, "name", None) if branch else None,
+    }

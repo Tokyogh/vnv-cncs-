@@ -92,6 +92,7 @@ TEMPLATES = [
                 "apps.enterprise.context_processors.enterprise_public_context",
                 "apps.help_center.context_processors.help_center_context",
                 "apps.common.context_processors.optional_modules_context",
+                "apps.common.context_processors.staff_shell_context",
             ]
         },
     }
