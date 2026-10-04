@@ -6,11 +6,12 @@
 0. EXECUTION STATE — READ FIRST
 ==================================================
 
-CURRENT_PHASE: FASE 15
-PHASE_STATUS: READY
-CURRENT_STEP: F15-1
+CURRENT_PHASE: FASE 16
+PHASE_STATUS: IN_PROGRESS
+CURRENT_STEP: F16-2
 LAST_COMPLETED: F14
-RESUME: F00-F14 cerradas. F14 dark validada en 17 rutas publicas/staff a 1440x900 y 390x844, toggle verificado, cero overflow; regresion E2E 14/14 y manage.py check limpio. Corregidos tokens surface/media slots y fondos claros residuales de hero Home, Catalogo y Contacto. Siguiente: integrar assets definitivos.
+SUSPENDED_PHASE: FASE 15 — INCOMPLETA/BLOQUEADA; checkpoint F15-1 conservado
+RESUME: F15-1 sigue INCOMPLETA/BLOQUEADA: la API devolvio credit_balance_exhausted y no genero assets; conservar y retomar F15-1 cuando haya credito o se compartan los archivos finales. F16-1 independiente de assets completado: captura intermedia de las 8 pantallas en 1440x900, 768x1024 y 390x844, claro/oscuro (48 capturas, cero overflow horizontal); corregidos el solapamiento de la etiqueta del login y los object-position de los slots de showroom, taller, contacto y login. Continuar F16-2 con polish posible usando placeholders, sin revision visual final; al disponer de assets volver a F15-1, completar integracion/validacion y despues finalizar ajustes dependientes de assets y regresion F16.
 
 REGLA:
 

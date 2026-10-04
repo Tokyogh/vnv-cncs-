@@ -116,7 +116,7 @@
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
 }
-.contact-photo .asset-slot-image { width: 100%; height: 100%; object-fit: cover; }
+.contact-photo .asset-slot-image { width: 100%; height: 100%; object-fit: cover; object-position: 66% center; }
 .contact-branches { padding: var(--space-20); }
 .contact-branches h2 { margin: 0 0 var(--space-12); font-size: var(--fs-18); letter-spacing: -.01em; }
 .contact-branch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-12); }

@@ -24,6 +24,7 @@
   border: 1px solid var(--border); box-shadow: var(--shadow-md);
 }
 .about-media img { width: 100%; height: 100%; object-fit: cover; }
+.about-media .asset-slot-image { object-position: 62% center; }
 .about-media .media-slot { position: absolute; inset: 0; border: 0; }
 /* Cifras institucionales: cuatro columnas undivided, alineadas al container. */
 .about-stats {
@@ -84,6 +85,7 @@
   display: flex; align-items: center;
 }
 .service-hero .media-slot { position: absolute; inset: 0; border: 0; }
+.service-hero .asset-slot-image { object-position: 72% center; }
 .service-hero-overlay {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background:
