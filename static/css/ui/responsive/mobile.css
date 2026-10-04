@@ -6,6 +6,15 @@
   .part-card { grid-template-columns: 1fr; }
   .part-card img { width: 100%; }
   .modal-header-split { display: block; }
+  .split-login { grid-template-columns: 1fr; }
+  .login-visual { min-height: 260px; padding: var(--space-24) var(--space-20); }
+  .login-visual-body { padding-block: var(--space-16); }
+  .login-visual-foot { padding-top: var(--space-12); border-top: 0; }
+  .login-visual-meta { margin-top: 0; }
+  .login-visual h1 { font-size: var(--fs-28); }
+  .login-visual-body > p { font-size: var(--fs-14); }
+  .login-form-panel { padding: var(--space-32) var(--space-20); }
+  .login-form-inner h2 { font-size: var(--fs-24); }
   .modal-price { text-align: left; }
   .hero-benefits { grid-template-columns: 1fr; gap: var(--space-24); padding-block: var(--space-32) var(--space-40); }
   .services-grid { grid-template-columns: 1fr; }

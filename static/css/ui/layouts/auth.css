@@ -1,9 +1,10 @@
 /* VINOVA UI - layouts/auth.css
-   Layout de autenticación: panel 50/50 desktop, recomposición en mobile. */
+   Esqueleto de autenticación: dos columnas a ancho completo, sin tarjeta.
+   El tratamiento visual de cada panel vive en pages/login.css. */
 
 .login-body {
   min-height: 100vh;
-  background: var(--surface-2);
+  background: var(--surface);
 }
 
 .split-login {
@@ -14,28 +15,13 @@
   max-width: none;
   margin: 0;
   padding: 0;
+  background: var(--surface);
 }
 
-.login-intro {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-24);
-  padding: var(--space-48);
-  background: var(--navy);
-  background-image: linear-gradient(165deg, #0b1f3a 0%, #0a1a2e 55%, #07172b 100%);
-  color: #fff;
-  overflow: hidden;
-}
-
+.login-visual,
 .login-form-panel {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: var(--space-16);
-  padding: var(--space-48);
-  background: var(--surface);
   min-width: 0;
 }
 

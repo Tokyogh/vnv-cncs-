@@ -91,17 +91,18 @@
   .public-lead-layout { grid-template-columns: 1fr; }
   .public-lead-summary { position: static; }
   .split-login { grid-template-columns: 1fr; }
-  .login-intro { min-height: 240px; }
-  .login-intro-body { min-height: 0; padding: 36px 26px; }
-  .login-intro .brand-mark { margin-bottom: 12px; }
+  .login-visual { min-height: 320px; padding: var(--space-32); }
+  .login-visual-body { margin-block: 0; padding-block: var(--space-24); }
+  .login-brand { margin-bottom: var(--space-16); }
+  .login-visual-foot { padding-top: var(--space-16); }
+  .login-points { display: none; }
   .auth-cover-label { display: none; }
-  .login-feature-grid { display: none; }
+  .login-form-panel { padding: var(--space-40) var(--space-32); border-left: 0; border-top: 1px solid var(--border-soft); }
   .vehicle-grid { grid-template-columns: 1fr; }
   .metric-grid { grid-template-columns: repeat(2, 1fr); }
   .gallery-layout { grid-template-columns: 1fr; }
   .gallery-thumbs { grid-template-columns: repeat(4, 1fr); }
   .public-footer { flex-direction: column; gap: 16px; }
-  .login-feature-grid { grid-template-columns: 1fr; }
   .help-card-grid, .help-checklist-grid, .help-category-stack { grid-template-columns: 1fr; }
   .crm-actions-grid, .audit-action-grid { grid-template-columns: repeat(2, 1fr); }
   .qa-action-grid { grid-template-columns: 1fr; }

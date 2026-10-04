@@ -1,5 +1,5 @@
 /* VINOVA UI - pages.css
-   Paginas composed: home (hero), catalog, login, profile, dashboards,
+   Paginas composed: home (hero), catalog, profile, dashboards,
    help y detalle interno. Se migran a pages/*.css por fase. */
 /* =========================================
    7. PAGES
@@ -156,73 +156,6 @@
 .branch-public-card p { margin: 0; color: var(--muted); font-size: .88rem; }
 .branch-public-card small { color: var(--text-2); font-weight: 600; }
 
-.login-body {
-  position: relative;
-  min-height: 100vh; display: grid; place-items: center; align-content: center;
-  background: var(--bg); padding: clamp(16px, 3vw, 40px);
-}
-.split-login {
-  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
-  width: min(1080px, 100%); border-radius: 22px; overflow: hidden;
-  box-shadow: var(--shadow-lg); border: 1px solid var(--border);
-  background: var(--surface);
-}
-.login-intro {
-  position: relative; color: #fff; overflow: hidden; min-height: 520px;
-  background: linear-gradient(165deg, #08141f 0%, #0e2a4a 70%, #123b63 100%);
-}
-.auth-cover {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(ellipse 70% 42% at 78% 8%, rgba(210,224,238,.20), rgba(210,224,238,0) 60%),
-    radial-gradient(ellipse 90% 60% at 50% 112%, rgba(23,105,232,.42), rgba(23,105,232,0) 62%),
-    linear-gradient(140deg, #0a1a2d 0%, #12365c 66%, #174b7d 100%);
-}
-.auth-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.auth-cover::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(8,20,31,.55) 0%, rgba(8,20,31,.12) 34%, rgba(8,20,31,.45) 100%);
-}
-.auth-cover-label {
-  position: absolute; left: 26px; bottom: 22px; z-index: 2;
-  font-size: .72rem; font-weight: 650; letter-spacing: .06em;
-  color: rgba(230,237,244,.9); padding: 8px 12px; border-radius: 999px;
-  background: rgba(8,20,31,.4); border: 1px solid rgba(255,255,255,.14);
-}
-.login-intro-body {
-  position: relative; z-index: 1; min-height: 100%;
-  padding: clamp(40px, 5vw, 64px); display: flex; flex-direction: column; justify-content: center;
-}
-.login-intro .brand-mark {
-  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;
-  background: rgba(255,255,255,.12); color: #fff; font-weight: 800; font-size: 1.3rem;
-  margin-bottom: 18px; border: 1px solid rgba(255,255,255,.16);
-}
-.login-intro h1 {
-  color: #fff; font-size: clamp(1.7rem, 2.8vw, 2.4rem); letter-spacing: -.02em;
-  margin: 6px 0 12px; max-width: 22ch; font-weight: 700;
-}
-.login-intro p { color: rgba(230,237,244,.85); font-size: .94rem; line-height: 1.65; max-width: 42ch; }
-.login-feature-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 24px; max-width: 320px; }
-.login-feature-grid span {
-  padding: 11px 14px; border: 1px solid rgba(255,255,255,.14);
-  border-radius: 10px; background: rgba(12,26,40,.35);
-  color: rgba(235,241,246,.92); font-size: .84rem; font-weight: 600;
-}
-.login-form-panel {
-  display: flex; flex-direction: column; justify-content: center;
-  padding: clamp(30px, 4vw, 52px) clamp(24px, 3.4vw, 44px); background: var(--surface);
-}
-.login-form-panel h2 { margin: 0 auto 6px; font-size: 1.5rem; width: min(420px, 100%); }
-.login-form-panel .form-stack { width: min(420px, 100%); margin: 0 auto; }
-.login-form-panel .muted { margin: 14px auto 0; width: min(420px, 100%); }
-.login-form-panel .btn-primary { min-height: 46px; }
-.login-theme-corner {
-  position: absolute; top: 18px; right: 18px; z-index: 60;
-  background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  backdrop-filter: blur(6px);
-}
 
 .role-dashboard-hero {
   display: flex; justify-content: space-between; gap: 20px; align-items: center;
@@ -546,8 +479,6 @@
 .spec-list div { display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border) }
 .spec-list dt { font-weight:700 }
 .spec-list dd { margin:0;color:var(--muted);text-align:right }
-.login-card:not(.split-login) { width:min(440px,92vw);background:var(--surface);padding:32px;border-radius:22px;border:1px solid var(--border);box-shadow:var(--shadow) }
-.login-card.split-login { width:min(1080px,100%);padding:0 }
 .form-stack label { font-weight:700 }
 .responsive-table { overflow:auto }
 .role-badge { border:1px solid var(--border);background:var(--surface-2);color:var(--text-2) }
@@ -559,13 +490,6 @@
 .profile-meta { margin:16px 0 }
 .profile-meta span:not(.state) { border:1px solid var(--border) }
 .role-row span { display:block;font-size:.86rem;margin-top:3px }
-.split-login { gap:0;padding:0 }
-.split-login .login-intro { padding:0 }
-.login-intro .brand-block span { color:rgba(230,237,244,.72) }
-.login-intro h1 { line-height:1.05;overflow-wrap:normal;word-break:normal }
-.login-intro p { overflow-wrap:normal;word-break:normal }
-.login-feature-grid { flex-wrap:wrap }
-.login-form-panel h2 { margin-top:0 }
 .role-row span { display:block;font-size:.86rem }
 code { background:var(--surface-2);border:1px solid var(--border);padding:2px 6px;border-radius:6px }
 html { scroll-behavior:smooth }
