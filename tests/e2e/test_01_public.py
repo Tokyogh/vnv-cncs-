@@ -148,6 +148,29 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.goto(f"{self.live_server_url}/vehicles/no-existe/")
         assert self.page.locator("h1").count() >= 1
 
+    def test_05_public_contact_three_zones(self):
+        self.page.goto(f"{self.live_server_url}/leads/request/")
+
+        layout = self.page.locator(".public-contact-layout")
+        assert layout.count() == 1
+
+        channels = self.page.locator(".contact-channel h3")
+        assert channels.count() >= 3
+        titles = [channels.nth(i).inner_text().strip() for i in range(3)]
+        assert titles == ["Ventas", "Postventa", "Matriz"]
+
+        form = self.page.locator(".lead-public-form")
+        for field in ("full_name", "email", "phone", "request_type", "message"):
+            assert form.locator(f"[name='{field}']").count() == 1, field
+        assert self.page.get_by_role("button", name="Enviar solicitud").is_visible()
+
+        assert self.page.locator(".contact-photo").is_visible()
+        branches = self.page.locator(".contact-branches h2")
+        assert branches.inner_text().strip() == "Nuestras sucursales"
+        assert self.page.locator(".contact-branch-list li").count() >= 1
+
+        assert self.page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
+
     def test_01_public_catalog_and_requests(self):
         self.page.goto(f"{self.live_server_url}/")
         assert self.page.get_by_role("main").is_visible()

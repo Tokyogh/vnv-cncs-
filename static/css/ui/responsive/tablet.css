@@ -79,6 +79,9 @@
   .catalog-categories { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
   .about-grid { grid-template-columns: 1fr; }
   .about-stats { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .public-contact-layout { grid-template-columns: minmax(0, 34fr) minmax(0, 66fr); }
+  .contact-aside { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .contact-photo { min-height: 260px; }
   .services-grid { grid-template-columns: repeat(2, 1fr); }
   .service-hero { min-height: 360px; }
   .service-hero-content { max-width: 560px; }

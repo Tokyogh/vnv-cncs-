@@ -17,6 +17,8 @@ from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction
 from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
+from apps.branches.models import Branch
+from apps.enterprise.selectors import get_primary_company
 from apps.leads.forms import (
     InternalLeadForm,
     LeadActivityForm,
@@ -50,6 +52,14 @@ from apps.vehicles.selectors import public_vehicle_queryset
 class PublicLeadRequestView(View):
     template_name = "leads/public/request_form.html"
 
+    def _public_context(self):
+        company = get_primary_company()
+        return {
+            "company": company,
+            "public_settings": getattr(company, "public_settings", None) if company else None,
+            "public_branches": Branch.objects.filter(is_active=True).select_related("company")[:4],
+        }
+
     def _vehicle(self, vehicle_id):
         if not vehicle_id:
             return None
@@ -65,7 +75,7 @@ class PublicLeadRequestView(View):
             record_vehicle_interaction(
                 request=request, event_type=VehicleInteraction.EventType.INFO_CLICK, vehicle=vehicle
             )
-        return render(request, self.template_name, {"form": form, "vehicle": vehicle})
+        return render(request, self.template_name, {"form": form, "vehicle": vehicle, **self._public_context()})
 
     def post(self, request, vehicle_id=None):
         if public_rate_limit_exceeded(request, scope="lead-request"):
@@ -76,7 +86,10 @@ class PublicLeadRequestView(View):
             lead = create_public_lead(request=request, form=form, vehicle=vehicle)
             request.session["last_public_lead"] = str(lead.public_id)
             return redirect("leads:public_success", public_id=lead.public_id)
-        return render(request, self.template_name, {"form": form, "vehicle": vehicle}, status=400)
+        return render(
+            request, self.template_name,
+            {"form": form, "vehicle": vehicle, **self._public_context()}, status=400,
+        )
 
 
 class PublicLeadSuccessView(TemplateView):
