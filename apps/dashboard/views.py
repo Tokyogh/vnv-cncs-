@@ -100,6 +100,8 @@ class AdminDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_admin.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not (request.user.is_superuser or request.user.has_role("superadmin") or request.user.has_role("admin_general") or request.user.can_manage_users):
             raise PermissionDenied("Este dashboard es solo para administración general.")
         return super().dispatch(request, *args, **kwargs)
@@ -116,6 +118,8 @@ class BranchDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_branch.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not (request.user.has_role("admin_sucursal") or request.user.can_manage_branches):
             raise PermissionDenied("Este dashboard es solo para administración de sucursal.")
         return super().dispatch(request, *args, **kwargs)
@@ -132,6 +136,8 @@ class CommercialDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_commercial.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not (request.user.has_role("gerente_comercial") or request.user.can_confirm_sales):
             raise PermissionDenied("Este dashboard es solo para gerencia comercial.")
         return super().dispatch(request, *args, **kwargs)
@@ -147,6 +153,8 @@ class SellerDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_seller.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not request.user.can_access_sales:
             raise PermissionDenied("Este dashboard es solo para equipo comercial.")
         return super().dispatch(request, *args, **kwargs)
@@ -162,6 +170,8 @@ class InventoryDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_inventory.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not request.user.can_view_inventory:
             raise PermissionDenied("Este dashboard es solo para inventario y bodega.")
         return super().dispatch(request, *args, **kwargs)
@@ -177,6 +187,8 @@ class BillingDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_billing.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not (request.user.can_issue_invoices or request.user.can_manage_documents or request.user.can_confirm_sales):
             raise PermissionDenied("Este dashboard es solo para facturación/documentación.")
         return super().dispatch(request, *args, **kwargs)
@@ -192,6 +204,8 @@ class SupportDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_support.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not (request.user.can_view_customers or request.user.can_view_notifications):
             raise PermissionDenied("Este dashboard es solo para atención al cliente/postventa.")
         return super().dispatch(request, *args, **kwargs)
@@ -207,6 +221,8 @@ class MarketingDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_marketing.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not (request.user.can_manage_vehicles or request.user.can_publish_vehicles):
             raise PermissionDenied("Este dashboard es solo para catálogo/marketing.")
         return super().dispatch(request, *args, **kwargs)
@@ -222,6 +238,8 @@ class AuditorDashboardView(InternalDashboardAccessMixin, TemplateView):
     template_name = "dashboard/role_auditor.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not (request.user.can_view_reports or request.user.can_view_audit or request.user.has_role("auditor")):
             raise PermissionDenied("Este dashboard es solo para auditoría o lectura autorizada.")
         return super().dispatch(request, *args, **kwargs)

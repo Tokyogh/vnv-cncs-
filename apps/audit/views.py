@@ -61,6 +61,8 @@ class AuditLogDetailView(AuditAccessMixin, DetailView):
 
 class AuditExportView(AuditAccessMixin, View):
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not request.user.has_perm_code("audit.export"):
             raise PermissionDenied("No tienes permiso para exportar auditoría.")
         return super().dispatch(request, *args, **kwargs)

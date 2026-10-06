@@ -56,6 +56,8 @@ class APIClientCreateView(IntegrationAccessMixin, View):
     template_name = "api/internal/api_client_form.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not request.user.has_perm_code("integrations.manage"):
             raise PermissionDenied("No tienes permiso para administrar integraciones.")
         return super().dispatch(request, *args, **kwargs)
@@ -101,6 +103,8 @@ class WebhookCreateView(IntegrationAccessMixin, View):
     template_name = "api/internal/webhook_form.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not request.user.has_perm_code("integrations.manage"):
             raise PermissionDenied("No tienes permiso para administrar webhooks.")
         return super().dispatch(request, *args, **kwargs)
