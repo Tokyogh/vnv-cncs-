@@ -17,7 +17,6 @@ from playwright.sync_api import Page
 
 from tests.e2e.helpers.base import VinovaE2EBase
 from tests.e2e.helpers.evidence import create_context
-from tests.e2e.helpers.auth import login as perform_login
 
 SNAPSHOT_DIR = "ui-snapshot"
 THEME_KEY = "vinova-theme"
@@ -154,7 +153,12 @@ class UISnapshot(VinovaE2EBase):
                     print(f"[snapshot] {w}x{h} {path} overflow-x: {bad}")
                     if bad:
                         failures.append((w, h, path))
-                perform_login(page, self.live_server_url, self.admin, self.password)
+                page.locator("input[name='username']").fill(self.admin.username)
+                page.locator("input[name='password']").fill(self.password)
+                page.get_by_role("button", name="Ingresar").click()
+                page.wait_for_function("() => window.location.pathname.startsWith('/dashboard/')")
+                page.wait_for_load_state("networkidle")
+                self.assertTrue(page.locator("#main-content").is_visible())
                 self._goto(page, "/dashboard/vehicles/")
                 bad = page.evaluate(
                     "()=> { const d=document.documentElement, b=document.body;"

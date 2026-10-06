@@ -18,8 +18,10 @@ def create_context(browser: Browser, artifact_root: Path):
 
 def save_context_evidence(context, page, destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=True)
+    persist_trace = os.getenv("VINOVA_E2E_SAVE_TRACE", "True").lower() in {"1", "true", "yes"}
     try:
         page.screenshot(path=str(destination / "final.png"), full_page=True, timeout=120_000)
     finally:
-        context.tracing.stop(path=str(destination / "trace.zip"))
+        trace_path = str(destination / "trace.zip") if persist_trace else None
+        context.tracing.stop(path=trace_path)
         context.close()
