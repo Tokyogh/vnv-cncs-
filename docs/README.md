@@ -1,5 +1,7 @@
 # Documentación oficial de Vinova Pro 2.0.0
 
+- [Master documentation y estado de auditoría](VINOVA_PRO_MASTER_DOCUMENTATION.md)
+
 ## Puesta en marcha
 
 - [Instalación](INSTALACION.md)

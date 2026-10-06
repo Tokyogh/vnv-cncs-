@@ -21,7 +21,7 @@ Aplicación Django modular, servida por WSGI/ASGI. La configuración conecta Pos
 | Backend | Python 3.12, Django, Django REST Framework, django-filter, drf-spectacular | Hallazgo de archivos/configuración; **NO VERIFICADO** en ejecución |
 | Base de datos | PostgreSQL por defecto; backend SQLite en `config.settings.test` salvo `TEST_DATABASE_URL` | Configuración comprobada; conexión/runtime **NO VERIFICADO** |
 | Caché/colas | Redis; Celery | Configuración comprobada; workers/colas **NO VERIFICADO** |
-| Servidor/proxy | Gunicorn y Nginx mencionados por README y deployment | Topología real de producción **NO VERIFICADO** |
+| Servidor/proxy | Gunicorn en imagen de producción y Nginx como proxy frontal; web/DB/Redis/worker/beat en red backend interna | Configuración Compose revisada; despliegue vivo **NO VERIFICADO** |
 | Frontend | Templates Django, HTMX, Alpine.js declarados en README; CSS modular y JavaScript propio | Archivos inventariados; carga real por pantalla **NO VERIFICADO** |
 | Almacenamiento | `media/`, raíz privada configurable; backend local por defecto; MinIO opcional en Compose | Seguridad y operación **NO VERIFICADO** |
 | Idioma/zona horaria | `es-ec`, `America/Guayaquil`, `USE_TZ=True` | Configuración comprobada |
@@ -104,6 +104,8 @@ Settings disponibles: `config.settings.base`, `local`, `production` y `test`. WS
 
 Compose define healthchecks para PostgreSQL, Redis, Mailpit, web y workers. PostgreSQL, Redis y web publican puertos en el host; valorar su exposición según el entorno real queda **PENDIENTE**. MinIO tiene valores de desarrollo predeterminados en el Compose versionado; comprobar perfiles, exposición y secretos antes de producción queda **PENDIENTE**.
 
+Precisión comparada con `docker-compose.prod.yml`: PostgreSQL/Redis están en la red `backend`; la app usa Gunicorn; `app_init` ejecuta `check --deploy`, migraciones, `collectstatic` y normalización de assets; la red `backend` es interna y Nginx es el servicio con puertos publicados. Compose de desarrollo es distinto: expone web y servicios de desarrollo, usa `runserver` y tiene MinIO en perfil opcional. No inferir la topología desplegada a partir de `docker compose ps` vacío.
+
 En producción, `config.settings.production` activa HTTPS redirect (por defecto), cookies de sesión/CSRF seguras, HSTS configurable (por defecto un año con subdominios/preload), sesión de ocho horas por defecto y bloqueos de arranque para clave Django insegura, pepper API inválido/compartido con `SECRET_KEY`, o permitir redes privadas en webhooks. Configuración efectiva del deployment: **NO VERIFICADO**.
 
 ## 5. Base de datos y modelo
@@ -152,11 +154,13 @@ La siguiente matriz refleja solamente permisos del comando de seed, no acceso ef
 
 La API REST usa `IsAuthenticated` por defecto, `APIClientAuthentication` y autenticación por sesión, filtros/paginación, y límites predeterminados de 60 solicitudes/hora anónimas, 1200 por usuario y 600 por cliente API. Existen scopes de API, filtro de sucursal, rate throttling e idempotencia. Acceso efectivo, cobertura completa y posibles excepciones: **NO VERIFICADO**.
 
-El setting opcional explícito observado es `VINOVA_MODULE_POST_SALES_ENABLED` (por defecto `False`), consultado por `apps.common.modules`. La inclusión/bloqueo coherente de todas las rutas, tareas, notificaciones y enlaces del módulo está pendiente de verificar. No se presume que el resto de dominios sean feature flags.
+Los settings opcionales explícitos observados incluyen `VINOVA_MODULE_POST_SALES_ENABLED` (por defecto `False`), `VINOVA_AUTOMATED_BACKUPS_ENABLED` (por defecto `False`), `VINOVA_QA_EXECUTION_ENABLED` y `VINOVA_QA_AUTOMATED_ENABLED` (ambos por defecto `False`). Para postventa se encontró gating estático en `OptionalModuleRequiredMixin` de sus vistas, servicios de órdenes, administración, navegación y generación de notificaciones. Hay pruebas de feature flag en `apps/common/tests/test_optional_modules_flag_v200.py`, `apps/post_sales/tests/test_post_sales_v140.py` y `apps/notifications/tests/test_campaigns_v160.py`; su ejecución/regresión completa queda pendiente. No se presume que el resto de dominios sean feature flags.
 
 ## 8. Backend, Celery, archivos y exports
 
-Celery define rutas separadas para backups, webhooks y tareas QA; el worker de Compose mostrado consume `default,backups,webhooks`. Beat declara expiración de ventas, heartbeat, programación de backups, ejecución QA diaria y retención de evidencia. La cola QA no aparece en el comando de worker consultado: configuración de worker/QA efectivo y posible discrepancia **PENDIENTE** de confirmar con release checks/runtime.
+Celery define rutas separadas para backups, webhooks y tareas QA; `docker-compose.yml` consume `default,backups,webhooks`, mientras `docker-compose.qa.yml` agrega un worker dedicado a `qa`. Beat declara expiración de ventas, heartbeat, programación de backups, ejecución QA diaria y retención de evidencia. La separación estática de colas es coherente con la configuración; workers activos y entrega real **NO VERIFICADO**.
+
+El perfil QA separado (`docker-compose.qa.yml`) define PostgreSQL y Redis efímeros en `tmpfs`, un runner, un worker QA, una red interna y almacenamiento separado de reportes. La configuración separa la base temporal de pruebas de la base de la aplicación para el runner; el worker incluye configuración de entorno del despliegue y atiende la cola QA. Los límites de red, conexiones y uso real del worker quedan **NO VERIFICADO**.
 
 Otros flags observados en `config/settings/base.py`: `VINOVA_AUTOMATED_BACKUPS_ENABLED=False`, `VINOVA_QA_EXECUTION_ENABLED=False` y `VINOVA_QA_AUTOMATED_ENABLED=False` por defecto. Su efecto de extremo a extremo requiere pruebas en las fases D2–D5.
 
@@ -179,7 +183,7 @@ CSP, rate limit efectivo de login/forms, exposición HTTP real, gestión de sesi
 
 Se encontraron 70 archivos de prueba con nombre `test*.py` bajo `apps/` y pruebas auxiliares/E2E/deployment bajo `tests/`, incluidas pruebas de auth/roles, scopes, integridad, uploads, throttling, concurrencia de conversión, ventas, operaciones de inventario, facturación, campañas, privacidad, auditoría y seguridad. `pyproject.toml` configura pytest-Django con `config.settings.test`, los marcadores `e2e`, rutas `apps`/`tests` y exclusiones de directorios de runtime. Hay suites E2E y deployment smoke.
 
-Inventario inicial: 70 archivos de prueba `test*.py` bajo `apps/` y 26 archivos de pruebas auxiliares/E2E/deployment bajo `tests/`. **No se ejecutaron suites de prueba en esta fase.** Estado de PostgreSQL/Redis, Playwright instalado, navegadores y servidor QA: **NO VERIFICADO**.
+Inventario inicial: 70 archivos de prueba `test*.py` bajo `apps/` y 26 archivos de pruebas auxiliares/E2E/deployment bajo `tests/`. PostgreSQL/Redis de Compose, cuentas QA y servidor QA: **NO VERIFICADO**; `docker compose ps` no encontró servicios activos. Las suites generales, de seguridad y E2E están pendientes.
 
 ### Comprobaciones ejecutadas durante el descubrimiento
 
@@ -190,20 +194,20 @@ Inventario inicial: 70 archivos de prueba `test*.py` bajo `apps/` y 26 archivos 
 | `python manage.py makemigrations --check --dry-run` | **PASS** — `No changes detected`; warning al comprobar historial porque no pudo resolver el host PostgreSQL `db`; historial aplicado **NO VERIFICADO** |
 | `ruff check .` | **PASS** — todos los checks pasan |
 | `docker compose ps` | Sin servicios Compose activos |
+| `pytest apps/accounts/tests/test_roles.py apps/common/tests/test_optional_modules_flag_v200.py apps/quality/tests/test_qa_cli_isolation_v02322.py` | **PASS** — 8 passed; warning no fatal porque pytest no pudo escribir su caché en `.pytest_cache` |
 
 ## 11. Estado de auditoría y pendientes
 
 ### Hallazgos D0 confirmados
 
-1. El proyecto contiene más dominios, roles, configuración de seguridad, API y workers de los resumidos en una guía de instalación básica; el inventario completo por módulo aún se está ampliando.
+1. La guía de inicio rápido resume el camino básico; el master ya inventaría los 25 dominios y las clases de modelo declaradas. El comportamiento de cada dominio sigue pendiente de las fases de auditoría.
 2. Los permisos y roles sembrados describen asignaciones nominales; no demuestran autorización efectiva por URL, servicio, API, exportación, sucursal o registro.
 3. Tests por defecto usan SQLite y caché en memoria; las pruebas de locking/concurrencia dependiente de PostgreSQL requieren configuración de base real.
-4. El worker de Compose consultado omite la cola `qa` aunque la configuración define `CELERY_QA_QUEUE`; verificar si es intencional y si existe otro worker/override.
-5. El Compose versionado incluye defaults de desarrollo para DB y MinIO; comprobar que no se usen en instalaciones expuestas y endurecer la documentación de instalación si aplica.
-6. **Contradicción documental en roles:** `docs/ROLES_PERMISOS.md` omite `superadmin` de su lista de roles oficiales, mientras `docs/ARQUITECTURA.md` y `ROLE_DEFINITIONS` en `seed_roles.py` sí lo incluyen. Acción: corregir el índice/documento de roles al consolidar D1.
-7. `docs/QA_FULL_V200.md` registra checks pasados con PostgreSQL y E2E en una ejecución histórica. No demuestra el estado de la base ni de servicios de esta sesión: el `makemigrations --check --dry-run` actual no pudo resolver el hostname Compose `db`; solo reporta `No changes detected` y el historial aplicado permanece **NO VERIFICADO** aquí.
+4. `docker-compose.yml` incluye valores de desarrollo predeterminados para DB, Redis y MinIO; el archivo de desarrollo no debe confundirse con `docker-compose.prod.yml`, cuya configuración exige valores de entorno para credenciales de PostgreSQL. No se ejecutó deployment.
+5. **Contradicción documental de roles — CORREGIDA EN D1:** `docs/ROLES_PERMISOS.md` omitía `superadmin`, aunque `docs/ARQUITECTURA.md` y `ROLE_DEFINITIONS` en `seed_roles.py` sí lo incluyen. Se añadió el código a la lista y se aclaró que el rol de aplicación no equivale por sí solo a `is_superuser`.
+6. `docs/QA_FULL_V200.md` registra checks pasados con PostgreSQL y E2E en una ejecución histórica. No demuestra el estado de la base ni de servicios de esta sesión: el `makemigrations --check --dry-run` actual no pudo resolver el hostname Compose `db`; solo reporta `No changes detected` y el historial aplicado permanece **NO VERIFICADO** aquí.
 
-Severidad/causa/impacto y reproducción de los puntos 4 y 5 están **PENDIENTES**; no se clasifican todavía como bugs confirmados. El punto 6 es contradicción de documentación confirmada; no es un bug de autorización.
+El punto 4 queda como observación de configuración de desarrollo, no bug de producción confirmado. El punto 5 era una discrepancia documental de severidad INFO y ya quedó corregida.
 
 ### Cobertura requerida antes del cierre
 

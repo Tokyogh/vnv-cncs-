@@ -13,7 +13,7 @@ Vinova Pro combina usuario, uno o más roles, sucursal, vigencia temporal, owner
 
 ## Roles base
 
-`seed_roles` mantiene los roles oficiales: administrador general, administrador de sucursal, gerente comercial, jefe de inventario, vendedor, asesor de postventa, facturación, bodega, marketing, soporte al cliente, auditor y cliente.
+`seed_roles` mantiene estos 13 códigos de rol oficiales: `superadmin`, `admin_general` (administrador general), `admin_sucursal` (administrador de sucursal), `gerente_comercial`, `jefe_inventario`, `vendedor`, `asesor_postventa`, `facturacion`, `bodega`, `marketing`, `soporte_cliente`, `auditor` y `cliente`. `superadmin` es un rol sembrado distinto del indicador Django `is_superuser`; no se deben tratar como equivalentes sin revisar el control de autorización de cada operación.
 
 No asigne privilegios por nombre del rol desde código nuevo. Use los códigos de permiso definidos en `apps/accounts/management/commands/seed_roles.py` y aplique alcance de sucursal en selectores, vistas, API, tareas, reportes y exportaciones.
 
