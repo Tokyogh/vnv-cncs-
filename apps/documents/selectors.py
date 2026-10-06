@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from django.db.models import Q, Sum
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
+
+DOCUMENT_SCOPE_PERMISSIONS = ("documents.view", "documents.manage", "documents.download_private")
 
 
 def document_categories_queryset():
@@ -10,28 +13,20 @@ def document_categories_queryset():
 
 
 def has_global_document_scope(user) -> bool:
-    if user is None or not getattr(user, "is_authenticated", False):
-        return True
-    if user.is_superuser:
-        return True
-    return user.user_roles.filter(
-        is_active=True,
-        role__is_active=True,
-        branch__isnull=True,
-        role__permissions__code__in=["documents.view", "documents.manage", "documents.download_private"],
-    ).exists()
+    """Deny-by-default: sin usuario autenticado no hay alcance global de documentos.
+
+    Delega en el alcance canónico de cuentas para que la vigencia de la
+    asignación de rol (starts_at/expires_at) y la activación del rol también
+    apliquen a la biblioteca documental.
+    """
+    return accessible_branch_ids(user, permission_codes=DOCUMENT_SCOPE_PERMISSIONS) is None
 
 
 def allowed_document_branch_ids(user) -> set[int]:
-    if user is None or not getattr(user, "is_authenticated", False):
+    branch_ids = accessible_branch_ids(user, permission_codes=DOCUMENT_SCOPE_PERMISSIONS)
+    if branch_ids is None:
         return set()
-    branch_ids = set(
-        user.user_roles.filter(is_active=True, role__is_active=True, branch__isnull=False)
-        .values_list("branch_id", flat=True)
-    )
-    if getattr(user, "branch_id", None):
-        branch_ids.add(user.branch_id)
-    return branch_ids
+    return set(branch_ids)
 
 
 def reusable_assets_queryset(*, query="", asset_type="", visibility="", user=None):

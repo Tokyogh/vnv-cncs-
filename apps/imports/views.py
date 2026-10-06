@@ -14,7 +14,7 @@ from django.views.generic import DetailView, FormView, TemplateView
 
 from apps.imports.forms import ImportBatchCreateForm, ImportFilterForm
 from apps.imports.models import ImportBatch
-from apps.imports.selectors import filter_import_batches, imports_dashboard_context
+from apps.imports.selectors import filter_import_batches, import_batch_queryset, imports_dashboard_context
 from apps.imports.services import build_template_workbook, confirm_import_batch, create_import_batch, sample_template_rows, validate_import_batch
 
 
@@ -50,10 +50,10 @@ class ImportHomeView(ImportPermissionMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         form = ImportFilterForm(self.request.GET or None)
-        qs = filter_import_batches(form)
+        qs = filter_import_batches(form, user=self.request.user)
         paginator = Paginator(qs, 15)
         page = paginator.get_page(self.request.GET.get("page"))
-        ctx.update(imports_dashboard_context())
+        ctx.update(imports_dashboard_context(user=self.request.user))
         ctx.update({"filter_form": form, "page_obj": page, "batches": page.object_list})
         return ctx
 
@@ -61,6 +61,11 @@ class ImportHomeView(ImportPermissionMixin, TemplateView):
 class ImportCreateView(ImportPermissionMixin, FormView):
     template_name = "imports/internal/import_form.html"
     form_class = ImportBatchCreateForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
 
     def get_initial(self):
         initial = super().get_initial()
@@ -104,7 +109,7 @@ class ImportDetailView(ImportPermissionMixin, DetailView):
     context_object_name = "batch"
 
     def get_queryset(self):
-        return ImportBatch.objects.select_related("uploaded_by", "confirmed_by", "default_branch").prefetch_related("rows")
+        return import_batch_queryset(user=self.request.user).prefetch_related("rows")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -116,7 +121,7 @@ class ImportDetailView(ImportPermissionMixin, DetailView):
 
 class ImportRevalidateView(ImportPermissionMixin, View):
     def post(self, request, pk):
-        batch = get_object_or_404(ImportBatch, pk=pk)
+        batch = get_object_or_404(import_batch_queryset(user=request.user), pk=pk)
         validate_import_batch(batch=batch, actor=request.user)
         if batch.invalid_rows:
             messages.warning(request, "Validación terminada con errores por fila.")
@@ -127,7 +132,7 @@ class ImportRevalidateView(ImportPermissionMixin, View):
 
 class ImportConfirmView(ImportPermissionMixin, View):
     def post(self, request, pk):
-        batch = get_object_or_404(ImportBatch, pk=pk)
+        batch = get_object_or_404(import_batch_queryset(user=request.user), pk=pk)
         try:
             confirm_import_batch(batch=batch, actor=request.user)
             if batch.status == ImportBatch.Status.COMPLETED:

@@ -3,8 +3,9 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.imports.api.serializers import ImportBatchSerializer, ImportRowSerializer
-from apps.imports.models import ImportBatch, ImportRow
+from apps.imports.models import ImportRow
 from apps.imports.permissions import CanManageImports
+from apps.imports.selectors import import_batch_queryset
 
 
 class ImportBatchViewSet(viewsets.ReadOnlyModelViewSet):
@@ -16,7 +17,7 @@ class ImportBatchViewSet(viewsets.ReadOnlyModelViewSet):
     ordering = ["-created_at"]
 
     def get_queryset(self):
-        return ImportBatch.objects.select_related("uploaded_by", "confirmed_by", "default_branch").prefetch_related("rows")
+        return import_batch_queryset(user=self.request.user).prefetch_related("rows")
 
     @action(detail=True, methods=["get"])
     def rows(self, request, pk=None):
@@ -33,4 +34,4 @@ class ImportRowViewSet(viewsets.ReadOnlyModelViewSet):
     ordering = ["row_number"]
 
     def get_queryset(self):
-        return ImportRow.objects.select_related("batch")
+        return ImportRow.objects.select_related("batch").filter(batch__in=import_batch_queryset(user=self.request.user))

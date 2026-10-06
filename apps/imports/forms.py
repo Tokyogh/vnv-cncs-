@@ -1,5 +1,7 @@
 from django import forms
 
+from apps.accounts.scopes import accessible_branches_queryset
+
 from apps.branches.models import Branch
 from apps.imports.models import ImportBatch
 
@@ -28,10 +30,13 @@ class ImportBatchCreateForm(forms.ModelForm):
             "require_vehicle_branch": "Si está activo, cada vehículo debe tener sucursal en la fila o mediante la sucursal por defecto.",
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["default_branch"].required = False
-        self.fields["default_branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        branches = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        if user is not None and getattr(user, "is_authenticated", False):
+            branches = accessible_branches_queryset(user, permission_codes=("imports.manage",), active_only=True)
+        self.fields["default_branch"].queryset = branches
         self.fields["default_branch"].empty_label = "Sin sucursal por defecto"
 
     def clean_original_file(self):
