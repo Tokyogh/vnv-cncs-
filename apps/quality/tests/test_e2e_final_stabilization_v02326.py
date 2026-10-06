@@ -60,12 +60,13 @@ def test_document_e2e_uses_allowed_pdf_and_verifies_persistence():
 
 
 def test_mobile_internal_filters_are_contained():
-    components = _read("static/css/ui/components.css")
-    responsive = _read("static/css/ui/responsive.css")
+    filters = _read("static/css/ui/components/filters.css")
+    tables = _read("static/css/ui/components/tables.css")
+    responsive = _read("static/css/ui/responsive/mobile.css")
 
-    assert ".internal-filter-form, .inventory-filter-form" in components
-    assert ".main-content" in _read("static/css/ui/layouts.css")
-    assert ".responsive-table" in components
+    assert ".internal-filter-form, .inventory-filter-form" in filters
+    assert ".main-content" in _read("static/css/ui/layouts/containers.css")
+    assert ".responsive-table" in tables
     assert ".mobile-card-table td" in responsive
     assert ".mobile-card-table td::before" in responsive
 

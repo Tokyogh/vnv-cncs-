@@ -69,7 +69,7 @@ def test_base_templates_keep_accessibility_and_pinned_scripts():
 
 def test_modal_actions_use_one_canonical_component_rule_without_legacy_css():
     root = Path(settings.BASE_DIR)
-    components = (root / "static/css/ui/components.css").read_text(encoding="utf-8")
+    components = (root / "static/css/ui/components/modal.css").read_text(encoding="utf-8")
     pages = (root / "static/css/ui/pages.css").read_text(encoding="utf-8")
     head_assets = (root / "templates/components/head_assets.html").read_text(encoding="utf-8")
 
@@ -177,7 +177,7 @@ def test_web_healthcheck_expands_configured_host(compose_filename: str):
 
 def test_internal_shell_uses_consolidated_mobile_inventory_layout():
     root = Path(settings.BASE_DIR)
-    css = (root / "static/css/ui/responsive.css").read_text(encoding="utf-8")
+    css = (root / "static/css/ui/responsive/mobile.css").read_text(encoding="utf-8")
     inventory = (root / "templates/inventory/internal/item_list.html").read_text(encoding="utf-8")
 
     assert ".mobile-card-table td::before" in css

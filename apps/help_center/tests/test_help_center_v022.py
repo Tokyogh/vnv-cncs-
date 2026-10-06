@@ -110,7 +110,7 @@ def test_training_mode_shows_contextual_tip_on_real_route(client, django_user_mo
     assert response.status_code == 200
     assert b"Modo capacitaci" in response.content
     assert b"Creaci" in response.content
-    assert b"Ayuda de esta pantalla" in response.content
+    assert b"Abrir gu\xc3\xada" in response.content
 
 
 @pytest.mark.django_db

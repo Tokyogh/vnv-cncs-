@@ -148,6 +148,48 @@ La siguiente matriz refleja solamente permisos del comando de seed, no acceso ef
 | `auditor` | Lectura, exportación seleccionada, auditoría, seguridad e integraciones | NO VERIFICADO |
 | `cliente` | Sin permisos de staff sembrados | NO VERIFICADO |
 
+Permisos exactos asignados por `ROLE_PERMISSION_MAP` (más `help.view` añadido a todo rol excepto `cliente`):
+
+| Código del rol | Códigos de permiso sembrados |
+|---|---|
+| `superadmin` | Todos los códigos listados en “Catálogo de permisos sembrado” |
+| `admin_general` | Todos los códigos listados en “Catálogo de permisos sembrado” |
+| `admin_sucursal` | `dashboard.view`, `vehicles.view`, `vehicles.manage`, `inventory.view`, `inventory.manage_stock`, `customers.view`, `customers.manage`, `sales.quote`, `sales.reserve`, `sales.sell`, `invoices.view`, `invoices.issue`, `documents.view`, `documents.manage`, `documents.download_private`, `notifications.view`, `notifications.send`, `notifications.manage_templates`, `campaigns.view`, `campaigns.manage`, `campaigns.send`, `reports.view`, `imports.manage`, `data.export`, `leads.view`, `leads.manage`, `leads.assign`, `leads.export`, `analytics.view`, `analytics.export`, `privacy.view`, `privacy.manage`, `privacy.export`, `help.view` |
+| `gerente_comercial` | `dashboard.view`, `vehicles.view`, `customers.view`, `sales.quote`, `sales.reserve`, `sales.sell`, `invoices.view`, `documents.view`, `documents.download_private`, `notifications.view`, `notifications.send`, `campaigns.view`, `campaigns.manage`, `campaigns.send`, `reports.view`, `leads.view`, `leads.manage`, `leads.assign`, `leads.export`, `analytics.view`, `analytics.export`, `help.view` |
+| `jefe_inventario` | `dashboard.view`, `vehicles.view`, `vehicles.manage`, `inventory.view`, `inventory.manage_stock`, `reports.view`, `imports.manage`, `data.export`, `help.view` |
+| `vendedor` | `dashboard.view`, `vehicles.view`, `customers.view`, `customers.manage`, `sales.quote`, `sales.reserve`, `documents.view`, `notifications.view`, `notifications.send`, `leads.view`, `leads.manage`, `help.view` |
+| `asesor_postventa` | `dashboard.view`, `customers.view`, `documents.view`, `documents.download_private`, `notifications.view`, `notifications.send`, `post_sales.view`, `post_sales.manage`, `help.view` |
+| `facturacion` | `dashboard.view`, `sales.sell`, `invoices.view`, `invoices.issue`, `invoices.manage`, `invoices.void`, `documents.view`, `documents.manage`, `documents.download_private`, `notifications.view`, `notifications.send`, `help.view` |
+| `bodega` | `dashboard.view`, `inventory.view`, `inventory.manage_stock`, `help.view` |
+| `marketing` | `dashboard.view`, `vehicles.view`, `vehicles.manage`, `vehicles.publish`, `customers.view`, `notifications.view`, `notifications.send`, `notifications.manage_templates`, `campaigns.view`, `campaigns.manage`, `campaigns.send`, `imports.manage`, `analytics.view`, `help.view` |
+| `soporte_cliente` | `dashboard.view`, `customers.view`, `documents.view`, `notifications.view`, `notifications.send`, `leads.view`, `leads.manage`, `privacy.view`, `privacy.manage`, `help.view` |
+| `auditor` | `dashboard.view`, `vehicles.view`, `inventory.view`, `customers.view`, `sales.quote`, `invoices.view`, `documents.view`, `notifications.view`, `reports.view`, `data.export`, `audit.view`, `audit.export`, `leads.view`, `leads.export`, `analytics.view`, `analytics.export`, `continuity.view`, `privacy.view`, `privacy.export`, `security.view`, `integrations.view`, `quality.view`, `help.view` |
+| `cliente` | Ninguno |
+
+La tabla es el permiso por rol que crea `seed_roles`; es **VERIFICADO ESTÁTICAMENTE**. En el modelo, una asignación `UserRole` puede tener sucursal específica o ser global y puede tener fechas de vigencia. Por lo tanto, el permiso de catálogo no determina por sí solo el scope efectivo ni una respuesta URL: esos resultados se auditan aparte.
+
+### Estado de pruebas de roles y scopes (D2 en progreso)
+
+Sobre los archivos de pruebas de cuentas, roles, privilegios, branch scopes y API se ejecutaron 84 casos: 81 pasaron. Tres casos con fixture `tmp_path` quedaron bloqueados antes de llegar a sus aserciones por `PermissionError` al listar/usar el directorio temporal del runner Windows. Al excluir únicamente esos tres casos, el subconjunto restante pasó 81/81. Casos afectados: `test_role_accounts_can_be_provisioned_and_disabled`, `test_branch_scoped_user_only_sees_own_private_documents` y `test_branch_scoped_user_cannot_archive_asset_from_other_branch`. No se clasifican como bugs del producto; requieren runner con temporales permitidos para verificar.
+
+### Trazas URL→view→service→DB iniciales
+
+Esta tabla conecta rutas sensibles observadas en el código con su gate y prueba disponible. **No equivale a recorrido E2E de cada rol real.**
+
+| URL/acción | View → service | Persistencia | Permiso y scope | Resultado comprobado |
+|---|---|---|---|---|
+| `POST /accounts/users/<pk>/roles/add/` | `UserAssignRoleView` → `assign_role_to_user` | `UserRole` | `accounts.assign_roles`; usuario/sucursal administrables y jerarquía de autoridad al asignar | 81 tests de roles/scope pasaron; la prueba de provisionar cuentas QA está bloqueada por `tmp_path` |
+| `POST /dashboard/inventory/movements/new/` | `InternalStockMovementCreateView` → `record_stock_movement` | `StockMovement`, `BranchStock` | `inventory.manage_stock`; formularios/selectores y servicio reciben usuario/sucursal | Suites de operaciones e integridad de scope PASS dentro del conjunto de 402 tests |
+| `POST /dashboard/sales/<pk>/payments/new/` | `InternalSalePaymentCreateView` → `add_sale_payment` | `SalePayment`, estado/historial de venta | `sales.sell`; autorización por sucursal/venta requiere validación exhaustiva pendiente | Pruebas de negocio actuales pasan; recorrido manual de roles/IDs **NO VERIFICADO** |
+| `POST /dashboard/invoices/<pk>/payments/apply/` | `InvoicePaymentApplyView` → `apply_payment` | `InvoicePaymentApplication`, `InvoiceRecord` | mixin de emisión: `invoices.issue` (o permiso amplio de administración según helper); queryset/servicio aplican sucursal | 16 pruebas de scope de facturas pasan; flujo visual y de rol real pendiente |
+| `GET /dashboard/documents/<pk>/download/` | `PrivateDocumentDownloadView` → almacenamiento privado/auditoría | `PrivateDocument` y evento de auditoría | `documents.download_private`; acceso de descarga vuelve a consultar autorización del objeto | 13 pruebas de uploads/security registradas; 12 pasaron en suite, una quedó bloqueada por `tmp_path`; cruces de sucursal cubiertos por otra suite con dos casos bloqueados por temporales |
+| `GET /api/v1/bi/<dataset>/?output=csv` | `BIDatasetAPIView` → builder de `apps/api/datasets.py` | Lectura de modelos del dataset | `analytics.export`/`data.export`, y permisos específicos por dataset; filtros de sucursal | Tests de integración/BI scope pasan; cobertura efectiva de cada dataset/formato pendiente |
+| `POST /dashboard/post-sales/<pk>/status/` | `ServiceOrderStatusView` → `transition_service_order` | `ServiceOrder` y `ServiceOrderHistory` | `post_sales.manage` + `VINOVA_MODULE_POST_SALES_ENABLED`; el servicio vuelve a comprobar el flag | Pruebas funcionales y flag actuales pasan; role/branch IDs reales pendientes |
+
+### Regresión general de apps ejecutada
+
+`pytest apps --tb=short -p no:cacheprovider`, con el entorno Django de tests aislado de `.env`, ejecutó **402 passed, 1 skipped, 27 deselected**. De los 27: 24 requieren filesystem temporal legible/escribible y quedaron bloqueados; 3 son pruebas de concurrencia marcadas como PostgreSQL-only que al usar SQLite fallan por locking y deben repetirse contra PostgreSQL real. No se cuentan como PASS. El run identificó tres expectativas de tests obsoletas respecto de CSS modular y una etiqueta del tip contextual; se actualizaron las cuatro aserciones al código vigente y sus pruebas dirigidas pasan **4/4**. No se alteró el comportamiento de producto.
+
 ## 7. Rutas, APIs y módulos opcionales
 
 `config/urls.py` registra health checks, administración Django, dashboard, cuentas, seguridad, empresas, sucursales, vehículos, leads, privacidad pública, módulos internos bajo `/dashboard/…`, documentación OpenAPI/Swagger y APIs bajo `/api/` y `/api/v1/`. La enumeración y protección ruta por ruta queda **PENDIENTE**.
