@@ -1,1031 +1,2255 @@
-# VINOVA PRO — AGENTS.md
-# VISUAL REBUILD v2
-# REFERENCE-DRIVEN DEVELOPMENT
+```md
+# AGENTS.md — VINOVA PRO
+## Auditoría Integral + Master Documentation
+
+> Este archivo es vinculante durante toda la iniciativa.
+> Debe leerse una vez al inicio y utilizarse como fuente operativa de verdad.
+> No modificar este archivo salvo para actualizar el `EXECUTION STATE` y los checkpoints definidos aquí.
+
+---
+
+# 0. EXECUTION STATE
+
+```text
+INITIATIVE: VINOVA PRO — AUDITORÍA INTEGRAL + MASTER DOCUMENTATION
+
+CURRENT_PHASE: D5
+PHASE_STATUS: READY
+CURRENT_STEP: D5-1
+
+RESUME:
+Runner QA reconstruido y VERDE con PostgreSQL y Redis reales: perfil `full` 9/9 checks PASS (static.ruff, django.check, migrations.drift, release.readiness 9/9, tests.smoke 50 passed, openapi.validate, tests.full 451 passed + 22 skipped [E2E ejecuta aparte], dependencies.check, e2e.chromium 22/22 PASS) en private/qa_reports/full-audit/pg-full-run3, duración 555s, DB postgresql isolated. El fallo de `static.ruff` en pg-full-run2 era ENVIRONMENT/TOOLING (ruff 0.16.10 en imagen vs 0.15.22 en host; `ruff>=0.6` sin pin y sin `select` explícito producía 1843 falsos positivos), NO product bug: corregido fijando el contrato de lint en pyproject.toml ([tool.ruff.lint] select E4/E7/E9/F + extend-exclude) y verificado PASS en imagen y host. Siguiente: D5 seguridad y autorización (auth, authz, scopes, sucursales, ownership, IDOR, CSRF, XSS, SQLi, uploads, sesiones/cookies, CSP/headers, rate limiting, feature flags). Después D6 visual, D7 bug hunt, D8 regresión, D9 master doc, D10 cierre. Revisión visual humana y credenciales reales de cuentas QA siguen NO VERIFICADO/PENDIENTE.
+
+LAST_COMPLETED:
+D0/D1 — Descubrimiento y arquitectura (master doc inicial). D2 — Matriz estática de 13 roles y permisos, reglas UserRole de sucursal/vigencia, pruebas branch/ownership/API; 81 role/scope cases PASS; corregidas cuatro expectativas de test obsoletas sin cambio de producto. D3 (recorrido sintético) — Playwright 13 roles × 23 rutas PASS, vehicle branch-IDOR y flag Postventa OFF PASS; evidencia en d3-role-matrix-pass1. D4 — suite E2E de producto 22/22 PASS Chromium (d4-e2e-all-pass1) y cierre con runner QA `full` en PostgreSQL real 9/9 checks PASS (pg-full-run3): tests.full 451 passed + 22 skipped (E2E corre en e2e.chromium), migrations.drift sin cambios, release.readiness 9/9, openapi.validate PASS. Corrección de tooling: lint contract explícito en pyproject.toml elimina el falso fallo de ruff por deriva de versión en la imagen. D6 (parcial) — UI snapshot 8/8 PASS, sin overflow horizontal en 7 viewports para Home, catálogo, Login y vehículos internos; capturas Light/Dark parcial (d6-ui-snapshot-pass3).
+
+MASTER_DOC:
+docs/VINOVA_PRO_MASTER_DOCUMENTATION.md
+
+QA_EVIDENCE:
+private/qa_reports/full-audit/
+
+FINAL_HUMAN_REVIEW:
+Pendiente al finalizar toda la iniciativa.
+
+PUSH_AUTHORIZED:
+NO
+```
+
+## Regla de continuidad
+
+El `EXECUTION STATE` funciona como checkpoint permanente.
+
+Después de cada bloque importante:
+
+1. Actualizar `CURRENT_STEP`.
+2. Actualizar `RESUME`.
+3. Registrar `LAST_COMPLETED` cuando corresponda.
+4. Guardar cambios.
+5. Si una fase termina:
+   - validar;
+   - actualizar estado;
+   - registrar resultado;
+   - eliminar únicamente el bloque de instrucciones de la fase ya completada si hacerlo reduce contexto y no elimina reglas permanentes;
+   - commit coherente;
+   - continuar con la siguiente fase.
+
+Si el agente se queda sin tokens:
+
+1. NO reiniciar la iniciativa.
+2. NO rehacer fases anteriores.
+3. Actualizar el checkpoint antes de detenerse.
+4. Indicar exactamente:
+   - fase;
+   - paso;
+   - archivo/sistema afectado;
+   - qué está terminado;
+   - qué falta;
+   - dónde continuar.
+
+El siguiente agente debe continuar desde `CURRENT_PHASE`, `CURRENT_STEP` y `RESUME`.
+
+---
+
+# 1. OBJETIVO GENERAL
+
+Realizar una auditoría integral de VINOVA PRO y producir una documentación maestra única y actualizada que represente el sistema real.
+
+La auditoría debe revisar:
+
+- arquitectura;
+- backend;
+- frontend;
+- base de datos;
+- modelos;
+- migraciones;
+- autenticación;
+- autorización;
+- roles;
+- permisos;
+- scopes;
+- sucursales;
+- ownership;
+- módulos;
+- feature flags;
+- URLs;
+- vistas;
+- APIs;
+- formularios;
+- servicios;
+- Celery;
+- Redis;
+- notificaciones;
+- uploads;
+- exports;
+- dashboards;
+- auditoría;
+- seguridad;
+- integridad;
+- concurrencia;
+- rendimiento;
+- responsive;
+- Light/Dark;
+- UI/UX;
+- flujos completos;
+- errores;
+- estados inválidos;
+- permisos insuficientes;
+- exposición de datos;
+- deployment;
+- configuración;
+- documentación;
+- deuda técnica;
+- inconsistencias entre documentación y código.
+
+No asumir que porque una funcionalidad existe en documentación está correctamente implementada.
+
+La fuente principal de verdad será:
+
+1. código actual;
+2. comportamiento real de la aplicación;
+3. base de datos QA;
+4. tests;
+5. E2E;
+6. configuración actual;
+7. documentación existente.
+
+La documentación anterior puede estar desactualizada.
+
+---
+
+# 2. PRODUCTO — VINOVA PRO
+
+VINOVA PRO NO ES SAAS.
+
+## Modelo de instalación
+
+Una instalación completa de VINOVA PRO pertenece a una sola empresa u organización.
+
+Puede existir:
+
+- una o varias sucursales;
+- múltiples usuarios;
+- administradores;
+- gerentes;
+- vendedores;
+- trabajadores;
+- departamentos;
+- configuraciones;
+- permisos;
+- módulos opcionales;
+- responsables de registros.
+
+Pero una instalación no debe compartir datos de empresas independientes.
+
+## NO implementar tenancy innecesario
+
+NO introducir para resolver este concepto:
+
+- tenant routing;
+- tenant schemas;
+- tenant databases;
+- tenant domains;
+- `tenant_id`;
+- nuevos `company_id` únicamente para convertir el sistema en SaaS;
+- aislamiento artificial por empresa dentro de una misma instalación.
 
-==================================================
-0. EXECUTION STATE — READ FIRST
-==================================================
+Si existen actualmente modelos como `Company`, `Organization` u otros conceptos similares:
+
+- auditarlos;
+- documentar su función real;
+- no eliminarlos automáticamente;
+- no refactorizarlos únicamente por esta regla.
 
-CURRENT_PHASE: FASE 15
-PHASE_STATUS: INCOMPLETE/BLOCKED
-CURRENT_STEP: F15-1
-LAST_COMPLETED: F14
-SUSPENDED_PHASE: FASE 16 — TRABAJO INDEPENDIENTE DE ASSETS COMPLETADO; validacion fotografica final pendiente tras F15
-RESUME: F15-1 sigue INCOMPLETA/BLOQUEADA porque faltan los assets fotograficos finales; no llamar a la API ni reemplazar placeholders. Se conservaron las ranuras existentes y se preparo su integracion opcional: colocar los archivos definidos en docs/ui/final-assets-manifest.md los activa sin cambiar layouts; las fotos de vehiculos siguen usando los registros de medios existentes. F16 queda terminada en todo lo realizable sin esos archivos: Home, catalogo, detalle, Servicios, Nosotros, Contacto, Login, dashboard y 9 rutas staff verificadas. Evidencia: 42 capturas publicas, 6 de dashboard, 12 de anchors y 36 de modulos en run/ui/f16-final-*; tres viewports 1440x900, 768x1024, 390x844 y ambos temas; 0 overflow, 0 errores HTTP y 0 errores JS. Comparacion contra docs/ui/reference-v2.png y sus paneles realizada; las diferencias dependientes de fotografia siguen pendientes. Validacion: manage.py check y regresion E2E 21/21 pasan. Al recibir los archivos, reanudar F15-1, integrarlos y validar recortes, contraste, responsive y dark mode; despues completar el cierre fotografico de F16 y preparar la revision visual final. Unico pendiente de la iniciativa: assets finales F15 + su integracion y validacion final. No declarar VISUAL APPROVED.
+El aislamiento funcional debe basarse en:
 
-REGLA:
+- sucursal;
+- usuario;
+- rol;
+- permisos;
+- ownership;
+- responsabilidad del registro;
+- alcance funcional;
+- módulos habilitados.
 
-Este bloque es el estado oficial de la iniciativa.
+---
 
-NO inferir la fase por:
-- commits
-- fechas
-- archivos modificados
-- memoria del agente
-- reportes anteriores
+# 3. FILOSOFÍA DEL PRODUCTO
 
-Usar siempre este estado.
+VINOVA PRO debe adaptarse a la organización.
 
-Si PHASE_STATUS = IN_PROGRESS:
-reanudar CURRENT_PHASE desde CURRENT_STEP.
+> **“VINOVA debe adaptarse a la organización. La organización no debe adaptarse obligatoriamente a VINOVA.”**
 
-Si PHASE_STATUS = READY:
-iniciar CURRENT_PHASE.
+La plataforma debe ser:
 
-NO revisar fases eliminadas.
+- modular;
+- configurable;
+- mantenible;
+- profesional;
+- segura;
+- escalable dentro del modelo single-tenant;
+- visualmente consistente;
+- preparada para diferentes tipos de organizaciones automotrices.
 
-==================================================
-1. OBJETIVO
-==================================================
+Una organización puede, por ejemplo:
 
-Reconstruir visualmente VINOVA PRO tomando como referencia
-principal la imagen proporcionada por el usuario.
+- utilizar solamente ventas;
+- utilizar ventas + inventario;
+- utilizar CRM;
+- utilizar facturación;
+- activar postventa;
+- desactivar completamente mantenimiento;
+- desactivar 3D;
+- configurar sucursales;
+- configurar permisos;
+- configurar roles;
+- configurar módulos.
 
-La referencia es una ESPECIFICACIÓN VISUAL, no inspiración.
+---
 
-Objetivo:
+# 4. MÓDULOS OPCIONALES
 
-- alta fidelidad visual
-- CSS modular
-- responsive real
-- Light/Dark
-- identidad automotriz corporativa
-- componentes consistentes
-- mantener funcionalidad existente
+Los módulos opcionales deben poder activarse/desactivarse mediante configuración.
 
-La implementación debe adaptarse a la referencia.
+Cuando un módulo está OFF debe desaparecer o quedar bloqueado de forma coherente en:
 
-NO hacer que la referencia se adapte a la implementación.
+- navegación;
+- dashboards;
+- botones;
+- formularios;
+- acciones;
+- endpoints;
+- backend;
+- APIs;
+- Celery;
+- notificaciones;
+- tareas programadas;
+- URLs directas;
+- accesos por permisos.
 
-==================================================
-2. REFERENCIA CANÓNICA
-==================================================
+No basta con ocultar un botón mediante CSS.
 
-REFERENCE_FILE:
+No confiar exclusivamente en:
 
-docs/ui/reference-v2.png
+- JavaScript;
+- templates;
+- navegación;
+- UI.
 
-Debe contener exactamente la imagen de referencia entregada
-por el usuario.
+El backend debe proteger también la funcionalidad.
 
-No modificarla.
+## Regla
 
-IMPORTANTE:
+Una feature flag debe tener comportamiento real.
 
-La imagen es un COLLAGE de 8 pantallas.
+---
 
-NO implementar el collage.
+# 5. FUNCIONALIDADES Y DECISIONES DE PRODUCTO
 
-Reconstruir cada pantalla como una página independiente.
+## Mantenimiento / Postventa
 
-Las etiquetas:
+Postventa es opcional.
 
-01. Inicio / Home
-02. Catálogo
-03. Detalle
-04. Servicios
-05. Nosotros
-06. Contacto
-07. Login
-08. Dashboard
+No asumir que todas las organizaciones necesitan:
 
-son anotaciones de la referencia y NO forman parte de la UI.
+- mantenimiento;
+- planes de mantenimiento;
+- intervalos universales;
+- recordatorios automáticos basados en kilometraje.
 
-La zona exterior del collage tampoco forma parte de la UI.
+No implementar estas reglas como obligación universal.
 
-==================================================
-3. OBJETIVO VISUAL GLOBAL
-==================================================
+## 3D
 
-VINOVA debe parecer:
+El visor 3D es opcional.
 
-- plataforma automotriz empresarial
-- corporativa
-- moderna
-- limpia
-- profesional
-- premium
-- precisa
-- tecnológica
-- accesible
+Si está desactivado:
 
-NO utilizar:
+- no debe cargar;
+- no debe aparecer;
+- no debe romper la página;
+- no debe descargar innecesariamente sus recursos.
 
-- cyberpunk
-- neon
-- RGB
-- gamer
-- glow excesivo
-- sombras fluorescentes
-- gradientes futuristas
-- glassmorphism excesivo
-- estética SaaS genérica
+## SRI
 
-La referencia tiene prioridad sobre cualquier interpretación.
+La integración SRI actual no es parte obligatoria del producto.
 
-==================================================
-4. REFERENCIA GEOMÉTRICA
-==================================================
+Si existe scaffold relacionado:
 
-Viewport principal de validación:
+- mantenerlo desacoplado;
+- no convertirlo en dependencia central;
+- no activar integraciones externas por defecto.
 
-1440x900
+Puede existir posteriormente como integración opcional.
 
-Responsive mínimo:
+## WhatsApp / Chat interno
 
-390x844
-768x1024
-1440x900
+No implementar chat interno tipo WhatsApp.
 
-Targets generales iniciales:
+Sí pueden existir:
 
-Public header:
-64–72px
+- recordatorios;
+- notificaciones;
+- comunicaciones;
+- campañas;
+- mensajes promocionales;
+- mensajes personalizados al cliente.
 
-Staff sidebar desktop:
-aprox. 230–250px
+---
 
-Container público:
-aprox. 1180–1240px
+# 6. REGLAS DE SEGURIDAD DE ARCHIVOS Y DATOS
 
-Cards:
-radius aproximado 8–14px
+## Nunca modificar
 
-Buttons:
-aprox. 38–44px de alto
+No modificar, eliminar, sobrescribir ni limpiar:
 
-Inputs:
-aprox. 38–44px de alto
-
-La medida final debe ajustarse mediante comparación visual.
-
-NO aceptar diferencias grandes de:
-
-- ancho
-- alto
-- proporción
-- alineación
-- spacing
-- wrapping
-
-==================================================
-5. PALETA VISUAL CANÓNICA
-==================================================
-
-Centralizar mediante CSS variables.
-
-Primary:
-#006BC7
-
-Primary hover:
-#0057A8
-
-Primary dark:
-#004C96
-
-Navy:
-#0B1F3A
-
-Navy dark:
-#07172B
-
-Text:
-#0B1F3A
-
-Text secondary:
-#52647A
-
-Text muted:
-#718096
-
-Background:
-#F7F9FC
-
-Background blue:
-#EEF6FD
-
-Surface:
-#FFFFFF
-
-Surface soft:
-#F4F8FC
-
-Border:
-#DCE6F0
-
-Success:
-#18B67A
-
-Info/Cyan:
-#18A7D8
-
-Violet:
-#7657E8
-
-Warning:
-#F2A93B
-
-Danger:
-#D94B5B
-
-Dark surface:
-#101D2E
-
-Dark surface 2:
-#16263A
-
-Dark border:
-#2A3B50
-
-Dark text:
-#F5F8FC
-
-Dark muted:
-#AAB8C8
-
-REGLA:
-
-No repetir hexadecimales arbitrariamente.
-
-Usar tokens.
-
-Si la comparación visual demuestra que un valor necesita ajuste,
-ajustar el token central, no crear excepciones.
-
-==================================================
-6. TIPOGRAFÍA
-==================================================
-
-La tipografía debe ser:
-
-- moderna
-- limpia
-- corporativa
-- altamente legible
-
-Mantener la familia ya existente si visualmente corresponde.
-
-Centralizar:
-
-font-family
-font-size
-font-weight
-line-height
-letter-spacing
-
-Jerarquía aproximada:
-
-body:
-14–16px
-
-small:
-12–13px
-
-h1 público:
-42–56px desktop
-
-hero h1:
-48–64px desktop
-
-h2:
-30–40px
-
-h3:
-20–26px
-
-mobile:
-reducir proporcionalmente sin perder jerarquía.
-
-No permitir:
-
-- texto cortado
-- wrapping accidental
-- títulos verticales involuntarios
-- columnas demasiado estrechas
-
-==================================================
-7. SPACING
-==================================================
-
-Usar escala centralizada:
-
-4
-8
-12
-16
-20
-24
-32
-40
-48
-64
-80
-
-Crear tokens.
-
-Evitar valores arbitrarios repetidos.
-
-El spacing final debe seguir la referencia.
-
-==================================================
-8. RADIOS / BORDERS / SHADOWS
-==================================================
-
-Radius:
-
-sm:
-6px
-
-md:
-8px
-
-lg:
-12px
-
-xl:
-16px
-
-pill:
-999px
-
-Borders:
-
-1px sólidos y suaves.
-
-Shadows:
-
-sutiles y neutrales.
-
-NO utilizar:
-
-- glow
-- sombras RGB
-- sombras azules intensas
-- múltiples sombras innecesarias
-
-==================================================
-9. CSS ARCHITECTURE
-==================================================
-
-Mantener CSS modular.
-
-Arquitectura conceptual:
-
-static/css/ui/
-    core/
-    components/
-    layouts/
-    pages/
-    responsive/
-    themes/
-
-CORE:
+```text
+.env
+.env.*
+nd.txt
+credenciales
 tokens
-reset
-base
-typography
+API keys
+certificados
+claves privadas
+bases de datos reales
+volúmenes
+backups reales
+media real
+private real
+```
 
-COMPONENTS:
-buttons
-inputs
-cards
-badges
-header
-navigation
-sidebar
-drawer
-modal
-tabs
-tables
-filters
-vehicle-card
-service-card
-forms
-KPI
+Excepto cuando una acción explícita del usuario autorice una modificación concreta.
 
-LAYOUTS:
-public
-staff
-auth
-containers
-grids
+## nd.txt
 
-PAGES:
-home
-catalog
-vehicle-detail
-services
-about
-contact
-login
-dashboard
-staff modules
+`nd.txt` es PERSONAL y está FUERA DE ALCANCE.
 
-RESPONSIVE:
-breakpoints
-mobile
-tablet
-responsive utilities
+REGLAS ABSOLUTAS:
 
-THEMES:
-light
-dark
+- no leerlo;
+- no inspeccionarlo;
+- no imprimirlo;
+- no modificarlo;
+- no moverlo;
+- no eliminarlo;
+- no limpiarlo;
+- no versionarlo;
+- no revisar su contenido;
+- no reportar su contenido;
+- no bloquear trabajo por su existencia.
 
-NO crear nuevamente un CSS monolítico.
+No mencionarlo en reportes salvo que sea estrictamente necesario indicar que está protegido y fuera de alcance.
 
-NO reactivar CSS legacy sin comprobar dependencias.
+---
 
-NO usar !important como parche.
+# 7. CREDENCIALES DE QA
 
-==================================================
-10. COMPONENTES
-==================================================
+Las cuentas QA existentes pueden utilizarse para probar la aplicación.
 
-Componentes compartidos deben tener una única base visual.
+REGLAS:
 
-Especialmente:
+- preservar las cuentas;
+- no eliminar credenciales;
+- no cambiar contraseñas salvo necesidad explícita;
+- no imprimir contraseñas;
+- no incluir contraseñas en documentación;
+- no incluir tokens en screenshots;
+- no incluir secretos en reportes;
+- no subir credenciales al repositorio.
 
-- public header
-- staff sidebar
-- mobile drawer
-- buttons
-- inputs
-- cards
-- badges
-- filters
-- tables
-- modals
-- vehicle cards
-- service cards
-- KPI cards
-- forms
+Si existe un archivo local con credenciales QA:
 
-Si el mismo componente aparece en varias páginas:
+- conservarlo;
+- no versionarlo;
+- no imprimirlo;
+- no copiar sus secretos al master document.
 
-misma base visual.
+---
 
-Las diferencias deben venir de variantes/tokens,
-no de duplicación.
-
-==================================================
-11. RESPONSIVE
-==================================================
-
-Responsive = recomposición.
-
-NO simplemente reducir Desktop.
-
-Mobile debe poder cambiar:
-
-- navegación
-- sidebar
-- grids
-- filtros
-- formularios
-- tablas
-- modales
-- imágenes
-- botones
-
-NO permitir:
-
-- overflow horizontal accidental
-- contenido cortado
-- sidebar permanente ocupando toda la pantalla
-- header excesivamente alto
-- botones fuera de viewport
-- tablas inutilizables
-
-Staff mobile:
-
-sidebar => drawer/off-canvas.
-
-Public mobile:
-
-header => navegación compacta/drawer.
-
-==================================================
-12. IMÁGENES
-==================================================
-
-Las fotografías forman parte de la composición.
-
-Assets principales:
-
-- hero Home
-- vehículos
-- showroom
-- workshop
-- contacto
-- login
-
-Referencia visual:
-
-Home:
-SUV Hyundai Tucson plateado + showroom moderno.
-
-Detalle:
-vehículo protagonista + galería.
-
-Servicios:
-taller automotriz + técnico.
-
-Nosotros:
-showroom moderno.
-
-Contacto:
-fachada/sucursal.
-
-Login:
-vehículo oscuro / ambiente nocturno.
-
-No deformar imágenes.
-
-Usar:
-
-object-fit
-object-position
-
-y overlays/masks cuando sean necesarios.
-
-NO incrustar texto obligatorio dentro de la imagen.
-
-==================================================
-13. DARK MODE
-==================================================
-
-Dark mode debe conservar el lenguaje corporativo.
-
-Base:
-
-navy
-graphite
-dark surfaces
-light text
-corporate blue
-
-NO:
-
-black + neon
-cyan glow
-RGB
-gaming aesthetic
-
-El Light Mode de la referencia tiene prioridad durante
-la reconstrucción inicial.
-
-==================================================
-14. FUNCIONALIDAD
-==================================================
-
-No modificar innecesariamente:
-
-- backend
-- modelos
-- permisos
-- autenticación
-- autorización
-- ventas
-- inventario
-- CRM
-- facturación
-- APIs
-- Celery
-- seguridad
-
-La UI debe representar funcionalidad existente.
-
-NO inventar funcionalidades solo para parecerse a la imagen.
-
-Los datos de la referencia son ejemplos visuales.
-
-NO hardcodear precios, usuarios, estadísticas, etc.
-
-==================================================
-15. SEGURIDAD
-==================================================
-
-Nunca sacrificar:
-
-- autenticación
-- autorización
-- permisos
-- CSRF
-- CSP
-- sesiones
-- scopes
-- validaciones
-- uploads
-
-No introducir scripts inline inseguros.
-
-==================================================
-16. DESARROLLO AUTÓNOMO
-==================================================
-
-Durante esta iniciativa NO solicitar revisión humana
-al terminar cada fase.
-
-El agente debe:
-
-INSPECTAR
-→ IMPLEMENTAR
-→ TEST
-→ SCREENSHOT
-→ COMPARAR
-→ CORREGIR
-→ REGRESIÓN
-→ COMMIT
-→ SIGUIENTE FASE
-
-Continuar automáticamente.
-
-Preguntar únicamente por:
-
-- bloqueo real
-- decisión funcional inexistente
-- riesgo destructivo
-- pérdida de datos
-- credenciales
-- cambio arquitectónico mayor
-
-==================================================
-17. VALIDACIÓN VISUAL
-==================================================
-
-Tests técnicos NO equivalen a fidelidad visual.
-
-Validar visualmente:
-
-- geometría
-- layout
-- proporciones
-- spacing
-- tipografía
-- colores
-- imágenes
-- iconos
-- bordes
-- sombras
-- responsive
-- contraste
-- estados
-
-Capturar screenshots reales.
-
-Comparar contra:
-
-docs/ui/reference-v2.png
-
-No declarar VISUAL APPROVED.
-
-Solo:
-
-TECHNICAL UI PASS
-
-hasta finalizar toda la roadmap.
-
-La aprobación visual final corresponde al usuario.
-
-==================================================
-18. HANDOFF OPENCODE → CODEX
-==================================================
-
-El estado de AGENTS.md es la fuente de verdad.
-
-Si OpenCode se queda sin tokens:
-
-NO rehacer auditoría completa.
-
-Codex debe:
-
-1. leer STATE;
-2. identificar CURRENT_PHASE;
-3. identificar CURRENT_STEP;
-4. leer únicamente esa fase;
-5. revisar git status/diff;
-6. revisar únicamente archivos relacionados;
-7. continuar.
-
-NO revisar fases anteriores salvo evidencia de regresión.
-
-NO reiniciar la iniciativa.
-
-NO revertir trabajo.
-
-==================================================
-19. CHECKPOINTS
-==================================================
-
-Si una fase tiene varios pasos:
-
-actualizar:
-
-CURRENT_STEP
-RESUME
-
-después de cada bloque importante.
-
-Ejemplo:
-
-CURRENT_PHASE: FASE 4
-PHASE_STATUS: IN_PROGRESS
-CURRENT_STEP: F4-2
-RESUME: "Header y filtros terminados; falta grid de vehículos."
-
-Si el agente se queda sin tokens aquí,
-el siguiente agente continúa desde ese punto.
-
-No hacer commits por cada checkpoint.
-
-El checkpoint puede quedar sin commit.
-
-==================================================
-20. FINALIZACIÓN DE FASE
-==================================================
-
-Una fase solo termina cuando:
-
-[ ] implementación completa
-[ ] comparación visual realizada
-[ ] problemas visuales corregidos
-[ ] responsive validado si corresponde
-[ ] regresiones verificadas
-[ ] tests relevantes pasan
-[ ] screenshot final de fase
-[ ] código limpio
-
-Después:
-
-1. actualizar LAST_COMPLETED;
-2. cambiar CURRENT_PHASE;
-3. cambiar CURRENT_STEP;
-4. cambiar PHASE_STATUS a READY;
-5. eliminar SOLO el bloque de la fase terminada;
-6. commit de código + AGENTS;
-7. continuar inmediatamente.
-
-NO eliminar reglas permanentes.
-
-NO eliminar fases futuras.
-
-NO renumerar fases.
-
-==================================================
-21. REGLA DE ELIMINACIÓN DE FASE
-==================================================
-
-Cada fase estará delimitada:
-
-BEGIN PHASE FXX
-...
-END PHASE FXX
-
-Al terminar:
-
-ELIMINAR TODO ese bloque.
-
-Esto reduce progresivamente el tamaño de AGENTS.md.
-
-NO borrar:
-
-- STATE
-- reglas permanentes
-- tokens
-- arquitectura
-- fases pendientes
-
-==================================================
-22. SI HAY REGRESIÓN
-==================================================
-
-Si una modificación rompe una fase anterior:
-
-hacer el mínimo fix necesario.
-
-NO reabrir toda la fase anterior.
-
-NO rehacer auditoría completa.
-
-Después volver a CURRENT_PHASE.
-
-==================================================
-23. GIT
-==================================================
+# 8. GIT Y PROTECCIÓN DEL REPOSITORIO
 
 Antes de modificar:
 
+```text
 git status
 git branch
+git diff
+```
 
-Preservar cambios existentes.
+Preservar cualquier trabajo existente.
 
-NO utilizar sin autorización:
+Nunca asumir que cambios no commiteados son basura.
 
+## PROHIBIDO sin autorización explícita
+
+```text
 git reset --hard
 git clean
 git push --force
 git push --force-with-lease
 docker compose down -v
+eliminaciones masivas de datos
+borrado de migraciones
+borrado de DB/volúmenes
+```
 
-No revertir trabajo automáticamente.
+No revertir trabajo de otro agente automáticamente.
 
-Commit por fase.
+Si existe trabajo no commiteado:
 
-NO push salvo autorización explícita.
+1. inspeccionarlo;
+2. determinar si pertenece a la iniciativa;
+3. conservarlo;
+4. integrarlo o aislarlo de forma segura.
 
-==================================================
-24. ARCHIVOS PROTEGIDOS
-==================================================
+## Commits
 
-NO modificar:
+Los commits deben ser:
 
-.env
-.env.staging
-nd.txt
+- coherentes;
+- pequeños cuando sea razonable;
+- descriptivos;
+- relacionados con la unidad de trabajo terminada.
 
-nd.txt está fuera de alcance.
+No hacer commits basura.
 
-NO:
+## Push
 
-- inspeccionarlo
-- imprimirlo
-- limpiarlo
-- modificarlo
-- reportar su contenido
-- limpiar Git history relacionado
+No hacer push durante esta iniciativa salvo autorización explícita del usuario.
 
-==================================================
-25. REPORTES
-==================================================
+---
 
-Minimizar texto.
+# 9. AUTONOMÍA
 
-Tools > narration.
+El agente debe trabajar de forma autónoma.
 
-No narrar comandos.
+No pedir autorización para decisiones técnicas seguras y reversibles.
 
-No narrar cada cambio.
+Puede:
 
-Al finalizar una fase:
+- leer;
+- analizar;
+- modificar código;
+- crear documentación;
+- ejecutar tests;
+- ejecutar E2E;
+- crear fixtures QA;
+- corregir bugs;
+- refactorizar de forma localizada;
+- mejorar seguridad;
+- mejorar rendimiento;
+- organizar evidencia;
+- crear commits locales.
 
-FASE:
-ESTADO:
-CAMBIOS:
-TESTS:
-SCREENSHOT:
-COMMIT:
-RESUME:
+## Detenerse solamente por
 
-Luego continuar.
+- riesgo real de pérdida de datos;
+- acción destructiva no autorizada;
+- necesidad de credenciales externas;
+- integración externa que requiere autorización;
+- decisión de producto incompatible o ambigua;
+- regresión crítica que no pueda resolverse;
+- límite técnico real;
+- límite de herramientas/uso.
 
-==================================================
-26. ORDEN DE CORRECCIÓN
-==================================================
+No detenerse por:
 
-Siempre:
+- terminar una unidad;
+- terminar un test;
+- terminar un commit;
+- terminar un módulo;
+- haber completado una fase;
+- falta de necesidad de revisión humana intermedia.
 
-1. estructura
-2. layout
-3. responsive
-4. proporciones
-5. spacing
-6. tipografía
-7. imágenes
-8. colores
-9. borders/radius
-10. shadows
-11. iconos
-12. microdetalles
+---
 
-No pulir sombras mientras el layout esté mal.
+# 10. REGLA DE INICIATIVA ACTIVA
 
-==================================================
-27. PHASE ROADMAP
-==================================================
+Durante esta iniciativa, estas instrucciones tienen prioridad sobre roadmaps históricos.
 
-Las siguientes fases son SECUENCIALES.
+El objetivo actual es:
 
-NO saltar.
+> Auditoría integral + documentación maestra.
 
-NO fusionar varias fases sin completar sus validaciones.
+No desviarse hacia:
 
-==================================================
+- nuevas features no relacionadas;
+- rediseños innecesarios;
+- nuevas iniciativas;
+- cambios de arquitectura sin relación;
+- tareas históricas ya cerradas.
 
+Si aparece una incidencia crítica relacionada:
 
-==================================================
+- corregirla;
+- probarla;
+- documentarla;
+- continuar.
 
+Si aparece una tarea no crítica y no relacionada:
 
-==================================================
+- registrarla como pendiente;
+- no convertirla en nueva iniciativa.
 
+---
 
-==================================================
+# 11. DOCUMENTACIÓN MAESTRA
 
+Crear y mantener:
 
-==================================================
+```text
+docs/VINOVA_PRO_MASTER_DOCUMENTATION.md
+```
 
+Este será el documento central.
 
-==================================================
+Debe consolidar la información realmente existente.
 
+No copiar ciegamente documentación vieja.
 
-==================================================
+Si existe contradicción:
 
+```text
+CÓDIGO / COMPORTAMIENTO REAL > DOCUMENTACIÓN ANTIGUA
+```
 
-==================================================
+La contradicción debe quedar registrada.
 
+Cuando algo no pueda comprobarse:
 
-==================================================
+```text
+NO VERIFICADO
+```
 
+No inventar información.
 
-==================================================
-BEGIN PHASE F15
-FINAL ASSETS
-==================================================
+---
 
-Integrar assets definitivos.
+# 12. CONTENIDO MÍNIMO DEL MASTER DOCUMENT
 
-Prioridad:
+El documento debe cubrir:
 
-1. logo
-2. Home hero
-3. vehículos
-4. showroom
-5. workshop
-6. contacto
-7. login
+## 12.1 Identidad
 
-Validar:
+- nombre;
+- versión;
+- propósito;
+- modelo single-tenant;
+- alcance;
+- filosofía.
 
-- resolución
-- crop
-- object-position
-- contraste
-- integración con fondo
-- overlays
+## 12.2 Arquitectura
 
-No permitir placeholders dominantes en la versión final.
+- arquitectura general;
+- frontend;
+- backend;
+- DB;
+- Redis;
+- Celery;
+- almacenamiento;
+- integraciones;
+- deployment.
 
-==================================================
-END PHASE F15
+## 12.3 Stack
 
+Documentar las tecnologías reales encontradas.
 
-==================================================
-BEGIN PHASE F16
-FINAL VISUAL POLISH
-==================================================
+## 12.4 Estructura
 
-Última fase.
+Documentar:
 
-Comparar todas las pantallas contra la referencia.
+- apps;
+- módulos;
+- templates;
+- static;
+- servicios;
+- APIs;
+- commands;
+- tasks;
+- tests;
+- configuración.
 
-Ajustar:
+## 12.5 Instalación
 
-- 1–3px spacing
-- tamaños
-- line-height
-- alineaciones
-- botones
-- inputs
-- cards
-- imágenes
-- crop
-- colores
-- borders
-- radius
-- shadows
-- iconos
-- jerarquía
+Documentar:
 
-Validar:
+- entorno local;
+- staging;
+- producción;
+- Docker;
+- variables necesarias;
+- comandos;
+- migraciones;
+- seeds;
+- servicios.
 
-Home
-Catálogo
-Detalle
-Servicios
-Nosotros
-Contacto
-Login
-Dashboard
+Nunca incluir secretos reales.
 
-Desktop + mobile.
+## 12.6 Base de datos
 
-Ejecutar regresión completa.
+Documentar:
 
-Crear screenshots finales.
+- modelos;
+- relaciones;
+- constraints;
+- índices;
+- claves;
+- migraciones;
+- integridad;
+- ownership;
+- scopes.
 
-NO modificar funcionalidad salvo regresión causada por la UI.
+## 12.7 Autenticación
 
-Al completar:
+Documentar:
 
-- actualizar STATE
-- no eliminar F16 hasta validar completamente
-- commit final
-- dejar `PHASE_STATUS: COMPLETE`
+- login;
+- logout;
+- sesiones;
+- cookies;
+- recuperación;
+- seguridad;
+- expiración;
+- restricciones.
 
-Solo después de esto:
+## 12.8 Autorización
 
-SOLICITAR REVISIÓN VISUAL DEL USUARIO.
+Documentar:
 
-==================================================
-END PHASE F16
-==================================================
+- roles;
+- permisos;
+- scopes;
+- sucursales;
+- ownership;
+- acceso horizontal;
+- acceso vertical;
+- acciones críticas.
+
+## 12.9 Módulos
+
+Documentar cada módulo:
+
+- propósito;
+- rutas;
+- vistas;
+- servicios;
+- modelos;
+- permisos;
+- configuración;
+- dependencias;
+- estados.
+
+## 12.10 Frontend
+
+Documentar:
+
+- layouts;
+- componentes;
+- CSS;
+- JS;
+- templates;
+- responsive;
+- temas;
+- navegación;
+- modales;
+- formularios.
+
+## 12.11 Backend
+
+Documentar:
+
+- views;
+- forms;
+- services;
+- APIs;
+- commands;
+- tasks;
+- validaciones.
+
+## 12.12 Celery / Redis
+
+Documentar:
+
+- tasks;
+- periodicidad;
+- retries;
+- idempotencia;
+- dependencias;
+- fallos.
+
+## 12.13 Uploads
+
+Documentar:
+
+- tipos;
+- validación;
+- MIME;
+- firma;
+- tamaño;
+- almacenamiento;
+- permisos;
+- descarga.
+
+## 12.14 Exportaciones
+
+Documentar:
+
+- PDF;
+- XLSX;
+- CSV;
+- otros formatos existentes;
+- permisos;
+- alcance de datos.
+
+## 12.15 Notificaciones
+
+Documentar:
+
+- tipos;
+- triggers;
+- destinatarios;
+- persistencia;
+- tareas;
+- configuración.
+
+## 12.16 Auditoría
+
+Documentar:
+
+- eventos;
+- actores;
+- registros;
+- trazabilidad;
+- retención.
+
+## 12.17 Seguridad
+
+Documentar:
+
+- CSRF;
+- XSS;
+- SQLi;
+- IDOR;
+- autorización;
+- sesiones;
+- cookies;
+- uploads;
+- rate limiting;
+- CSP;
+- headers;
+- secretos;
+- logging.
+
+## 12.18 Concurrencia
+
+Documentar operaciones críticas:
+
+- reservas;
+- ventas;
+- conversiones;
+- inventario;
+- pagos;
+- estados;
+- asignaciones;
+- acciones simultáneas.
+
+## 12.19 Rendimiento
+
+Documentar:
+
+- consultas;
+- N+1;
+- índices;
+- caché;
+- assets;
+- cargas;
+- endpoints;
+- páginas críticas.
+
+## 12.20 Testing
+
+Documentar:
+
+- unit;
+- integration;
+- Django checks;
+- migrations;
+- E2E;
+- Playwright;
+- PostgreSQL;
+- concurrencia;
+- seguridad.
+
+## 12.21 Deployment
+
+Documentar:
+
+- Docker;
+- staging;
+- producción;
+- health checks;
+- preflight;
+- validaciones;
+- rollback seguro.
+
+## 12.22 Problemas
+
+Documentar:
+
+- bugs encontrados;
+- bugs corregidos;
+- deuda técnica;
+- limitaciones;
+- pendientes;
+- NO VERIFICADO.
+
+---
+
+# 13. MATRIZ DE ROLES
+
+Crear una matriz real de:
+
+```text
+ROL
+↓
+MÓDULO
+↓
+TAB
+↓
+URL
+↓
+VIEW
+↓
+SERVICE
+↓
+API
+↓
+DB
+↓
+ACCIÓN
+↓
+PERMISO
+↓
+SCOPE
+↓
+RESULTADO
+```
+
+No limitar la auditoría a “el botón aparece”.
+
+Debe comprobarse:
+
+- UI;
+- URL directa;
+- request;
+- backend;
+- servicio;
+- DB;
+- respuesta.
+
+---
+
+# 14. PRINCIPIO DE DENY-BY-DEFAULT
+
+Toda acción sensible debe estar protegida.
+
+No confiar únicamente en:
+
+- ocultar botones;
+- templates;
+- JavaScript;
+- navegación.
+
+Debe existir autorización real en backend.
+
+Comprobar especialmente:
+
+- GET sensible;
+- POST;
+- PUT;
+- PATCH;
+- DELETE;
+- acciones masivas;
+- exports;
+- descargas;
+- uploads;
+- cambios de estado;
+- asignaciones;
+- administración.
+
+---
+
+# 15. AUDITORÍA DE ROLES
+
+Identificar todos los roles reales existentes.
+
+Para CADA rol:
+
+1. iniciar sesión;
+2. comprobar dashboard;
+3. comprobar navegación;
+4. recorrer cada tab;
+5. abrir cada subpágina;
+6. abrir detalles;
+7. abrir formularios;
+8. abrir modales;
+9. utilizar búsquedas;
+10. usar filtros;
+11. probar paginación;
+12. probar exports;
+13. probar uploads;
+14. probar acciones;
+15. probar cambios de estado;
+16. comprobar errores;
+17. comprobar estados vacíos;
+18. comprobar loading;
+19. comprobar validaciones;
+20. comprobar permisos.
+
+Además:
+
+### Probar lo que el rol NO debe poder hacer.
+
+Intentar de forma controlada:
+
+- URL directa;
+- ID de otro registro;
+- otra sucursal;
+- acción administrativa;
+- API;
+- POST directo;
+- PATCH directo;
+- DELETE directo;
+- export no permitido;
+- descarga no permitida.
+
+Resultado esperado:
+
+```text
+DENEGADO
+```
+
+No basta con que el botón no aparezca.
+
+---
+
+# 16. AUDITORÍA DE SUCURSALES Y SCOPES
+
+Cuando existan restricciones por sucursal:
+
+Comprobar:
+
+- listado;
+- detalle;
+- creación;
+- edición;
+- eliminación;
+- export;
+- descarga;
+- asignación;
+- filtros;
+- APIs;
+- URLs directas.
+
+Probar:
+
+```text
+Sucursal A → registro A
+Sucursal A → registro B
+Sucursal B → registro A
+```
+
+Debe impedirse cualquier acceso no autorizado.
+
+Especial atención a:
+
+- IDOR;
+- consultas sin filtro;
+- `get_object`;
+- servicios;
+- exports;
+- endpoints;
+- AJAX/HTMX;
+- acciones masivas.
+
+---
+
+# 17. AUDITORÍA DE FLOWS
+
+Para cada flujo importante comprobar:
+
+## Happy path
+
+```text
+inicio → acción → validación → persistencia → resultado
+```
+
+## Datos inválidos
+
+- campos vacíos;
+- formatos inválidos;
+- valores negativos;
+- valores imposibles;
+- relaciones inexistentes.
+
+## Datos incompletos
+
+## Duplicados
+
+## Registro inexistente
+
+## Estado incompatible
+
+## Permiso insuficiente
+
+## Repetición de operación
+
+## Cancelación
+
+## Error de servidor
+
+## Concurrencia
+
+Cuando sea relevante probar simultáneamente:
+
+- dos ventas;
+- dos reservas;
+- dos conversiones;
+- dos asignaciones;
+- dos cambios de estado;
+- dos operaciones de inventario.
+
+---
+
+# 18. SEGURIDAD
+
+Realizar auditoría defensiva.
+
+## Authentication
+
+Comprobar:
+
+- login;
+- logout;
+- sesiones;
+- expiración;
+- cookies;
+- acceso sin autenticación;
+- endpoints protegidos.
+
+## Authorization
+
+Comprobar:
+
+- horizontal privilege escalation;
+- vertical privilege escalation;
+- branch bypass;
+- ownership bypass;
+- permission bypass.
+
+## IDOR
+
+Manipular IDs únicamente en entorno QA.
+
+Ejemplo conceptual:
+
+```text
+/record/101/
+/record/102/
+```
+
+Comprobar que un usuario sin permiso no pueda acceder al 102.
+
+## CSRF
+
+Comprobar formularios y mutaciones.
+
+## XSS
+
+Comprobar inputs que se reflejan/renderizan.
+
+## SQL Injection
+
+Buscar:
+
+- concatenación de SQL;
+- filtros inseguros;
+- raw queries;
+- parámetros sin validación.
+
+No realizar ataques destructivos.
+
+## Upload security
+
+Comprobar:
+
+- extensión;
+- MIME;
+- firma real;
+- tamaño;
+- archivos falsificados;
+- archivos renombrados;
+- formatos peligrosos;
+- descarga;
+- acceso.
+
+## Session security
+
+Comprobar:
+
+- cookies;
+- Secure;
+- HttpOnly;
+- SameSite;
+- expiración.
+
+## CSP / headers
+
+Comprobar:
+
+- CSP;
+- X-Content-Type-Options;
+- Referrer-Policy;
+- frame protections;
+- otros headers existentes.
+
+## Rate limiting
+
+Comprobar donde sea relevante:
+
+- login;
+- endpoints sensibles;
+- acciones abusables.
+
+---
+
+# 19. AUDITORÍA FRONTEND
+
+Revisar:
+
+- templates;
+- layouts;
+- componentes;
+- CSS;
+- JS;
+- HTMX;
+- formularios;
+- modales;
+- tablas;
+- navegación;
+- estados;
+- errores.
+
+Buscar:
+
+- JS duplicado;
+- CSS duplicado;
+- reglas conflictivas;
+- inline scripts innecesarios;
+- inline styles innecesarios;
+- templates gigantes;
+- componentes duplicados;
+- IDs duplicados;
+- nombres ambiguos;
+- listeners duplicados;
+- cargas innecesarias.
+
+No hacer mega-refactors estéticos sin necesidad.
+
+---
+
+# 20. UI / UX
+
+La calidad visual debe comprobarse funcional y visualmente.
+
+## Estados
+
+Cada pantalla relevante debe comprobar:
+
+- normal;
+- hover cuando aplique;
+- focus;
+- disabled;
+- loading;
+- empty;
+- error;
+- success;
+- modal;
+- validación.
+
+## Responsive
+
+Validar mínimo:
+
+```text
+1440x900
+768x1024
+390x844
+```
+
+Comprobar:
+
+- overflow horizontal;
+- navegación;
+- sidebar;
+- tablas;
+- filtros;
+- formularios;
+- modales;
+- botones;
+- imágenes;
+- textos;
+- cards.
+
+No reducir simplemente todo.
+
+La interfaz debe recomponerse correctamente.
+
+## Light / Dark
+
+Comprobar ambas cuando estén disponibles.
+
+No aceptar:
+
+- texto ilegible;
+- contrastes pobres;
+- superficies incorrectas;
+- bordes invisibles;
+- iconos invisibles;
+- componentes con tema incorrecto.
+
+---
+
+# 21. VALIDACIÓN VISUAL
+
+Usar Playwright cuando sea posible.
+
+Capturar evidencia en:
+
+```text
+private/qa_reports/full-audit/
+```
+
+Organización recomendada:
+
+```text
+private/qa_reports/full-audit/
+├── role-admin/
+├── role-manager/
+├── role-sales/
+├── role-worker/
+├── role-client/
+├── auth/
+├── security/
+├── responsive/
+├── dark/
+└── bugs/
+```
+
+Usar únicamente roles realmente existentes.
+
+No inventar roles.
+
+Capturar:
+
+- login;
+- dashboard;
+- navegación;
+- cada tab accesible;
+- cada pantalla relevante;
+- detalles;
+- formularios;
+- modales;
+- estados;
+- errores;
+- accesos denegados.
+
+Nunca capturar secretos.
+
+---
+
+# 22. EVIDENCIA
+
+Cada bug debe registrar:
+
+```text
+ID:
+Título:
+Severidad:
+Rol:
+Módulo:
+Pantalla:
+URL:
+Precondiciones:
+Pasos:
+Resultado esperado:
+Resultado actual:
+Impacto:
+Causa probable:
+Evidencia:
+Estado:
+Fix:
+Regresión:
+```
+
+---
+
+# 23. SEVERIDAD
+
+## CRITICAL
+
+- pérdida de datos;
+- acceso no autorizado grave;
+- escalación de privilegios;
+- corrupción de datos;
+- vulnerabilidad grave;
+- operación comercial crítica rota.
+
+## HIGH
+
+- funcionalidad importante rota;
+- fuga de información;
+- bypass de permisos;
+- error comercial relevante;
+- flujo principal bloqueado.
+
+## MEDIUM
+
+- funcionalidad parcialmente rota;
+- error importante pero con workaround;
+- inconsistencia relevante.
+
+## LOW
+
+- problema menor;
+- UI;
+- texto;
+- detalle no crítico.
+
+## INFO
+
+- mejora;
+- deuda técnica;
+- observación;
+- documentación faltante.
+
+---
+
+# 24. CORRECCIÓN DE BUGS
+
+Cuando se encuentre un bug real:
+
+1. reproducir;
+2. aislar;
+3. determinar causa;
+4. corregir;
+5. agregar/regenerar test cuando corresponda;
+6. ejecutar regresión;
+7. documentar;
+8. continuar.
+
+No aplicar fixes cosméticos a problemas de autorización.
+
+No solucionar seguridad solamente ocultando UI.
+
+---
+
+# 25. TESTS
+
+Ejecutar los checks disponibles.
+
+Como mínimo, cuando existan:
+
+```text
+python manage.py check
+python manage.py makemigrations --check
+pytest
+ruff check .
+```
+
+Además:
+
+- tests de integración;
+- tests de permisos;
+- tests de scopes;
+- tests de concurrencia;
+- Playwright;
+- PostgreSQL real;
+- Redis/Celery cuando corresponda.
+
+No marcar como PASS un test que no pudo ejecutarse.
+
+Usar:
+
+```text
+PASS
+FAIL
+BLOCKED
+NOT VERIFIED
+```
+
+---
+
+# 26. POSTGRESQL REAL
+
+Los tests de concurrencia que dependan de PostgreSQL deben ejecutarse realmente contra PostgreSQL.
+
+No considerar suficiente SQLite cuando la funcionalidad depende de:
+
+- locking;
+- constraints;
+- transacciones;
+- concurrencia;
+- aislamiento;
+- PostgreSQL-specific behavior.
+
+Si Docker/PostgreSQL no está disponible:
+
+```text
+BLOCKED — PostgreSQL real no disponible
+```
+
+No fingir PASS.
+
+---
+
+# 27. E2E
+
+Ejecutar E2E real con navegador cuando sea posible.
+
+Comprobar:
+
+- login;
+- navegación;
+- CRUD;
+- permisos;
+- formularios;
+- modales;
+- filtros;
+- responsive;
+- theme;
+- errores;
+- flujos comerciales;
+- roles.
+
+No depender únicamente de unit tests.
+
+---
+
+# 28. PERFORMANCE
+
+Buscar:
+
+- N+1;
+- queries innecesarias;
+- `select_related`;
+- `prefetch_related`;
+- consultas duplicadas;
+- cargas innecesarias;
+- assets globales innecesarios;
+- JS global innecesario;
+- CSS global innecesario;
+- model-viewer innecesario;
+- imágenes excesivas.
+
+No hacer optimizaciones especulativas sin evidencia.
+
+---
+
+# 29. FRONTEND ARCHITECTURE
+
+Evitar:
+
+- god CSS;
+- JS monolítico;
+- templates gigantes;
+- duplicación;
+- estilos inline innecesarios;
+- scripts inline innecesarios;
+- `!important` innecesario;
+- tokens duplicados;
+- componentes ambiguos.
+
+Preferir arquitectura modular:
+
+```text
+CSS
+├── core
+├── components
+├── layouts
+├── pages
+├── responsive
+└── accessibility
+```
+
+y estructura equivalente para JS cuando corresponda.
+
+No fragmentar artificialmente.
+
+---
+
+# 30. THEME
+
+Mantener una implementación global coherente.
+
+Usar tokens/custom properties cuando corresponda.
+
+La paleta debe poder cambiarse sin reescribir toda la aplicación.
+
+Light/Dark deben ser consistentes.
+
+Evitar:
+
+- colores hardcodeados repetidos;
+- sombras de colores;
+- glow;
+- estética neon;
+- estética cyberpunk;
+- RGB gamer.
+
+El producto debe mantener estética:
+
+- corporativa;
+- automotriz;
+- profesional;
+- moderna;
+- limpia.
+
+---
+
+# 31. DATOS DE QA
+
+Usar datos QA reales para probar flujos.
+
+No:
+
+- destruir datos sin autorización;
+- borrar migraciones;
+- borrar volúmenes;
+- resetear producción;
+- ejecutar comandos destructivos.
+
+Si una prueba requiere datos especiales:
+
+- crear fixtures/datos QA;
+- documentarlos;
+- limpiarlos únicamente si es seguro y necesario.
+
+---
+
+# 32. DOCUMENTACIÓN DE CONTRADICCIONES
+
+Cuando la documentación diga una cosa y el código haga otra:
+
+Registrar:
+
+```text
+DOCUMENTACIÓN:
+...
+
+IMPLEMENTACIÓN REAL:
+...
+
+RESULTADO:
+CONTRADICCIÓN
+
+ACCIÓN:
+corregido / documentado / pendiente
+```
+
+No ocultar inconsistencias.
+
+---
+
+# 33. D0 — DESCUBRIMIENTO
+
+Objetivo:
+
+Crear mapa completo del sistema.
+
+Inventariar:
+
+- apps;
+- módulos;
+- modelos;
+- migraciones;
+- views;
+- URLs;
+- APIs;
+- templates;
+- forms;
+- services;
+- commands;
+- Celery tasks;
+- permissions;
+- roles;
+- scopes;
+- branches;
+- feature flags;
+- uploads;
+- exports;
+- dashboards;
+- integraciones;
+- configuraciones.
+
+Localizar documentación existente.
+
+Crear versión inicial de:
+
+```text
+docs/VINOVA_PRO_MASTER_DOCUMENTATION.md
+```
+
+Identificar:
+
+- roles reales;
+- cuentas QA;
+- ambientes;
+- servicios;
+- dependencias.
+
+No comenzar corrigiendo problemas aleatoriamente.
+
+Primero obtener mapa del sistema.
+
+---
+
+# 34. D1 — ARQUITECTURA Y DOCUMENTACIÓN
+
+Comparar:
+
+```text
+docs
+vs
+código
+vs
+configuración
+vs
+comportamiento
+```
+
+Documentar:
+
+- arquitectura real;
+- stack real;
+- estructura;
+- deployment;
+- DB;
+- servicios;
+- dependencias;
+- contradicciones.
+
+Marcar lo no verificable como:
+
+```text
+NO VERIFICADO
+```
+
+---
+
+# 35. D2 — ROLES Y PERMISOS
+
+Construir matriz completa:
+
+```text
+ROL
+MÓDULO
+TAB
+URL
+VIEW
+SERVICE
+API
+ACCIÓN
+PERMISO
+SCOPE
+RESULTADO
+```
+
+Comprobar:
+
+- permitido;
+- denegado;
+- branch;
+- ownership;
+- administración;
+- exports;
+- descargas;
+- mutaciones.
+
+---
+
+# 36. D3 — AUDITORÍA POR ROL
+
+Para cada rol real:
+
+```text
+LOGIN
+↓
+DASHBOARD
+↓
+NAVEGACIÓN
+↓
+TABS
+↓
+LISTADOS
+↓
+DETALLES
+↓
+FORMULARIOS
+↓
+MODALES
+↓
+ACCIONES
+↓
+EXPORTS
+↓
+UPLOADS
+↓
+CAMBIOS DE ESTADO
+↓
+ERRORES
+↓
+DENEGACIONES
+```
+
+Capturar evidencia.
+
+No saltar pantallas solamente porque parecen similares.
+
+---
+
+# 37. D4 — FLOWS COMPLETOS
+
+Probar los flujos comerciales y administrativos existentes.
+
+Para cada uno:
+
+```text
+HAPPY PATH
+INVALID DATA
+INCOMPLETE DATA
+DUPLICATE
+NONEXISTENT
+INVALID STATE
+NO PERMISSION
+REPEATED OPERATION
+CANCELLATION
+SERVER ERROR
+CONCURRENCY
+```
+
+Documentar resultados.
+
+---
+
+# 38. D5 — SEGURIDAD Y AUTHORIZATION
+
+Auditar:
+
+- auth;
+- authz;
+- roles;
+- scopes;
+- branch isolation;
+- ownership;
+- IDOR;
+- CSRF;
+- XSS;
+- SQLi;
+- uploads;
+- sessions;
+- cookies;
+- CSP;
+- headers;
+- rate limits;
+- information exposure.
+
+Usar pruebas defensivas.
+
+No ataques destructivos.
+
+---
+
+# 39. D6 — AUDITORÍA VISUAL Y EVIDENCIA
+
+Ejecutar Playwright.
+
+Viewports mínimos:
+
+```text
+1440x900
+768x1024
+390x844
+```
+
+Themes:
+
+```text
+Light
+Dark
+```
+
+cuando correspondan.
+
+Capturar evidencia por rol.
+
+Comprobar:
+
+- navegación;
+- overflow;
+- responsive;
+- formularios;
+- tablas;
+- modales;
+- filtros;
+- estados;
+- errores;
+- permisos.
+
+---
+
+# 40. D7 — BUG HUNT Y FIXES
+
+Consolidar todos los problemas encontrados.
+
+Clasificar:
+
+```text
+CRITICAL
+HIGH
+MEDIUM
+LOW
+INFO
+```
+
+Corregir prioritariamente:
+
+```text
+CRITICAL
+HIGH
+```
+
+Después:
+
+```text
+MEDIUM
+LOW
+```
+
+si están dentro del alcance.
+
+Cada fix requiere regresión.
+
+---
+
+# 41. D8 — REGRESIÓN COMPLETA
+
+Al finalizar los fixes ejecutar:
+
+```text
+Django check
+Migration check
+Ruff
+Unit tests
+Integration tests
+Permission tests
+Scope tests
+Security tests
+Concurrency tests
+E2E
+Playwright
+Responsive
+Light
+Dark
+```
+
+Cuando corresponda:
+
+```text
+PostgreSQL real
+Redis
+Celery
+Docker
+Staging
+```
+
+Registrar exactamente qué se ejecutó.
+
+---
+
+# 42. D9 — MASTER DOCUMENTATION FINAL
+
+Actualizar:
+
+```text
+docs/VINOVA_PRO_MASTER_DOCUMENTATION.md
+```
+
+Debe contener:
+
+- arquitectura final;
+- módulos;
+- roles;
+- permisos;
+- scopes;
+- branches;
+- DB;
+- APIs;
+- servicios;
+- tareas;
+- configuración;
+- seguridad;
+- uploads;
+- exports;
+- notificaciones;
+- testing;
+- deployment;
+- problemas;
+- fixes;
+- deuda;
+- limitaciones;
+- pendientes;
+- matriz de roles;
+- cobertura de auditoría.
+
+Cada punto debe indicar cuando sea relevante:
+
+```text
+VERIFICADO
+NO VERIFICADO
+PENDIENTE
+```
+
+---
+
+# 43. D10 — CIERRE
+
+La iniciativa solamente puede considerarse terminada cuando:
+
+- todos los roles reales fueron auditados;
+- todas las pantallas accesibles fueron revisadas;
+- los flujos principales fueron probados;
+- permisos fueron probados;
+- scopes fueron probados;
+- seguridad fue auditada;
+- errores críticos/high fueron corregidos o documentados;
+- regresión fue ejecutada;
+- E2E fue ejecutado;
+- responsive fue validado;
+- Light/Dark fue validado;
+- evidencia fue organizada;
+- master documentation está actualizada;
+- pendientes están claramente identificados.
+
+Si algo no pudo verificarse:
+
+```text
+NO VERIFICADO
+```
+
+No marcarlo como PASS.
+
+---
+
+# 44. TECHNICAL UI PASS VS VISUAL APPROVAL
+
+IMPORTANTE:
+
+Los tests, screenshots y E2E pueden demostrar:
+
+```text
+TECHNICAL UI PASS
+```
+
+Pero eso NO equivale automáticamente a:
+
+```text
+VISUAL APPROVED
+```
+
+La aprobación visual final corresponde al usuario.
+
+No afirmar:
+
+```text
+VISUAL APPROVED
+```
+
+sin aprobación humana explícita.
+
+---
+
+# 45. REGLAS PARA OTROS AGENTES
+
+Si otro agente ya modificó el proyecto:
+
+No realizar una auditoría completa de sus cambios automáticamente.
+
+Aplicar validación mínima dirigida:
+
+```text
+git diff
+tests relacionados
+checks relacionados
+```
+
+Si pasa:
+
+```text
+continuar
+```
+
+Profundizar solamente si existe:
+
+- fallo;
+- riesgo;
+- contradicción;
+- regresión;
+- evidencia nueva.
+
+No revertir automáticamente trabajo anterior.
+
+---
+
+# 46. CONTEXTO Y OUTPUT
+
+No desperdiciar tokens describiendo planes extensos.
+
+Al iniciar una unidad:
+
+- leer AGENTS;
+- revisar estado;
+- actuar.
+
+No narrar:
+
+- comandos triviales;
+- progreso parcial;
+- resultados intermedios innecesarios.
+
+Acumular resultados.
+
+El reporte final debe ser claro y compacto.
+
+Si existe un bloqueo real:
+
+```text
+BLOCKED: <motivo>
+```
+
+máximo una línea inicialmente.
+
+Después documentar lo necesario.
+
+---
+
+# 47. REGLA ANTI-LOOP
+
+No repetir indefinidamente:
+
+```text
+auditar → reportar → auditar → reportar
+```
+
+Una vez identificado un problema:
+
+```text
+reproducir
+→
+corregir
+→
+test
+→
+regresión
+→
+documentar
+→
+continuar
+```
+
+---
+
+# 48. REGLA ANTI-REFACTOR INNECESARIO
+
+No convertir una auditoría en una reescritura completa.
+
+No cambiar arquitectura porque:
+
+- “podría ser mejor”;
+- “es más moderno”;
+- “otra estructura sería más limpia”.
+
+Cambiar solamente cuando exista:
+
+- bug;
+- riesgo;
+- deuda que impida mantenimiento;
+- problema de seguridad;
+- problema de rendimiento demostrado;
+- contradicción funcional;
+- necesidad real de la auditoría.
+
+---
+
+# 49. REGLA DE PROTECCIÓN DEL PRODUCTO
+
+Nunca corregir un problema de una manera que rompa:
+
+- autenticación;
+- autorización;
+- CSRF;
+- permisos;
+- scopes;
+- branches;
+- APIs;
+- formularios;
+- workflows;
+- feature flags;
+- Celery;
+- uploads;
+- integridad;
+- concurrencia.
+
+Después de cada cambio importante:
+
+```text
+TEST
+→
+REGRESSION
+```
+
+---
+
+# 50. FINAL REPORT
+
+Al terminar toda la iniciativa, el reporte final debe responder:
+
+## Cobertura
+
+- ¿Qué roles fueron auditados?
+- ¿Qué pantallas fueron revisadas?
+- ¿Qué módulos fueron revisados?
+- ¿Qué flujos fueron probados?
+- ¿Qué permisos fueron comprobados?
+- ¿Qué scopes fueron comprobados?
+- ¿Qué seguridad fue revisada?
+- ¿Qué navegadores/viewports fueron utilizados?
+
+## Problemas
+
+- ¿Qué errores fueron encontrados?
+- ¿Qué severidad tenían?
+- ¿Cuáles fueron corregidos?
+- ¿Cuáles permanecen?
+- ¿Por qué permanecen?
+
+## Validación
+
+- tests;
+- E2E;
+- PostgreSQL;
+- concurrencia;
+- security;
+- responsive;
+- Light/Dark.
+
+## Documentación
+
+Confirmar:
+
+```text
+docs/VINOVA_PRO_MASTER_DOCUMENTATION.md
+```
+
+## Pendientes
+
+Separar:
+
+```text
+CRITICAL
+HIGH
+MEDIUM
+LOW
+INFO
+NO VERIFICADO
+```
+
+## Estado final
+
+Usar únicamente una de estas categorías:
+
+```text
+AUDIT COMPLETE
+AUDIT COMPLETE WITH PENDING ITEMS
+AUDIT BLOCKED
+```
+
+Nunca ocultar pendientes.
+
+---
+
+# 51. REGLA FINAL
+
+La prioridad durante toda esta iniciativa es:
+
+```text
+SEGURIDAD
+>
+INTEGRIDAD DE DATOS
+>
+AUTORIZACIÓN
+>
+FUNCIONALIDAD
+>
+REGRESIÓN
+>
+DOCUMENTACIÓN
+>
+RENDIMIENTO
+>
+UI/UX
+>
+OPTIMIZACIÓN
+```
+
+Trabajar de forma autónoma.
+
+Preservar el trabajo existente.
+
+No destruir datos.
+
+No tocar `nd.txt`.
+
+No exponer secretos.
+
+No hacer push sin autorización.
+
+No inventar funcionalidades.
+
+No inventar resultados de pruebas.
+
+No marcar como verificado aquello que no fue realmente comprobado.
+
+Continuar automáticamente hasta completar la iniciativa o encontrar un bloqueo real.
+```
