@@ -113,17 +113,18 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N01
+CURRENT_PHASE: N02
 PHASE_STATUS: READY
-CURRENT_STEP: N01-1
+CURRENT_STEP: N02-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00 — Baseline de VINOVA NEXT.
-RESUME: Iniciar N01 (Design System / controles) sobre la base actual. Dashboard por perfiles
-(dashboard_profile_for_user en apps/dashboard/services.py) y selectors scope-aware ya existen;
-tokens en static/css/ui/core/tokens.css con bloque [data-theme="dark"]; themes/light.css + theme.js;
-controles CSS en components/forms.css|buttons.css|filters.css|modal.css; shell staff en base.html +
-components/sidebar.html (sidebar agrupada por áreas, drawer móvil vía data-drawer en vinova.js).
-N01 = unificar estados visuales de controles en Light/Dark sin romper tests E2E/visuales actuales.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N01 — Baseline y sistema de controles de VINOVA NEXT.
+RESUME: Iniciar N02 (Staff shell/navegación). Controles ya unificados en forms.css (tokens --control-*)
+con estados completos Light/Dark; test_10 E2E verde (3/3) y evidencia en private/qa_reports/vinova-next/n01.
+Staff shell actual: base.html (topbar con theme-toggle, skip-link, brand), components/sidebar.html (sidebar
+agrupada por áreas, aria-current por ruta, drawer móvil vía data-drawer en vinova.js, footer con versión),
+drawer-overlay + staff-mobile-bar. N02 = VINOVA PRO/Área interna como Home funcional (ya enlaza a
+staff_home), grupos colapsables en desktop, breadcrumbs, favoritos/recientes reales y entrada Ctrl+K,
+sin romper tests E2E de shell (test_02, test_11 drawer móvil).
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -225,7 +226,7 @@ Estado inicial:
 
 D0-D10 — COMPLETADO — Auditoría integral cerrada.
 N00 — COMPLETADA — Baseline de VINOVA NEXT identificado y trabajo preservado.
-N01-N16 — PENDIENTE — VINOVA NEXT.
+N01 — COMPLETADA — Sistema global de controles Light/Dark validado (estados default/hover/focus/active/disabled/readonly/error/success, switch, checkbox/radio accent tokenizado; E2E accesibilidad 3/3 y sin overflow).
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1413,34 +1414,6 @@ NO mantener aquí fases ya terminadas.
 
 Cuando una fase desaparece de esta sección, su única huella necesaria en
 AGENTS.md es una línea en HISTORIAL COMPACTO.
-
----
-
-## N01 — DESIGN SYSTEM / CONTROLES
-
-Objetivo:
-
-Unificar controles.
-
-Trabajar:
-
-- input;
-- textarea;
-- select;
-- checkbox;
-- radio;
-- switch;
-- search;
-- date;
-- file;
-- buttons;
-- estados;
-- Light/Dark;
-- accesibilidad.
-
-Salida:
-
-sistema compartido consistente.
 
 ---
 

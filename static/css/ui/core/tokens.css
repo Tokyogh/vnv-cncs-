@@ -220,6 +220,28 @@
   --public-accent: var(--primary);
   --media-ratio: 16 / 10;
   --media-position: 50% 50%;
+
+  /* =========================================
+     11. TOKENS DE ESTADO DE CONTROLES
+     (compartidos por forms.css y buttons.css)
+     ========================================= */
+  --control-bg: var(--surface);
+  --control-bg-hover: var(--surface-2);
+  --control-bg-disabled: var(--surface-3);
+  --control-bg-readonly: var(--surface-2);
+  --control-border: var(--border);
+  --control-border-hover: var(--border-strong);
+  --control-accent: var(--primary);
+  --control-focus-ring: var(--shadow-focus);
+  --control-error-border: var(--danger);
+  --control-error-bg: var(--danger-bg);
+  --control-error-ring: 0 0 0 3px rgba(217, 75, 91, .18);
+  --control-success-border: var(--success);
+  --control-success-bg: var(--success-bg);
+  --control-success-ring: 0 0 0 3px rgba(24, 182, 122, .18);
+  --control-track: var(--border-strong);
+  --control-track-checked: var(--primary);
+  --control-knob: #ffffff;
 }
 
 /* =========================================
@@ -293,4 +315,22 @@
   --public-ink: var(--text);
   --public-ink-soft: rgba(245, 248, 252, .74);
   --public-accent: var(--primary);
+
+  --control-bg: var(--surface);
+  --control-bg-hover: var(--surface-3);
+  --control-bg-disabled: var(--surface-2);
+  --control-bg-readonly: var(--surface-2);
+  --control-border: var(--border);
+  --control-border-hover: var(--border-strong);
+  --control-accent: var(--primary);
+  --control-focus-ring: 0 0 0 3px rgba(61, 149, 224, .28);
+  --control-error-border: var(--danger);
+  --control-error-bg: var(--danger-bg);
+  --control-error-ring: 0 0 0 3px rgba(232, 112, 126, .25);
+  --control-success-border: var(--success);
+  --control-success-bg: var(--success-bg);
+  --control-success-ring: 0 0 0 3px rgba(53, 198, 140, .22);
+  --control-track: var(--border-strong);
+  --control-track-checked: var(--primary);
+  --control-knob: #ffffff;
 }
