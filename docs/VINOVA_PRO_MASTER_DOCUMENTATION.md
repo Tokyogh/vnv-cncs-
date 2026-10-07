@@ -234,6 +234,10 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   sucursal/ownership antes de agregar o listar datos. Las preferencias de orden viven en sesión y se filtran
   nuevamente contra el registro autorizado, por lo que no pueden reactivar contenido al perder permisos.
   Las rutas históricas por área se conservan por compatibilidad, pero renderizan la misma arquitectura compartida.
+- **Dashboard Visual 2.1 (N04): TECHNICAL UI PASS.** Composición espaciosa con banner bajo, KPI prioritarios,
+  actividad, tareas, Quick Actions y estados secundarios; responsive verificado en 1440x900, 1366x768,
+  1024x768, 768x1024 y 390x844, en Light/Dark, sin overflow ni errores de consola. Evidencia Chromium en
+  `private/qa_reports/vinova-next/n04/`. Esto no implica aprobación visual humana (`VISUAL_APPROVED: NO`).
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

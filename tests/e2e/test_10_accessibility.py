@@ -9,6 +9,46 @@ pytestmark = pytest.mark.e2e
 
 
 class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
+    def test_10_dashboard_visual_21_light_dark_viewports(self):
+        self.login()
+        console_errors = []
+        self.page.on(
+            "console",
+            lambda message: console_errors.append(message.text) if message.type == "error" else None,
+        )
+        viewports = (
+            (1440, 900),
+            (1366, 768),
+            (1024, 768),
+            (768, 1024),
+            (390, 844),
+        )
+        evidence_root = self.artifact_root / "n04-dashboard"
+        for theme in ("light", "dark"):
+            for width, height in viewports:
+                viewport = {"width": width, "height": height}
+                self.page.set_viewport_size(viewport)
+                self.page.goto(f"{self.live_server_url}/dashboard/")
+                self.page.evaluate(
+                    """theme => {
+                      localStorage.setItem('vinova-theme', theme);
+                      document.documentElement.setAttribute('data-theme', theme);
+                    }""",
+                    theme,
+                )
+                assert self.page.locator("html").get_attribute("data-theme") == theme
+                assert_no_document_overflow(self.page, "/dashboard/", viewport)
+                assert self.page.locator(".dashboard-welcome").is_visible()
+                assert self.page.locator(".adaptive-metric").count() >= 4
+                assert self.page.locator(".adaptive-widget--actions").is_visible()
+                evidence_dir = evidence_root / theme
+                evidence_dir.mkdir(parents=True, exist_ok=True)
+                self.page.screenshot(
+                    path=str(evidence_dir / f"{width}x{height}.png"),
+                    full_page=True,
+                )
+        assert not console_errors, f"Errores de consola en dashboard N04: {console_errors}"
+
     def test_10_responsive_keyboard_and_accessibility_basics(self):
         self.login()
         pages = ["/dashboard/customers/", "/dashboard/sales/", "/dashboard/inventory/"]

@@ -113,18 +113,18 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N04
+CURRENT_PHASE: N05
 PHASE_STATUS: READY
-CURRENT_STEP: N04-1
+CURRENT_STEP: N05-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N03 — Baseline, controles, navegación y dashboard adaptativo de VINOVA NEXT.
-RESUME: Iniciar N04 (Dashboard Visual 2.1) sobre templates/dashboard/adaptive.html y dashboard.css. N03 cerrado:
-shell compartido para todas las rutas históricas, DashboardManifest con registry permission-aware de widgets y
-Quick Actions, agregados y actividad mediante selectores scoped, tareas reales y preferencias de orden en sesión
-filtradas en backend. Validación N03: dashboard+query budget 10/10 (24 páginas staff bajo 45 queries), regresión
-scope/ownership 52/52, check, migrations y ruff. N04 debe implementar la referencia espaciosa, responsive y
-Light/Dark; priorizar 1366x768 y 1440x900, luego 1024x768, 768x1024 y 390x844; generar screenshots y no declarar
-VISUAL_APPROVED.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N04 — Baseline, controles, navegación y dashboard adaptativo/visual de VINOVA NEXT.
+RESUME: Iniciar N05 (Filtros 2.0). N04 cerrado sobre el shell adaptativo compartido: banner corporativo con slot
+opcional 01_dashboard-welcome, KPI prioritarios, actividad/prioridades, Quick Actions y métricas secundarias;
+responsive recompuesto y Light/Dark. Validación N04: dashboard+query budget 10/10, check, migrations y ruff;
+Chromium accessibility 4/4 con consola limpia y capturas 1440x900, 1366x768, 1024x768, 768x1024 y 390x844
+Light/Dark en private/qa_reports/vinova-next/n04/. TECHNICAL UI PASS solo para Dashboard; VISUAL_APPROVED sigue NO.
+N05 = framework global de búsqueda + filtros comunes + orden + panel Más filtros + chips activos + limpiar + URL
+persistence + foundation de Saved Views, siempre con selectores/autorización backend existentes.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -229,6 +229,7 @@ N00 — COMPLETADA — Baseline de VINOVA NEXT identificado y trabajo preservado
 N01 — COMPLETADA — Sistema global de controles Light/Dark validado (estados default/hover/focus/active/disabled/readonly/error/success, switch, checkbox/radio accent tokenizado; E2E accesibilidad 3/3 y sin overflow).
 N02 — COMPLETADA — Staff shell/navegación: registry de destinos permission-aware sin SQL, sidebar agrupada con colapso desktop, breadcrumbs, favoritos/recientes locales filtrados por autorización, paleta Ctrl+K; E2E chromium 7/7 y presupuesto de queries intacto.
 N03 — COMPLETADA — Dashboard compartido adaptativo: registry permission-aware, selectores scoped, KPIs/acciones/actividad/tareas reales y preferencias seguras; query budget y regresión de scopes en verde.
+N04 — COMPLETADA — Dashboard Visual 2.1 espacioso y corporativo, responsive Light/Dark en cinco viewports; Chromium 4/4 y TECHNICAL UI PASS del Dashboard (sin aprobación visual humana).
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1416,36 +1417,6 @@ NO mantener aquí fases ya terminadas.
 
 Cuando una fase desaparece de esta sección, su única huella necesaria en
 AGENTS.md es una línea en HISTORIAL COMPACTO.
-
----
-
-## N04 — DASHBOARD VISUAL 2.1
-
-Objetivo:
-
-Implementar referencia espaciosa aprobada.
-
-Trabajar:
-
-- banner;
-- KPI;
-- actividad;
-- Quick Actions;
-- tareas;
-- charts/status;
-- responsive;
-- Light/Dark.
-
-Priorizar:
-
-1366x768
-1440x900
-
-Salida:
-
-TECHNICAL UI PASS del Dashboard.
-
-NO VISUAL APPROVED.
 
 ---
 

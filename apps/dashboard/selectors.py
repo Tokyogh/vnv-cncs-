@@ -720,8 +720,23 @@ def adaptive_dashboard_context(user, manifest):
                 "kind": "activity",
                 "items": _adaptive_activity(user, widget_keys, manifest.permission_codes),
             })
+    primary_widget = next((widget for widget in widgets if widget["kind"] == "metrics"), None)
     return {
         "dashboard_manifest": manifest,
         "dashboard_widgets": widgets,
         "dashboard_actions": manifest.actions,
+        "dashboard_primary_widget": primary_widget,
+        "dashboard_secondary_widgets": [
+            widget
+            for widget in widgets
+            if widget["kind"] == "metrics" and widget is not primary_widget
+        ],
+        "dashboard_tasks_widget": next(
+            (widget for widget in widgets if widget["kind"] == "tasks"),
+            None,
+        ),
+        "dashboard_activity_widget": next(
+            (widget for widget in widgets if widget["kind"] == "activity"),
+            None,
+        ),
     }

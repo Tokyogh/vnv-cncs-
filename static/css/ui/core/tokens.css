@@ -26,6 +26,11 @@
 
   --navy: #0b1f3a;
   --navy-2: #07172b;
+  --dashboard-banner-start: var(--navy-2);
+  --dashboard-banner-mid: var(--navy);
+  --dashboard-banner-end: #123b63;
+  --dashboard-banner-text: #f5f8fc;
+  --dashboard-banner-accent: #9dcef5;
 
   /* --- Texto --- */
   --text: #0b1f3a;

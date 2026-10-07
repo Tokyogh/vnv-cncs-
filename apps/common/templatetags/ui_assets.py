@@ -13,6 +13,7 @@ register = template.Library()
 
 FINAL_ASSETS = {
     "brand-logo": "img/ui/final/vinova-symbol.svg",
+    "dashboard-welcome": "img/vinova/01_dashboard-welcome.webp",
     "home-hero": "img/ui/final/home-hero.webp",
     "showroom-about": "img/ui/final/showroom.webp",
     "workshop-services": "img/ui/final/workshop.webp",

@@ -9,7 +9,7 @@
   {% include 'components/head_assets.html' %}
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
   <div class="app-shell">
     {% include 'components/sidebar.html' %}
