@@ -170,7 +170,7 @@ class CustomerExecutiveProfileView(AnalyticsAccessMixin, DetailView):
             customer.sales.filter(is_deleted=False),
             user=self.request.user,
             permission_codes=("analytics.view",),
-        ).select_related("branch", "advisor", "vehicle")
+        ).select_related("branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand")
         ctx.update(
             {
                 "leads": leads[:20],
@@ -212,7 +212,7 @@ class UserCommercialProfileView(AnalyticsAccessMixin, DetailView):
             SaleRecord.objects.filter(advisor=advisor, is_deleted=False),
             user=self.request.user,
             permission_codes=("analytics.view",),
-        ).select_related("customer", "branch", "vehicle")
+        ).select_related("customer", "branch", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand")
         total = leads.count()
         won = leads.filter(status=Lead.Status.WON).count()
         ctx.update(

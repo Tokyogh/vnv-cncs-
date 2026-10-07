@@ -66,7 +66,7 @@ def ready_sales_for_invoicing_queryset(user):
             permission_codes=INVOICE_SCOPE_PERMISSIONS,
             branch_lookup="branch",
         )
-        .select_related("customer", "branch", "vehicle", "advisor")
+        .select_related("customer", "branch", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand", "advisor")
         .exclude(invoices__status__in=[InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID])
         .distinct()
         .order_by("-updated_at")

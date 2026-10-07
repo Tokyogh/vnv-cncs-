@@ -105,7 +105,7 @@ class NotificationMessageForm(forms.ModelForm):
         customers = scope_queryset_to_user_branches(Customer.objects.filter(is_deleted=False), user=user, permission_codes=permission_codes, branch_lookup="assigned_branch").order_by("business_name", "first_name", "last_name")
         self.fields["recipient_customers"].queryset = customers
         self.fields["related_customer"].queryset = customers
-        self.fields["related_vehicle"].queryset = scope_queryset_to_user_branches(Vehicle.objects.filter(is_deleted=False).select_related("brand", "model"), user=user, permission_codes=permission_codes).order_by("brand__name", "model__name", "-year")
+        self.fields["related_vehicle"].queryset = scope_queryset_to_user_branches(Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "model__brand"), user=user, permission_codes=permission_codes).order_by("brand__name", "model__name", "-year")
         self.fields["related_sale"].queryset = scope_queryset_to_user_branches(SaleRecord.objects.filter(is_deleted=False).select_related("customer"), user=user, permission_codes=permission_codes).order_by("-created_at")
         self.fields["related_document"].queryset = scope_queryset_to_user_branches(PrivateDocument.objects.filter(is_deleted=False), user=user, permission_codes=permission_codes).order_by("-created_at")
         self.fields["template"].required = False

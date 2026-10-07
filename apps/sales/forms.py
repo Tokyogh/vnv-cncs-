@@ -76,7 +76,7 @@ class SaleRecordForm(forms.ModelForm):
         self.fields["advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
         self.fields["advisor"].required = False
         self.fields["advisor"].empty_label = "Sin asesor específico"
-        self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED]).select_related("brand", "model", "branch").order_by("brand__name", "model__name", "year")
+        self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED]).select_related("brand", "model", "model__brand", "branch").order_by("brand__name", "model__name", "year")
         self.fields["vehicle"].required = False
         self.fields["vehicle"].empty_label = "Sin vehículo asociado todavía"
         make_searchable_select(self.fields["customer"], "Buscar cliente por nombre, cédula/RUC o correo...")

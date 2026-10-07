@@ -47,7 +47,7 @@ def accessible_lead_vehicles_queryset(user, *, permission_codes=LEAD_SCOPE_PERMI
         if not branch_ids:
             return queryset.none()
         queryset = queryset.filter(branch_id__in=branch_ids)
-    return queryset.select_related("brand", "model").order_by("brand__name", "model__name", "-year")
+    return queryset.select_related("brand", "model", "model__brand").order_by("brand__name", "model__name", "-year")
 
 
 def filtered_lead_queryset(user, cleaned: dict):

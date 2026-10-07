@@ -171,7 +171,7 @@ def executive_context(filters, user):
 
 
 def sales_queryset(filters, user):
-    qs = SaleRecord.objects.select_related("customer", "branch", "advisor", "vehicle").order_by("-created_at")
+    qs = SaleRecord.objects.select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand").order_by("-created_at")
     qs = branch_limited_queryset(qs, user)
     qs = apply_branch_filter(apply_date_range(qs, filters), filters)
     qs = apply_sale_dimensions(qs, filters)
@@ -227,7 +227,7 @@ def seller_summary(filters, user):
 
 
 def vehicles_queryset(filters, user):
-    qs = Vehicle.objects.select_related("brand", "model", "branch").order_by("brand__name", "model__name", "year")
+    qs = Vehicle.objects.select_related("brand", "model", "model__brand", "branch").order_by("brand__name", "model__name", "year")
     qs = branch_limited_queryset(qs, user)
     qs = apply_branch_filter(qs, filters)
     if filters.get("vehicle"):

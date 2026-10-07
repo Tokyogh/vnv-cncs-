@@ -101,7 +101,7 @@ class PublicLeadSuccessView(TemplateView):
         if self.request.session.get("last_public_lead") == public_id:
             ctx["lead"] = (
                 Lead.objects.filter(public_id=public_id)
-                .select_related("vehicle", "vehicle__brand", "vehicle__model")
+                .select_related("vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand")
                 .first()
             )
         return ctx

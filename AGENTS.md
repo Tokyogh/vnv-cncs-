@@ -13,20 +13,23 @@
 ```text
 INITIATIVE: VINOVA PRO — AUDITORÍA INTEGRAL + MASTER DOCUMENTATION
 
-CURRENT_PHASE: D6
+CURRENT_PHASE: D7
 PHASE_STATUS: PASS
-CURRENT_STEP: D6-4
+CURRENT_STEP: D7 checkpoint — commit realizado
 
 RESUME:
-D6 auditoría visual ejecutado y VERDE. Instrumento nuevo tests/e2e/visual_audit.py (commit d4e7378), 2 tests: matriz por rol y estados de UI. Evidencia NUEVA en private/qa_reports/full-audit/d6-visual-audit-pass1/d6-visual-audit/ (328 PNG, 24,8 MB) con report.json y states_report.json.
+D7 bug hunt + fixes ejecutado y VERDE. Commit D7: N+1 corregido en consultas de vehículos (VehicleModel.__str__ → brand) con select_related "model__brand"/"vehicle__model__brand" en reports/customers/leads/invoices/analytics/dashboard/sales/notifications; agregaciones en executive_summary_context (14→6 queries, _evolution_series) y admin_dashboard_context; plantillas propias de error 403/404/500 (cierra hallazgo D6, data-theme via theme.js, sin códigos numéricos en body); QA provisioning validado sin exponer credenciales; suite nueva: tests/security/test_d7_{error_templates,qa_provisioning,role_action_sweep}.py + instrumento de presupuesto de queries tests/performance/test_staff_page_query_budget.py.
 
-RESULTADO D6:
-- Matriz por rol: 13 roles reales × su dashboard + hasta 5 rutas accesibles × Light/Dark × 1440x900 / 768x1024 / 390x844 = 302 checkpoints, 0 fallos, sin overflow horizontal (scrollWidth <= clientWidth) en ningún viewport, data-theme correcto, sin errores JS no capturados, HTTP 200 en todas las rutas abiertas.
-- Estados de UI: form-errors (submit vacío en /dashboard/customers/new/), empty-list (tabla vacía), search-no-results, vehicle-modal (HTMX /vehicles/), catalog-empty, denied-403 (bodega → /dashboard/audit/) = 24 checkpoints, 0 fallos.
-- Verificaciones previas mantenidas: manage.py check y ruff check . limpios tras el commit.
+RESULTADO D7:
+- Rendimiento: test_staff_page_query_budget pasa (1 passed, 15s, sin warnings). Antes: /dashboard/admin/ 54q y /dashboard/reports/ 61q sobre budget 45 → corregido (reports 66→36q aisladas; admin 59→48q aisladas).
+- Regresión funcional: suite completa no-E2E 2116 passed + 2 skipped + 3 FAIL solo por SQLite (concurrencia de leads, PostgreSQL-only, documentado en D5). tests/security + tests/performance = 1669 passed + 1 skipped. D7 action sweep 20/20 (crear/editar/estados de customers, vehicles, inventory+stock, leads assign/status/convert, sales quote, invoice from sale + void, notifications compose, documents upload/download, imports upload/revalidate/confirm + denials por rol cliente y sin rol).
+- Legado D5 mantiene: manage.py check limpio, ruff limpio, makemigrations --check sin cambios.
+- Plantillas de error: 403/404/500 con página de producto (mensaje humano, theme.js, errors.css, sin traceback y sin códigos numéricos en body — preserva test_d5_information_exposure).
 
-HALLAZGO D6 NUEVO (sin corregir, documentar en D7/D9):
-- LOW/MEDIUM: no existen plantillas propias de error (403/404/500) en todo el repo → Django sirve sus páginas por defecto sin estilo de producto, sin theme.js (data-theme=None, idénticas en Light y Dark) y sin navegación. Evidencia: d6-visual-audit-pass1/d6-visual-audit/states/denied-403/. Contradice la intención de un producto con tema Light/Dark coherente; no es fuga de datos ni bug de autorización (el 403 es correcto).
+HALLAZGOS D5/D6 SIN CORREGIR (documentar en D9):
+- /api/, /api/v1/, /api/v1/meta/ → 200 a usuarios autenticados (enumeración de rutas/versionado, sin datos; meta/ es el health-check oficial de clientes API, cubierto por tests). INFO.
+- /security/2fa/challenge/ accesible con sesión sin flujo 2FA (no permite avanzar sin secreto válido). LOW.
+- VINOVA_API_DOCS_PUBLIC default True en base/local, production.py lo fuerza a False. INFO (riesgo solo sin production.py).
 
 NOTA DE ENTORNO (reproducibilidad local): el paquete playwright 1.60.0 local busca chromium_headless_shell-1223 pero en el equipo hay builds 1243; ejecutar E2E localmente con VINOVA_E2E_EXECUTABLE_PATH=%LOCALAPPDATA%\ms-playwright\chromium-1243\chrome-win64\chrome.exe (o VINOVA_E2E_EXECUTABLE_PATH=$env:LOCALAPPDATA\ms-playwright\chromium-1243\chrome-win64\chrome.exe). La imagen QA no lo necesita.
 
@@ -42,7 +45,7 @@ HALLAZGOS D5 NO CORREGIDOS (documentar en D9):
 Siguiente: D7 bug hunt (consolidar hallazgos D2-D6, clasificar severidad, corregir CRITICAL/HIGH), D8 regresión completa (runner full en PostgreSQL), D9 master doc, D10 cierre. Revisión visual humana (VISUAL APPROVED) y credenciales reales de cuentas QA siguen NO VERIFICADO/PENDIENTE.
 
 LAST_COMPLETED:
-D0/D1 — Descubrimiento y arquitectura (master doc inicial). D2 — Matriz estática de 13 roles y permisos, reglas UserRole de sucursal/vigencia, pruebas branch/ownership/API; 81 role/scope cases PASS; corregidas cuatro expectativas de test obsoletas sin cambio de producto. D3 (recorrido sintético) — Playwright 13 roles × 23 rutas PASS, vehicle branch-IDOR y flag Postventa OFF PASS; evidencia en d3-role-matrix-pass1. D4 — suite E2E de producto 22/22 PASS Chromium (d4-e2e-all-pass1) y cierre con runner QA `full` en PostgreSQL real 9/9 checks PASS (pg-full-run3): tests.full 451 passed + 22 skipped (E2E corre en e2e.chromium), migrations.drift sin cambios, release.readiness 9/9, openapi.validate PASS. Corrección de tooling: lint contract explícito en pyproject.toml elimina el falso fallo de ruff por deriva de versión en la imagen. D5 — seguridad y autorización: 1642 tests PASS en tests/security (authorization matrix, defensive controls, anonymous surface, privilege escalation, export authorization, information exposure, CSRF); 3 bugs corregidos (branch-IDOR en imports + scope de documentos; 14 vistas con 500 a anónimos) y hallazgos INFO/LOW documentados arriba. D6 — auditoría visual completa: 302 checkpoints de matriz por rol + 24 de estados, 0 fallos en 13 roles × Light/Dark × 3 viewports, evidencia d6-visual-audit-pass1 (además del snapshot previo d6-ui-snapshot-pass3: 8/8 PASS); hallazgo nuevo de plantillas de error por defecto documentado arriba.
+D0/D1 — Descubrimiento y arquitectura (master doc inicial). D2 — Matriz estática de 13 roles y permisos, reglas UserRole de sucursal/vigencia, pruebas branch/ownership/API; 81 role/scope cases PASS; corregidas cuatro expectativas de test obsoletas sin cambio de producto. D3 (recorrido sintético) — Playwright 13 roles × 23 rutas PASS, vehicle branch-IDOR y flag Postventa OFF PASS; evidencia en d3-role-matrix-pass1. D4 — suite E2E de producto 22/22 PASS Chromium (d4-e2e-all-pass1) y cierre con runner QA `full` en PostgreSQL real 9/9 checks PASS (pg-full-run3): tests.full 451 passed + 22 skipped (E2E corre en e2e.chromium), migrations.drift sin cambios, release.readiness 9/9, openapi.validate PASS. Corrección de tooling: lint contract explícito en pyproject.toml elimina el falso fallo de ruff por deriva de versión en la imagen. D5 — seguridad y autorización: 1642 tests PASS en tests/security (authorization matrix, defensive controls, anonymous surface, privilege escalation, export authorization, information exposure, CSRF); 3 bugs corregidos (branch-IDOR en imports + scope de documentos; 14 vistas con 500 a anónimos) y hallazgos INFO/LOW documentados arriba. D6 — auditoría visual completa: 302 checkpoints de matriz por rol + 24 de estados, 0 fallos en 13 roles × Light/Dark × 3 viewports, evidencia d6-visual-audit-pass1 (además del snapshot previo d6-ui-snapshot-pass3: 8/8 PASS); hallazgo nuevo de plantillas de error por defecto documentado arriba. D7 — bug hunt + fixes: N+1 de vehículos corregido en 11 archivos, agregaciones en executive_summary_context y admin_dashboard_context, plantillas propias 403/404/500 (cierra hallazgo D6), provisioning QA validado sin exponer credenciales, action sweep 20/20; suite no-E2E 2116 passed + 2 skipped + 3 FAIL solo por SQLite (concurrencia de leads, PostgreSQL-only); tests/security+performance 1669 passed + 1 skipped.
 
 MASTER_DOC:
 docs/VINOVA_PRO_MASTER_DOCUMENTATION.md

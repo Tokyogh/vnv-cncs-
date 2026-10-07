@@ -72,7 +72,7 @@ class ReportFilterForm(forms.Form):
             permission_codes=REPORT_PERMISSION_CODES,
         )
         self.fields["vehicle"].queryset = scope_queryset_to_user_branches(
-            Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "branch"),
+            Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "model__brand", "branch"),
             user=user,
             permission_codes=REPORT_PERMISSION_CODES,
         ).order_by("brand__name", "model__name", "year")
