@@ -364,5 +364,6 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
 ### Estado final de la iniciativa
 - Auditoría ejecutada D0–D8: **AUDIT COMPLETE WITH PENDING ITEMS** (ver §11 pendientes y NO VERIFICADOs,
   mayormente steps del perfil `release` y aprobación humana).
-- `PUSH_AUTHORIZED`: **NO** · `VISUAL APPROVED`: **PENDIENTE (requiere revisión humana)** ·
+- `PUSH_AUTHORIZED`: **NO** · `VISUAL_APPROVED`: **PENDIENTE (requiere revisión humana)** ·
   `FINAL_HUMAN_REVIEW`: **PENDIENTE**.
+- Reporte de cierre (closure flags y cobertura formal): `docs/VINOVA_PRO_FINAL_REPORT.md`.
