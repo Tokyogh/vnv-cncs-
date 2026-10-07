@@ -16,6 +16,7 @@ from apps.dashboard.selectors import (
 )
 from apps.dashboard.services import dashboard_manifest_for_user
 from apps.common.assist import assist_response_for_user
+from apps.common.universal_search import universal_search_for_user
 
 
 DASHBOARD_HEADINGS = {
@@ -213,6 +214,13 @@ def assist_query(request):
     if not request.user.is_authenticated or not request.user.can_access_internal_panel:
         raise PermissionDenied("No tienes acceso al área interna.")
     return JsonResponse(assist_response_for_user(request.user, request.GET.get("q", "")))
+
+
+@require_GET
+def universal_search(request):
+    if not request.user.is_authenticated or not request.user.can_access_internal_panel:
+        raise PermissionDenied("No tienes acceso al área interna.")
+    return JsonResponse(universal_search_for_user(request.user, request.GET.get("q", "")))
 
 
 @require_POST

@@ -6,42 +6,15 @@ from urllib.parse import urlencode
 
 from django.urls import reverse
 
+from apps.common.capabilities import (
+    CAPABILITY_PERMISSION_CODES,
+    allows_capability,
+    permission_codes_for_user,
+)
 from apps.common.modules import is_module_enabled
 from apps.common.navigation import ALL_DESTINATIONS
 
-
-ALLOW_PERMISSION_CODES = {
-    "can_view_internal_vehicles": ("vehicles.view", "vehicles.manage"),
-    "can_manage_vehicles": ("vehicles.manage",),
-    "can_view_customers": ("customers.view", "customers.manage"),
-    "can_manage_customers": ("customers.manage",),
-    "can_view_leads": ("leads.view",),
-    "can_access_sales": ("sales.quote", "sales.reserve", "sales.sell"),
-    "can_manage_quotes": ("sales.quote",),
-    "can_view_inventory": ("inventory.view", "inventory.manage_stock"),
-    "can_view_documents": ("documents.view", "documents.manage", "documents.download_private"),
-    "can_manage_documents": ("documents.manage",),
-    "can_view_invoices": ("invoices.view", "invoices.issue", "invoices.manage"),
-    "can_issue_invoices": ("invoices.issue", "invoices.manage"),
-    "can_view_notifications": ("notifications.view", "notifications.send"),
-    "can_view_reports": ("reports.view",),
-    "can_view_analytics": ("analytics.view",),
-    "can_manage_imports": ("imports.manage",),
-    "can_view_integrations": ("integrations.view", "integrations.manage"),
-    "can_manage_enterprise_settings": ("enterprise.manage",),
-    "can_manage_companies": ("companies.manage",),
-    "can_manage_branches": ("branches.manage",),
-    "can_manage_users": ("accounts.manage_users",),
-    "can_view_audit": ("audit.view",),
-    "can_view_continuity": ("continuity.view",),
-    "can_view_privacy": ("privacy.view",),
-    "can_view_security": ("security.view",),
-    "can_view_quality": ("quality.view", "quality.run"),
-    "can_view_help": ("help.view", "help.manage"),
-    "can_view_post_sales": ("post_sales.view", "post_sales.manage"),
-}
-
-DIRECT_ATTRIBUTE_PERMISSIONS = object()
+ALLOW_PERMISSION_CODES = CAPABILITY_PERMISSION_CODES
 
 
 @dataclass(frozen=True)
@@ -127,43 +100,20 @@ def _score(query: str, title: str, keywords) -> int:
     return 50 + matched * 10 if words and matched == len(words) else 0
 
 
-def _permission_codes(user):
-    if getattr(user, "is_superuser", False):
-        return None
-    return set(user.active_role_assignments().values_list("role__permissions__code", flat=True).distinct())
-
-
-def _allow(allow: str | None, user, permission_codes) -> bool:
-    if not allow:
-        return True
-    if permission_codes is None:
-        return True
-    if permission_codes is DIRECT_ATTRIBUTE_PERMISSIONS:
-        return bool(getattr(user, allow, False))
-    expected = ALLOW_PERMISSION_CODES.get(allow)
-    if expected is not None:
-        return bool(permission_codes.intersection(expected))
-    return bool(getattr(user, allow, False))
-
-
 def _intent_allowed(intent: AssistIntent, user, modules, permission_codes) -> bool:
     if intent.module and not modules.get(intent.module, False):
         return False
-    return _allow(intent.allow, user, permission_codes)
+    return allows_capability(intent.allow, user, permission_codes)
 
 
 def assist_response_for_user(user, query: str) -> dict:
     """Resuelve ayuda/navegación sin datos comerciales ni acciones mutables."""
     query = (query or "").strip()[:160]
-    permission_codes = (
-        _permission_codes(user)
-        if hasattr(user, "active_role_assignments")
-        else DIRECT_ATTRIBUTE_PERMISSIONS
-    )
+    permission_codes = permission_codes_for_user(user)
     modules = {
         "post_sales": bool(
             is_module_enabled("post_sales")
-            and _allow("can_view_post_sales", user, permission_codes)
+            and allows_capability("can_view_post_sales", user, permission_codes)
         )
     }
     candidates = []
@@ -186,7 +136,7 @@ def assist_response_for_user(user, query: str) -> dict:
         score = _score(query, destination.title, destination.keywords)
         if not score:
             continue
-        if (destination.module and not modules.get(destination.module, False)) or not _allow(
+        if (destination.module and not modules.get(destination.module, False)) or not allows_capability(
             destination.allow, user, permission_codes
         ):
             restricted_match = True

@@ -792,7 +792,7 @@
       window.clearTimeout(assistTimer);
       if (assistAbort) assistAbort.abort();
       const trimmed = query.trim();
-      if (trimmed.length < 2 || !palette.dataset.assistUrl) {
+      if (trimmed.length < 2 || (!palette.dataset.assistUrl && !palette.dataset.searchUrl)) {
         populate();
         filter(trimmed);
         if (assist) assist.hidden = true;
@@ -803,11 +803,24 @@
       assistTimer = window.setTimeout(async () => {
         assistAbort = new AbortController();
         try {
-          const url = `${palette.dataset.assistUrl}?q=${encodeURIComponent(trimmed)}`;
-          const response = await window.fetch(url, { credentials: 'same-origin', signal: assistAbort.signal });
-          if (!response.ok || input.value.trim() !== trimmed) return;
-          const payload = await response.json();
-          populate(payload.results || []);
+          const requestJson = async (baseUrl) => {
+            if (!baseUrl) return null;
+            const response = await window.fetch(`${baseUrl}?q=${encodeURIComponent(trimmed)}`, {
+              credentials: 'same-origin',
+              signal: assistAbort.signal,
+            });
+            return response.ok ? response.json() : null;
+          };
+          // Mantener las lecturas en serie evita competir por la misma sesión/DB
+          // y conserva un único flujo cancelable al escribir rápidamente.
+          const searchPayload = await requestJson(palette.dataset.searchUrl);
+          const assistPayload = await requestJson(palette.dataset.assistUrl);
+          if (input.value.trim() !== trimmed) return;
+          const combined = [
+            ...((searchPayload && searchPayload.results) || []),
+            ...((assistPayload && assistPayload.results) || []),
+          ];
+          populate(combined);
           if (options.length) {
             empty.hidden = true;
             activate(0);
@@ -817,8 +830,12 @@
             input.removeAttribute('aria-activedescendant');
           }
           if (assist && assistAnswer) {
-            assistAnswer.textContent = payload.answer || '';
-            assist.hidden = false;
+            const assistResults = (assistPayload && assistPayload.results) || [];
+            const entityResults = (searchPayload && searchPayload.results) || [];
+            assistAnswer.textContent = (!entityResults.length || assistResults.length)
+              ? ((assistPayload && assistPayload.answer) || '')
+              : '';
+            assist.hidden = !assistAnswer.textContent;
           }
         } catch (error) {
           if (error.name !== 'AbortError') {

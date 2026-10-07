@@ -9,6 +9,40 @@ pytestmark = pytest.mark.e2e
 
 
 class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
+    def test_10_universal_search_real_entity_and_responsive_palette(self):
+        self.login()
+        self.page.set_viewport_size({"width": 1366, "height": 768})
+        self.page.goto(f"{self.live_server_url}/dashboard/vehicles/")
+        self.page.keyboard.press("Control+k")
+        search = self.page.locator("#command-palette-input")
+        search.fill(self.vehicle.vin)
+
+        option = self.page.locator(
+            f'[data-command-palette] .command-palette-option[data-key="entity:vehicle:{self.vehicle.pk}"]'
+        )
+        option.wait_for(state="visible")
+        assert "Vehículo" in option.inner_text()
+        assert option.get_attribute("data-href").endswith(f"/dashboard/vehicles/{self.vehicle.pk}/")
+
+        evidence_root = self.artifact_root / "n08-search"
+        for theme, width, height in (("light", 1366, 768), ("dark", 390, 844)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.page.evaluate(
+                """theme => {
+                  localStorage.setItem('vinova-theme', theme);
+                  document.documentElement.setAttribute('data-theme', theme);
+                }""",
+                theme,
+            )
+            assert_no_document_overflow(self.page, "/dashboard/vehicles/", {"width": width, "height": height})
+            evidence_dir = evidence_root / theme
+            evidence_dir.mkdir(parents=True, exist_ok=True)
+            self.page.screenshot(path=str(evidence_dir / f"{width}x{height}.png"), full_page=True)
+
+        option.click()
+        self.page.wait_for_url(f"**/dashboard/vehicles/{self.vehicle.pk}/")
+        assert self.vehicle.vin in self.page.locator("body").inner_text()
+
     def test_10_vinova_assist_authorized_intent_and_safe_deep_link(self):
         self.login()
         self.page.set_viewport_size({"width": 1366, "height": 768})

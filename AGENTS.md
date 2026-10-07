@@ -113,16 +113,15 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N08
+CURRENT_PHASE: N09
 PHASE_STATUS: READY
-CURRENT_STEP: N08-1
+CURRENT_STEP: N09-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N07 — Baseline, controles, dashboard, filtros, navegación y Assist V1 de VINOVA NEXT.
-RESUME: Iniciar N08 (Búsqueda universal) sobre entidades reales, autorizando y aplicando branch/ownership scope en
-backend antes de devolver resultados; integrar con Ctrl+K sin mezclar resultados no autorizados. N07 cerrado con
-registry determinista de intents, metadata real, ayuda contextual, deep-links y filtros estáticos seguros; endpoint
-permission-aware de una consulta para roles, sin LLM ni acciones destructivas. Validación N07: check, migrations,
-ruff, 19 pruebas dirigidas y Chromium accessibility 7/7; evidencia en private/qa_reports/vinova-next/n07/.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N08 — Baseline, controles, dashboard, filtros, navegación, Assist V1 y búsqueda universal de VINOVA NEXT.
+RESUME: Iniciar N09 (Assets definitivos). Inventariar static/img/vinova y el manifest canónico sin generar sustitutos;
+integrar y optimizar únicamente los assets definitivos suministrados. Si faltan imágenes obligatorias, registrar la
+dependencia externa con precisión y continuar trabajo independiente sin declarar N09 terminada. N08 quedó cerrado:
+búsqueda real de seis entidades, autorización previa, scope canónico branch/ownership, Ctrl+K y Chromium 8/8.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -231,6 +230,7 @@ N04 — COMPLETADA — Dashboard Visual 2.1 espacioso y corporativo, responsive 
 N05 — COMPLETADA — Filtros 2.0 reutilizables en siete listados: búsqueda, orden allowlisted, avanzados, chips, URL/paginación persistente y Saved Views locales seguras; Chromium 5/5.
 N06 — COMPLETADA — Navegación inteligente permission/module-aware: favoritos, recientes y Ctrl+K con teclado/foco accesible, persistencia local filtrada y registry sin SQL; Chromium 6/6.
 N07 — COMPLETADA — VINOVA Assist V1 determinista: intents/keywords, ayuda, deep-links y filtros seguros autorizados en backend, sin LLM ni acciones destructivas; permisos en una consulta y Chromium 7/7.
+N08 — COMPLETADA — Búsqueda universal de seis entidades reales con autorización previa, scope branch/ownership en backend, límites por fuente y Ctrl+K; Chromium 8/8.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1418,22 +1418,6 @@ NO mantener aquí fases ya terminadas.
 
 Cuando una fase desaparece de esta sección, su única huella necesaria en
 AGENTS.md es una línea en HISTORIAL COMPACTO.
-
----
-
-## N08 — BÚSQUEDA UNIVERSAL
-
-Objetivo:
-
-Buscar registros autorizados.
-
-Trabajar sobre entidades reales.
-
-Autorización en backend/query.
-
-Salida:
-
-sin fuga de datos entre scopes/branches/ownership.
 
 ---
 

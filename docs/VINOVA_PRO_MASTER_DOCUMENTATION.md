@@ -255,6 +255,12 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   permisos vigentes en una sola consulta para usuarios con rol. No usa LLM externo ni accede a datos comerciales.
   Los intentos restringidos informan falta de acceso sin revelar la ruta. Evidencia responsive Light/Dark en
   `private/qa_reports/vinova-next/n07/`.
+- **Búsqueda universal (N08): IMPLEMENTADA/VERIFICADA.** Ctrl+K consulta vehículos, clientes, leads, ventas,
+  facturas y documentos reales. Cada fuente se autoriza antes de construir su queryset y reutiliza el selector
+  canónico del módulo para aplicar sucursal y ownership en backend; los resultados se limitan por fuente y enlazan
+  únicamente a detalles reales. Las preferencias o el frontend no intervienen en la autorización. La regresión
+  dirigida cubre ausencia de permisos, aislamiento entre sucursales y presupuesto acotado de consultas; Chromium
+  validó teclado y responsive Light/Dark. Evidencia en `private/qa_reports/vinova-next/n08/`.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en
