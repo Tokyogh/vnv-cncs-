@@ -272,6 +272,12 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   `show_vinova_lifecycle`. El contrato sólo permite upgrades forward cuando el release declara compatibilidad y existe
   una ruta de migración; exige preflight/backup verificado y no presenta downgrade como seguro. La política completa
   de rollback por restore validado está en `docs/LIFECYCLE.md`.
+- **Backup/Transfer (N12): IMPLEMENTADO/VERIFICADO.** El backup v3 añade ledger de migraciones e inventario con
+  tamaño/SHA-256 por archivo, valida miembros TAR y conserva lectura del formato v2. Restore distingue integridad de
+  compatibilidad y sólo prepara extracción aislada. El formato `.vinova` exporta una fixture lógica y media/private
+  portable, desactiva/redacta credenciales, MFA, sesiones y secretos, y exige reprovisionamiento. Validación e import
+  staging fallan ante traversal, manipulación, formato/versión incompatibles, falta de espacio o destino no vacío.
+  Contratos operativos en `docs/BACKUPS.md` y `docs/TRANSFER.md`.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

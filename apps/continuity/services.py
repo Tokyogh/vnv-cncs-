@@ -8,13 +8,16 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-from pathlib import Path
+from collections.abc import Callable
+from pathlib import Path, PurePath
 
 from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 
 from apps.audit.services import audit_log
+from apps.common.lifecycle import ProductVersion, database_migration_state
+from apps.continuity.archive import ArchiveValidationError, validate_archive_members, validate_inventory
 from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill
 
 logger = logging.getLogger(__name__)
@@ -68,11 +71,12 @@ def _safe_add_directory(
     arcname: str,
     *,
     exclude: set[Path] | None = None,
-) -> int:
+    skip_relative: Callable[[Path], bool] | None = None,
+) -> list[dict]:
     if not source.exists():
-        return 0
+        return []
     excluded = {item.resolve() for item in (exclude or set())}
-    count = 0
+    inventory = []
     for path in source.rglob("*"):
         if path.is_symlink():
             continue
@@ -80,10 +84,18 @@ def _safe_add_directory(
         if any(resolved == item or item in resolved.parents for item in excluded):
             continue
         relative = path.relative_to(source)
+        if skip_relative and skip_relative(relative):
+            continue
         archive.add(path, arcname=str(Path(arcname) / relative), recursive=False)
         if path.is_file():
-            count += 1
-    return count
+            inventory.append(
+                {
+                    "path": (PurePath(arcname) / relative).as_posix(),
+                    "size_bytes": path.stat().st_size,
+                    "sha256": sha256_file(path),
+                }
+            )
+    return inventory
 
 
 def _database_snapshot(destination: Path) -> dict:
@@ -210,22 +222,36 @@ def execute_backup(record: BackupRecord) -> BackupRecord:
                 "backup_format_version": settings.VINOVA_BACKUP_FORMAT_VERSION,
                 "product": "Vinova Pro",
                 "product_version": settings.VINOVA_PRODUCT_VERSION,
+                "database_migration_state": database_migration_state(),
                 "generated_at": timezone.now().isoformat(),
                 "backup_id": str(record.public_id),
                 "backup_type": record.backup_type,
                 "execution_mode": record.execution_mode,
                 "components": components,
                 "files": {},
+                "inventory": [],
                 "restore_note": "Restaurar solamente en un entorno aislado y validar antes de reemplazar producción.",
             }
             with tarfile.open(partial_destination, "w:gz") as archive:
                 for snapshot in temp.iterdir():
                     archive.add(snapshot, arcname=snapshot.name)
+                    manifest["inventory"].append(
+                        {
+                            "path": snapshot.name,
+                            "size_bytes": snapshot.stat().st_size,
+                            "sha256": sha256_file(snapshot),
+                        }
+                    )
                 if record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.FILES}:
-                    media_count = _safe_add_directory(archive, Path(settings.MEDIA_ROOT), "media")
+                    media_inventory = _safe_add_directory(archive, Path(settings.MEDIA_ROOT), "media")
                     private_root = Path(settings.PRIVATE_STORAGE_ROOT)
-                    private_count = _safe_add_directory(archive, private_root, "private", exclude={backup_root})
-                    manifest["files"] = {"media_count": media_count, "private_count": private_count}
+                    private_inventory = _safe_add_directory(archive, private_root, "private", exclude={backup_root})
+                    manifest["inventory"].extend(media_inventory)
+                    manifest["inventory"].extend(private_inventory)
+                    manifest["files"] = {
+                        "media_count": len(media_inventory),
+                        "private_count": len(private_inventory),
+                    }
                 manifest_path = temp / "manifest.json"
                 manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
                 archive.add(manifest_path, arcname="manifest.json")
@@ -275,7 +301,25 @@ def backup_archive_path(record: BackupRecord) -> Path:
     return path
 
 
-def verify_backup(record: BackupRecord, *, actor=None) -> dict:
+def backup_restore_compatibility(manifest: dict, *, allow_forward_migration: bool = False) -> dict:
+    if manifest.get("product") != "Vinova Pro":
+        return {"compatible": False, "reason": "El backup pertenece a otro producto."}
+    try:
+        source = ProductVersion.parse(str(manifest.get("product_version", "")))
+        target = ProductVersion.parse(settings.VINOVA_PRODUCT_VERSION)
+    except ValueError as exc:
+        return {"compatible": False, "reason": str(exc)}
+    if source > target:
+        return {"compatible": False, "reason": "El backup proviene de una versión más nueva."}
+    if source < target and not allow_forward_migration:
+        return {
+            "compatible": False,
+            "reason": "El backup requiere una ruta de migración forward explícitamente autorizada.",
+        }
+    return {"compatible": True, "reason": "Compatible"}
+
+
+def verify_backup(record: BackupRecord, *, actor=None, allow_forward_migration: bool = False) -> dict:
     path = backup_archive_path(record)
     if not path.exists() or not path.is_file():
         return {"valid": False, "reason": "El archivo no existe.", "sha256": ""}
@@ -284,12 +328,32 @@ def verify_backup(record: BackupRecord, *, actor=None) -> dict:
         return {"valid": False, "reason": "El hash SHA-256 no coincide.", "sha256": current_hash}
     try:
         with tarfile.open(path, "r:gz") as archive:
+            validate_archive_members(
+                archive,
+                allowed_roots={"manifest.json", "database.sqlite3", "database.dump", "media", "private"},
+            )
             member = archive.getmember("manifest.json")
+            if member.size > 1024 * 1024:
+                raise ArchiveValidationError("El manifiesto excede 1 MiB.")
             source = archive.extractfile(member)
             manifest = json.loads(source.read().decode("utf-8")) if source else {}
-    except (tarfile.TarError, KeyError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            format_version = manifest.get("backup_format_version", manifest.get("format_version"))
+            if format_version not in {2, settings.VINOVA_BACKUP_FORMAT_VERSION}:
+                raise ArchiveValidationError("Versión de formato de backup no soportada.")
+            if format_version >= 3:
+                validate_inventory(archive, manifest.get("inventory"))
+    except (
+        tarfile.TarError,
+        KeyError,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+        ArchiveValidationError,
+    ) as exc:
         return {"valid": False, "reason": f"Archivo o manifiesto inválido: {exc}", "sha256": current_hash}
     valid = str(manifest.get("backup_id")) == str(record.public_id)
+    compatibility = backup_restore_compatibility(
+        manifest, allow_forward_migration=allow_forward_migration
+    )
     if valid:
         record.status = BackupRecord.Status.VERIFIED
         record.verified_at = timezone.now()
@@ -301,6 +365,7 @@ def verify_backup(record: BackupRecord, *, actor=None) -> dict:
         "reason": "OK" if valid else "El manifiesto no pertenece al registro.",
         "sha256": current_hash,
         "manifest": manifest,
+        **compatibility,
     }
 
 

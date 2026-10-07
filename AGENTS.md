@@ -113,15 +113,15 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N12
+CURRENT_PHASE: N13
 PHASE_STATUS: READY
-CURRENT_STEP: N12-1
+CURRENT_STEP: N13-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N11 — UX, Assist, búsqueda, Public/Auth y lifecycle foundation de VINOVA NEXT.
-RESUME: Iniciar N12 (Backup/Transfer) sobre continuity existente. Fortalecer manifest, validación de restore, integridad,
-compatibilidad, export/import de estado de instalación, reprovisionamiento de secretos y failure paths; priorizar
-service/CLI antes de UI. N09 sigue PENDING por las nueve fotografías externas y permanece en ROADMAP ACTIVA. N11
-cerró con contrato ejecutable, comando show_vinova_lifecycle y 35 pruebas dirigidas.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N12 — UX, búsqueda, Public/Auth, lifecycle y Backup/Transfer de VINOVA NEXT.
+RESUME: Iniciar N13 (Update architecture): release manifest firmado/verificable, compatibilidad, preflight, boundary del
+updater externo, flujo de despliegue, health checks y failure handling. Django no recibe root ni Docker socket. N09
+sigue PENDING por las nueve fotografías externas y permanece en ROADMAP ACTIVA. N12 cerró con backup v3, transfer
+.vinova seguro, secrets reprovisionables y 27 pruebas de continuidad/lifecycle.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -233,6 +233,7 @@ N07 — COMPLETADA — VINOVA Assist V1 determinista: intents/keywords, ayuda, d
 N08 — COMPLETADA — Búsqueda universal de seis entidades reales con autorización previa, scope branch/ownership en backend, límites por fuente y Ctrl+K; Chromium 8/8.
 N10 — COMPLETADA — Public/Auth con TECHNICAL UI PASS en cinco rutas, cinco viewports y Light/Dark; sin overflow, imágenes rotas, controles sin nombre ni errores de consola.
 N11 — COMPLETADA — Lifecycle separa product version, migration ledger, backup/transfer formats y define upgrade forward y rollback por restore verificado.
+N12 — COMPLETADA — Backup v3 y transfer .vinova con inventario/hash, compatibilidad, staging seguro, secretos reprovisionables y failure paths críticos probados.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1447,32 +1448,6 @@ registrar y continuar trabajo independiente.
 Salida:
 
 assets disponibles integrados correctamente.
-
----
-
-## N12 — BACKUP / TRANSFER
-
-Objetivo:
-
-Portabilidad segura.
-
-Trabajar:
-
-- backup;
-- restore validation;
-- manifest;
-- export;
-- import;
-- integrity;
-- compatibility;
-- secret handling;
-- failure paths.
-
-Priorizar primitives/service/CLI sólidos antes de UI decorativa.
-
-Salida:
-
-happy path y failure paths críticos probados.
 
 ---
 

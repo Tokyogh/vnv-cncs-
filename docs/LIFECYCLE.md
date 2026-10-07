@@ -8,7 +8,7 @@ VINOVA no usa un único número para describir todo el estado de una instalació
 
 - `VINOVA_PRODUCT_VERSION`: release del software que ejecuta el servidor.
 - `database_migration_state`: ledger real de migraciones Django aplicadas y pendientes, con fingerprint SHA-256.
-- `VINOVA_BACKUP_FORMAT_VERSION`: formato del archivo de recuperación; actualmente `2`.
+- `VINOVA_BACKUP_FORMAT_VERSION`: formato del archivo de recuperación; actualmente `3` (lector compatible con `2`).
 - `VINOVA_TRANSFER_FORMAT_VERSION`: contrato futuro de portabilidad de una instalación; actualmente `1`.
 
 Que dos valores coincidan accidentalmente no los convierte en el mismo concepto. El dataset de integraciones también

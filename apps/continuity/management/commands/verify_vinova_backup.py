@@ -20,3 +20,6 @@ class Command(BaseCommand):
             raise CommandError(result["reason"])
         self.stdout.write(self.style.SUCCESS("Backup íntegro y verificable."))
         self.stdout.write(f"SHA-256: {result['sha256']}")
+        self.stdout.write(
+            f"Restore compatibility: {'compatible' if result['compatible'] else result['reason']}"
+        )

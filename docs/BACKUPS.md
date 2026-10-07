@@ -35,6 +35,11 @@ El comando es síncrono deliberadamente y registra `execution_mode=command`.
 docker compose run --rm web python manage.py verify_vinova_backup UUID_DEL_BACKUP
 ```
 
+El formato actual (`VINOVA_BACKUP_FORMAT_VERSION=3`) verifica el SHA-256 del contenedor, miembros permitidos,
+manifest, inventario completo, tamaño y SHA-256 de cada archivo. El verificador sigue leyendo el formato 2 para no
+invalidar backups existentes, pero los nuevos archivos usan formato 3. Integridad y compatibilidad de restore se
+reportan por separado.
+
 ## Diagnóstico de cola
 
 ```bash
@@ -55,6 +60,16 @@ Lea `docs/EMERGENCY_RECOVERY.md`. No restaure por primera vez sobre producción.
 ```bash
 docker compose run --rm web python manage.py prepare_vinova_restore UUID --destination /tmp/vinova_restore --confirm PREPARE_RESTORE
 ```
+
+El directorio debe estar vacío. Un backup de una versión anterior requiere además `--allow-forward-migration` y sólo
+debe usarse cuando exista una ruta de migración verificada. Un backup de una versión futura se rechaza. La preparación
+extrae en aislamiento; nunca reemplaza automáticamente la base o archivos activos.
+
+## Transfer de instalación
+
+Backup y transfer tienen propósitos y formatos distintos. Para mover una instalación use el flujo documentado en
+`docs/TRANSFER.md`; un `.vinova` excluye credenciales, certificados, sesiones, reportes QA y backups anidados, que
+deben reprovisionarse en el servidor destino.
 
 ## Copia externa
 

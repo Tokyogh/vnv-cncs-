@@ -3,7 +3,12 @@ from django.test import override_settings
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.continuity.models import BackupRecord
-from apps.continuity.services import create_backup_record, execute_backup, verify_backup
+from apps.continuity.services import (
+    backup_restore_compatibility,
+    create_backup_record,
+    execute_backup,
+    verify_backup,
+)
 
 
 pytestmark = pytest.mark.django_db
@@ -34,10 +39,14 @@ def test_create_and_verify_files_backup(tmp_path, django_user_model):
         execute_backup(record)
         record.refresh_from_db()
         assert record.status == BackupRecord.Status.COMPLETED
+        assert record.manifest["backup_format_version"] == 3
+        assert record.manifest["inventory"]
+        assert record.manifest["database_migration_state"]["kind"] == "django-migration-ledger"
         assert record.sha256
         assert (private / record.archive_path).exists()
         result = verify_backup(record, actor=user)
         assert result["valid"] is True
+        assert result["compatible"] is True
         record.refresh_from_db()
         assert record.status == BackupRecord.Status.VERIFIED
 
@@ -127,3 +136,16 @@ def test_policy_scheduler_is_disabled_by_default(settings):
 
     settings.VINOVA_AUTOMATED_BACKUPS_ENABLED = False
     assert schedule_policy_backups() == {"enabled": False, "scheduled": False}
+
+
+def test_backup_restore_compatibility_fails_closed_for_version_mismatch():
+    newer = backup_restore_compatibility({"product": "Vinova Pro", "product_version": "99.0.0"})
+    older = backup_restore_compatibility({"product": "Vinova Pro", "product_version": "1.9.0"})
+    authorized = backup_restore_compatibility(
+        {"product": "Vinova Pro", "product_version": "1.9.0"},
+        allow_forward_migration=True,
+    )
+
+    assert not newer["compatible"]
+    assert not older["compatible"]
+    assert authorized["compatible"]

@@ -14,6 +14,7 @@ class Command(BaseCommand):
         parser.add_argument("backup_id")
         parser.add_argument("--destination", required=True)
         parser.add_argument("--confirm", default="", help="Debe ser exactamente PREPARE_RESTORE.")
+        parser.add_argument("--allow-forward-migration", action="store_true")
 
     def handle(self, *args, **options):
         if options["confirm"] != "PREPARE_RESTORE":
@@ -22,8 +23,10 @@ class Command(BaseCommand):
             record = BackupRecord.objects.get(public_id=options["backup_id"])
         except (BackupRecord.DoesNotExist, ValueError) as exc:
             raise CommandError("Backup no encontrado.") from exc
-        result = verify_backup(record)
+        result = verify_backup(record, allow_forward_migration=options["allow_forward_migration"])
         if not result["valid"]:
+            raise CommandError(result["reason"])
+        if not result["compatible"]:
             raise CommandError(result["reason"])
         destination = Path(options["destination"]).resolve()
         destination.mkdir(parents=True, exist_ok=True)
