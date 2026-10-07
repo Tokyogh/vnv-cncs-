@@ -414,6 +414,21 @@ def is_staff_shell_path(path: str) -> bool:
     return path.startswith(STAFF_SHELL_PREFIXES)
 
 
+def navigation_modules_for_user(user) -> dict[str, bool]:
+    """Estado de módulos que participan en navegación, resuelto una sola vez."""
+    from apps.common.modules import is_module_enabled
+
+    return {
+        "post_sales": bool(
+            is_module_enabled("post_sales")
+            and (
+                user.has_perm_code("post_sales.view")
+                or user.has_perm_code("post_sales.manage")
+            )
+        ),
+    }
+
+
 def navigation_context(request) -> dict:
     """Contexto de navegación staff para el shell (sin consultas SQL).
 
@@ -429,17 +444,7 @@ def navigation_context(request) -> dict:
     if not is_staff_shell_path(request.path):
         return {}
 
-    from apps.common.modules import is_module_enabled
-
-    modules = {
-        "post_sales": bool(
-            is_module_enabled("post_sales")
-            and (
-                user.has_perm_code("post_sales.view")
-                or user.has_perm_code("post_sales.manage")
-            )
-        ),
-    }
+    modules = navigation_modules_for_user(user)
     destinations = authorized_destinations(user, modules)
     groups = authorized_groups(user, modules, path=request.path)
 

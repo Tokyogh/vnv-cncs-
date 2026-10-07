@@ -113,16 +113,16 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N07
+CURRENT_PHASE: N08
 PHASE_STATUS: READY
-CURRENT_STEP: N07-1
+CURRENT_STEP: N08-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N06 — Baseline, controles, dashboard, filtros y navegación inteligente de VINOVA NEXT.
-RESUME: Iniciar N07 (VINOVA Assist V1) extendiendo el registry real de navegación con intents/keywords, ayuda y
-deep-links autorizados; no depender de LLM, no inventar permisos/rutas y no ejecutar acciones destructivas. N06
-cerrado sobre N02: favoritos/recientes locales intersectados con destinos autorizados, Ctrl+K permission/module-aware,
-teclado completo, foco confinado y nombres accesibles dinámicos. Validación N06: check, migrations, ruff, 12 pruebas
-de navegación/dashboard y Chromium accessibility 6/6; evidencia en private/qa_reports/vinova-next/n06/.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N07 — Baseline, controles, dashboard, filtros, navegación y Assist V1 de VINOVA NEXT.
+RESUME: Iniciar N08 (Búsqueda universal) sobre entidades reales, autorizando y aplicando branch/ownership scope en
+backend antes de devolver resultados; integrar con Ctrl+K sin mezclar resultados no autorizados. N07 cerrado con
+registry determinista de intents, metadata real, ayuda contextual, deep-links y filtros estáticos seguros; endpoint
+permission-aware de una consulta para roles, sin LLM ni acciones destructivas. Validación N07: check, migrations,
+ruff, 19 pruebas dirigidas y Chromium accessibility 7/7; evidencia en private/qa_reports/vinova-next/n07/.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -230,6 +230,7 @@ N03 — COMPLETADA — Dashboard compartido adaptativo: registry permission-awar
 N04 — COMPLETADA — Dashboard Visual 2.1 espacioso y corporativo, responsive Light/Dark en cinco viewports; Chromium 4/4 y TECHNICAL UI PASS del Dashboard (sin aprobación visual humana).
 N05 — COMPLETADA — Filtros 2.0 reutilizables en siete listados: búsqueda, orden allowlisted, avanzados, chips, URL/paginación persistente y Saved Views locales seguras; Chromium 5/5.
 N06 — COMPLETADA — Navegación inteligente permission/module-aware: favoritos, recientes y Ctrl+K con teclado/foco accesible, persistencia local filtrada y registry sin SQL; Chromium 6/6.
+N07 — COMPLETADA — VINOVA Assist V1 determinista: intents/keywords, ayuda, deep-links y filtros seguros autorizados en backend, sin LLM ni acciones destructivas; permisos en una consulta y Chromium 7/7.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1417,32 +1418,6 @@ NO mantener aquí fases ya terminadas.
 
 Cuando una fase desaparece de esta sección, su única huella necesaria en
 AGENTS.md es una línea en HISTORIAL COMPACTO.
-
----
-
-## N07 — VINOVA ASSIST V1
-
-Objetivo:
-
-Asistente de navegación/ayuda.
-
-Trabajar:
-
-- intents;
-- keywords;
-- registry;
-- permisos;
-- deep-links;
-- ayuda contextual;
-- filtros seguros.
-
-Sin dependencia obligatoria de LLM.
-
-Sin acciones destructivas.
-
-Salida:
-
-consultas comunes de navegación funcionan de forma segura.
 
 ---
 

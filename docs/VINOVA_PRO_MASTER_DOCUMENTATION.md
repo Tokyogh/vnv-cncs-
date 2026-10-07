@@ -249,6 +249,12 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   se guardan por usuario en el navegador y se intersectan siempre con los destinos autorizados actuales. La
   paleta soporta búsqueda por metadata, flechas, Enter, Escape, foco confinado y cierre explícito; responsive
   Light/Dark validado en Chromium. Evidencia en `private/qa_reports/vinova-next/n06/`.
+- **VINOVA Assist V1 (N07): IMPLEMENTADO/VERIFICADO.** Asistente determinista integrado en Ctrl+K, respaldado
+  por un registry de intents y metadata real. Resuelve consultas naturales, ayuda contextual, destinos, acciones
+  no destructivas y filtros estáticos seguros; el endpoint autoriza antes de devolver cada deep-link y carga los
+  permisos vigentes en una sola consulta para usuarios con rol. No usa LLM externo ni accede a datos comerciales.
+  Los intentos restringidos informan falta de acceso sin revelar la ruta. Evidencia responsive Light/Dark en
+  `private/qa_reports/vinova-next/n07/`.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

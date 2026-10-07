@@ -9,6 +9,40 @@ pytestmark = pytest.mark.e2e
 
 
 class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
+    def test_10_vinova_assist_authorized_intent_and_safe_deep_link(self):
+        self.login()
+        self.page.set_viewport_size({"width": 1366, "height": 768})
+        self.page.goto(f"{self.live_server_url}/dashboard/vehicles/")
+        self.page.keyboard.press("Control+k")
+        search = self.page.locator("#command-palette-input")
+        search.fill("¿Dónde puedo registrar documentos?")
+
+        assist = self.page.locator("[data-command-palette-assist]")
+        assist.wait_for(state="visible")
+        assert "autorizada" in assist.inner_text()
+        option = self.page.locator('[data-command-palette] .command-palette-option[data-key="assist:upload_document"]')
+        assert option.is_visible()
+        assert option.get_attribute("data-href").endswith("/dashboard/documents/upload/")
+
+        evidence_root = self.artifact_root / "n07-assist"
+        for theme, width, height in (("light", 1366, 768), ("dark", 390, 844)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.page.evaluate(
+                """theme => {
+                  localStorage.setItem('vinova-theme', theme);
+                  document.documentElement.setAttribute('data-theme', theme);
+                }""",
+                theme,
+            )
+            assert_no_document_overflow(self.page, "/dashboard/vehicles/", {"width": width, "height": height})
+            evidence_dir = evidence_root / theme
+            evidence_dir.mkdir(parents=True, exist_ok=True)
+            self.page.screenshot(path=str(evidence_dir / f"{width}x{height}.png"), full_page=True)
+
+        search.press("Enter")
+        self.page.wait_for_url("**/dashboard/documents/upload/")
+        assert self.page.locator("form.documents-form-grid").is_visible()
+
     def test_10_navigation_intelligent_favorites_recents_and_command_palette(self):
         self.login()
         self.page.set_viewport_size({"width": 1366, "height": 768})

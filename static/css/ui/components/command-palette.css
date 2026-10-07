@@ -109,6 +109,11 @@
   cursor: pointer;
 }
 
+.command-palette-option-copy { display: grid; gap: 2px; min-width: 0; }
+.command-palette-option-copy strong { font-size: var(--fs-14); font-weight: var(--fw-semibold); }
+.command-palette-option-copy small { color: var(--text-muted); font-size: var(--fs-12); }
+.command-palette-option.is-active .command-palette-option-copy small { color: currentColor; opacity: .78; }
+
 .command-palette-option svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--text-muted); }
 
 .command-palette-option:hover,
@@ -129,6 +134,15 @@
   font-size: var(--fs-14);
   text-align: center;
 }
+
+.command-palette-assist {
+  display: flex; gap: var(--space-8); align-items: baseline;
+  padding: var(--space-10) var(--space-20); border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  color: var(--text-2); font-size: var(--fs-12);
+}
+.command-palette-assist[hidden] { display: none; }
+.command-palette-assist strong { flex: 0 0 auto; color: var(--primary); }
 
 .command-palette-footer {
   display: flex;

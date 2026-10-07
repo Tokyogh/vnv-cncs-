@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import TemplateView
 
 from apps.dashboard.selectors import (
@@ -15,6 +15,7 @@ from apps.dashboard.selectors import (
     public_home_context,
 )
 from apps.dashboard.services import dashboard_manifest_for_user
+from apps.common.assist import assist_response_for_user
 
 
 DASHBOARD_HEADINGS = {
@@ -205,6 +206,13 @@ class AuditorDashboardView(InternalDashboardAccessMixin, TemplateView):
 class WorkerDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "worker"
     template_name = "dashboard/adaptive.html"
+
+
+@require_GET
+def assist_query(request):
+    if not request.user.is_authenticated or not request.user.can_access_internal_panel:
+        raise PermissionDenied("No tienes acceso al área interna.")
+    return JsonResponse(assist_response_for_user(request.user, request.GET.get("q", "")))
 
 
 @require_POST

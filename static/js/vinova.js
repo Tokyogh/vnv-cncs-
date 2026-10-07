@@ -642,6 +642,8 @@
     const input = palette.querySelector('#command-palette-input');
     const results = palette.querySelector('#command-palette-results');
     const empty = palette.querySelector('[data-command-palette-empty]');
+    const assist = palette.querySelector('[data-command-palette-assist]');
+    const assistAnswer = palette.querySelector('[data-command-palette-answer]');
     if (!input || !results || !empty) return;
     if (palette.dataset.vinovaPaletteReady === 'true') return;
     palette.dataset.vinovaPaletteReady = 'true';
@@ -656,11 +658,20 @@
       item.setAttribute('role', 'option');
       item.setAttribute('id', `command-palette-option-${index}`);
       item.dataset.key = destination.key;
+      item.dataset.href = destination.url;
       const icon = document.createElement('span');
       icon.className = 'command-palette-option-icon';
       paletteIcon(icon, sources.get(destination.key));
       const label = document.createElement('span');
-      label.textContent = destination.title;
+      label.className = 'command-palette-option-copy';
+      const title = document.createElement('strong');
+      title.textContent = destination.title;
+      label.appendChild(title);
+      if (destination.description) {
+        const description = document.createElement('small');
+        description.textContent = destination.description;
+        label.appendChild(description);
+      }
       item.appendChild(icon);
       item.appendChild(label);
       item.addEventListener('click', () => {
@@ -671,9 +682,12 @@
     }
 
     let options = [];
-    function populate() {
+    let optionMetadata = new Map();
+    function populate(entries) {
+      const sourceEntries = entries || data.destinations || [];
       results.innerHTML = '';
-      options = (data.destinations || []).map(buildOption);
+      optionMetadata = new Map(sourceEntries.map((destination) => [destination.key, destination]));
+      options = sourceEntries.map(buildOption);
       options.forEach((option) => results.appendChild(option));
     }
 
@@ -683,7 +697,7 @@
       const normalized = normalize(query);
       let visible = 0;
       options.forEach((option) => {
-        const destination = (data.destinations || []).find((d) => d.key === option.dataset.key);
+        const destination = optionMetadata.get(option.dataset.key);
         const haystack = [destination.title, destination.area].concat(destination.keywords || []).join(' ');
         const keep = !normalized || normalize(haystack).includes(normalized);
         option.hidden = !keep;
@@ -720,6 +734,8 @@
 
     function openPalette() {
       populate();
+      input.value = '';
+      if (assist) assist.hidden = true;
       palette.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       input.setAttribute('aria-expanded', 'true');
@@ -728,6 +744,8 @@
     }
 
     function closePalette() {
+      window.clearTimeout(assistTimer);
+      if (assistAbort) assistAbort.abort();
       palette.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
       input.setAttribute('aria-expanded', 'false');
@@ -738,9 +756,7 @@
     function currentHref() {
       const visible = visibleOptions();
       const option = visible[activeIndex];
-      if (!option) return null;
-      const destination = (data.destinations || []).find((d) => d.key === option.dataset.key);
-      return destination ? destination.url : null;
+      return option ? option.dataset.href : null;
     }
 
     trigger.addEventListener('click', () => {
@@ -770,7 +786,50 @@
       }
     });
 
-    input.addEventListener('input', () => filter(input.value));
+    let assistTimer = null;
+    let assistAbort = null;
+    function requestAssist(query) {
+      window.clearTimeout(assistTimer);
+      if (assistAbort) assistAbort.abort();
+      const trimmed = query.trim();
+      if (trimmed.length < 2 || !palette.dataset.assistUrl) {
+        populate();
+        filter(trimmed);
+        if (assist) assist.hidden = true;
+        return;
+      }
+      populate();
+      filter(trimmed);
+      assistTimer = window.setTimeout(async () => {
+        assistAbort = new AbortController();
+        try {
+          const url = `${palette.dataset.assistUrl}?q=${encodeURIComponent(trimmed)}`;
+          const response = await window.fetch(url, { credentials: 'same-origin', signal: assistAbort.signal });
+          if (!response.ok || input.value.trim() !== trimmed) return;
+          const payload = await response.json();
+          populate(payload.results || []);
+          if (options.length) {
+            empty.hidden = true;
+            activate(0);
+          } else {
+            empty.hidden = false;
+            activeIndex = -1;
+            input.removeAttribute('aria-activedescendant');
+          }
+          if (assist && assistAnswer) {
+            assistAnswer.textContent = payload.answer || '';
+            assist.hidden = false;
+          }
+        } catch (error) {
+          if (error.name !== 'AbortError') {
+            populate();
+            filter(trimmed);
+          }
+        }
+      }, 180);
+    }
+
+    input.addEventListener('input', () => requestAssist(input.value));
 
     input.addEventListener('keydown', (event) => {
       const visible = visibleOptions();

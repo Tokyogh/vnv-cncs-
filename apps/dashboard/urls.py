@@ -15,6 +15,7 @@ from apps.dashboard.views import (
     SupportDashboardView,
     WorkerDashboardView,
     dashboard_preferences,
+    assist_query,
 )
 
 app_name = "dashboard"
@@ -33,5 +34,6 @@ urlpatterns = [
     path("dashboard/auditor/", AuditorDashboardView.as_view(), name="auditor_home"),
     path("dashboard/worker/", WorkerDashboardView.as_view(), name="worker_home"),
     path("dashboard/preferences/", dashboard_preferences, name="preferences"),
+    path("dashboard/assist/", assist_query, name="assist"),
     path("dashboard/internal/", StaffDashboardView.as_view(), name="internal_home_legacy"),
 ]
