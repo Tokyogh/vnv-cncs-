@@ -405,6 +405,296 @@
     bootAutoSubmit(scope);
     bootFavorites(scope);
     bootVehicleDetail(scope);
+    bootNavShell(scope);
+    bootCommandPalette(scope);
+  }
+
+  /* --- Shell staff: favoritos, recientes, grupos colapsables y paleta Ctrl+K --- */
+
+  function navData() {
+    const element = document.getElementById('staff-nav-data');
+    if (!element) return null;
+    try {
+      return JSON.parse(element.textContent);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function navStore(userId, kind) {
+    const key = `vinova:nav:${kind}:${userId}`;
+    function read() {
+      try {
+        const raw = window.localStorage.getItem(key);
+        const value = raw ? JSON.parse(raw) : null;
+        return Array.isArray(value) ? value : [];
+      } catch (error) {
+        return [];
+      }
+    }
+    function write(value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+      } catch (error) {
+        /* Persistencia no disponible. */
+      }
+    }
+    return { read, write };
+  }
+
+  function bootNavShell(bootScope) {
+    const data = navData();
+    if (!data || document.documentElement.dataset.vinovaNavReady === 'true') return;
+    document.documentElement.dataset.vinovaNavReady = 'true';
+
+    const scope = bootScope || document;
+    const favoritesSection = scope.querySelector('[data-nav-favorites]');
+    const favoritesList = scope.querySelector('[data-nav-favorites-list]');
+    const recentsSection = scope.querySelector('[data-nav-recents]');
+    const recentsList = scope.querySelector('[data-nav-recents-list]');
+    if (!favoritesSection || !favoritesList || !recentsSection || !recentsList) return;
+
+    const userId = data.userId || '0';
+    const favorites = navStore(userId, 'favs');
+    const recents = navStore(userId, 'recents');
+    const collapsed = navStore(userId, 'collapsed');
+
+    const authorized = new Set((data.destinations || []).map((destination) => destination.key));
+
+    function sourceLink(key) {
+      return scope.querySelector(`.side-nav-link[data-nav-key="${key}"]`);
+    }
+
+    function cloneLink(key) {
+      const source = sourceLink(key);
+      if (!source) return null;
+      const clone = source.cloneNode(true);
+      clone.removeAttribute('aria-current');
+      return clone;
+    }
+
+    function renderList(list, keys, section) {
+      list.innerHTML = '';
+      let added = 0;
+      keys.forEach((key) => {
+        const link = cloneLink(key);
+        if (!link) return;
+        const item = document.createElement('div');
+        item.className = 'side-nav-row';
+        item.appendChild(link);
+        list.appendChild(item);
+        added += 1;
+      });
+      if (section) section.hidden = added === 0 || list.children.length === 0;
+    }
+
+    function renderFavorites() {
+      const keys = favorites.read().filter((key) => authorized.has(key));
+      renderList(favoritesList, keys, favoritesSection);
+      scope.querySelectorAll('[data-nav-star]').forEach((star) => {
+        star.setAttribute('aria-pressed', keys.includes(star.dataset.navStar) ? 'true' : 'false');
+      });
+    }
+
+    function renderRecents() {
+      const keys = recents.read().filter((key) => authorized.has(key));
+      renderList(recentsList, keys, recentsSection);
+    }
+
+    scope.querySelectorAll('[data-nav-star]').forEach((star) => {
+      if (star.dataset.navStarReady === 'true') return;
+      star.dataset.navStarReady = 'true';
+      star.addEventListener('click', () => {
+        const key = star.dataset.navStar;
+        let keys = favorites.read().filter((k) => k !== key);
+        if (star.getAttribute('aria-pressed') !== 'true') keys = [key].concat(keys);
+        star.setAttribute('aria-pressed', keys.includes(key) ? 'true' : 'false');
+        favorites.write(keys);
+        renderFavorites();
+      });
+    });
+
+    scope.querySelectorAll('[data-nav-group]').forEach((group) => {
+      const toggle = group.querySelector('[data-nav-group-toggle]');
+      if (!toggle) return;
+      const key = group.dataset.navGroup;
+      let collapsedKeys = collapsed.read();
+      if (collapsedKeys.includes(key)) {
+        group.classList.add('is-collapsed');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+      toggle.addEventListener('click', () => {
+        const isCollapsed = group.classList.toggle('is-collapsed');
+        toggle.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+        let keys = collapsed.read().filter((k) => k !== key);
+        if (isCollapsed) keys = keys.concat(key);
+        collapsed.write(keys);
+      });
+    });
+
+    if (authorized.has(data.currentKey)) {
+      const keys = [data.currentKey].concat(recents.read().filter((k) => k !== data.currentKey)).slice(0, 8);
+      recents.write(keys);
+    }
+
+    renderFavorites();
+    renderRecents();
+  }
+
+  function paletteIcon(iconHolder, sourceAnchor) {
+    if (!sourceAnchor) return;
+    const icon = sourceAnchor.querySelector('svg');
+    if (!icon) return;
+    iconHolder.appendChild(icon.cloneNode(true));
+  }
+
+  function bootCommandPalette(bootScope) {
+    const data = navData();
+    if (!data) return;
+    const scope = bootScope || document;
+    const trigger = scope.querySelector('[data-command-palette-trigger]');
+    const palette = scope.querySelector('[data-command-palette]');
+    if (!trigger || !palette) return;
+
+    const input = palette.querySelector('#command-palette-input');
+    const results = palette.querySelector('#command-palette-results');
+    const empty = palette.querySelector('[data-command-palette-empty]');
+    if (!input || !results || !empty) return;
+    if (palette.dataset.vinovaPaletteReady === 'true') return;
+    palette.dataset.vinovaPaletteReady = 'true';
+    const sources = new Map((data.destinations || []).map((destination) => {
+      const source = scope.querySelector(`.side-nav-link[data-nav-key="${destination.key}"]`);
+      return [destination.key, source];
+    }));
+
+    function buildOption(destination, index) {
+      const item = document.createElement('li');
+      item.className = 'command-palette-option';
+      item.setAttribute('role', 'option');
+      item.setAttribute('id', `command-palette-option-${index}`);
+      item.dataset.key = destination.key;
+      const icon = document.createElement('span');
+      icon.className = 'command-palette-option-icon';
+      paletteIcon(icon, sources.get(destination.key));
+      const label = document.createElement('span');
+      label.textContent = destination.title;
+      item.appendChild(icon);
+      item.appendChild(label);
+      item.addEventListener('click', () => {
+        closePalette();
+        window.location.href = destination.url;
+      });
+      return item;
+    }
+
+    let options = [];
+    function populate() {
+      results.innerHTML = '';
+      options = (data.destinations || []).map(buildOption);
+      options.forEach((option) => results.appendChild(option));
+    }
+
+    let activeIndex = -1;
+
+    function filter(query) {
+      const normalized = normalize(query);
+      let visible = 0;
+      options.forEach((option) => {
+        const destination = (data.destinations || []).find((d) => d.key === option.dataset.key);
+        const haystack = [destination.title, destination.area].concat(destination.keywords || []).join(' ');
+        const keep = !normalized || normalize(haystack).includes(normalized);
+        option.hidden = !keep;
+        if (keep) visible += 1;
+      });
+      if (visible === 0) {
+        empty.hidden = false;
+        activeIndex = -1;
+        input.removeAttribute('aria-activedescendant');
+      } else {
+        empty.hidden = true;
+        activate(0);
+      }
+    }
+
+    function visibleOptions() {
+      return options.filter((option) => !option.hidden);
+    }
+
+    function activate(index) {
+      const visible = visibleOptions();
+      activeIndex = index;
+      visible.forEach((option, position) => {
+        const active = position === index;
+        option.classList.toggle('is-active', active);
+        option.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      const target = visible[index];
+      if (target) {
+        input.setAttribute('aria-activedescendant', target.id);
+        target.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function openPalette() {
+      populate();
+      palette.hidden = false;
+      filter('');
+      input.focus();
+    }
+
+    function closePalette() {
+      palette.hidden = true;
+      input.removeAttribute('aria-activedescendant');
+      trigger.focus();
+    }
+
+    function currentHref() {
+      const visible = visibleOptions();
+      const option = visible[activeIndex];
+      if (!option) return null;
+      const destination = (data.destinations || []).find((d) => d.key === option.dataset.key);
+      return destination ? destination.url : null;
+    }
+
+    trigger.addEventListener('click', () => {
+      if (palette.hidden) openPalette();
+      else closePalette();
+    });
+    palette.querySelector('[data-command-palette-close]').addEventListener('click', closePalette);
+
+    input.addEventListener('input', () => filter(input.value));
+
+    input.addEventListener('keydown', (event) => {
+      const visible = visibleOptions();
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        activate(Math.min((activeIndex < 0 ? -1 : activeIndex) + 1, visible.length - 1));
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        activate(Math.max((activeIndex <= 0 ? visible.length : activeIndex) - 1, 0));
+      } else if (event.key === 'Enter') {
+        const href = currentHref();
+        if (href) {
+          event.preventDefault();
+          closePalette();
+          window.location.href = href;
+        }
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closePalette();
+      }
+    });
+
+    if (!document.documentElement.dataset.vinovaPaletteReady) {
+      document.documentElement.dataset.vinovaPaletteReady = 'true';
+      document.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          if (palette.hidden) openPalette();
+          else closePalette();
+        }
+      });
+    }
   }
 
   document.addEventListener('click', (event) => {

@@ -53,6 +53,13 @@
                 <input id="staff-quick-search" type="search" name="q" placeholder="Buscar cliente, cédula o RUC" autocomplete="off">
               </form>
             {% endif %}
+            {% if staff_nav_json %}
+              <button class="command-palette-trigger" type="button" aria-haspopup="dialog" aria-label="Buscar o preguntar a VINOVA" data-command-palette-trigger>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <span>Buscar o preguntar a VINOVA...</span>
+                <kbd>Ctrl&nbsp;K</kbd>
+              </button>
+            {% endif %}
             <span class="topbar-branch" title="Sucursal asignada a tu usuario">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
               <span>{% if staff_branch_label %}{{ staff_branch_label }}{% else %}Todas las sucursales{% endif %}</span>
@@ -81,6 +88,21 @@
           {% endif %}
         </div>
       </header>
+      {% if staff_nav_crumbs %}
+        <nav class="staff-breadcrumbs" aria-label="Ruta de navegación">
+          <ol>
+            {% for crumb in staff_nav_crumbs %}
+              <li>
+                {% if crumb.url and not forloop.last %}
+                  <a href="{{ crumb.url }}">{{ crumb.title }}</a>
+                {% else %}
+                  <span{% if forloop.last %} aria-current="page"{% endif %}>{{ crumb.title }}</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+        </nav>
+      {% endif %}
       {% if messages %}
         <section class="message-stack" aria-label="Mensajes del sistema" aria-live="polite">
           {% for message in messages %}<div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
@@ -91,5 +113,9 @@
     </main>
   </div>
   <div id="modal-root" aria-live="polite"></div>
+  {% if staff_nav_json %}
+    {{ staff_nav_json|json_script:"staff-nav-data" }}
+    {% include 'components/command_palette.html' %}
+  {% endif %}
 </body>
 </html>

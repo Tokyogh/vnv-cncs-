@@ -113,18 +113,22 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N02
+CURRENT_PHASE: N03
 PHASE_STATUS: READY
-CURRENT_STEP: N02-1
+CURRENT_STEP: N03-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N01 — Baseline y sistema de controles de VINOVA NEXT.
-RESUME: Iniciar N02 (Staff shell/navegación). Controles ya unificados en forms.css (tokens --control-*)
-con estados completos Light/Dark; test_10 E2E verde (3/3) y evidencia en private/qa_reports/vinova-next/n01.
-Staff shell actual: base.html (topbar con theme-toggle, skip-link, brand), components/sidebar.html (sidebar
-agrupada por áreas, aria-current por ruta, drawer móvil vía data-drawer en vinova.js, footer con versión),
-drawer-overlay + staff-mobile-bar. N02 = VINOVA PRO/Área interna como Home funcional (ya enlaza a
-staff_home), grupos colapsables en desktop, breadcrumbs, favoritos/recientes reales y entrada Ctrl+K,
-sin romper tests E2E de shell (test_02, test_11 drawer móvil).
+LAST_COMPLETED: D10 — Auditoría integral. N00-N01 — Baseline y sistema de controles de VINOVA NEXT. N02 — Staff
+shell/navegación completado.
+RESUME: Iniciar N03 (Dashboard adaptativo). N02 cerrado: apps/common/navigation.py (registry NavDestination/
+NavGroup + navigation_context, sin consultas SQL), sidebar reescrito (grupos colapsables con aria-expanded,
+favoritos/recientes via localStorage filtrados por staff_nav_json, estrella por destino), breadcrumbs en
+base.html, paleta Ctrl+K (command_palette.html + command-palette.css, trigger en topbar, aria-activedescendant),
+command-palette.css registrado en head_assets.html. Validación N02: check, ruff, migrations, presupuesto de
+queries (1 passed, 24 páginas staff) y E2E chromium 7/7 (test_02, test_10, test_11, test_12) ejecutado desde
+host (imagen QA con driver Playwright corrupto: `node --version` segfault en el contenedor); evidencia en
+private/qa_reports/vinova-next/n02/e2e-n02. N03 = dashboard shell + widget registry + permission/scope
+resolver + KPIs + Quick Actions + actividad + tareas + preferencias seguras + performance, contenido por
+ROL/PERMISOS/SUCURSAL/MÓDULOS/FEATURE FLAGS (NO dashboards duplicados).
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -227,6 +231,7 @@ Estado inicial:
 D0-D10 — COMPLETADO — Auditoría integral cerrada.
 N00 — COMPLETADA — Baseline de VINOVA NEXT identificado y trabajo preservado.
 N01 — COMPLETADA — Sistema global de controles Light/Dark validado (estados default/hover/focus/active/disabled/readonly/error/success, switch, checkbox/radio accent tokenizado; E2E accesibilidad 3/3 y sin overflow).
+N02 — COMPLETADA — Staff shell/navegación: registry de destinos permission-aware sin SQL, sidebar agrupada con colapso desktop, breadcrumbs, favoritos/recientes locales filtrados por autorización, paleta Ctrl+K; E2E chromium 7/7 y presupuesto de queries intacto.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1414,30 +1419,6 @@ NO mantener aquí fases ya terminadas.
 
 Cuando una fase desaparece de esta sección, su única huella necesaria en
 AGENTS.md es una línea en HISTORIAL COMPACTO.
-
----
-
-## N02 — STAFF SHELL / NAVEGACIÓN
-
-Objetivo:
-
-Facilitar navegación.
-
-Trabajar:
-
-- VINOVA PRO/Área interna como Home;
-- sidebar agrupado;
-- collapse;
-- mobile drawer;
-- breadcrumbs;
-- favoritos;
-- recientes;
-- topbar;
-- entrada Ctrl+K.
-
-Salida:
-
-navegación responsive y permission-aware.
 
 ---
 
