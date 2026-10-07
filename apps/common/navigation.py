@@ -280,7 +280,17 @@ NAV_GROUPS = (
                 url_name="continuity:dashboard",
                 allow="can_view_continuity",
                 path_prefix="/dashboard/continuity",
+                excluded_prefix="/dashboard/continuity/updates",
                 keywords=("backups", "respaldo", "recuperacion", "restore"),
+            ),
+            NavDestination(
+                key="update_center",
+                title="Actualizaciones",
+                area="Control y cumplimiento",
+                url_name="continuity:update_center",
+                allow="can_view_continuity",
+                path_prefix="/dashboard/continuity/updates",
+                keywords=("actualizaciones", "version", "release", "preflight", "sistema"),
             ),
             NavDestination(
                 key="privacy",

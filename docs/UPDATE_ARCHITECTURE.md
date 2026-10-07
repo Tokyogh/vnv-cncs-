@@ -18,8 +18,19 @@ VINOVA Release Service          Servidor de la instalación
 - Ningún contenedor de aplicación monta `/var/run/docker.sock` ni recibe root.
 - El Update Agent vive fuera de Gunicorn/Django y es el único componente que puede coordinar el deployment layer.
 - El Release Service distribuye metadata/artefactos; no recibe datos comerciales de concesionarias.
-- N13 no añade un botón de actualización ni simula despliegues. N14 sólo podrá mostrar estado respaldado por
-  infraestructura real.
+- El Update Center de N14 no añade un botón de actualización ni simula despliegues. Muestra versión y migration
+  state locales, último backup verificado, health saneado y, únicamente si se configuran todos los archivos reales,
+  el resultado del preflight firmado. El estado externo se consume desde un JSON acotado y con campos allowlisted.
+
+## Contrato read-only del Update Center
+
+La vista `/dashboard/continuity/updates/` exige el permiso global `continuity.view`. Lee estas rutas configuradas fuera
+del repositorio: manifest, artefacto, clave pública confiable y estado del Update Agent. Si falta cualquiera de los
+insumos del release, la UI declara `No disponible`; si son inválidos, falla cerrada y no expone rutas internas ni
+excepciones. Los estados permitidos del agente son una allowlist y su archivo se limita a 128 KiB.
+
+No hay endpoint web que active mantenimiento, despliegue, migraciones, reinicios o rollback. La navegación y la URL
+directa comparten la autorización de continuidad, y ninguna preferencia de frontend amplía el acceso.
 
 ## Trust model del release
 

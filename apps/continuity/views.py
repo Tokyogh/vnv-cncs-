@@ -19,6 +19,7 @@ from apps.continuity.services import (
     update_backup_policy,
     verify_backup,
 )
+from apps.continuity.update_center import update_center_context
 from apps.continuity.dispatch import enqueue_backup
 
 
@@ -43,6 +44,15 @@ class ContinuityDashboardView(ContinuityAccessMixin, TemplateView):
         ctx["recent_drills"] = RestoreDrill.objects.select_related("backup", "performed_by").all()[:8]
         ctx["policy"] = BackupPolicy.objects.filter(is_active=True).first()
         return ctx
+
+
+class UpdateCenterView(ContinuityAccessMixin, TemplateView):
+    template_name = "continuity/internal/update_center.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(update_center_context())
+        return context
 
 
 class BackupListView(ContinuityAccessMixin, ListView):

@@ -9,6 +9,31 @@ pytestmark = pytest.mark.e2e
 
 
 class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
+    def test_10_update_center_real_state_without_fake_actions(self):
+        self.login()
+        route = "/dashboard/continuity/updates/"
+        self.page.goto(f"{self.live_server_url}{route}")
+
+        assert self.page.get_by_role("heading", name="Actualizaciones", exact=True).is_visible()
+        assert self.page.get_by_text("2.0.0", exact=True).is_visible()
+        assert self.page.get_by_text("No disponible", exact=True).is_visible()
+        assert self.page.get_by_role("button", name="Actualizar ahora").count() == 0
+
+        evidence_root = self.artifact_root / "n14-update-center"
+        for theme, width, height in (("light", 1366, 768), ("dark", 390, 844)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.page.evaluate(
+                """theme => {
+                  localStorage.setItem('vinova-theme', theme);
+                  document.documentElement.setAttribute('data-theme', theme);
+                }""",
+                theme,
+            )
+            assert_no_document_overflow(self.page, route, {"width": width, "height": height})
+            evidence_dir = evidence_root / theme
+            evidence_dir.mkdir(parents=True, exist_ok=True)
+            self.page.screenshot(path=str(evidence_dir / f"{width}x{height}.png"), full_page=True)
+
     def test_10_universal_search_real_entity_and_responsive_palette(self):
         self.login()
         self.page.set_viewport_size({"width": 1366, "height": 768})

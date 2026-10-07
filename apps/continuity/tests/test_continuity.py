@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from django.test import override_settings
 
@@ -9,6 +11,7 @@ from apps.continuity.services import (
     execute_backup,
     verify_backup,
 )
+from apps.continuity.update_center import update_agent_status
 
 
 pytestmark = pytest.mark.django_db
@@ -149,3 +152,63 @@ def test_backup_restore_compatibility_fails_closed_for_version_mismatch():
     assert not newer["compatible"]
     assert not older["compatible"]
     assert authorized["compatible"]
+
+
+def test_update_center_shows_real_state_without_fake_action(client, django_user_model, settings):
+    settings.VINOVA_RELEASE_MANIFEST_PATH = ""
+    settings.VINOVA_RELEASE_ARTIFACT_PATH = ""
+    settings.VINOVA_RELEASE_PUBLIC_KEY_PATH = ""
+    settings.VINOVA_RELEASE_TRUSTED_KEY_ID = ""
+    settings.VINOVA_UPDATE_AGENT_STATUS_FILE = ""
+    user = make_user(django_user_model, "continuity.view")
+    client.force_login(user)
+
+    response = client.get("/dashboard/continuity/updates/")
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert settings.VINOVA_PRODUCT_VERSION in content
+    assert "No hay un release real configurado" in content
+    assert "Update Agent no configurado" in content
+    assert "Actualizar ahora" not in content
+
+
+def test_update_agent_status_reads_only_allowlisted_fields(tmp_path, settings):
+    status_file = tmp_path / "agent-status.json"
+    status_file.write_text(
+        json.dumps(
+            {
+                "state": "failed",
+                "message": "Health check bloqueado",
+                "target_version": "2.1.0",
+                "updated_at": "2026-10-07T12:00:00Z",
+                "secret": "must-not-render",
+            }
+        ),
+        encoding="utf-8",
+    )
+    settings.VINOVA_UPDATE_AGENT_STATUS_FILE = str(status_file)
+
+    status = update_agent_status()
+
+    assert status["connected"]
+    assert status["state"] == "failed"
+    assert status["state_label"] == "Fallido"
+    assert "secret" not in status
+
+
+def test_update_center_sanitizes_invalid_external_paths(client, django_user_model, settings, tmp_path):
+    hidden_path = tmp_path / "internal-release-location" / "missing.json"
+    settings.VINOVA_RELEASE_MANIFEST_PATH = str(hidden_path)
+    settings.VINOVA_RELEASE_ARTIFACT_PATH = str(tmp_path / "release.tar.gz")
+    settings.VINOVA_RELEASE_PUBLIC_KEY_PATH = str(tmp_path / "release.pem")
+    settings.VINOVA_RELEASE_TRUSTED_KEY_ID = "release-2026"
+    user = make_user(django_user_model, "continuity.view")
+    client.force_login(user)
+
+    response = client.get("/dashboard/continuity/updates/")
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert "El release configurado no es válido o no puede verificarse" in content
+    assert str(hidden_path) not in content

@@ -283,6 +283,10 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   backup, PostgreSQL, espacio y dependencias. El preflight Django es read-only y no despliega. El Update Agent vive
   fuera del request processing; `web` conserva filesystem read-only, capabilities eliminadas y ningún Docker socket.
   Flujo y recovery en `docs/UPDATE_ARCHITECTURE.md`.
+- **Update Center (N14): IMPLEMENTADO/VERIFICADO.** La vista administrativa autorizada muestra versión, migration
+  state, último backup verificado y health reales. Sólo expone release/preflight y estado del agente cuando existen
+  fuentes externas configuradas y saneadas; falla cerrada sin filtrar rutas y no ofrece acciones web de despliegue.
+  Chromium validó Light/Dark, teclado y ausencia de overflow; no implica aprobación visual humana.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

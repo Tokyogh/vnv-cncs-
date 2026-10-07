@@ -3,11 +3,13 @@ from django.urls import path
 from apps.continuity.views import (
     BackupCreateView, BackupDetailView, BackupDownloadView, BackupListView, BackupPolicyUpdateView,
     BackupVerifyView, ContinuityDashboardView, RestoreDrillCompleteView, RestoreDrillCreateView, RestoreDrillDetailView,
+    UpdateCenterView,
 )
 
 app_name = "continuity"
 urlpatterns = [
     path("", ContinuityDashboardView.as_view(), name="dashboard"),
+    path("updates/", UpdateCenterView.as_view(), name="update_center"),
     path("backups/", BackupListView.as_view(), name="backup_list"),
     path("backups/create/", BackupCreateView.as_view(), name="backup_create"),
     path("backups/<uuid:public_id>/", BackupDetailView.as_view(), name="backup_detail"),
