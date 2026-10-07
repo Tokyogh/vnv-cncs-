@@ -9,6 +9,69 @@ pytestmark = pytest.mark.e2e
 
 
 class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
+    def test_10_navigation_intelligent_favorites_recents_and_command_palette(self):
+        self.login()
+        self.page.set_viewport_size({"width": 1366, "height": 768})
+        self.page.goto(f"{self.live_server_url}/dashboard/customers/")
+
+        star = self.page.locator('[data-nav-star="customers"]')
+        star.click()
+        assert star.get_attribute("aria-pressed") == "true"
+        assert star.get_attribute("aria-label").startswith("Quitar")
+        favorites = self.page.locator("[data-nav-favorites]")
+        assert favorites.is_visible()
+        assert favorites.locator('[data-nav-key="customers"]').count() == 1
+
+        self.page.goto(f"{self.live_server_url}/dashboard/vehicles/")
+        recents = self.page.locator("[data-nav-recents]")
+        assert recents.is_visible()
+        assert recents.locator('[data-nav-key="vehicles"]').count() == 1
+        assert recents.locator('[data-nav-key="customers"]').count() == 1
+        self.page.reload()
+        assert self.page.locator('[data-nav-star="customers"]').get_attribute("aria-pressed") == "true"
+
+        self.page.keyboard.press("Control+k")
+        palette = self.page.locator("[data-command-palette]")
+        trigger = self.page.locator("[data-command-palette-trigger]")
+        search = self.page.locator("#command-palette-input")
+        assert palette.is_visible()
+        assert trigger.get_attribute("aria-expanded") == "true"
+        assert search.evaluate("element => element === document.activeElement")
+        search.fill("repuestos")
+        assert palette.locator(".command-palette-option:visible").count() == 1
+        assert search.get_attribute("aria-activedescendant")
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_url("**/dashboard/inventory/")
+
+        self.page.keyboard.press("Control+k")
+        search = self.page.locator("#command-palette-input")
+        search.press("Shift+Tab")
+        close = palette.locator(".command-palette-close")
+        assert close.evaluate("element => element === document.activeElement")
+        close.press("Tab")
+        assert search.evaluate("element => element === document.activeElement")
+        search.press("Escape")
+        assert palette.is_hidden()
+        assert trigger.get_attribute("aria-expanded") == "false"
+        assert trigger.evaluate("element => element === document.activeElement")
+
+        evidence_root = self.artifact_root / "n06-navigation"
+        for theme, width, height in (("light", 1366, 768), ("dark", 390, 844)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.page.evaluate(
+                """theme => {
+                  localStorage.setItem('vinova-theme', theme);
+                  document.documentElement.setAttribute('data-theme', theme);
+                }""",
+                theme,
+            )
+            self.page.keyboard.press("Control+k")
+            assert_no_document_overflow(self.page, "/dashboard/inventory/", {"width": width, "height": height})
+            evidence_dir = evidence_root / theme
+            evidence_dir.mkdir(parents=True, exist_ok=True)
+            self.page.screenshot(path=str(evidence_dir / f"{width}x{height}.png"), full_page=True)
+            self.page.keyboard.press("Escape")
+
     def test_10_filters_20_url_chips_saved_views_and_responsive(self):
         self.login()
         route = "/dashboard/customers/?status=active&sort=name_asc"

@@ -113,16 +113,16 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N06
+CURRENT_PHASE: N07
 PHASE_STATUS: READY
-CURRENT_STEP: N06-1
+CURRENT_STEP: N07-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N05 — Baseline, controles, navegación, dashboard y Filtros 2.0 de VINOVA NEXT.
-RESUME: Iniciar N06 (Navegación inteligente) verificando y completando, sin duplicar, la base ya entregada en N02:
-registry permission-aware, favoritos/recientes locales y Ctrl+K. N05 cerrado con panel compartido en siete listados,
-orden allowlisted, Más filtros, chips, limpieza, URL/paginación persistente y Saved Views locales por usuario/listado;
-backend reautoriza siempre. Validación N05: check, migrations, ruff, 101 pruebas dirigidas y Chromium accessibility
-5/5 con evidencia responsive Light/Dark en private/qa_reports/vinova-next/n05/. VISUAL_APPROVED sigue NO.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N06 — Baseline, controles, dashboard, filtros y navegación inteligente de VINOVA NEXT.
+RESUME: Iniciar N07 (VINOVA Assist V1) extendiendo el registry real de navegación con intents/keywords, ayuda y
+deep-links autorizados; no depender de LLM, no inventar permisos/rutas y no ejecutar acciones destructivas. N06
+cerrado sobre N02: favoritos/recientes locales intersectados con destinos autorizados, Ctrl+K permission/module-aware,
+teclado completo, foco confinado y nombres accesibles dinámicos. Validación N06: check, migrations, ruff, 12 pruebas
+de navegación/dashboard y Chromium accessibility 6/6; evidencia en private/qa_reports/vinova-next/n06/.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -229,6 +229,7 @@ N02 — COMPLETADA — Staff shell/navegación: registry de destinos permission-
 N03 — COMPLETADA — Dashboard compartido adaptativo: registry permission-aware, selectores scoped, KPIs/acciones/actividad/tareas reales y preferencias seguras; query budget y regresión de scopes en verde.
 N04 — COMPLETADA — Dashboard Visual 2.1 espacioso y corporativo, responsive Light/Dark en cinco viewports; Chromium 4/4 y TECHNICAL UI PASS del Dashboard (sin aprobación visual humana).
 N05 — COMPLETADA — Filtros 2.0 reutilizables en siete listados: búsqueda, orden allowlisted, avanzados, chips, URL/paginación persistente y Saved Views locales seguras; Chromium 5/5.
+N06 — COMPLETADA — Navegación inteligente permission/module-aware: favoritos, recientes y Ctrl+K con teclado/foco accesible, persistencia local filtrada y registry sin SQL; Chromium 6/6.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1416,27 +1417,6 @@ NO mantener aquí fases ya terminadas.
 
 Cuando una fase desaparece de esta sección, su única huella necesaria en
 AGENTS.md es una línea en HISTORIAL COMPACTO.
-
----
-
-## N06 — NAVEGACIÓN INTELIGENTE
-
-Objetivo:
-
-Encontrar funciones rápidamente.
-
-Trabajar:
-
-- Favorites;
-- Recents;
-- Ctrl+K;
-- command palette;
-- registry de destinos;
-- teclado.
-
-Salida:
-
-acciones/destinos autorizados localizables rápidamente.
 
 ---
 

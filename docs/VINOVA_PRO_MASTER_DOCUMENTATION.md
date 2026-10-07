@@ -244,6 +244,11 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   guardadas persisten localmente por usuario y listado únicamente la URL; al abrirlas, cada endpoint vuelve a
   aplicar permisos y alcance en backend. Chromium verificó Light/Dark en 1366x768 y 390x844 sin overflow ni
   errores de consola; evidencia en `private/qa_reports/vinova-next/n05/`.
+- **Navegación inteligente (N06): IMPLEMENTADA/VERIFICADA.** El registro único filtra destinos por permisos y
+  módulos antes de producir sidebar, breadcrumbs y dataset de Ctrl+K, sin consultas SQL. Favoritos y recientes
+  se guardan por usuario en el navegador y se intersectan siempre con los destinos autorizados actuales. La
+  paleta soporta búsqueda por metadata, flechas, Enter, Escape, foco confinado y cierre explícito; responsive
+  Light/Dark validado en Chromium. Evidencia en `private/qa_reports/vinova-next/n06/`.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

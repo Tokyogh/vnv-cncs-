@@ -534,6 +534,7 @@
     if (!favoritesSection || !favoritesList || !recentsSection || !recentsList) return;
 
     const userId = data.userId || '0';
+    const destinationsByKey = new Map((data.destinations || []).map((destination) => [destination.key, destination]));
     const favorites = navStore(userId, 'favs');
     const recents = navStore(userId, 'recents');
     const collapsed = navStore(userId, 'collapsed');
@@ -571,7 +572,10 @@
       const keys = favorites.read().filter((key) => authorized.has(key));
       renderList(favoritesList, keys, favoritesSection);
       scope.querySelectorAll('[data-nav-star]').forEach((star) => {
-        star.setAttribute('aria-pressed', keys.includes(star.dataset.navStar) ? 'true' : 'false');
+        const pressed = keys.includes(star.dataset.navStar);
+        const destination = destinationsByKey.get(star.dataset.navStar);
+        star.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+        if (destination) star.setAttribute('aria-label', `${pressed ? 'Quitar' : 'Agregar'} ${destination.title} ${pressed ? 'de' : 'a'} favoritos`);
       });
     }
 
@@ -717,12 +721,16 @@
     function openPalette() {
       populate();
       palette.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      input.setAttribute('aria-expanded', 'true');
       filter('');
       input.focus();
     }
 
     function closePalette() {
       palette.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      input.setAttribute('aria-expanded', 'false');
       input.removeAttribute('aria-activedescendant');
       trigger.focus();
     }
@@ -739,7 +747,28 @@
       if (palette.hidden) openPalette();
       else closePalette();
     });
-    palette.querySelector('[data-command-palette-close]').addEventListener('click', closePalette);
+    palette.querySelectorAll('[data-command-palette-close]').forEach((closer) => closer.addEventListener('click', closePalette));
+
+    palette.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closePalette();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = [...palette.querySelectorAll('input, button, [href], [tabindex]:not([tabindex="-1"])')]
+        .filter((element) => !element.hidden && !element.disabled);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
 
     input.addEventListener('input', () => filter(input.value));
 
@@ -758,9 +787,6 @@
           closePalette();
           window.location.href = href;
         }
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        closePalette();
       }
     });
 
