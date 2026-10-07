@@ -13,6 +13,10 @@ class DocumentSearchForm(forms.Form):
     document_type = forms.ChoiceField(required=False, label="Tipo")
     status = forms.ChoiceField(required=False, label="Estado")
     branch = forms.ModelChoiceField(queryset=Branch.objects.filter(is_active=True).order_by("name"), required=False, label="Sucursal")
+    sort = forms.ChoiceField(required=False, label="Orden", choices=[
+        ("", "Más recientes"), ("oldest", "Más antiguos"),
+        ("title_asc", "Título A–Z"), ("expires_asc", "Próximos a vencer"),
+    ])
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -102,4 +106,3 @@ class DocumentCategoryForm(forms.ModelForm):
     class Meta:
         model = DocumentCategory
         fields = ["name", "scope", "description", "is_active"]
-

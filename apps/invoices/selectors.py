@@ -21,7 +21,7 @@ def accessible_invoices_queryset(user):
     )
 
 
-def invoice_list_queryset(user, *, query="", status="", invoice_type="", branch=None):
+def invoice_list_queryset(user, *, query="", status="", invoice_type="", branch=None, sort=""):
     qs = accessible_invoices_queryset(user).select_related("company", "branch", "customer", "sale", "created_by", "issued_by")
     if query:
         qs = qs.filter(
@@ -39,7 +39,11 @@ def invoice_list_queryset(user, *, query="", status="", invoice_type="", branch=
         qs = qs.filter(invoice_type=invoice_type)
     if branch:
         qs = qs.filter(branch=branch)
-    return qs
+    ordering = {
+        "oldest": ("created_at",), "total_desc": ("-total", "-created_at"),
+        "due_asc": ("due_date", "-created_at"),
+    }.get(sort, ("-created_at",))
+    return qs.order_by(*ordering)
 
 
 def invoice_detail_queryset(user):

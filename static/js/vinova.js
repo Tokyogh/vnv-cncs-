@@ -64,6 +64,84 @@
       .forEach(enhanceSelect);
   }
 
+  function bootFilterPanels(scope) {
+    (scope || document).querySelectorAll('[data-filter-panel]').forEach((panel) => {
+      if (panel.dataset.filterPanelReady === 'true') return;
+      panel.dataset.filterPanelReady = 'true';
+
+      const more = panel.querySelector('[data-filter-more]');
+      const advanced = more ? document.getElementById(more.getAttribute('aria-controls')) : null;
+      if (more && advanced) {
+        more.addEventListener('click', () => {
+          const expanded = more.getAttribute('aria-expanded') !== 'true';
+          more.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          advanced.hidden = !expanded;
+          if (expanded) {
+            const firstControl = advanced.querySelector('input, select, button');
+            if (firstControl) firstControl.focus();
+          }
+        });
+      }
+
+      const savedRoot = panel.querySelector('[data-saved-views]');
+      if (!savedRoot) return;
+      const select = savedRoot.querySelector('[data-saved-view-select]');
+      const save = savedRoot.querySelector('[data-saved-view-save]');
+      const remove = savedRoot.querySelector('[data-saved-view-delete]');
+      const key = `vinova:filter-views:${panel.dataset.filterUser || '0'}:${panel.dataset.filterNamespace}`;
+      const read = () => {
+        try {
+          const value = JSON.parse(window.localStorage.getItem(key) || '[]');
+          return Array.isArray(value) ? value.filter((view) => (
+            view && typeof view.id === 'string' && typeof view.name === 'string' &&
+            typeof view.url === 'string' &&
+            (view.url === window.location.pathname || view.url.startsWith(`${window.location.pathname}?`))
+          )) : [];
+        } catch (error) {
+          return [];
+        }
+      };
+      const write = (views) => {
+        try { window.localStorage.setItem(key, JSON.stringify(views)); } catch (error) { /* Sin persistencia local. */ }
+      };
+      const render = () => {
+        const selected = select.value;
+        select.innerHTML = '<option value="">Vistas guardadas</option>';
+        read().forEach((view) => {
+          const option = document.createElement('option');
+          option.value = view.id;
+          option.textContent = view.name;
+          select.appendChild(option);
+        });
+        if ([...select.options].some((option) => option.value === selected)) select.value = selected;
+        remove.disabled = !select.value;
+      };
+      select.addEventListener('change', () => {
+        remove.disabled = !select.value;
+        const view = read().find((item) => item.id === select.value);
+        if (view) window.location.assign(view.url);
+      });
+      save.addEventListener('click', () => {
+        const name = window.prompt('Nombre de la vista');
+        if (!name || !name.trim()) return;
+        const views = read();
+        const normalized = name.trim().slice(0, 60);
+        const existing = views.find((view) => view.name.toLowerCase() === normalized.toLowerCase());
+        const record = { id: existing ? existing.id : `${Date.now()}`, name: normalized, url: `${window.location.pathname}${window.location.search}` };
+        write(existing ? views.map((view) => view.id === existing.id ? record : view) : views.concat(record).slice(-12));
+        render();
+        select.value = record.id;
+        remove.disabled = false;
+      });
+      remove.addEventListener('click', () => {
+        if (!select.value) return;
+        write(read().filter((view) => view.id !== select.value));
+        render();
+      });
+      render();
+    });
+  }
+
   function bootImportForm(scope) {
     const root = scope || document;
     const typeSelect = root.querySelector('#id_import_type') || document.getElementById('id_import_type');
@@ -400,6 +478,7 @@
   function boot(scope) {
     bootDrawers();
     bootSearchableSelects(scope);
+    bootFilterPanels(scope);
     bootImportForm(scope);
     bootVehicleModal(scope);
     bootAutoSubmit(scope);

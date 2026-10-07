@@ -1,4 +1,5 @@
 {% extends 'base/base.html' %}
+{% load filter_ui %}
 {% block title %}Ventas | Vinova Pro{% endblock %}
 {% block page_title %}Ventas y cotizaciones{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Operación comercial interna: cotizaciones, reservas, pagos, ventas confirmadas y trazabilidad por sucursal.</p>{% endblock %}
@@ -14,15 +15,8 @@
   <article class="metric-card"><span>Ventas del mes</span><strong>{{ metrics.sold_month }}</strong><small>${{ metrics.revenue_month }}</small></article>
 </section>
 
-<section class="toolbar panel-card compact">
-  <form method="get" class="search-form internal-filter-form sales-filter-form dense-filter-form">
-    <label class="filter-field"><span>{{ search_form.q.label }}</span>{{ search_form.q }}</label>
-    <label class="filter-field"><span>{{ search_form.status.label }}</span>{{ search_form.status }}</label>
-    <label class="filter-field"><span>{{ search_form.kind.label }}</span>{{ search_form.kind }}</label>
-    <label class="filter-field"><span>{{ search_form.branch.label }}</span>{{ search_form.branch }}</label>
-    <div class="filter-actions"><button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'sales_internal:list' %}">Limpiar</a></div>
-  </form>
-</section>
+{% url 'sales_internal:list' as filter_clear_url %}
+{% vinova_filter_panel search_form filter_clear_url 'sales' common='q,status,sort' advanced='kind,branch' %}
 
 {% if attention_sales %}
 <section class="panel-card sales-attention-card">
@@ -64,9 +58,9 @@
 
 {% if page_obj.paginator.num_pages > 1 %}
 <nav class="pagination-bar">
-  {% if page_obj.has_previous %}<a class="btn btn-light" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+  {% if page_obj.has_previous %}<a class="btn btn-light" href="{% filter_querystring page=page_obj.previous_page_number %}">Anterior</a>{% endif %}
   <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
-  {% if page_obj.has_next %}<a class="btn btn-light" href="?page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+  {% if page_obj.has_next %}<a class="btn btn-light" href="{% filter_querystring page=page_obj.next_page_number %}">Siguiente</a>{% endif %}
 </nav>
 {% endif %}
 {% endblock %}

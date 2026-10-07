@@ -47,19 +47,21 @@ class InternalInventoryListView(InventoryPermissionMixin, ListView):
 
     def get_queryset(self):
         self.search_form = InventoryItemSearchForm(self.request.GET)
-        query = status = item_type = ""
+        query = status = item_type = sort = ""
         category = None
         if self.search_form.is_valid():
             query = self.search_form.cleaned_data.get("q", "")
             status = self.search_form.cleaned_data.get("status", "")
             item_type = self.search_form.cleaned_data.get("item_type", "")
             category = self.search_form.cleaned_data.get("category")
+            sort = self.search_form.cleaned_data.get("sort", "")
         return inventory_item_queryset(
             user=self.request.user,
             query=query,
             status=status,
             item_type=item_type,
             category=category,
+            sort=sort,
         )
 
     def get_context_data(self, **kwargs):

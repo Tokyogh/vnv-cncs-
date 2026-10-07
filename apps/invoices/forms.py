@@ -16,6 +16,10 @@ class InvoiceSearchForm(forms.Form):
     status = forms.ChoiceField(required=False, label="Estado")
     invoice_type = forms.ChoiceField(required=False, label="Tipo")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
+    sort = forms.ChoiceField(required=False, label="Orden", choices=[
+        ("", "Más recientes"), ("oldest", "Más antiguos"),
+        ("total_desc", "Total: mayor a menor"), ("due_asc", "Vencimiento próximo"),
+    ])
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)

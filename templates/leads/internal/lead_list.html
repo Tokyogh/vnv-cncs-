@@ -1,4 +1,5 @@
 {% extends 'base/base.html' %}
+{% load filter_ui %}
 {% block title %}CRM y leads | Vinova Pro{% endblock %}
 {% block page_title %}CRM y leads{% endblock %}
 {% block page_subtitle %}
@@ -36,12 +37,8 @@
         <p>Busca por contacto, vehículo, origen, prioridad, sucursal y responsable.</p>
       </div>
     </div>
-    <form method="get" class="internal-filter-form dense-filter-form crm-filter-grid">
-      {% for field in filter_form %}<label class="filter-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %}"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}
-      <div class="filter-actions">
-        <button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'leads_internal:list' %}">Limpiar</a>
-      </div>
-    </form>
+    {% url 'leads_internal:list' as filter_clear_url %}
+    {% vinova_filter_panel filter_form filter_clear_url 'leads' common='q,status,sort' advanced='priority,source,request_type,branch,advisor,overdue' %}
   </section>
   <section class="panel-card table-panel">
     <div class="panel-header">

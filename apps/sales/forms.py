@@ -6,6 +6,7 @@ from django import forms
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.accounts.scopes import accessible_branches_queryset
 from apps.branches.models import Branch
 from apps.customers.models import Customer
 from apps.inventory.models import InventoryItem
@@ -19,12 +20,19 @@ class SaleSearchForm(forms.Form):
     status = forms.ChoiceField(required=False, label="Estado")
     kind = forms.ChoiceField(required=False, label="Tipo")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
+    sort = forms.ChoiceField(required=False, label="Orden", choices=[
+        ("", "Más recientes"), ("oldest", "Más antiguos"),
+        ("total_desc", "Total: mayor a menor"), ("total_asc", "Total: menor a mayor"),
+    ])
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["status"].choices = [("", "Todos los estados")] + list(SaleRecord.Status.choices)
         self.fields["kind"].choices = [("", "Todos los tipos")] + list(SaleRecord.Kind.choices)
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        self.fields["branch"].queryset = accessible_branches_queryset(
+            user, permission_codes=("sales.quote", "sales.reserve", "sales.sell")
+        )
         self.fields["branch"].empty_label = "Todas las sucursales"
         configure_accessible_filter_fields(self.fields)
 

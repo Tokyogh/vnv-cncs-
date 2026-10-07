@@ -268,13 +268,14 @@ class InternalVehicleListView(PermissionCodeRequiredMixin, ListView):
 
     def get_queryset(self):
         self.search_form = VehicleSearchForm(self.request.GET, user=self.request.user)
-        query = status = ""
+        query = status = sort = ""
         branch = None
         if self.search_form.is_valid():
             query = self.search_form.cleaned_data.get("q", "")
             status = self.search_form.cleaned_data.get("status", "")
             branch = self.search_form.cleaned_data.get("branch")
-        return internal_vehicle_queryset(user=self.request.user, query=query, status=status, branch=branch)
+            sort = self.search_form.cleaned_data.get("sort", "")
+        return internal_vehicle_queryset(user=self.request.user, query=query, status=status, branch=branch, sort=sort)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

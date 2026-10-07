@@ -39,11 +39,10 @@ def accessible_customer_vehicles_queryset(user, *, permission_codes=CUSTOMER_PER
     )
 
 
-def customer_list_queryset(*, user, query: str = "", status: str = "", customer_type: str = "", branch=None):
+def customer_list_queryset(*, user, query: str = "", status: str = "", customer_type: str = "", branch=None, sort: str = ""):
     qs = (
         accessible_customer_queryset(user)
         .select_related("assigned_branch", "assigned_branch__company", "assigned_advisor", "created_by")
-        .order_by("-created_at")
     )
     if query:
         qs = qs.filter(
@@ -64,7 +63,12 @@ def customer_list_queryset(*, user, query: str = "", status: str = "", customer_
         qs = qs.filter(customer_type=customer_type)
     if branch:
         qs = qs.filter(assigned_branch=branch)
-    return qs
+    ordering = {
+        "name_asc": ("business_name", "first_name", "last_name"),
+        "name_desc": ("-business_name", "-first_name", "-last_name"),
+        "oldest": ("created_at",),
+    }.get(sort, ("-created_at",))
+    return qs.order_by(*ordering)
 
 
 def customer_detail_queryset(*, user, permission_codes=CUSTOMER_PERMISSION_CODES):

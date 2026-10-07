@@ -9,6 +9,51 @@ pytestmark = pytest.mark.e2e
 
 
 class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
+    def test_10_filters_20_url_chips_saved_views_and_responsive(self):
+        self.login()
+        route = "/dashboard/customers/?status=active&sort=name_asc"
+        console_errors = []
+        self.page.on(
+            "console",
+            lambda message: console_errors.append(message.text) if message.type == "error" else None,
+        )
+        evidence_root = self.artifact_root / "n05-filters"
+        for theme in ("light", "dark"):
+            for width, height in ((1366, 768), (390, 844)):
+                viewport = {"width": width, "height": height}
+                self.page.set_viewport_size(viewport)
+                self.page.goto(f"{self.live_server_url}{route}")
+                self.page.evaluate(
+                    """theme => {
+                      localStorage.setItem('vinova-theme', theme);
+                      document.documentElement.setAttribute('data-theme', theme);
+                    }""",
+                    theme,
+                )
+                panel = self.page.locator('[data-filter-namespace="customers"]')
+                assert panel.is_visible()
+                assert panel.locator(".filter-chip").count() == 2
+                assert_controls_are_labeled(self.page, route)
+                assert_no_document_overflow(self.page, route, viewport)
+                evidence_dir = evidence_root / theme
+                evidence_dir.mkdir(parents=True, exist_ok=True)
+                self.page.screenshot(path=str(evidence_dir / f"{width}x{height}.png"), full_page=True)
+
+        panel = self.page.locator('[data-filter-namespace="customers"]')
+        more = panel.locator("[data-filter-more]")
+        more.click()
+        assert more.get_attribute("aria-expanded") == "true"
+        assert panel.locator(".filter-panel-advanced").is_visible()
+
+        self.page.once("dialog", lambda dialog: dialog.accept("Clientes activos"))
+        panel.locator("[data-saved-view-save]").click()
+        saved = panel.locator("[data-saved-view-select]")
+        assert saved.locator("option").count() == 2
+        assert saved.input_value()
+        panel.locator("[data-saved-view-delete]").click()
+        assert saved.locator("option").count() == 1
+        assert not console_errors, f"Errores de consola en filtros N05: {console_errors}"
+
     def test_10_dashboard_visual_21_light_dark_viewports(self):
         self.login()
         console_errors = []

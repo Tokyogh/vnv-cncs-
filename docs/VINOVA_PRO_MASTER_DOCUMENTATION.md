@@ -238,6 +238,12 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   actividad, tareas, Quick Actions y estados secundarios; responsive verificado en 1440x900, 1366x768,
   1024x768, 768x1024 y 390x844, en Light/Dark, sin overflow ni errores de consola. Evidencia Chromium en
   `private/qa_reports/vinova-next/n04/`. Esto no implica aprobación visual humana (`VISUAL_APPROVED: NO`).
+- **Filtros 2.0 (N05): IMPLEMENTADO/VERIFICADO.** Un panel reutilizable combina búsqueda, filtros comunes,
+  orden mediante allowlists, filtros avanzados, chips removibles, limpieza total y paginación que conserva la
+  URL. Está integrado en vehículos, clientes, ventas, inventario, facturas, leads y documentos. Las vistas
+  guardadas persisten localmente por usuario y listado únicamente la URL; al abrirlas, cada endpoint vuelve a
+  aplicar permisos y alcance en backend. Chromium verificó Light/Dark en 1366x768 y 390x844 sin overflow ni
+  errores de consola; evidencia en `private/qa_reports/vinova-next/n05/`.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

@@ -47,7 +47,7 @@ def reusable_assets_queryset(*, query="", asset_type="", visibility="", user=Non
     return qs.order_by("-created_at")
 
 
-def private_documents_queryset(*, query="", document_type="", status="", branch=None, user=None):
+def private_documents_queryset(*, query="", document_type="", status="", branch=None, user=None, sort=""):
     qs = PrivateDocument.objects.filter(is_deleted=False).select_related("category", "branch", "customer", "vehicle", "sale", "uploaded_by")
     if user is not None and getattr(user, "is_authenticated", False) and not has_global_document_scope(user):
         branch_ids = allowed_document_branch_ids(user)
@@ -72,7 +72,11 @@ def private_documents_queryset(*, query="", document_type="", status="", branch=
         qs = qs.filter(status=status)
     if branch:
         qs = qs.filter(branch=branch)
-    return qs.order_by("-created_at")
+    ordering = {
+        "oldest": ("created_at",), "title_asc": ("title", "-created_at"),
+        "expires_asc": ("expires_at", "-created_at"),
+    }.get(sort, ("-created_at",))
+    return qs.order_by(*ordering)
 
 
 def document_dashboard_metrics(*, user=None):

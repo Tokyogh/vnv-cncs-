@@ -44,14 +44,15 @@ class DocumentLibraryView(PermissionCodeRequiredMixin, ListView):
 
     def get_queryset(self):
         self.search_form = DocumentSearchForm(self.request.GET, user=self.request.user)
-        query = document_type = status = ""
+        query = document_type = status = sort = ""
         branch = None
         if self.search_form.is_valid():
             query = self.search_form.cleaned_data.get("q", "")
             document_type = self.search_form.cleaned_data.get("document_type", "")
             status = self.search_form.cleaned_data.get("status", "")
             branch = self.search_form.cleaned_data.get("branch")
-        return private_documents_queryset(query=query, document_type=document_type, status=status, branch=branch, user=self.request.user)
+            sort = self.search_form.cleaned_data.get("sort", "")
+        return private_documents_queryset(query=query, document_type=document_type, status=status, branch=branch, user=self.request.user, sort=sort)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

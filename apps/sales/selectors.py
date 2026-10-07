@@ -16,7 +16,7 @@ def accessible_sales_queryset(user):
     )
 
 
-def sale_list_queryset(user, *, query: str = "", status: str = "", kind: str = "", branch=None):
+def sale_list_queryset(user, *, query: str = "", status: str = "", kind: str = "", branch=None, sort: str = ""):
     qs = (
         accessible_sales_queryset(user)
         .select_related("customer", "branch", "advisor", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand")
@@ -40,7 +40,11 @@ def sale_list_queryset(user, *, query: str = "", status: str = "", kind: str = "
         qs = qs.filter(kind=kind)
     if branch:
         qs = qs.filter(branch=branch)
-    return qs.order_by("-created_at")
+    ordering = {
+        "oldest": ("created_at",), "total_desc": ("-total", "-created_at"),
+        "total_asc": ("total", "-created_at"),
+    }.get(sort, ("-created_at",))
+    return qs.order_by(*ordering)
 
 
 def sale_detail_queryset(user):

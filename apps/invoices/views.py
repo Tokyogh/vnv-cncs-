@@ -42,14 +42,15 @@ class InvoiceListView(InvoiceAccessMixin, ListView):
 
     def get_queryset(self):
         self.search_form = InvoiceSearchForm(self.request.GET, user=self.request.user)
-        query = status = invoice_type = ""
+        query = status = invoice_type = sort = ""
         branch = None
         if self.search_form.is_valid():
             query = self.search_form.cleaned_data.get("q", "")
             status = self.search_form.cleaned_data.get("status", "")
             invoice_type = self.search_form.cleaned_data.get("invoice_type", "")
             branch = self.search_form.cleaned_data.get("branch")
-        return invoice_list_queryset(self.request.user, query=query, status=status, invoice_type=invoice_type, branch=branch)
+            sort = self.search_form.cleaned_data.get("sort", "")
+        return invoice_list_queryset(self.request.user, query=query, status=status, invoice_type=invoice_type, branch=branch, sort=sort)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

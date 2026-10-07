@@ -25,6 +25,10 @@ class CustomerSearchForm(forms.Form):
     status = forms.ChoiceField(required=False, label="Estado")
     customer_type = forms.ChoiceField(required=False, label="Tipo")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
+    sort = forms.ChoiceField(required=False, label="Orden", choices=[
+        ("", "Más recientes"), ("name_asc", "Nombre A–Z"),
+        ("name_desc", "Nombre Z–A"), ("oldest", "Más antiguos"),
+    ])
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)

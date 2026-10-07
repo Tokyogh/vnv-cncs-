@@ -14,6 +14,11 @@ class InventoryItemSearchForm(forms.Form):
     status = forms.ChoiceField(required=False, label="Estado")
     item_type = forms.ChoiceField(required=False, label="Tipo")
     category = forms.ModelChoiceField(required=False, label="Categoría", queryset=InventoryCategory.objects.none())
+    sort = forms.ChoiceField(required=False, label="Orden", choices=[
+        ("", "Nombre A–Z"), ("name_desc", "Nombre Z–A"),
+        ("stock_desc", "Stock: mayor a menor"), ("stock_asc", "Stock: menor a mayor"),
+        ("newest", "Más recientes"),
+    ])
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

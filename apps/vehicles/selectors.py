@@ -37,12 +37,11 @@ def public_vehicle_queryset():
     )
 
 
-def internal_vehicle_queryset(*, user, query: str = "", status: str = "", branch=None):
+def internal_vehicle_queryset(*, user, query: str = "", status: str = "", branch=None, sort: str = ""):
     qs = (
         accessible_vehicle_queryset(user)
         .select_related("brand", "model", "branch", "branch__company")
         .prefetch_related("media", "highlights")
-        .order_by("-is_featured", "-created_at")
     )
     if query:
         qs = qs.filter(
@@ -60,7 +59,11 @@ def internal_vehicle_queryset(*, user, query: str = "", status: str = "", branch
         qs = qs.filter(status=status)
     if branch:
         qs = qs.filter(branch=branch)
-    return qs
+    ordering = {
+        "newest": ("-created_at",), "price_asc": ("price", "-created_at"),
+        "price_desc": ("-price", "-created_at"), "year_desc": ("-year", "-created_at"),
+    }.get(sort, ("-is_featured", "-created_at"))
+    return qs.order_by(*ordering)
 
 
 def vehicle_detail_queryset(user, *, permission_codes=VEHICLE_SCOPE_PERMISSIONS):

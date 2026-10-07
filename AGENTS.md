@@ -113,18 +113,16 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N05
+CURRENT_PHASE: N06
 PHASE_STATUS: READY
-CURRENT_STEP: N05-1
+CURRENT_STEP: N06-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N04 — Baseline, controles, navegación y dashboard adaptativo/visual de VINOVA NEXT.
-RESUME: Iniciar N05 (Filtros 2.0). N04 cerrado sobre el shell adaptativo compartido: banner corporativo con slot
-opcional 01_dashboard-welcome, KPI prioritarios, actividad/prioridades, Quick Actions y métricas secundarias;
-responsive recompuesto y Light/Dark. Validación N04: dashboard+query budget 10/10, check, migrations y ruff;
-Chromium accessibility 4/4 con consola limpia y capturas 1440x900, 1366x768, 1024x768, 768x1024 y 390x844
-Light/Dark en private/qa_reports/vinova-next/n04/. TECHNICAL UI PASS solo para Dashboard; VISUAL_APPROVED sigue NO.
-N05 = framework global de búsqueda + filtros comunes + orden + panel Más filtros + chips activos + limpiar + URL
-persistence + foundation de Saved Views, siempre con selectores/autorización backend existentes.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N05 — Baseline, controles, navegación, dashboard y Filtros 2.0 de VINOVA NEXT.
+RESUME: Iniciar N06 (Navegación inteligente) verificando y completando, sin duplicar, la base ya entregada en N02:
+registry permission-aware, favoritos/recientes locales y Ctrl+K. N05 cerrado con panel compartido en siete listados,
+orden allowlisted, Más filtros, chips, limpieza, URL/paginación persistente y Saved Views locales por usuario/listado;
+backend reautoriza siempre. Validación N05: check, migrations, ruff, 101 pruebas dirigidas y Chromium accessibility
+5/5 con evidencia responsive Light/Dark en private/qa_reports/vinova-next/n05/. VISUAL_APPROVED sigue NO.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -230,6 +228,7 @@ N01 — COMPLETADA — Sistema global de controles Light/Dark validado (estados 
 N02 — COMPLETADA — Staff shell/navegación: registry de destinos permission-aware sin SQL, sidebar agrupada con colapso desktop, breadcrumbs, favoritos/recientes locales filtrados por autorización, paleta Ctrl+K; E2E chromium 7/7 y presupuesto de queries intacto.
 N03 — COMPLETADA — Dashboard compartido adaptativo: registry permission-aware, selectores scoped, KPIs/acciones/actividad/tareas reales y preferencias seguras; query budget y regresión de scopes en verde.
 N04 — COMPLETADA — Dashboard Visual 2.1 espacioso y corporativo, responsive Light/Dark en cinco viewports; Chromium 4/4 y TECHNICAL UI PASS del Dashboard (sin aprobación visual humana).
+N05 — COMPLETADA — Filtros 2.0 reutilizables en siete listados: búsqueda, orden allowlisted, avanzados, chips, URL/paginación persistente y Saved Views locales seguras; Chromium 5/5.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1417,29 +1416,6 @@ NO mantener aquí fases ya terminadas.
 
 Cuando una fase desaparece de esta sección, su única huella necesaria en
 AGENTS.md es una línea en HISTORIAL COMPACTO.
-
----
-
-## N05 — FILTROS 2.0
-
-Objetivo:
-
-Framework global de filtros.
-
-Trabajar:
-
-- búsqueda;
-- filtros rápidos;
-- Más filtros;
-- chips;
-- limpiar;
-- orden;
-- URL persistence;
-- Saved Views foundation.
-
-Salida:
-
-experiencia consistente y segura.
 
 ---
 

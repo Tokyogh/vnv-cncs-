@@ -68,7 +68,11 @@ def filtered_lead_queryset(user, cleaned: dict):
         qs = qs.filter(assigned_advisor=cleaned["advisor"])
     if cleaned.get("overdue"):
         qs = qs.filter(next_follow_up_at__lt=timezone.now()).exclude(status__in=[Lead.Status.WON, Lead.Status.LOST])
-    return qs.order_by("-priority", "next_follow_up_at", "-created_at")
+    ordering = {
+        "newest": ("-created_at",), "oldest": ("created_at",),
+        "follow_up": ("next_follow_up_at", "-created_at"),
+    }.get(cleaned.get("sort"), ("-priority", "next_follow_up_at", "-created_at"))
+    return qs.order_by(*ordering)
 
 
 def lead_detail_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):

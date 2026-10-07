@@ -49,15 +49,16 @@ class InternalSaleListView(SalesPermissionFallbackMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        self.search_form = SaleSearchForm(self.request.GET)
-        query = status = kind = ""
+        self.search_form = SaleSearchForm(self.request.GET, user=self.request.user)
+        query = status = kind = sort = ""
         branch = None
         if self.search_form.is_valid():
             query = self.search_form.cleaned_data.get("q", "")
             status = self.search_form.cleaned_data.get("status", "")
             kind = self.search_form.cleaned_data.get("kind", "")
             branch = self.search_form.cleaned_data.get("branch")
-        return sale_list_queryset(self.request.user, query=query, status=status, kind=kind, branch=branch)
+            sort = self.search_form.cleaned_data.get("sort", "")
+        return sale_list_queryset(self.request.user, query=query, status=status, kind=kind, branch=branch, sort=sort)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

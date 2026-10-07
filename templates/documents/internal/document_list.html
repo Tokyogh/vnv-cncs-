@@ -1,4 +1,5 @@
 {% extends 'base/base.html' %}
+{% load filter_ui %}
 {% block title %}Documentos privados | Vinova Pro{% endblock %}
 {% block page_title %}Documentos privados{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Biblioteca protegida para contratos, facturas, comprobantes, documentos de cliente, garantías y expedientes vehiculares.</p>{% endblock %}
@@ -17,20 +18,8 @@
   <article class="metric-card"><span>Almacenamiento</span><strong>{{ metrics.storage_bytes|filesizeformat }}</strong></article>
 </section>
 
-<section class="toolbar panel-card compact">
-  <form method="get" class="search-form internal-filter-form documents-filter-form">
-    <label class="sr-only" for="{{ search_form.q.id_for_label }}">{{ search_form.q.label }}</label>
-    {{ search_form.q }}
-    <label class="sr-only" for="{{ search_form.document_type.id_for_label }}">{{ search_form.document_type.label }}</label>
-    {{ search_form.document_type }}
-    <label class="sr-only" for="{{ search_form.status.id_for_label }}">{{ search_form.status.label }}</label>
-    {{ search_form.status }}
-    <label class="sr-only" for="{{ search_form.branch.id_for_label }}">{{ search_form.branch.label }}</label>
-    {{ search_form.branch }}
-    <button class="btn btn-primary">Filtrar</button>
-    <a class="btn btn-light" href="{% url 'documents_internal:list' %}">Limpiar</a>
-  </form>
-</section>
+{% url 'documents_internal:list' as filter_clear_url %}
+{% vinova_filter_panel search_form filter_clear_url 'documents' common='q,status,sort' advanced='document_type,branch' %}
 
 <section class="panel-card table-panel">
   <div class="panel-header">
@@ -63,9 +52,9 @@
 
 {% if page_obj.paginator.num_pages > 1 %}
 <nav class="pagination-bar">
-  {% if page_obj.has_previous %}<a class="btn btn-light" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+  {% if page_obj.has_previous %}<a class="btn btn-light" href="{% filter_querystring page=page_obj.previous_page_number %}">Anterior</a>{% endif %}
   <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
-  {% if page_obj.has_next %}<a class="btn btn-light" href="?page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+  {% if page_obj.has_next %}<a class="btn btn-light" href="{% filter_querystring page=page_obj.next_page_number %}">Siguiente</a>{% endif %}
 </nav>
 {% endif %}
 {% endblock %}

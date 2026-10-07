@@ -24,7 +24,7 @@ def _scope_movement_queryset(qs, *, user, permission_codes=INVENTORY_SCOPE_PERMI
     return qs.filter(Q(branch_id__in=branch_ids) | Q(destination_branch_id__in=branch_ids))
 
 
-def inventory_item_queryset(*, user, query: str = "", status: str = "", item_type: str = "", category=None):
+def inventory_item_queryset(*, user, query: str = "", status: str = "", item_type: str = "", category=None, sort: str = ""):
     branch_ids = _inventory_branch_ids(user)
     stock_filter = Q() if branch_ids is None else Q(stock_records__branch_id__in=branch_ids)
     low_stock = BranchStock.objects.filter(
@@ -51,7 +51,11 @@ def inventory_item_queryset(*, user, query: str = "", status: str = "", item_typ
         qs = qs.filter(item_type=item_type)
     if category:
         qs = qs.filter(category=category)
-    return qs.order_by("name")
+    ordering = {
+        "name_desc": ("-name",), "stock_desc": ("-total_stock_amount", "name"),
+        "stock_asc": ("total_stock_amount", "name"), "newest": ("-created_at",),
+    }.get(sort, ("name",))
+    return qs.order_by(*ordering)
 
 
 def active_categories_queryset():

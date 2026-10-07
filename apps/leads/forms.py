@@ -79,6 +79,10 @@ class LeadSearchForm(forms.Form):
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
     advisor = forms.ModelChoiceField(required=False, label="Asesor", queryset=User.objects.none())
     overdue = forms.BooleanField(required=False, label="Solo seguimientos vencidos")
+    sort = forms.ChoiceField(required=False, label="Orden", choices=[
+        ("", "Prioridad y seguimiento"), ("newest", "Más recientes"),
+        ("oldest", "Más antiguos"), ("follow_up", "Próximo seguimiento"),
+    ])
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)

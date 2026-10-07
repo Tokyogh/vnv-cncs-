@@ -22,6 +22,11 @@ class VehicleSearchForm(forms.Form):
     q = forms.CharField(required=False, label="Buscar", widget=forms.TextInput(attrs={"placeholder": "Marca, modelo, código interno, VIN, placa..."}))
     status = forms.ChoiceField(required=False, label="Estado")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
+    sort = forms.ChoiceField(required=False, label="Orden", choices=[
+        ("", "Destacados y recientes"), ("newest", "Más recientes"),
+        ("price_asc", "Precio: menor a mayor"), ("price_desc", "Precio: mayor a menor"),
+        ("year_desc", "Año: más nuevo"),
+    ])
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
