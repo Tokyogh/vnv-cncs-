@@ -278,6 +278,11 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   portable, desactiva/redacta credenciales, MFA, sesiones y secretos, y exige reprovisionamiento. Validación e import
   staging fallan ante traversal, manipulación, formato/versión incompatibles, falta de espacio o destino no vacío.
   Contratos operativos en `docs/BACKUPS.md` y `docs/TRANSFER.md`.
+- **Update architecture (N13): IMPLEMENTADA/VERIFICADA.** Release manifest canónico firmado con Ed25519, `key_id`
+  confiable externo, artefacto verificado por tamaño/SHA-256 y preflight fail-closed de compatibilidad, migraciones,
+  backup, PostgreSQL, espacio y dependencias. El preflight Django es read-only y no despliega. El Update Agent vive
+  fuera del request processing; `web` conserva filesystem read-only, capabilities eliminadas y ningún Docker socket.
+  Flujo y recovery en `docs/UPDATE_ARCHITECTURE.md`.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

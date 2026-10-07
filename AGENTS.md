@@ -113,15 +113,15 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N13
+CURRENT_PHASE: N14
 PHASE_STATUS: READY
-CURRENT_STEP: N13-1
+CURRENT_STEP: N14-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N12 — UX, búsqueda, Public/Auth, lifecycle y Backup/Transfer de VINOVA NEXT.
-RESUME: Iniciar N13 (Update architecture): release manifest firmado/verificable, compatibilidad, preflight, boundary del
-updater externo, flujo de despliegue, health checks y failure handling. Django no recibe root ni Docker socket. N09
-sigue PENDING por las nueve fotografías externas y permanece en ROADMAP ACTIVA. N12 cerró con backup v3, transfer
-.vinova seguro, secrets reprovisionables y 27 pruebas de continuidad/lifecycle.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N13 — UX, búsqueda, lifecycle, transfer y update architecture de VINOVA NEXT.
+RESUME: Iniciar N14 (Update Center) mostrando únicamente estado real: versión, migration state, último backup verificado,
+health y disponibilidad/preflight sólo si existe un manifest real. No crear botones falsos ni ejecutar despliegues desde
+Django. N09 sigue PENDING por las nueve fotografías externas y permanece en ROADMAP ACTIVA. N13 cerró con manifest
+Ed25519, preflight read-only, boundary externa documentada y 34 pruebas dirigidas.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -234,6 +234,7 @@ N08 — COMPLETADA — Búsqueda universal de seis entidades reales con autoriza
 N10 — COMPLETADA — Public/Auth con TECHNICAL UI PASS en cinco rutas, cinco viewports y Light/Dark; sin overflow, imágenes rotas, controles sin nombre ni errores de consola.
 N11 — COMPLETADA — Lifecycle separa product version, migration ledger, backup/transfer formats y define upgrade forward y rollback por restore verificado.
 N12 — COMPLETADA — Backup v3 y transfer .vinova con inventario/hash, compatibilidad, staging seguro, secretos reprovisionables y failure paths críticos probados.
+N13 — COMPLETADA — Manifest Ed25519 y preflight fail-closed con updater externo; Django permanece sin privilegios de host/Docker y failure flow documentado.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1448,30 +1449,6 @@ registrar y continuar trabajo independiente.
 Salida:
 
 assets disponibles integrados correctamente.
-
----
-
-## N13 — UPDATE ARCHITECTURE
-
-Objetivo:
-
-Arquitectura segura de actualización web.
-
-Trabajar:
-
-- release manifest;
-- compatibility;
-- preflight;
-- external updater boundary;
-- deployment flow;
-- health checks;
-- failure handling.
-
-Django NO obtiene root/Docker privileges.
-
-Salida:
-
-arquitectura segura y documentada.
 
 ---
 

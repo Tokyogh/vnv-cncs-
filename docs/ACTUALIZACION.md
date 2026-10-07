@@ -3,6 +3,8 @@
 El contrato normativo de versiones, migraciones, upgrade y rollback está en `docs/LIFECYCLE.md`. Consulte el estado
 real de la instalación con `python manage.py show_vinova_lifecycle --json`; no infiera el schema de base de datos a
 partir de `VINOVA_PRODUCT_VERSION` ni trate el formato de backup/transfer como versión del producto.
+La separación de privilegios, el manifest firmado y el flujo del agente externo están en
+`docs/UPDATE_ARCHITECTURE.md`.
 
 ## Antes de actualizar
 
