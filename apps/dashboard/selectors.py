@@ -7,7 +7,9 @@ from django.core.cache import cache
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
+from django.urls import reverse
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.models import SecurityAlert
 from apps.analytics.models import VehicleInteraction
 from apps.audit.selectors import scoped_alert_queryset, scoped_audit_queryset
@@ -15,13 +17,18 @@ from apps.accounts.models import User
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
+from apps.customers.selectors import accessible_customer_queryset
 from apps.documents.models import PrivateDocument, ReusableAsset
+from apps.documents.selectors import private_documents_queryset
 from apps.inventory.models import BranchStock, InventoryItem, StockMovement
+from apps.inventory.selectors import stock_movements_queryset
 from apps.invoices.models import InvoiceRecord
+from apps.invoices.selectors import accessible_invoices_queryset
 from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
 from apps.leads.models import Lead
 from apps.leads.selectors import scoped_lead_queryset
 from apps.sales.models import SalePayment, SaleRecord
+from apps.sales.selectors import accessible_sales_queryset, sales_needing_attention_queryset
 from apps.vehicles.models import Vehicle
 from apps.vehicles.selectors import public_vehicle_queryset
 from apps.enterprise.selectors import get_primary_company, get_public_settings
@@ -455,4 +462,266 @@ def worker_dashboard_context(user):
             {"label": "Documentos", "url": "documents_internal:list", "visible": user.can_view_documents},
             {"label": "Notificaciones", "url": "notifications_internal:inbox", "visible": user.can_view_notifications},
         ],
+    }
+
+
+def _metric(label, value, *, tone="primary", hint=""):
+    return {"label": label, "value": value, "tone": tone, "hint": hint}
+
+
+def _adaptive_metric_widget(key, user):
+    """Build one authorized KPI block from canonical scoped selectors."""
+
+    if key == "sales":
+        month_start = timezone.localdate().replace(day=1)
+        values = accessible_sales_queryset(user).aggregate(
+            open=Count(
+                "id",
+                filter=Q(status__in=[
+                    SaleRecord.Status.DRAFT,
+                    SaleRecord.Status.QUOTED,
+                    SaleRecord.Status.RESERVED,
+                    SaleRecord.Status.APPROVED,
+                ]),
+            ),
+            reserved=Count("id", filter=Q(status=SaleRecord.Status.RESERVED)),
+            sold_month=Count(
+                "id",
+                filter=Q(status=SaleRecord.Status.SOLD, closed_at__date__gte=month_start),
+            ),
+            revenue_month=Sum(
+                "total",
+                filter=Q(status=SaleRecord.Status.SOLD, closed_at__date__gte=month_start),
+            ),
+        )
+        values["revenue_month"] = values["revenue_month"] or 0
+        return [
+            _metric("Operaciones abiertas", values["open"], hint="Cotizadas, reservadas o aprobadas"),
+            _metric("Reservas", values["reserved"], tone="warning", hint="Dentro de tu alcance"),
+            _metric("Ventas del mes", values["sold_month"], tone="success"),
+            _metric("Ingresos del mes", values["revenue_month"], tone="success", hint="Ventas confirmadas"),
+        ], values
+    if key == "leads":
+        terminal = [Lead.Status.WON, Lead.Status.LOST]
+        values = scoped_lead_queryset(user).aggregate(
+            open=Count("id", filter=~Q(status__in=terminal)),
+            new=Count("id", filter=Q(status=Lead.Status.NEW)),
+            overdue=Count(
+                "id",
+                filter=Q(next_follow_up_at__lt=timezone.now()) & ~Q(status__in=terminal),
+            ),
+            won=Count("id", filter=Q(status=Lead.Status.WON)),
+        )
+        return [
+            _metric("Leads abiertos", values["open"]),
+            _metric("Nuevos", values["new"], tone="info"),
+            _metric("Seguimientos vencidos", values["overdue"], tone="warning"),
+            _metric("Convertidos", values["won"], tone="success"),
+        ], values
+    if key == "inventory":
+        item_values = InventoryItem.objects.filter(is_deleted=False).aggregate(
+            active_items=Count("id", filter=Q(status=InventoryItem.Status.ACTIVE)),
+        )
+        stock_qs = BranchStock.objects.filter(
+            item__is_deleted=False,
+            item__track_stock=True,
+        )
+        branch_ids = accessible_branch_ids(
+            user,
+            permission_codes=("inventory.view", "inventory.manage_stock"),
+        )
+        if branch_ids is not None:
+            stock_qs = stock_qs.filter(branch_id__in=branch_ids)
+        stock_values = stock_qs.aggregate(
+            total_stock=Sum("quantity"),
+            low_stock=Count("id", filter=Q(minimum_stock__gt=0, quantity__lte=F("minimum_stock"))),
+            branches_with_stock=Count("branch_id", distinct=True),
+        )
+        values = {**item_values, **stock_values}
+        values["total_stock"] = values["total_stock"] or 0
+        return [
+            _metric("Artículos activos", values["active_items"]),
+            _metric("Stock total", values["total_stock"], tone="info"),
+            _metric("Stock bajo", values["low_stock"], tone="warning"),
+            _metric("Sucursales con stock", values["branches_with_stock"]),
+        ], values
+    if key == "invoices":
+        month_start = timezone.localdate().replace(day=1)
+        values = accessible_invoices_queryset(user).aggregate(
+            draft=Count("id", filter=Q(status=InvoiceRecord.Status.DRAFT)),
+            issued=Count("id", filter=Q(status=InvoiceRecord.Status.ISSUED)),
+            paid=Count("id", filter=Q(status=InvoiceRecord.Status.PAID)),
+            month_total=Sum("total", filter=Q(issue_date__gte=month_start)),
+        )
+        values["month_total"] = values["month_total"] or 0
+        return [
+            _metric("Borradores", values["draft"], tone="warning"),
+            _metric("Emitidas", values["issued"], tone="info"),
+            _metric("Pagadas", values["paid"], tone="success"),
+            _metric("Facturado este mes", values["month_total"], tone="success"),
+        ], values
+    if key == "customers":
+        values = accessible_customer_queryset(user).aggregate(
+            total=Count("id"),
+            prospect=Count("id", filter=Q(status=Customer.Status.PROSPECT)),
+            active=Count("id", filter=Q(status__in=[Customer.Status.ACTIVE, Customer.Status.VIP])),
+            with_branch=Count("id", filter=Q(assigned_branch__isnull=False)),
+        )
+        return [
+            _metric("Clientes", values["total"]),
+            _metric("Prospectos", values["prospect"], tone="info"),
+            _metric("Activos", values["active"], tone="success"),
+            _metric("Con sucursal", values["with_branch"]),
+        ], values
+    return [], {}
+
+
+def _adaptive_tasks(user, widget_keys, metric_values, permission_codes):
+    tasks = []
+    if "sales" in widget_keys:
+        count = sales_needing_attention_queryset(user).count()
+        if count:
+            tasks.append({
+                "title": "Operaciones comerciales vencidas",
+                "count": count,
+                "url": reverse("sales_internal:attention"),
+                "tone": "warning",
+            })
+    if "leads" in widget_keys:
+        count = metric_values.get("leads", {}).get("overdue", 0)
+        if count:
+            tasks.append({
+                "title": "Seguimientos de leads vencidos",
+                "count": count,
+                "url": f'{reverse("leads_internal:list")}?overdue=on',
+                "tone": "warning",
+            })
+    if "inventory" in widget_keys:
+        count = metric_values.get("inventory", {}).get("low_stock", 0)
+        if count:
+            tasks.append({
+                "title": "Artículos con stock bajo",
+                "count": count,
+                "url": reverse("inventory_internal:low_stock"),
+                "tone": "danger",
+            })
+    if "invoices" in widget_keys:
+        count = metric_values.get("invoices", {}).get("draft", 0)
+        if count:
+            tasks.append({
+                "title": "Comprobantes en borrador",
+                "count": count,
+                "url": f'{reverse("invoices_internal:list")}?status={InvoiceRecord.Status.DRAFT}',
+                "tone": "info",
+            })
+    if {"notifications.view", "notifications.send"}.intersection(permission_codes) or user.is_superuser:
+        count = NotificationRecipient.objects.filter(
+            user=user,
+            status=NotificationRecipient.DeliveryStatus.UNREAD,
+        ).count()
+        if count:
+            tasks.append({
+                "title": "Notificaciones sin leer",
+                "count": count,
+                "url": reverse("notifications_internal:inbox"),
+                "tone": "primary",
+            })
+    return tasks[:6]
+
+
+def _adaptive_activity(user, widget_keys, permission_codes):
+    activity = []
+    if "sales" in widget_keys:
+        for sale in accessible_sales_queryset(user).select_related("customer").order_by("-updated_at")[:4]:
+            activity.append({
+                "kind": "Venta",
+                "title": sale.number,
+                "detail": sale.customer.display_name,
+                "at": sale.updated_at,
+                "url": reverse("sales_internal:detail", args=(sale.pk,)),
+            })
+    if "leads" in widget_keys:
+        for lead in scoped_lead_queryset(user).order_by("-updated_at")[:4]:
+            activity.append({
+                "kind": "Lead",
+                "title": lead.full_name,
+                "detail": lead.get_status_display(),
+                "at": lead.updated_at,
+                "url": reverse("leads_internal:detail", args=(lead.pk,)),
+            })
+    if "inventory" in widget_keys:
+        for movement in stock_movements_queryset(user=user)[:4]:
+            activity.append({
+                "kind": "Inventario",
+                "title": movement.item.name,
+                "detail": movement.get_movement_type_display(),
+                "at": movement.updated_at,
+                "url": reverse("inventory_internal:movement_list"),
+            })
+    if "invoices" in widget_keys:
+        for invoice in accessible_invoices_queryset(user).order_by("-updated_at")[:4]:
+            activity.append({
+                "kind": "Factura",
+                "title": invoice.number or "Borrador",
+                "detail": invoice.get_status_display(),
+                "at": invoice.updated_at,
+                "url": reverse("invoices_internal:detail", args=(invoice.pk,)),
+            })
+    if "activity" in widget_keys and (
+        {"documents.view", "documents.manage", "documents.download_private"}.intersection(permission_codes)
+        or user.is_superuser
+    ):
+        for document in private_documents_queryset(user=user)[:4]:
+            activity.append({
+                "kind": "Documento",
+                "title": document.title,
+                "detail": document.get_status_display(),
+                "at": document.updated_at,
+                "url": reverse("documents_internal:detail", args=(document.pk,)),
+            })
+    activity.sort(key=lambda item: item["at"], reverse=True)
+    return activity[:8]
+
+
+def adaptive_dashboard_context(user, manifest):
+    """Return one shared dashboard payload, limited to manifest-authorized data."""
+
+    widget_keys = {widget.key for widget in manifest.widgets}
+    widgets = []
+    metric_values = {}
+    metric_items = {}
+    for definition in manifest.widgets:
+        if definition.key in {"sales", "leads", "inventory", "invoices", "customers"}:
+            items, values = _adaptive_metric_widget(definition.key, user)
+            metric_items[definition.key] = items
+            metric_values[definition.key] = values
+    for definition in manifest.widgets:
+        if definition.key in {"sales", "leads", "inventory", "invoices", "customers"}:
+            widgets.append({
+                "key": definition.key,
+                "title": definition.title,
+                "description": definition.description,
+                "kind": "metrics",
+                "items": metric_items[definition.key],
+            })
+        elif definition.key == "tasks":
+            widgets.append({
+                "key": definition.key,
+                "title": definition.title,
+                "description": definition.description,
+                "kind": "tasks",
+                "items": _adaptive_tasks(user, widget_keys, metric_values, manifest.permission_codes),
+            })
+        elif definition.key == "activity":
+            widgets.append({
+                "key": definition.key,
+                "title": definition.title,
+                "description": definition.description,
+                "kind": "activity",
+                "items": _adaptive_activity(user, widget_keys, manifest.permission_codes),
+            })
+    return {
+        "dashboard_manifest": manifest,
+        "dashboard_widgets": widgets,
+        "dashboard_actions": manifest.actions,
     }

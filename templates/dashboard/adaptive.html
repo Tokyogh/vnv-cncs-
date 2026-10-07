@@ -1,0 +1,71 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ dashboard_heading }} | Vinova Pro{% endblock %}
+{% block page_title %}Mi dashboard{% endblock %}
+{% block content %}
+<main class="adaptive-dashboard" data-dashboard-profile="{{ dashboard_profile.code }}">
+  <section class="dashboard-welcome" aria-labelledby="dashboard-welcome-title">
+    <div>
+      <span class="dashboard-welcome__eyebrow">{{ dashboard_heading }} · {{ dashboard_profile.name }}</span>
+      <h2 id="dashboard-welcome-title">Hola, {{ request.user.first_name|default:request.user.username }}</h2>
+      <p>{{ dashboard_profile.description }}</p>
+    </div>
+    <div class="dashboard-welcome__actions">
+      {% if dashboard_actions %}<a class="btn btn-primary" href="{{ dashboard_actions.0.url }}">{{ dashboard_actions.0.title }}</a>{% endif %}
+      {% if recommended_url != request.path %}<a class="btn btn-light" href="{{ recommended_url }}">Abrir vista del área</a>{% endif %}
+    </div>
+  </section>
+
+  {% if dashboard_actions %}
+  <section class="adaptive-dashboard__section" aria-labelledby="quick-actions-title">
+    <div class="adaptive-dashboard__section-heading">
+      <div><span class="section-kicker">Accesos autorizados</span><h2 id="quick-actions-title">Acciones rápidas</h2></div>
+    </div>
+    <div class="dashboard-actions-grid">
+      {% for action in dashboard_actions %}
+      <a class="dashboard-action" href="{{ action.url }}" data-dashboard-action="{{ action.key }}">
+        <strong>{{ action.title }}</strong><span>{{ action.description }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="adaptive-dashboard__widgets">
+    {% for widget in dashboard_widgets %}
+    <section class="adaptive-widget adaptive-widget--{{ widget.kind }}" data-dashboard-widget="{{ widget.key }}" aria-labelledby="widget-{{ widget.key }}-title">
+      <div class="adaptive-dashboard__section-heading">
+        <div><h2 id="widget-{{ widget.key }}-title">{{ widget.title }}</h2><p>{{ widget.description }}</p></div>
+      </div>
+      {% if widget.kind == 'metrics' %}
+        <div class="adaptive-metrics">
+          {% for item in widget.items %}
+          <article class="adaptive-metric adaptive-metric--{{ item.tone }}">
+            <span>{{ item.label }}</span><strong>{{ item.value }}</strong>{% if item.hint %}<small>{{ item.hint }}</small>{% endif %}
+          </article>
+          {% endfor %}
+        </div>
+      {% elif widget.kind == 'tasks' %}
+        <div class="adaptive-list">
+          {% for item in widget.items %}
+          <a href="{{ item.url }}" class="adaptive-list__item adaptive-list__item--{{ item.tone }}">
+            <span>{{ item.title }}</span><strong>{{ item.count }}</strong>
+          </a>
+          {% empty %}<p class="adaptive-empty">No hay pendientes en las áreas visibles.</p>{% endfor %}
+        </div>
+      {% elif widget.kind == 'activity' %}
+        <div class="adaptive-list">
+          {% for item in widget.items %}
+          <a href="{{ item.url }}" class="adaptive-list__item">
+            <span><small>{{ item.kind }}</small><strong>{{ item.title }}</strong><em>{{ item.detail }}</em></span>
+            <time datetime="{{ item.at|date:'c' }}">{{ item.at|timesince }}</time>
+          </a>
+          {% empty %}<p class="adaptive-empty">Aún no hay actividad visible.</p>{% endfor %}
+        </div>
+      {% endif %}
+    </section>
+    {% empty %}
+    <section class="adaptive-widget"><h2>Panel operativo</h2><p>No hay widgets disponibles para los permisos actuales.</p></section>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

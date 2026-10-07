@@ -113,22 +113,18 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N03
+CURRENT_PHASE: N04
 PHASE_STATUS: READY
-CURRENT_STEP: N03-1
+CURRENT_STEP: N04-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N01 — Baseline y sistema de controles de VINOVA NEXT. N02 — Staff
-shell/navegación completado.
-RESUME: Iniciar N03 (Dashboard adaptativo). N02 cerrado: apps/common/navigation.py (registry NavDestination/
-NavGroup + navigation_context, sin consultas SQL), sidebar reescrito (grupos colapsables con aria-expanded,
-favoritos/recientes via localStorage filtrados por staff_nav_json, estrella por destino), breadcrumbs en
-base.html, paleta Ctrl+K (command_palette.html + command-palette.css, trigger en topbar, aria-activedescendant),
-command-palette.css registrado en head_assets.html. Validación N02: check, ruff, migrations, presupuesto de
-queries (1 passed, 24 páginas staff) y E2E chromium 7/7 (test_02, test_10, test_11, test_12) ejecutado desde
-host (imagen QA con driver Playwright corrupto: `node --version` segfault en el contenedor); evidencia en
-private/qa_reports/vinova-next/n02/e2e-n02. N03 = dashboard shell + widget registry + permission/scope
-resolver + KPIs + Quick Actions + actividad + tareas + preferencias seguras + performance, contenido por
-ROL/PERMISOS/SUCURSAL/MÓDULOS/FEATURE FLAGS (NO dashboards duplicados).
+LAST_COMPLETED: D10 — Auditoría integral. N00-N03 — Baseline, controles, navegación y dashboard adaptativo de VINOVA NEXT.
+RESUME: Iniciar N04 (Dashboard Visual 2.1) sobre templates/dashboard/adaptive.html y dashboard.css. N03 cerrado:
+shell compartido para todas las rutas históricas, DashboardManifest con registry permission-aware de widgets y
+Quick Actions, agregados y actividad mediante selectores scoped, tareas reales y preferencias de orden en sesión
+filtradas en backend. Validación N03: dashboard+query budget 10/10 (24 páginas staff bajo 45 queries), regresión
+scope/ownership 52/52, check, migrations y ruff. N04 debe implementar la referencia espaciosa, responsive y
+Light/Dark; priorizar 1366x768 y 1440x900, luego 1024x768, 768x1024 y 390x844; generar screenshots y no declarar
+VISUAL_APPROVED.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -232,6 +228,7 @@ D0-D10 — COMPLETADO — Auditoría integral cerrada.
 N00 — COMPLETADA — Baseline de VINOVA NEXT identificado y trabajo preservado.
 N01 — COMPLETADA — Sistema global de controles Light/Dark validado (estados default/hover/focus/active/disabled/readonly/error/success, switch, checkbox/radio accent tokenizado; E2E accesibilidad 3/3 y sin overflow).
 N02 — COMPLETADA — Staff shell/navegación: registry de destinos permission-aware sin SQL, sidebar agrupada con colapso desktop, breadcrumbs, favoritos/recientes locales filtrados por autorización, paleta Ctrl+K; E2E chromium 7/7 y presupuesto de queries intacto.
+N03 — COMPLETADA — Dashboard compartido adaptativo: registry permission-aware, selectores scoped, KPIs/acciones/actividad/tareas reales y preferencias seguras; query budget y regresión de scopes en verde.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1419,30 +1416,6 @@ NO mantener aquí fases ya terminadas.
 
 Cuando una fase desaparece de esta sección, su única huella necesaria en
 AGENTS.md es una línea en HISTORIAL COMPACTO.
-
----
-
-## N03 — DASHBOARD ADAPTATIVO
-
-Objetivo:
-
-Contenido dinámico según usuario.
-
-Trabajar:
-
-- dashboard shell;
-- widget registry;
-- permission/scope resolver;
-- KPIs;
-- Quick Actions;
-- actividad;
-- tareas;
-- preferencias seguras;
-- performance.
-
-Salida:
-
-cada usuario recibe información relevante y autorizada.
 
 ---
 

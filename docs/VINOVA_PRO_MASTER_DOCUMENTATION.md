@@ -229,6 +229,12 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
 
 ## 10. Frontend y UI/UX (VERIFICADO por E2E + visual)
 
+- **Dashboard adaptativo VINOVA NEXT (N03): IMPLEMENTADO/VERIFICADO.** Un solo shell y un registro declarativo
+  resuelven perfil, widgets y Quick Actions con permisos reales; los selectores canónicos aplican alcance de
+  sucursal/ownership antes de agregar o listar datos. Las preferencias de orden viven en sesión y se filtran
+  nuevamente contra el registro autorizado, por lo que no pueden reactivar contenido al perder permisos.
+  Las rutas históricas por área se conservan por compatibilidad, pero renderizan la misma arquitectura compartida.
+
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en
   backend independientes de la UI**.

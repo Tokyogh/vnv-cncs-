@@ -1,27 +1,43 @@
 from __future__ import annotations
 
+import json
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
 from apps.dashboard.selectors import (
-    admin_dashboard_context,
-    auditor_dashboard_context,
-    billing_dashboard_context,
-    branch_dashboard_context,
-    commercial_dashboard_context,
-    dashboard_metrics,
-    executive_summary_context,
-    inventory_dashboard_context,
-    marketing_dashboard_context,
+    adaptive_dashboard_context,
     public_home_context,
-    seller_dashboard_context,
-    support_dashboard_context,
-    worker_dashboard_context,
 )
-from apps.dashboard.services import dashboard_profile_for_user
+from apps.dashboard.services import dashboard_manifest_for_user
+
+
+DASHBOARD_HEADINGS = {
+    "admin": "Dashboard administrador",
+    "branch": "Dashboard de sucursal",
+    "commercial": "Dashboard comercial",
+    "seller": "Dashboard vendedor",
+    "inventory": "Dashboard de inventario",
+    "billing": "Dashboard de facturación",
+    "support": "Dashboard de atención",
+    "marketing": "Dashboard de marketing",
+    "auditor": "Dashboard de auditoría",
+    "worker": "Dashboard operativo",
+}
+
+
+def _apply_manifest_context(context, user, preferences=None):
+    manifest = dashboard_manifest_for_user(user, preferences)
+    context["dashboard_profile"] = manifest.profile
+    context["dashboard_heading"] = DASHBOARD_HEADINGS.get(manifest.profile.code, "Mi dashboard")
+    context["recommended_url"] = reverse(manifest.profile.url_name)
+    context.update(adaptive_dashboard_context(user, manifest))
+    return context
 
 
 class PublicHomeView(TemplateView):
@@ -48,7 +64,7 @@ class DashboardRouterView(LoginRequiredMixin, TemplateView):
     un usuario entra manualmente a /dashboard/.
     """
 
-    template_name = "dashboard/role_entry.html"
+    template_name = "dashboard/adaptive.html"
 
     def get(self, request, *args, **kwargs):
         if not request.user.can_access_internal_panel:
@@ -57,12 +73,9 @@ class DashboardRouterView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        profile = dashboard_profile_for_user(self.request.user)
-        ctx["dashboard_profile"] = profile
-        ctx["recommended_url"] = reverse(profile.url_name)
-        ctx["is_client_profile"] = profile.code == "client"
-        ctx.update(executive_summary_context(self.request.user))
-        return ctx
+        return _apply_manifest_context(
+            ctx, self.request.user, self.request.session.get("vinova_dashboard_preferences")
+        )
 
 
 class InternalDashboardAccessMixin(LoginRequiredMixin):
@@ -77,27 +90,22 @@ class InternalDashboardAccessMixin(LoginRequiredMixin):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["dashboard_profile"] = dashboard_profile_for_user(self.request.user)
         ctx["dashboard_code"] = self.dashboard_code
-        return ctx
+        return _apply_manifest_context(
+            ctx, self.request.user, self.request.session.get("vinova_dashboard_preferences")
+        )
 
 
 class StaffDashboardView(InternalDashboardAccessMixin, TemplateView):
     """Dashboard operativo mínimo conservado como compatibilidad interna."""
 
     dashboard_code = "worker"
-    template_name = "dashboard/staff_dashboard.html"
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(worker_dashboard_context(self.request.user))
-        ctx["metrics"] = dashboard_metrics()
-        return ctx
+    template_name = "dashboard/adaptive.html"
 
 
 class AdminDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "admin"
-    template_name = "dashboard/role_admin.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -106,16 +114,9 @@ class AdminDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para administración general.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(admin_dashboard_context(self.request.user))
-        ctx.update(executive_summary_context(self.request.user))
-        return ctx
-
-
 class BranchDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "branch"
-    template_name = "dashboard/role_branch.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -124,16 +125,9 @@ class BranchDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para administración de sucursal.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(branch_dashboard_context(self.request.user))
-        ctx.update(executive_summary_context(self.request.user))
-        return ctx
-
-
 class CommercialDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "commercial"
-    template_name = "dashboard/role_commercial.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -142,15 +136,9 @@ class CommercialDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para gerencia comercial.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(commercial_dashboard_context(self.request.user))
-        return ctx
-
-
 class SellerDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "seller"
-    template_name = "dashboard/role_seller.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -159,15 +147,9 @@ class SellerDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para equipo comercial.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(seller_dashboard_context(self.request.user))
-        return ctx
-
-
 class InventoryDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "inventory"
-    template_name = "dashboard/role_inventory.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -176,15 +158,9 @@ class InventoryDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para inventario y bodega.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(inventory_dashboard_context(self.request.user))
-        return ctx
-
-
 class BillingDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "billing"
-    template_name = "dashboard/role_billing.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -193,15 +169,9 @@ class BillingDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para facturación/documentación.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(billing_dashboard_context(self.request.user))
-        return ctx
-
-
 class SupportDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "support"
-    template_name = "dashboard/role_support.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -210,15 +180,9 @@ class SupportDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para atención al cliente/postventa.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(support_dashboard_context(self.request.user))
-        return ctx
-
-
 class MarketingDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "marketing"
-    template_name = "dashboard/role_marketing.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -227,15 +191,9 @@ class MarketingDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para catálogo/marketing.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(marketing_dashboard_context(self.request.user))
-        return ctx
-
-
 class AuditorDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "auditor"
-    template_name = "dashboard/role_auditor.html"
+    template_name = "dashboard/adaptive.html"
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -244,17 +202,33 @@ class AuditorDashboardView(InternalDashboardAccessMixin, TemplateView):
             raise PermissionDenied("Este dashboard es solo para auditoría o lectura autorizada.")
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(auditor_dashboard_context(self.request.user))
-        return ctx
-
-
 class WorkerDashboardView(InternalDashboardAccessMixin, TemplateView):
     dashboard_code = "worker"
-    template_name = "dashboard/role_worker.html"
+    template_name = "dashboard/adaptive.html"
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx.update(worker_dashboard_context(self.request.user))
-        return ctx
+
+@require_POST
+def dashboard_preferences(request):
+    """Persist only authorized ordering keys in the current authenticated session."""
+
+    if not request.user.is_authenticated or not request.user.can_access_internal_panel:
+        raise PermissionDenied("No tienes acceso al área interna.")
+    try:
+        payload = json.loads(request.body or "{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Preferencias inválidas."}, status=400)
+    manifest = dashboard_manifest_for_user(request.user)
+    allowed_widgets = {widget.key for widget in manifest.widgets}
+    allowed_actions = {action["key"] for action in manifest.actions}
+
+    def sanitize(value, allowed):
+        if not isinstance(value, list):
+            return []
+        return list(dict.fromkeys(key for key in value if isinstance(key, str) and key in allowed))
+
+    preferences = {
+        "widget_order": sanitize(payload.get("widget_order"), allowed_widgets),
+        "action_order": sanitize(payload.get("action_order"), allowed_actions),
+    }
+    request.session["vinova_dashboard_preferences"] = preferences
+    return JsonResponse(preferences)

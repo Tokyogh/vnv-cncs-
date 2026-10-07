@@ -1,7 +1,20 @@
+import json
+
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, UserRole
-from apps.dashboard.services import dashboard_profile_for_user
+from apps.dashboard.services import dashboard_manifest_for_user, dashboard_profile_for_user
+
+
+def assign_role(user, *, code, permission_codes):
+    permissions = [
+        PermissionCode.objects.create(module=value.split(".")[0], code=value, name=value)
+        for value in permission_codes
+    ]
+    role = Role.objects.create(code=code, name=code.replace("_", " ").title())
+    role.permissions.add(*permissions)
+    UserRole.objects.create(user=user, role=role)
+    return role
 
 
 @pytest.mark.django_db
@@ -79,3 +92,66 @@ def test_common_user_profile_does_not_expose_staff_navigation(client, django_use
     assert b"Usuarios y roles" not in response.content
     assert b"Empresas" not in response.content
     assert b"Panel interno" not in response.content
+
+
+@pytest.mark.django_db
+def test_custom_role_profile_and_widgets_come_from_real_permissions(django_user_model):
+    user = django_user_model.objects.create_user(username="custom-stock", email="stock@example.com", password="x")
+    assign_role(
+        user,
+        code="operacion_personalizada",
+        permission_codes=("dashboard.view", "inventory.view"),
+    )
+
+    manifest = dashboard_manifest_for_user(user)
+
+    assert manifest.profile.code == "inventory"
+    assert [widget.key for widget in manifest.widgets] == ["inventory", "tasks", "activity"]
+    assert manifest.actions == ()
+
+
+@pytest.mark.django_db
+def test_dashboard_preferences_cannot_restore_unauthorized_content(django_user_model):
+    user = django_user_model.objects.create_user(username="seller-safe", email="seller-safe@example.com", password="x")
+    assign_role(
+        user,
+        code="vendedor",
+        permission_codes=("dashboard.view", "sales.quote", "customers.view"),
+    )
+
+    manifest = dashboard_manifest_for_user(
+        user,
+        {
+            "widget_order": ["inventory", "activity", "sales"],
+            "action_order": ["new_invoice", "new_quote"],
+        },
+    )
+
+    assert [widget.key for widget in manifest.widgets] == ["activity", "sales", "customers", "tasks"]
+    assert [action["key"] for action in manifest.actions] == ["new_quote"]
+
+
+@pytest.mark.django_db
+def test_dashboard_preferences_endpoint_sanitizes_keys(client, django_user_model):
+    user = django_user_model.objects.create_user(username="seller-prefs", email="seller-prefs@example.com", password="x")
+    assign_role(
+        user,
+        code="vendedor",
+        permission_codes=("dashboard.view", "sales.quote"),
+    )
+    client.force_login(user)
+
+    response = client.post(
+        "/dashboard/preferences/",
+        data=json.dumps({
+            "widget_order": ["activity", "inventory", "activity", "sales"],
+            "action_order": ["new_invoice", "new_quote", "new_quote"],
+        }),
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "widget_order": ["activity", "sales"],
+        "action_order": ["new_quote"],
+    }
