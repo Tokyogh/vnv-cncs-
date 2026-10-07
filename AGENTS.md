@@ -113,15 +113,15 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N11
+CURRENT_PHASE: N12
 PHASE_STATUS: READY
-CURRENT_STEP: N11-1
+CURRENT_STEP: N12-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N08 y N10 — Baseline, UX interna, Assist, búsqueda universal y Public/Auth de VINOVA NEXT.
-RESUME: Iniciar N11 (Lifecycle foundation): separar product version, migration/schema state y transfer format; definir
-contratos de compatibilidad, upgrade y rollback sobre implementación real. N09 sigue PENDING por dependencia externa:
-faltan las nueve fotografías definitivas; registry, manifest y fallbacks ya están preparados, pero N09 permanece en
-ROADMAP ACTIVA. N10 cerró con matriz Public/Auth de 50 combinaciones y Chromium 12/12.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N11 — UX, Assist, búsqueda, Public/Auth y lifecycle foundation de VINOVA NEXT.
+RESUME: Iniciar N12 (Backup/Transfer) sobre continuity existente. Fortalecer manifest, validación de restore, integridad,
+compatibilidad, export/import de estado de instalación, reprovisionamiento de secretos y failure paths; priorizar
+service/CLI antes de UI. N09 sigue PENDING por las nueve fotografías externas y permanece en ROADMAP ACTIVA. N11
+cerró con contrato ejecutable, comando show_vinova_lifecycle y 35 pruebas dirigidas.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -232,6 +232,7 @@ N06 — COMPLETADA — Navegación inteligente permission/module-aware: favorito
 N07 — COMPLETADA — VINOVA Assist V1 determinista: intents/keywords, ayuda, deep-links y filtros seguros autorizados en backend, sin LLM ni acciones destructivas; permisos en una consulta y Chromium 7/7.
 N08 — COMPLETADA — Búsqueda universal de seis entidades reales con autorización previa, scope branch/ownership en backend, límites por fuente y Ctrl+K; Chromium 8/8.
 N10 — COMPLETADA — Public/Auth con TECHNICAL UI PASS en cinco rutas, cinco viewports y Light/Dark; sin overflow, imágenes rotas, controles sin nombre ni errores de consola.
+N11 — COMPLETADA — Lifecycle separa product version, migration ledger, backup/transfer formats y define upgrade forward y rollback por restore verificado.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1446,27 +1447,6 @@ registrar y continuar trabajo independiente.
 Salida:
 
 assets disponibles integrados correctamente.
-
----
-
-## N11 — LIFECYCLE FOUNDATION
-
-Objetivo:
-
-Preparar VINOVA para futuras versiones.
-
-Trabajar:
-
-- product version;
-- migration state;
-- transfer format;
-- compatibility contract;
-- upgrade policy;
-- rollback policy.
-
-Salida:
-
-reglas de compatibilidad explícitas.
 
 ---
 

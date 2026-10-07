@@ -267,6 +267,11 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   sin overflow, controles sin nombre, imágenes rotas ni errores de consola. Se corrigió además el landmark `main`
   duplicado del dashboard. Evidencia en `private/qa_reports/vinova-next/n10/`. Esto no implica aprobación visual
   humana y los assets fotográficos definitivos de N09 continúan pendientes.
+- **Lifecycle foundation (N11): IMPLEMENTADA/VERIFICADA.** La versión del producto, el ledger/fingerprint de
+  migraciones, el formato de backup y el formato de transfer son identificadores independientes y consultables con
+  `show_vinova_lifecycle`. El contrato sólo permite upgrades forward cuando el release declara compatibilidad y existe
+  una ruta de migración; exige preflight/backup verificado y no presenta downgrade como seguro. La política completa
+  de rollback por restore validado está en `docs/LIFECYCLE.md`.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

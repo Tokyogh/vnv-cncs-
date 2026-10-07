@@ -1,11 +1,16 @@
 # Actualización y mantenimiento técnico
 
+El contrato normativo de versiones, migraciones, upgrade y rollback está en `docs/LIFECYCLE.md`. Consulte el estado
+real de la instalación con `python manage.py show_vinova_lifecycle --json`; no infiera el schema de base de datos a
+partir de `VINOVA_PRODUCT_VERSION` ni trate el formato de backup/transfer como versión del producto.
+
 ## Antes de actualizar
 
 1. Probar el release en staging.
 2. Crear y verificar un backup de base de datos y archivos privados.
 3. Registrar la versión y la imagen actualmente desplegadas.
 4. Revisar migraciones con `python manage.py migrate --plan`.
+5. Confirmar que el release declara compatibilidad y una ruta de migración desde la versión instalada.
 
 ## Actualización
 
@@ -29,6 +34,9 @@ docker compose -f docker-compose.prod.yml exec web python manage.py check_celery
 ```
 
 Ejecute después el smoke de lectura. Si falla una migración, no altere manualmente la tabla ni marque la migración como aplicada: preserve logs y restaure primero en un entorno aislado.
+
+El downgrade no está garantizado. El rollback soportado consiste en restaurar un backup verificado del conjunto
+compatible de código, base y archivos; no en revertir migraciones a ciegas.
 
 ## Mantenimiento
 

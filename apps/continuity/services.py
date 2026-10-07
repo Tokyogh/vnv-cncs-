@@ -206,7 +206,8 @@ def execute_backup(record: BackupRecord) -> BackupRecord:
             if record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.DATABASE}:
                 components["database"] = _database_snapshot(temp)
             manifest = {
-                "format_version": 2,
+                "format_version": settings.VINOVA_BACKUP_FORMAT_VERSION,
+                "backup_format_version": settings.VINOVA_BACKUP_FORMAT_VERSION,
                 "product": "Vinova Pro",
                 "product_version": settings.VINOVA_PRODUCT_VERSION,
                 "generated_at": timezone.now().isoformat(),

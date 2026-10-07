@@ -7,6 +7,8 @@ from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 VINOVA_PRODUCT_VERSION = "2.0.0"
+VINOVA_BACKUP_FORMAT_VERSION = 2
+VINOVA_TRANSFER_FORMAT_VERSION = 1
 
 env = environ.Env(
     DEBUG=(bool, False),
