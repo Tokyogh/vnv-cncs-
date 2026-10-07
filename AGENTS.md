@@ -113,18 +113,18 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N16
-PHASE_STATUS: READY
-CURRENT_STEP: N16-1
+CURRENT_PHASE: N09
+PHASE_STATUS: BLOCKED_EXTERNAL
+CURRENT_STEP: N09-2
 
 LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N15 — UX, búsqueda, lifecycle y QA integral de VINOVA NEXT.
-RESUME: Iniciar N16: revisar regresión final ya verde, documentación/arquitectura, findings, Git y commits; preparar
-reporte y screenshots finales sin declarar VISUAL APPROVED. N09 sigue PENDING por las nueve fotografías externas y
-permanece en ROADMAP ACTIVA, por lo que N16 no puede cerrar toda la iniciativa hasta recibirlas. N15 cerró con QA full
-9/9, PostgreSQL/Redis aislados, 2181 pytest PASS + 30 SKIP y Chromium 29/29.
+RESUME: Esperar la entrega de los nueve WebP definidos en docs/ui/final-assets-manifest.md. Al recibirlos, validar e
+integrar N09, reejecutar su test de registry, la matriz Public/Auth y la regresión relevante; después finalizar N16 y
+vaciar la ROADMAP ACTIVA. El trabajo independiente de N16 ya está preparado en docs/VINOVA_NEXT_CLOSURE_REPORT.md:
+regresión 9/9, evidencia y Git revisados. No declarar VISUAL APPROVED ni hacer push sin instrucción expresa.
 
 PUSH_AUTHORIZED: NO
-TECHNICAL_UI_STATUS: PENDING
+TECHNICAL_UI_STATUS: PASS
 VISUAL_APPROVED: NO
 FINAL_HUMAN_REVIEW: PENDING
 
