@@ -113,15 +113,15 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N15
+CURRENT_PHASE: N16
 PHASE_STATUS: READY
-CURRENT_STEP: N15-1
+CURRENT_STEP: N16-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N14 — UX, búsqueda y lifecycle seguro de VINOVA NEXT.
-RESUME: Iniciar N15 con regresión integral: Django check/migrations, Ruff, pytest completo, PostgreSQL/Redis y
-concurrencia cuando la infraestructura esté disponible, Chromium E2E responsive Light/Dark, consola y failure paths
-de update/transfer. N09 sigue PENDING por las nueve fotografías externas y permanece en ROADMAP ACTIVA. N14 cerró
-con Update Center read-only permission-aware, estado real saneado, 35 pruebas dirigidas y Chromium 9/9.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N15 — UX, búsqueda, lifecycle y QA integral de VINOVA NEXT.
+RESUME: Iniciar N16: revisar regresión final ya verde, documentación/arquitectura, findings, Git y commits; preparar
+reporte y screenshots finales sin declarar VISUAL APPROVED. N09 sigue PENDING por las nueve fotografías externas y
+permanece en ROADMAP ACTIVA, por lo que N16 no puede cerrar toda la iniciativa hasta recibirlas. N15 cerró con QA full
+9/9, PostgreSQL/Redis aislados, 2181 pytest PASS + 30 SKIP y Chromium 29/29.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -236,6 +236,7 @@ N11 — COMPLETADA — Lifecycle separa product version, migration ledger, backu
 N12 — COMPLETADA — Backup v3 y transfer .vinova con inventario/hash, compatibilidad, staging seguro, secretos reprovisionables y failure paths críticos probados.
 N13 — COMPLETADA — Manifest Ed25519 y preflight fail-closed con updater externo; Django permanece sin privilegios de host/Docker y failure flow documentado.
 N14 — COMPLETADA — Update Center autorizado y read-only muestra lifecycle, backup, health, release/preflight y agente sólo desde estado real saneado; sin acciones web falsas.
+N15 — COMPLETADA — QA full en PostgreSQL/Redis aislados: 9/9 gates, 2181 pytest y Chromium 29/29 PASS; sin warnings ni regresiones CRITICAL/HIGH/MEDIUM.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1450,42 +1451,6 @@ registrar y continuar trabajo independiente.
 Salida:
 
 assets disponibles integrados correctamente.
-
----
-
-## N15 — QA VINOVA NEXT
-
-Objetivo:
-
-Regresión integral de la iniciativa.
-
-Ejecutar apropiadamente:
-
-- Django check;
-- migrations;
-- Ruff;
-- pytest;
-- roles;
-- permissions;
-- branch scopes;
-- ownership;
-- PostgreSQL;
-- Redis;
-- concurrency cuando aplique;
-- Playwright;
-- Chromium E2E;
-- responsive;
-- Light/Dark;
-- console;
-- update failure paths;
-- transfer failure paths;
-- readiness.
-
-No repetir suites pesadas innecesariamente durante fases previas.
-
-Salida:
-
-sin regresiones CRITICAL/HIGH/MEDIUM introducidas por VINOVA NEXT.
 
 ---
 

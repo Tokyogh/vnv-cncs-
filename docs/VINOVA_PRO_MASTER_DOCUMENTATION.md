@@ -287,6 +287,10 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   state, último backup verificado y health reales. Sólo expone release/preflight y estado del agente cuando existen
   fuentes externas configuradas y saneadas; falla cerrada sin filtrar rutas y no ofrece acciones web de despliegue.
   Chromium validó Light/Dark, teclado y ausencia de overflow; no implica aprobación visual humana.
+- **QA VINOVA NEXT (N15): VERIFICADO.** El perfil `full` final pasó 9/9 gates sin advertencias sobre PostgreSQL y
+  Redis aislados: Ruff, Django check, drift de migraciones, readiness, smoke, OpenAPI, dependencias, 2181 pruebas
+  pytest y 29 recorridos Chromium. Los 30 skips declarados corresponden a condiciones explícitas de suite; no hubo
+  regresiones CRITICAL/HIGH/MEDIUM. Evidencia privada: run `18332f06af4146d3b76210c12df00c55`.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en
