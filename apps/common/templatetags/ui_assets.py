@@ -1,6 +1,6 @@
 """Optional, final visual assets for public VINOVA UI slots.
 
-Assets are activated by adding the documented file to ``static/img/ui/final``.
+Assets are activated by adding the documented file to ``static/img/vinova``.
 Until then the page keeps its existing CSS slot and fallback without issuing a
 request for a missing image.
 """
@@ -12,13 +12,16 @@ from django.templatetags.static import static
 register = template.Library()
 
 FINAL_ASSETS = {
-    "brand-logo": "img/ui/final/vinova-symbol.svg",
+    "brand-logo": "img/vinova/vinova-symbol.svg",
     "dashboard-welcome": "img/vinova/01_dashboard-welcome.webp",
-    "home-hero": "img/ui/final/home-hero.webp",
-    "showroom-about": "img/ui/final/showroom.webp",
-    "workshop-services": "img/ui/final/workshop.webp",
-    "contact-branch": "img/ui/final/contact-branch.webp",
-    "auth-cover": "img/ui/final/login-night.webp",
+    "home-hero": "img/vinova/02_hero-home.webp",
+    "vehicle-catalog-blue": "img/vinova/03_vehicle-catalog-blue.webp",
+    "vehicle-catalog-silver": "img/vinova/04_vehicle-catalog-silver.webp",
+    "vehicle-catalog-dark": "img/vinova/05_vehicle-catalog-dark.webp",
+    "workshop-services": "img/vinova/06_workshop-services.webp",
+    "showroom-about": "img/vinova/07_showroom-about.webp",
+    "contact-branch": "img/vinova/08_contact-location.webp",
+    "auth-cover": "img/vinova/09_auth-cover.webp",
 }
 
 

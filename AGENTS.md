@@ -113,15 +113,15 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N09
+CURRENT_PHASE: N10
 PHASE_STATUS: READY
-CURRENT_STEP: N09-1
+CURRENT_STEP: N10-1
 
 LAST_COMPLETED: D10 — Auditoría integral. N00-N08 — Baseline, controles, dashboard, filtros, navegación, Assist V1 y búsqueda universal de VINOVA NEXT.
-RESUME: Iniciar N09 (Assets definitivos). Inventariar static/img/vinova y el manifest canónico sin generar sustitutos;
-integrar y optimizar únicamente los assets definitivos suministrados. Si faltan imágenes obligatorias, registrar la
-dependencia externa con precisión y continuar trabajo independiente sin declarar N09 terminada. N08 quedó cerrado:
-búsqueda real de seis entidades, autorización previa, scope canónico branch/ownership, Ctrl+K y Chromium 8/8.
+RESUME: Iniciar N10 (Public/Auth polish) usando los fallbacks actuales y sin bloquear trabajo independiente. N09 sigue
+PENDING por dependencia externa: faltan las nueve fotografías definitivas; registry, nombres canónicos, manifest y
+fallback sin requests rotos ya están preparados en static/img/vinova, pero N09 permanece en ROADMAP ACTIVA y no debe
+declararse terminada hasta recibir, integrar y validar los archivos. N08 quedó cerrado en 1228b58.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
