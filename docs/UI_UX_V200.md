@@ -78,8 +78,9 @@ carga los 6 modulos tras vinova.css. Sin build step. Reglas nuevas: agregar al a
 
 ## Assets pendientes
 
-- Logo oficial + favicon; hero-home; vehicle-demo; showroom-about; workshop-services; contact-location;
-  auth-cover; fotos detalle/modal. Sustitucion sin tocar CSS (placeholder→img en template o fondo).
+- Las nueve fotografías definitivas de N09 siguen pendientes por dependencia externa. El registry y los nombres
+  canónicos viven en `docs/ui/final-assets-manifest.md` y `static/img/vinova/`; los fallbacks no solicitan archivos
+  ausentes. La media de vehículos reales continúa en su biblioteca dinámica y no se sustituye por fotos genéricas.
 
 ## Identidad (pulido automotive)
 

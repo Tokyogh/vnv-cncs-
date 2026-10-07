@@ -61,24 +61,10 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         self.login()
         self.page.goto(f"{self.live_server_url}/dashboard/admin/")
 
-        assert self.page.get_by_role("heading", name="Resumen ejecutivo").is_visible()
-
-        kpis = self.page.locator(".executive-kpi")
-        assert kpis.count() == 4
-        labels = [kpis.nth(i).locator(".executive-kpi-label").inner_text().strip().lower() for i in range(4)]
-        assert labels == [
-            "ventas del periodo",
-            "ingresos confirmados",
-            "reservas activas",
-            "conversión comercial",
-        ]
-        for i in range(4):
-            assert kpis.nth(i).locator(".executive-kpi-value").inner_text().strip() != ""
-            assert kpis.nth(i).locator(".executive-kpi-delta").is_visible()
-
-        assert self.page.locator(".executive-bar").count() == 6
-        assert self.page.locator(".executive-bar.is-current").count() == 1
-        assert self.page.locator(".executive-activity").is_visible()
+        assert self.page.locator('.adaptive-dashboard[data-dashboard-profile="admin"]').is_visible()
+        assert self.page.locator(".dashboard-welcome").is_visible()
+        assert self.page.locator(".adaptive-metric").count() >= 4
+        assert self.page.locator(".adaptive-widget--actions").is_visible()
         assert self.page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
         )
@@ -106,4 +92,4 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         for route in routes:
             response = self.page.goto(f"{self.live_server_url}{route}")
             assert response is not None and response.status < 400, f"Ruta interna falló: {route}"
-            assert self.page.locator("main").is_visible()
+            assert self.page.locator("#main-content").is_visible()

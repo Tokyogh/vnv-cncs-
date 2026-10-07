@@ -113,15 +113,15 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N10
+CURRENT_PHASE: N11
 PHASE_STATUS: READY
-CURRENT_STEP: N10-1
+CURRENT_STEP: N11-1
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N08 — Baseline, controles, dashboard, filtros, navegación, Assist V1 y búsqueda universal de VINOVA NEXT.
-RESUME: Iniciar N10 (Public/Auth polish) usando los fallbacks actuales y sin bloquear trabajo independiente. N09 sigue
-PENDING por dependencia externa: faltan las nueve fotografías definitivas; registry, nombres canónicos, manifest y
-fallback sin requests rotos ya están preparados en static/img/vinova, pero N09 permanece en ROADMAP ACTIVA y no debe
-declararse terminada hasta recibir, integrar y validar los archivos. N08 quedó cerrado en 1228b58.
+LAST_COMPLETED: D10 — Auditoría integral. N00-N08 y N10 — Baseline, UX interna, Assist, búsqueda universal y Public/Auth de VINOVA NEXT.
+RESUME: Iniciar N11 (Lifecycle foundation): separar product version, migration/schema state y transfer format; definir
+contratos de compatibilidad, upgrade y rollback sobre implementación real. N09 sigue PENDING por dependencia externa:
+faltan las nueve fotografías definitivas; registry, manifest y fallbacks ya están preparados, pero N09 permanece en
+ROADMAP ACTIVA. N10 cerró con matriz Public/Auth de 50 combinaciones y Chromium 12/12.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PENDING
@@ -231,6 +231,7 @@ N05 — COMPLETADA — Filtros 2.0 reutilizables en siete listados: búsqueda, o
 N06 — COMPLETADA — Navegación inteligente permission/module-aware: favoritos, recientes y Ctrl+K con teclado/foco accesible, persistencia local filtrada y registry sin SQL; Chromium 6/6.
 N07 — COMPLETADA — VINOVA Assist V1 determinista: intents/keywords, ayuda, deep-links y filtros seguros autorizados en backend, sin LLM ni acciones destructivas; permisos en una consulta y Chromium 7/7.
 N08 — COMPLETADA — Búsqueda universal de seis entidades reales con autorización previa, scope branch/ownership en backend, límites por fuente y Ctrl+K; Chromium 8/8.
+N10 — COMPLETADA — Public/Auth con TECHNICAL UI PASS en cinco rutas, cinco viewports y Light/Dark; sin overflow, imágenes rotas, controles sin nombre ni errores de consola.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1445,32 +1446,6 @@ registrar y continuar trabajo independiente.
 Salida:
 
 assets disponibles integrados correctamente.
-
----
-
-## N10 — PUBLIC / AUTH POLISH
-
-Objetivo:
-
-Finalizar lenguaje visual externo.
-
-Trabajar:
-
-- Home;
-- Catalog;
-- Vehicle Detail;
-- Services;
-- About;
-- Contact;
-- Login/Auth;
-- responsive;
-- Light/Dark.
-
-Preservar módulos opcionales y 3D opcional.
-
-Salida:
-
-TECHNICAL UI PASS Public/Auth.
 
 ---
 

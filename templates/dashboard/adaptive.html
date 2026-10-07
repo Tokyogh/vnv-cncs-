@@ -4,7 +4,7 @@
 {% block title %}{{ dashboard_heading }} | Vinova Pro{% endblock %}
 {% block page_title %}Mi dashboard{% endblock %}
 {% block content %}
-<main class="adaptive-dashboard" data-dashboard-profile="{{ dashboard_profile.code }}">
+<div class="adaptive-dashboard" data-dashboard-profile="{{ dashboard_profile.code }}">
   {% ui_final_asset "dashboard-welcome" as dashboard_welcome_asset %}
   <section class="dashboard-welcome{% if dashboard_welcome_asset %} has-final-asset{% endif %}" aria-labelledby="dashboard-welcome-title">
     {% if dashboard_welcome_asset %}
@@ -109,5 +109,5 @@
   {% if not dashboard_primary_widget and not dashboard_actions %}
   <section class="adaptive-widget"><h2>Panel operativo</h2><p>No hay widgets disponibles para los permisos actuales.</p></section>
   {% endif %}
-</main>
+</div>
 {% endblock %}

@@ -261,6 +261,12 @@ Cobertura confirmada por `tests/security` (1642 PASS + 1 SKIP en D5; 9 suites re
   únicamente a detalles reales. Las preferencias o el frontend no intervienen en la autorización. La regresión
   dirigida cubre ausencia de permisos, aislamiento entre sucursales y presupuesto acotado de consultas; Chromium
   validó teclado y responsive Light/Dark. Evidencia en `private/qa_reports/vinova-next/n08/`.
+- **Public/Auth polish (N10): TECHNICAL UI PASS.** Home, catálogo, detalle de vehículo, servicios, About,
+  contacto y Login conservan una jerarquía corporativa común, controles accesibles y recomposición móvil. La matriz
+  Chromium verificó cinco rutas en 1440x900, 1366x768, 1024x768, 768x1024 y 390x844, Light/Dark: 50 combinaciones
+  sin overflow, controles sin nombre, imágenes rotas ni errores de consola. Se corrigió además el landmark `main`
+  duplicado del dashboard. Evidencia en `private/qa_reports/vinova-next/n10/`. Esto no implica aprobación visual
+  humana y los assets fotográficos definitivos de N09 continúan pendientes.
 
 - Templates modulares por dominio, componentes reutilizables; base pública y shell staff con sidebar,
   drawer móvil, topbar, tema Light/Dark `data-theme` (theme.js), navegación por permisos y **guardas en

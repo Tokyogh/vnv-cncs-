@@ -5,6 +5,7 @@ import re
 import pytest
 
 from apps.leads.models import Lead
+from tests.e2e.helpers.assertions import assert_controls_are_labeled, assert_no_document_overflow
 from tests.e2e.helpers.base import VinovaE2EBase
 from tests.e2e.helpers.forms import submit_and_wait_for_url, submit_form_and_wait_for_url
 
@@ -12,6 +13,42 @@ pytestmark = pytest.mark.e2e
 
 
 class TestPublicCatalogAndRequests(VinovaE2EBase):
+    def test_00_public_auth_light_dark_responsive_matrix(self):
+        routes = {
+            "home": "/",
+            "catalog": "/vehicles/",
+            "detail": f"/vehicles/{self.vehicle.public_slug}/",
+            "contact": "/leads/request/",
+            "login": "/accounts/login/",
+        }
+        viewports = ((1440, 900), (1366, 768), (1024, 768), (768, 1024), (390, 844))
+        console_errors = []
+        self.page.on(
+            "console",
+            lambda message: console_errors.append(message.text) if message.type == "error" else None,
+        )
+        self.page.goto(f"{self.live_server_url}/")
+        evidence_root = self.artifact_root / "n10-public-auth"
+
+        for theme in ("light", "dark"):
+            self.page.evaluate("theme => localStorage.setItem('vinova-theme', theme)", theme)
+            for width, height in viewports:
+                viewport = {"width": width, "height": height}
+                self.page.set_viewport_size(viewport)
+                for name, route in routes.items():
+                    self.page.goto(f"{self.live_server_url}{route}", wait_until="load")
+                    assert self.page.locator("html").get_attribute("data-theme") == theme
+                    assert_no_document_overflow(self.page, route, viewport)
+                    assert_controls_are_labeled(self.page, route)
+                    assert self.page.locator("img").evaluate_all(
+                        "images => images.every(image => image.complete && image.naturalWidth > 0)"
+                    )
+                    evidence_dir = evidence_root / theme / f"{width}x{height}"
+                    evidence_dir.mkdir(parents=True, exist_ok=True)
+                    self.page.screenshot(path=str(evidence_dir / f"{name}.png"), full_page=True)
+
+        assert not console_errors, f"Errores de consola en Public/Auth N10: {console_errors}"
+
     def _assert_theme_toggle(self, theme, next_theme):
         toggle = self.page.locator("[data-theme-toggle]").first
         expected_label = f"Cambiar a modo {next_theme}"
