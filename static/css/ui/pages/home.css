@@ -6,14 +6,6 @@
    ========================================= */
 .public-hero {
   position: relative;
-  overflow: hidden;
-  background: var(--bg);
-}
-
-.hero-stage {
-  position: relative;
-  display: flex;
-  align-items: center;
   min-height: clamp(500px, 42vw, 570px);
   isolation: isolate;
   overflow: hidden;
@@ -23,7 +15,11 @@
 .public-hero-content {
   position: relative;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   width: min(52%, 760px);
+  min-height: inherit;
   padding-block: var(--space-64);
   padding-left: max(var(--container-gutter), calc((100vw - var(--container)) / 2));
   padding-right: var(--space-40);
@@ -31,6 +27,7 @@
 
 .public-hero-content .eyebrow {
   display: inline-block;
+  align-self: flex-start;
   margin-bottom: var(--space-20);
   padding: var(--space-8) var(--space-16);
   border-radius: var(--radius-pill);
@@ -72,14 +69,48 @@
   position: absolute;
   inset: 0;
   z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  transform: none;
 }
 
 .hero-image.asset-slot {
   position: absolute;
   inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  transform: none;
   aspect-ratio: auto;
   overflow: hidden;
-  background: var(--surface-2);
+  background: transparent;
+  -webkit-mask-image: linear-gradient(90deg,
+    transparent 0%,
+    transparent 20%,
+    rgba(0, 0, 0, .12) 35%,
+    rgba(0, 0, 0, .38) 50%,
+    rgba(0, 0, 0, .72) 65%,
+    rgba(0, 0, 0, .94) 80%,
+    #000 85%,
+    #000 100%);
+  mask-image: linear-gradient(90deg,
+    transparent 0%,
+    transparent 20%,
+    rgba(0, 0, 0, .12) 35%,
+    rgba(0, 0, 0, .38) 50%,
+    rgba(0, 0, 0, .72) 65%,
+    rgba(0, 0, 0, .94) 80%,
+    #000 85%,
+    #000 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
 }
 
 .hero-image img {
@@ -87,46 +118,14 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  display: block;
+  max-width: none;
   z-index: 0;
   object-fit: cover;
   object-position: 62% 58%;
 }
 
-/*
-  La transición principal es radial: su borde curvo y muy extendido evita
-  que el cambio de luminancia se lea como una división vertical.
-*/
-.hero-photo-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 96% 152% at -12% 52%,
-      var(--surface) 0%,
-      color-mix(in srgb, var(--surface) 94%, transparent) 31%,
-      color-mix(in srgb, var(--surface) 70%, transparent) 48%,
-      color-mix(in srgb, var(--surface) 34%, transparent) 66%,
-      transparent 86%),
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--surface) 16%, transparent) 0%,
-      transparent 54%,
-      color-mix(in srgb, var(--navy) 12%, transparent) 100%);
-}
-
-[data-theme="dark"] .hero-photo-veil {
-  background:
-    radial-gradient(ellipse 100% 158% at -14% 50%,
-      var(--surface) 0%,
-      color-mix(in srgb, var(--surface) 96%, transparent) 30%,
-      color-mix(in srgb, var(--surface) 76%, transparent) 48%,
-      color-mix(in srgb, var(--surface) 38%, transparent) 67%,
-      transparent 88%),
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--navy-2) 24%, transparent) 0%,
-      color-mix(in srgb, var(--navy-2) 16%, transparent) 50%,
-      color-mix(in srgb, var(--navy-2) 38%, transparent) 100%);
-}
+[data-theme="dark"] .hero-image img { filter: brightness(.78) saturate(.88) contrast(.97); }
 
 /* --- Indicadores de carrusel --- */
 .hero-indicators {
@@ -167,6 +166,7 @@
   max-width: var(--container);
   margin-inline: auto;
   padding: var(--space-48) var(--container-gutter) var(--space-64);
+  background: var(--bg);
 }
 
 .hero-benefit { display: grid; gap: var(--space-12); align-content: start; }

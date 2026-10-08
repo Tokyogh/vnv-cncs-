@@ -60,52 +60,60 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                             assert (active.text_content() or "").strip() == expected
                     if name == "home":
                         hero = self.page.locator(".public-hero")
-                        stage = hero.locator(".hero-stage")
                         content = hero.locator(".public-hero-content")
                         media = hero.locator(".hero-media")
                         image_box = hero.locator(".hero-image")
-                        veil = hero.locator(".hero-photo-veil")
-                        stage_box = stage.bounding_box()
+                        heading = hero.locator("h1")
+                        actions = hero.locator(".hero-actions")
+                        header = self.page.locator(".public-header")
+                        hero_box = hero.bounding_box()
                         content_box = content.bounding_box()
                         media_box = media.bounding_box()
                         image_box_geometry = image_box.bounding_box()
-                        veil_geometry = veil.bounding_box()
-                        veil_background = veil.evaluate("element => getComputedStyle(element).backgroundImage")
-                        media_effects = media.evaluate(
+                        heading_box = heading.bounding_box()
+                        actions_box = actions.bounding_box()
+                        header_box = header.bounding_box()
+                        image_effects = image_box.evaluate(
                             """element => {
                               const style = getComputedStyle(element);
                               return {
                                 clipPath: style.clipPath,
                                 maskImage: style.maskImage,
+                                webkitMaskImage: style.webkitMaskImage,
+                                display: style.display,
                                 before: getComputedStyle(element, '::before').content,
                                 after: getComputedStyle(element, '::after').content,
                               };
                             }"""
                         )
-                        assert veil_background != "none"
-                        assert "linear-gradient" in veil_background
                         assert hero.locator(".hero-photo-overlay").count() == 0
-                        assert media_effects["clipPath"] == "none"
-                        assert media_effects["maskImage"] == "none"
-                        assert media_effects["before"] == "none"
-                        assert media_effects["after"] == "none"
+                        assert hero.locator(".hero-photo-veil").count() == 0
+                        assert image_effects["clipPath"] == "none"
+                        assert image_effects["maskImage"] != "none"
+                        assert image_effects["webkitMaskImage"] != "none"
+                        assert "linear-gradient" in image_effects["maskImage"]
+                        assert image_effects["display"] == "block"
+                        assert image_effects["before"] == "none"
+                        assert image_effects["after"] == "none"
                         assert image_box.evaluate("element => getComputedStyle(element).aspectRatio") == "auto"
                         assert abs(image_box_geometry["width"] - media_box["width"]) <= 1
                         assert abs(image_box_geometry["height"] - media_box["height"]) <= 1
-                        assert abs(veil_geometry["width"] - media_box["width"]) <= 1
-                        assert abs(veil_geometry["height"] - media_box["height"]) <= 1
                         assert hero.locator('[data-asset-slot="hero-home"] img').evaluate(
                             "image => image.complete && image.naturalWidth > 0"
                         )
                         if width > 900:
-                            assert "radial-gradient" in veil_background
-                            assert abs(media_box["x"] - stage_box["x"]) <= 1
-                            assert abs(media_box["width"] - stage_box["width"]) <= 1
-                            assert abs(media_box["height"] - stage_box["height"]) <= 1
+                            assert abs(media_box["x"] - hero_box["x"]) <= 1
+                            assert abs(media_box["y"] - hero_box["y"]) <= 1
+                            assert abs(media_box["width"] - hero_box["width"]) <= 1
+                            assert abs(media_box["height"] - hero_box["height"]) <= 1
+                            assert abs(image_box_geometry["y"] - hero_box["y"]) <= 1
+                            assert abs(image_box_geometry["x"] + image_box_geometry["width"] - (hero_box["x"] + hero_box["width"])) <= 1
+                            assert media_box["y"] < actions_box["y"] + actions_box["height"]
+                            assert heading_box["y"] >= header_box["y"] + header_box["height"] - 1
                             assert content_box["y"] >= media_box["y"]
                             assert content_box["y"] + content_box["height"] <= media_box["y"] + media_box["height"]
                         else:
-                            assert media_box["y"] >= content_box["y"] + content_box["height"] - 1
+                            assert media_box["y"] >= actions_box["y"] + actions_box["height"] - 1
                     self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                     assert self.page.locator("img").evaluate_all(
                         """async images => {

@@ -113,28 +113,33 @@ Estado: **IMPLEMENTED / VERIFIED**.
   no se versiona. Es prescindible sólo después de que el propietario autorice expresamente su eliminación.
 - Evidencia privada Light/Dark desktop/móvil: `private/qa_reports/vinova-next/staff-brand-home-link/`.
 
-## Reconstrucción definitiva del Hero Home
+## Geometría definitiva de la fotografía del Hero Home
 
 Estado: **IMPLEMENTED / TECHNICALLY VERIFIED / HUMAN REVIEW PENDING**.
 
-- La corrección de `75fe354` resolvió la geometría heredada, pero la estructura seguía superponiendo dos áreas de
-  grid y una rampa horizontal de ocho cortes. Aunque no existía una línea CSS literal, la concentración del cambio de
-  luminancia alrededor del final del copy continuaba percibiéndose como una frontera vertical.
-- El Hero Home se reconstruyó como un único `.hero-stage`: foto, iluminación y copy comparten el mismo contexto y la
-  media cubre el stage completo. Se retiraron el grid de dos columnas y `.hero-photo-overlay`.
-- La nueva `.hero-photo-veil` usa una iluminación radial amplia, con borde curvo fuera del lienzo, más un oscurecimiento
-  global moderado. El cambio de luminancia deja de alinearse con un eje vertical y conserva contraste sin dibujar un
-  rectángulo navy sobre la fotografía.
+- La estructura de `c093d3c` conservaba un wrapper `.hero-stage` y permitía que el breakpoint cambiara `.hero-media`
+  de absoluta a relativa. Aunque la matriz local de escritorio no reprodujo el desplazamiento reportado, esa segunda
+  caja de layout dejaba la geometría innecesariamente expuesta a reglas responsive y cascada heredada.
+- `.public-hero` es ahora el único contenedor geométrico. En escritorio, `.hero-media` y `.hero-image` usan
+  `position: absolute`, `inset: 0`, ancho/alto 100%, sin ratio, margen, transform ni máximo heredados. La franja de
+  beneficios quedó fuera del hero para que la foto coincida exactamente con su alto y borde superior.
+- El difuminado se aplica directamente a `.hero-image` mediante `mask-image` y `-webkit-mask-image`: la fotografía es
+  transparente hasta 20%, progresa ampliamente entre 35–80% y alcanza opacidad completa desde 85%. Ya no existe
+  `.hero-photo-veil` ni un degradado de color usado como sustituto de la transparencia.
+- Dark reduce moderadamente brillo y saturación de la imagen sin blur; Light mezcla la transparencia con la superficie
+  clara. Ambos conservan el vehículo nítido y visible en la mitad derecha.
 - `sizes="100vw"` hace que escritorio use una fuente adecuada al ancho real, evitando ampliar la variante de 960 px.
-- A 900 px o menos el stage se recompone en copy y media apilados, con tratamiento vertical propio para mantener el
-  vehículo completo, el texto legible y los botones accesibles.
+- A 900 px o menos el apilado es intencional y explícito; la imagen recibe una máscara vertical propia y no altera las
+  reglas invariantes de 1024, 1366 o 1440 px.
 - La fotografía original, navbar, logotipo, botones, dashboard, permisos y lógica de negocio no cambiaron.
 - La matriz Playwright Public/Auth dirigida pasó en 1440×900, 1366×768, 1024×768, 768×1024 y 390×844,
-  Light/Dark, sin overflow, imágenes rotas, errores de consola ni controles sin nombre.
-- La inspección visual de las capturas confirma continuidad en 40–55% del ancho, encuadre correcto y ausencia de
-  costura en desktop; Light y la recomposición móvil conservan jerarquía y contraste.
-- Evidencia final: `private/qa_reports/vinova-next/hero-home-rebuild-final/`; matriz completa en
-  `private/qa_reports/vinova-next/hero-home-rebuild-pass1/` y evidencia E2E en
-  `private/qa_reports/vinova-next/hero-home-rebuild-e2e-final/`.
+  Light/Dark. Las aserciones verifican rectángulos de hero, media, imagen, titular y botones; coincidencia de bordes y
+  alturas en escritorio; máscara computada distinta de `none`; carga real de la imagen; y ausencia de overflow,
+  errores de consola, imágenes rotas o controles sin nombre.
+- La inspección visual confirma foto al borde superior, texto y vehículo coexistiendo horizontalmente, lado derecho
+  cubierto, transición progresiva sin costura y apilado controlado en 768/390 px.
+- Evidencia final: `private/qa_reports/vinova-next/hero-photo-geometry-final/`; matriz completa en
+  `private/qa_reports/vinova-next/hero-photo-geometry-final-full/` y evidencia E2E en
+  `private/qa_reports/vinova-next/hero-photo-geometry-e2e/`.
 
 Se mantienen `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING` y `PUSH_AUTHORIZED: NO`.
