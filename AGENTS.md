@@ -169,17 +169,17 @@ Debe mantenerse único, actualizado y sin duplicados.
 
 CURRENT_INITIATIVE: VINOVA_PRO_FUNCTIONAL_REDESIGN
 
-CURRENT_PHASE: R00
+CURRENT_PHASE: R01
 
-PHASE_STATUS: VERIFYING
+PHASE_STATUS: IN_PROGRESS
 
-CURRENT_STEP: VERIFICAR_CIERRE_R00_Y_ACTIVAR_R01
+CURRENT_STEP: AUDITORIA_EXHAUSTIVA_WEB_CARROS_INVENTARIO
 
-LAST_COMPLETED: POST-N16_HERO_PHOTO_GEOMETRY
+LAST_COMPLETED: R00_REDESIGN_PREP
 
-RESUME: El agente anterior informó que R00 completó la preparación del rediseño, incluyendo la protección de web_carros/, baseline Django, documentación inicial y commits locales. Sin embargo, el checkpoint anterior todavía indicaba R00 en curso. Verificar la evidencia y los criterios de cierre de R00. Si realmente están cumplidos, registrar R00 como completada, consumir su fase activa y comenzar inmediatamente R01, auditoría exhaustiva de web_carros/. No repetir tareas ya verificadas. Conservar los avances posteriores que pudiera haber realizado OpenCode.
+RESUME: R00 verificada y cerrada con evidencia (docs/vinova-redesign/R00-baseline-report.md, commits R00, baseline Django check OK, 2180 tests passed con 5 fallos preexistentes documentados, web_carros/ excluida de git, AGENTS.md fusionado y depurado). Fase activa R01: auditoría exhaustiva de web_carros/. Inicio confirmado: reference-inventory.md todavía es esqueleto, por lo que la auditoría debe realizarse desde el principio. Trabajar por bloques: estructura/rutas, modelos, autenticación/roles, clientes/vehículos, postventa/mantenimientos, facturas/manuales/PDF, notificaciones/mapas/storage, templates/JS/filtros/validaciones. Actualizar docs/vinova-redesign/reference-inventory.md y functional-parity-matrix.md con referencias exactas (archivo+ruta+función) tras cada bloque, y hacer commits locales incrementales. No reimprimir archivos gigantes; usar búsquedas dirigidas.
 
-NEXT_PHASE: R01
+NEXT_PHASE: R02
 
 PUSH_AUTHORIZED: NO
 
@@ -354,7 +354,7 @@ POST-N16 — COMPLETADA TÉCNICAMENTE — Correcciones de navegación, marca, ic
 
 ## Rediseño actual
 
-R00 — PENDIENTE DE VERIFICAR CIERRE — Baseline, protección de referencia y documentación inicial.
+R00 — COMPLETADA — Baseline Django, protección de web_carros/, fusión y depuración de AGENTS.md, documentación inicial y matriz esqueleto.
 
 Las fases posteriores se añadirán aquí únicamente cuando estén verificadas.
 
@@ -366,36 +366,31 @@ No reabrir VINOVA NEXT salvo regresiones concretas.
 
 # 9. ROADMAP ACTIVA
 
-## FASE ACTIVA: R00 — VERIFICACIÓN DE CIERRE
+## FASE ACTIVA: R01 — AUDITORÍA EXHAUSTIVA DEL PROYECTO ORIGINAL
 
 Objetivo:
 
-Confirmar que los preparativos del rediseño están completos.
+Inventariar web_carros/ con referencias exactas y cubrir todos los ámbitos listados en R01 (sección 10).
 
-Verificar:
+Bloques de trabajo:
 
-- AGENTS.md correctamente fusionado.
-- web_carros/ protegida.
-- Rama y estado Git identificados.
-- Baseline Django documentado.
-- Pruebas básicas ejecutadas.
-- Inventario inicial creado.
-- docs/vinova-redesign/ creada.
-- Matriz inicial creada.
-- Riesgos documentados.
-- Commits locales correspondientes registrados.
-- Ausencia de cambios no autorizados.
-- Ausencia de push.
+1. Estructura, rutas y URLs.
+2. Modelos y relaciones.
+3. Autenticación, roles y permisos.
+4. Clientes, cédula/RUC y vehículos.
+5. Postventa y mantenimientos.
+6. Facturas, manuales y generación PDF.
+7. Notificaciones, mapas y almacenamiento externo.
+8. Templates, JavaScript, filtros y validaciones.
 
-Si todos los criterios están cumplidos:
+Criterios de cierre:
 
-- Marcar R00 como COMPLETADA.
-- Añadir resumen al historial.
-- Retirar R00 de la hoja de ruta activa.
-- Activar R01.
-- Continuar automáticamente.
-
-No considerar la auditoría exhaustiva R01 como requisito de cierre de R00.
+- reference-inventory.md completo con archivo + ruta + función por cada bloque.
+- functional-parity-matrix.md poblada con estados reales.
+- integrations-register.md y data-model-map.md actualizados.
+- Todos los ámbitos de R01 auditados al menos una vez.
+- Commit local incremental tras cada bloque.
+- Pruebas: django check sin errores (no requiere suite completa).
 
 ---
 
