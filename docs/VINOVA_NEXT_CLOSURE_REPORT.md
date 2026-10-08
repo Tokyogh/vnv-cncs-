@@ -112,3 +112,22 @@ Estado: **IMPLEMENTED / VERIFIED**.
 - `tilin/` permanece intacto como respaldo local temporal y está oculto únicamente mediante `.git/info/exclude`, que
   no se versiona. Es prescindible sólo después de que el propietario autorice expresamente su eliminación.
 - Evidencia privada Light/Dark desktop/móvil: `private/qa_reports/vinova-next/staff-brand-home-link/`.
+
+## Corrección definitiva del hero Dark
+
+Estado: **IMPLEMENTED / TECHNICALLY VERIFIED / HUMAN REVIEW PENDING**.
+
+- Causa estructural: la fotografía estaba limitada a la segunda columna del grid. La máscara empezaba dentro de esa
+  columna y no podía eliminar físicamente el límite entre el fondo izquierdo y la imagen derecha.
+- Causa CSS adicional: la máscara Dark hacía referencia a `--navy-dark`, token inexistente. El navegador invalidaba
+  toda la propiedad `background` del pseudo-elemento y el estilo computado resultaba `none`.
+- Solución: en desktop/tablet horizontal la fotografía ocupa toda la primera fila del hero como capa de fondo; el copy
+  permanece encima y una máscara horizontal basada en `--surface` y `--navy` protege su contraste antes de disolverse
+  sobre el vehículo. A 900 px o menos se conserva la recomposición apilada para mantener encuadre y legibilidad.
+- La fotografía original, navbar, logotipo, botones, dashboard, permisos y lógica de negocio no cambiaron.
+- Playwright Public: 9/9 PASS; Home Light/Dark validado en 1440×900, 1366×768, 1024×768, 768×1024 y 390×844,
+  sin deformación, overflow, imágenes rotas ni errores de consola.
+- Evidencia anterior: `private/qa_reports/vinova-next/staff-brand-assets-public/`.
+- Evidencia final: `private/qa_reports/vinova-next/hero-dark-continuous-final/`.
+
+Se mantienen `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING` y `PUSH_AUTHORIZED: NO`.

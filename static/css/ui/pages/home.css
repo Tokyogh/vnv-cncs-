@@ -70,7 +70,9 @@
 /* --- Media: fotografía integrada con el fondo --- */
 .hero-media {
   position: relative;
-  grid-area: media;
+  z-index: 0;
+  grid-column: 1 / -1;
+  grid-row: 1;
   min-height: clamp(420px, 46vw, 560px);
 }
 
@@ -87,10 +89,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 68% 60%;
+  object-position: 62% 58%;
 }
 
-/* Máscara izquierda: la foto se funde con el fondo hielo, sin borde duro */
+/* La foto ocupa toda la fila; la máscara protege el copy y se disuelve sobre la imagen. */
 .hero-image::after {
   content: "";
   position: absolute;
@@ -98,14 +100,26 @@
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, #ffffff 0%, rgba(255, 255, 255, .72) 12%, rgba(255, 255, 255, 0) 38%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0) 62%, rgba(11, 31, 56, .10) 100%);
+    linear-gradient(90deg,
+      var(--surface) 0%,
+      color-mix(in srgb, var(--surface) 96%, transparent) 22%,
+      color-mix(in srgb, var(--surface) 80%, transparent) 38%,
+      color-mix(in srgb, var(--surface) 44%, transparent) 52%,
+      color-mix(in srgb, var(--surface) 12%, transparent) 66%,
+      transparent 78%),
+    linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--navy) 10%, transparent) 100%);
 }
 
 [data-theme="dark"] .hero-image::after {
   background:
-    linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 88%, transparent) 12%, color-mix(in srgb, var(--surface) 44%, transparent) 30%, transparent 52%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 62%, rgba(2, 8, 14, .38) 100%);
+    linear-gradient(90deg,
+      var(--surface) 0%,
+      color-mix(in srgb, var(--surface) 97%, transparent) 24%,
+      color-mix(in srgb, var(--surface) 84%, transparent) 40%,
+      color-mix(in srgb, var(--surface) 52%, transparent) 54%,
+      color-mix(in srgb, var(--surface) 16%, transparent) 68%,
+      transparent 80%),
+    linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--navy) 34%, transparent) 100%);
 }
 
 /* --- Indicadores de carrusel --- */

@@ -60,8 +60,8 @@
     grid-template-columns: 1fr; grid-template-areas: "content" "media" "benefits";
     min-height: auto;
   }
-  .hero-media { min-height: clamp(280px, 42vw, 420px); }
-  .hero-image::after { background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,.6) 12%, rgba(255,255,255,0) 34%); }
+  .hero-media { grid-area: media; min-height: clamp(280px, 42vw, 420px); }
+  .hero-image::after { background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 60%, transparent) 12%, transparent 34%); }
   [data-theme="dark"] .hero-image::after { background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 68%, transparent) 14%, transparent 38%); }
   .hero-image-fallback::before { width: min(70vw, 320px); height: 140px; }
   .public-hero-content { padding-block: var(--space-48) var(--space-24); padding-inline: var(--container-gutter); }

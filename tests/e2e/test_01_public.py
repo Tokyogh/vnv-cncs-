@@ -58,6 +58,28 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                         assert active.count() == (1 if expected else 0)
                         if expected:
                             assert (active.text_content() or "").strip() == expected
+                    if name == "home":
+                        hero = self.page.locator(".public-hero")
+                        content = hero.locator(".public-hero-content")
+                        media = hero.locator(".hero-media")
+                        hero_box = hero.bounding_box()
+                        content_box = content.bounding_box()
+                        media_box = media.bounding_box()
+                        overlay_background = hero.locator(".hero-image").evaluate(
+                            "element => getComputedStyle(element, '::after').backgroundImage"
+                        )
+                        assert overlay_background != "none"
+                        assert "linear-gradient" in overlay_background
+                        assert hero.locator('[data-asset-slot="hero-home"] img').evaluate(
+                            "image => image.complete && image.naturalWidth > 0"
+                        )
+                        if width > 900:
+                            assert abs(media_box["x"] - hero_box["x"]) <= 1
+                            assert abs(media_box["width"] - hero_box["width"]) <= 1
+                            assert content_box["y"] >= media_box["y"]
+                            assert content_box["y"] + content_box["height"] <= media_box["y"] + media_box["height"]
+                        else:
+                            assert media_box["y"] >= content_box["y"] + content_box["height"] - 1
                     self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                     assert self.page.locator("img").evaluate_all(
                         """async images => {
