@@ -1,32 +1,32 @@
 /* VINOVA UI - pages/home.css
-   Home: hero horizontal, indicadores de carrusel y franja de beneficios. */
+   Home: escenario fotográfico, copy editorial y franja de beneficios. */
 
 /* =========================================
-   HERO — composición horizontal, sin tarjeta
+   HERO — un solo escenario fotográfico
    ========================================= */
 .public-hero {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-  grid-template-areas:
-    "content media"
-    "benefits benefits";
   overflow: hidden;
-  background:
-    radial-gradient(90% 70% at 8% 0%, var(--primary-soft) 0%, rgba(238, 246, 253, 0) 58%),
-    linear-gradient(180deg, var(--surface) 0%, var(--bg) 72%);
+  background: var(--bg);
+}
+
+.hero-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(500px, 42vw, 570px);
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--surface);
 }
 
 .public-hero-content {
   position: relative;
-  z-index: 2;
-  grid-area: content;
-  align-self: center;
-  width: 100%;
-  /* El texto se alinea al borde del container público de 1200px
-     mientras la fotografía sigue hasta el borde de la ventana. */
+  z-index: 3;
+  width: min(52%, 760px);
   padding-block: var(--space-64);
-  padding-inline: max(var(--container-gutter), calc((100vw - var(--container)) / 2));
+  padding-left: max(var(--container-gutter), calc((100vw - var(--container)) / 2));
+  padding-right: var(--space-40);
 }
 
 .public-hero-content .eyebrow {
@@ -67,13 +67,11 @@
   gap: var(--space-16);
 }
 
-/* --- Media: fotografía integrada con el fondo --- */
+/* La fotografía, su iluminación y el copy comparten el mismo stage. */
 .hero-media {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 0;
-  grid-column: 1 / -1;
-  grid-row: 1;
-  min-height: clamp(420px, 46vw, 560px);
 }
 
 .hero-image.asset-slot {
@@ -94,37 +92,40 @@
   object-position: 62% 58%;
 }
 
-/* Capa independiente: coincide con el media completo y no hereda el ratio global de assets. */
-.hero-photo-overlay {
+/*
+  La transición principal es radial: su borde curvo y muy extendido evita
+  que el cambio de luminancia se lea como una división vertical.
+*/
+.hero-photo-veil {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg,
-      color-mix(in srgb, var(--surface) 96%, transparent) 0%,
-      color-mix(in srgb, var(--surface) 92%, transparent) 16%,
-      color-mix(in srgb, var(--surface) 82%, transparent) 30%,
-      color-mix(in srgb, var(--surface) 68%, transparent) 44%,
-      color-mix(in srgb, var(--surface) 52%, transparent) 58%,
-      color-mix(in srgb, var(--surface) 36%, transparent) 70%,
-      color-mix(in srgb, var(--surface) 20%, transparent) 82%,
-      transparent 96%),
-    linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--navy) 10%, transparent) 100%);
+    radial-gradient(ellipse 96% 152% at -12% 52%,
+      var(--surface) 0%,
+      color-mix(in srgb, var(--surface) 94%, transparent) 31%,
+      color-mix(in srgb, var(--surface) 70%, transparent) 48%,
+      color-mix(in srgb, var(--surface) 34%, transparent) 66%,
+      transparent 86%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--surface) 16%, transparent) 0%,
+      transparent 54%,
+      color-mix(in srgb, var(--navy) 12%, transparent) 100%);
 }
 
-[data-theme="dark"] .hero-photo-overlay {
+[data-theme="dark"] .hero-photo-veil {
   background:
-    linear-gradient(90deg,
-      color-mix(in srgb, var(--surface) 96%, transparent) 0%,
-      color-mix(in srgb, var(--surface) 92%, transparent) 16%,
-      color-mix(in srgb, var(--surface) 82%, transparent) 30%,
-      color-mix(in srgb, var(--surface) 68%, transparent) 44%,
-      color-mix(in srgb, var(--surface) 52%, transparent) 58%,
-      color-mix(in srgb, var(--surface) 36%, transparent) 70%,
-      color-mix(in srgb, var(--surface) 20%, transparent) 82%,
-      transparent 96%),
-    linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--navy) 34%, transparent) 100%);
+    radial-gradient(ellipse 100% 158% at -14% 50%,
+      var(--surface) 0%,
+      color-mix(in srgb, var(--surface) 96%, transparent) 30%,
+      color-mix(in srgb, var(--surface) 76%, transparent) 48%,
+      color-mix(in srgb, var(--surface) 38%, transparent) 67%,
+      transparent 88%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--navy-2) 24%, transparent) 0%,
+      color-mix(in srgb, var(--navy-2) 16%, transparent) 50%,
+      color-mix(in srgb, var(--navy-2) 38%, transparent) 100%);
 }
 
 /* --- Indicadores de carrusel --- */
@@ -157,7 +158,6 @@
    FRANJA DE BENEFICIOS
    ========================================= */
 .hero-benefits {
-  grid-area: benefits;
   position: relative;
   z-index: 2;
   display: grid;

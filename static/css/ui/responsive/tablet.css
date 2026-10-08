@@ -56,13 +56,19 @@
   .topbar-search { width: 100%; }
   .topbar-actions .topbar-help { display: none; }
   .internal-filter-form.dense-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .public-hero {
-    grid-template-columns: 1fr; grid-template-areas: "content" "media" "benefits";
-    min-height: auto;
+  .hero-stage { display: grid; min-height: auto; }
+  .public-hero-content { grid-row: 1; width: 100%; }
+  .hero-media { position: relative; grid-row: 2; min-height: clamp(280px, 42vw, 420px); }
+  .hero-photo-veil {
+    background:
+      linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 58%, transparent) 15%, transparent 40%),
+      linear-gradient(0deg, color-mix(in srgb, var(--navy) 12%, transparent) 0%, transparent 44%);
   }
-  .hero-media { grid-area: media; min-height: clamp(280px, 42vw, 420px); }
-  .hero-photo-overlay { background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 60%, transparent) 12%, transparent 34%); }
-  [data-theme="dark"] .hero-photo-overlay { background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 68%, transparent) 14%, transparent 38%); }
+  [data-theme="dark"] .hero-photo-veil {
+    background:
+      linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 64%, transparent) 16%, transparent 42%),
+      linear-gradient(0deg, color-mix(in srgb, var(--navy-2) 34%, transparent) 0%, transparent 48%);
+  }
   .hero-image-fallback::before { width: min(70vw, 320px); height: 140px; }
   .public-hero-content { padding-block: var(--space-48) var(--space-24); padding-inline: var(--container-gutter); }
   .hero-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-24); padding-block: var(--space-40) var(--space-48); }

@@ -60,29 +60,48 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                             assert (active.text_content() or "").strip() == expected
                     if name == "home":
                         hero = self.page.locator(".public-hero")
+                        stage = hero.locator(".hero-stage")
                         content = hero.locator(".public-hero-content")
                         media = hero.locator(".hero-media")
                         image_box = hero.locator(".hero-image")
-                        overlay = hero.locator(".hero-photo-overlay")
-                        hero_box = hero.bounding_box()
+                        veil = hero.locator(".hero-photo-veil")
+                        stage_box = stage.bounding_box()
                         content_box = content.bounding_box()
                         media_box = media.bounding_box()
                         image_box_geometry = image_box.bounding_box()
-                        overlay_geometry = overlay.bounding_box()
-                        overlay_background = overlay.evaluate("element => getComputedStyle(element).backgroundImage")
-                        assert overlay_background != "none"
-                        assert "linear-gradient" in overlay_background
+                        veil_geometry = veil.bounding_box()
+                        veil_background = veil.evaluate("element => getComputedStyle(element).backgroundImage")
+                        media_effects = media.evaluate(
+                            """element => {
+                              const style = getComputedStyle(element);
+                              return {
+                                clipPath: style.clipPath,
+                                maskImage: style.maskImage,
+                                before: getComputedStyle(element, '::before').content,
+                                after: getComputedStyle(element, '::after').content,
+                              };
+                            }"""
+                        )
+                        assert veil_background != "none"
+                        assert "linear-gradient" in veil_background
+                        assert hero.locator(".hero-photo-overlay").count() == 0
+                        assert media_effects["clipPath"] == "none"
+                        assert media_effects["maskImage"] == "none"
+                        assert media_effects["before"] == "none"
+                        assert media_effects["after"] == "none"
                         assert image_box.evaluate("element => getComputedStyle(element).aspectRatio") == "auto"
                         assert abs(image_box_geometry["width"] - media_box["width"]) <= 1
                         assert abs(image_box_geometry["height"] - media_box["height"]) <= 1
-                        assert abs(overlay_geometry["width"] - media_box["width"]) <= 1
-                        assert abs(overlay_geometry["height"] - media_box["height"]) <= 1
+                        assert abs(veil_geometry["width"] - media_box["width"]) <= 1
+                        assert abs(veil_geometry["height"] - media_box["height"]) <= 1
                         assert hero.locator('[data-asset-slot="hero-home"] img').evaluate(
                             "image => image.complete && image.naturalWidth > 0"
                         )
                         if width > 900:
-                            assert abs(media_box["x"] - hero_box["x"]) <= 1
-                            assert abs(media_box["width"] - hero_box["width"]) <= 1
+                            assert "radial-gradient" in veil_background
+                            assert abs(media_box["x"] - stage_box["x"]) <= 1
+                            assert abs(media_box["width"] - stage_box["width"]) <= 1
+                            assert abs(media_box["height"] - stage_box["height"]) <= 1
                             assert content_box["y"] >= media_box["y"]
                             assert content_box["y"] + content_box["height"] <= media_box["y"] + media_box["height"]
                         else:

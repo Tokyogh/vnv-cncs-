@@ -113,15 +113,15 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: POST-N16 HERO SEAM CORRECTION COMPLETE
+CURRENT_PHASE: POST-N16 HERO HOME REBUILD COMPLETE
 PHASE_STATUS: COMPLETED
-CURRENT_STEP: POST-N16-HERO-SEAM-CLOSED
+CURRENT_STEP: POST-N16-HERO-REBUILD-CLOSED
 
-LAST_COMPLETED: POST-N16 HERO SEAM — Ratio heredado eliminado y overlay continuo validado sobre el hero completo.
+LAST_COMPLETED: POST-N16 HERO REBUILD — Stage fotográfico único y transición radial validados en Light/Dark responsive.
 RESUME: VINOVA NEXT N00-N16 y sus correcciones post-cierre están técnicamente completas; la ROADMAP ACTIVA no tiene
 fases pendientes. `tilin/` es un respaldo local temporal, intacto y prescindible sólo cuando el propietario autorice
-su eliminación. El hero Dark usa fotografía y overlay coincidentes en toda la fila; VISUAL_APPROVED continúa en NO
-hasta nueva revisión humana. Esperar una instrucción expresa antes de cualquier push.
+su eliminación. El Hero Home fue reconstruido con un único stage fotográfico y sin la rampa horizontal segmentada;
+VISUAL_APPROVED continúa en NO hasta nueva revisión humana. Esperar una instrucción expresa antes de cualquier push.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PASS
@@ -241,7 +241,7 @@ N15 — COMPLETADA — QA full en PostgreSQL/Redis aislados: 9/9 gates, 2181 pyt
 N16 — COMPLETADA — Cierre técnico documentado, regresión y evidencia revisadas, roadmap vaciada y revisión visual humana pendiente.
 POST-N16 — COMPLETADA — Navegación pública persistente, hero dark continuo, nueve iconos de acciones y marcas Home/Dashboard validados en la matriz final.
 POST-N16 BRAND — COMPLETADA — Marca Staff alineada y enlazada al Home público con sesión preservada; 27 WebP versionados y tilin excluido sólo localmente.
-POST-N16 HERO — COMPLETADA — Ratio 4/3 heredado neutralizado; fotografía y overlay coinciden en todo el hero, con transición Dark continua y Chromium 9/9 PASS.
+POST-N16 HERO REBUILD — COMPLETADA — Hero reconstruido como stage fotográfico único, transición radial sin costura y responsive Light/Dark validado.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 

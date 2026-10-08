@@ -113,24 +113,28 @@ Estado: **IMPLEMENTED / VERIFIED**.
   no se versiona. Es prescindible sólo después de que el propietario autorice expresamente su eliminación.
 - Evidencia privada Light/Dark desktop/móvil: `private/qa_reports/vinova-next/staff-brand-home-link/`.
 
-## Corrección definitiva del hero Dark
+## Reconstrucción definitiva del Hero Home
 
 Estado: **IMPLEMENTED / TECHNICALLY VERIFIED / HUMAN REVIEW PENDING**.
 
-- El commit `6f7a68c` eliminó la antigua limitación de columna, pero no neutralizó el token global
-  `--asset-ratio: 4 / 3`: `.hero-image.asset-slot` seguía midiendo 1440×1080 dentro de un media de 1440×560. La
-  fotografía y su pseudo-overlay se recortaban con geometrías distintas a la fila visible, y la caída más fuerte del
-  gradiente entre 40–54% conservaba la percepción de una costura.
-- Solución final: el slot del hero usa `aspect-ratio: auto` con especificidad local; fotografía, media y nueva capa DOM
-  `.hero-photo-overlay` comparten exactamente la misma geometría. El gradiente horizontal cubre todo el contenedor y
-  reduce su opacidad progresivamente en ocho puntos entre 0–96%, sin saltos alrededor del 40–55%.
+- La corrección de `75fe354` resolvió la geometría heredada, pero la estructura seguía superponiendo dos áreas de
+  grid y una rampa horizontal de ocho cortes. Aunque no existía una línea CSS literal, la concentración del cambio de
+  luminancia alrededor del final del copy continuaba percibiéndose como una frontera vertical.
+- El Hero Home se reconstruyó como un único `.hero-stage`: foto, iluminación y copy comparten el mismo contexto y la
+  media cubre el stage completo. Se retiraron el grid de dos columnas y `.hero-photo-overlay`.
+- La nueva `.hero-photo-veil` usa una iluminación radial amplia, con borde curvo fuera del lienzo, más un oscurecimiento
+  global moderado. El cambio de luminancia deja de alinearse con un eje vertical y conserva contraste sin dibujar un
+  rectángulo navy sobre la fotografía.
 - `sizes="100vw"` hace que escritorio use una fuente adecuada al ancho real, evitando ampliar la variante de 960 px.
-- A 900 px o menos se conserva la recomposición apilada y el overlay vertical para mantener encuadre y legibilidad.
+- A 900 px o menos el stage se recompone en copy y media apilados, con tratamiento vertical propio para mantener el
+  vehículo completo, el texto legible y los botones accesibles.
 - La fotografía original, navbar, logotipo, botones, dashboard, permisos y lógica de negocio no cambiaron.
-- Playwright Public: 9/9 PASS; Home Light/Dark validado en 1440×900, 1366×768, 1024×768, 768×1024 y 390×844,
-  sin deformación, overflow, imágenes rotas ni errores de consola.
-- Evidencia anterior al ajuste final: `private/qa_reports/vinova-next/hero-dark-continuous-final/`.
-- Evidencia final: `private/qa_reports/vinova-next/hero-dark-seam-final/`.
-- Recorte comparativo 40–55%: `private/qa_reports/vinova-next/hero-dark-seam-comparison/`.
+- La matriz Playwright Public/Auth dirigida pasó en 1440×900, 1366×768, 1024×768, 768×1024 y 390×844,
+  Light/Dark, sin overflow, imágenes rotas, errores de consola ni controles sin nombre.
+- La inspección visual de las capturas confirma continuidad en 40–55% del ancho, encuadre correcto y ausencia de
+  costura en desktop; Light y la recomposición móvil conservan jerarquía y contraste.
+- Evidencia final: `private/qa_reports/vinova-next/hero-home-rebuild-final/`; matriz completa en
+  `private/qa_reports/vinova-next/hero-home-rebuild-pass1/` y evidencia E2E en
+  `private/qa_reports/vinova-next/hero-home-rebuild-e2e-final/`.
 
 Se mantienen `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING` y `PUSH_AUTHORIZED: NO`.

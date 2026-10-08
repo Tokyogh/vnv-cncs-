@@ -3,27 +3,29 @@
 {% block title %}Vinova Pro | Concesionaria{% endblock %}
 {% block content %}
 <section class="public-hero">
-  <div class="public-hero-content">
-    <span class="eyebrow">{{ public_settings.hero_eyebrow|default:'Concesionaria automotriz' }}</span>
-    <h1>Tu próximo<br>viaje comienza<br><span class="accent-word">aquí</span></h1>
-    <p>{{ public_settings.hero_subtitle|default:'Descubre vehículos listos para estrenar, financiamiento a tu medida y un equipo que acompaña cada decisión.' }}</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
-      <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
+  <div class="hero-stage">
+    <div class="public-hero-content">
+      <span class="eyebrow">{{ public_settings.hero_eyebrow|default:'Concesionaria automotriz' }}</span>
+      <h1>Tu próximo<br>viaje comienza<br><span class="accent-word">aquí</span></h1>
+      <p>{{ public_settings.hero_subtitle|default:'Descubre vehículos listos para estrenar, financiamiento a tu medida y un equipo que acompaña cada decisión.' }}</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
+        <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
+      </div>
     </div>
-  </div>
-  <div class="hero-media">
-    {% with vehicle=featured_vehicles.0 %}
-      {% with hero=vehicle.hero_media %}
-        {% ui_final_asset "home-hero" as final_hero %}{% ui_final_srcset "home-hero" as final_hero_srcset %}
-        <div class="hero-image asset-slot{% if not final_hero and not hero or not final_hero and not hero.resource.file %} hero-image-fallback{% endif %}" data-asset-slot="hero-home" role="img" aria-label="{% if final_hero %}Vehículo premium frente a la concesionaria{% elif hero %}{{ hero.alt_text|default:vehicle }}{% else %}Fotografía del vehículo destacado{% endif %}">
-          {% if final_hero %}<img class="asset-slot-image" src="{{ final_hero }}" srcset="{{ final_hero_srcset }}" sizes="100vw" width="1672" height="941" alt="Vehículo premium frente a la concesionaria" loading="eager" fetchpriority="high" decoding="async">{% elif hero and hero.resource.file %}<img class="asset-slot-image" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="eager" fetchpriority="high" decoding="async">{% endif %}
-        </div>
+    <div class="hero-media">
+      {% with vehicle=featured_vehicles.0 %}
+        {% with hero=vehicle.hero_media %}
+          {% ui_final_asset "home-hero" as final_hero %}{% ui_final_srcset "home-hero" as final_hero_srcset %}
+          <div class="hero-image asset-slot{% if not final_hero and not hero or not final_hero and not hero.resource.file %} hero-image-fallback{% endif %}" data-asset-slot="hero-home" role="img" aria-label="{% if final_hero %}Vehículo premium frente a la concesionaria{% elif hero %}{{ hero.alt_text|default:vehicle }}{% else %}Fotografía del vehículo destacado{% endif %}">
+            {% if final_hero %}<img class="asset-slot-image" src="{{ final_hero }}" srcset="{{ final_hero_srcset }}" sizes="100vw" width="1672" height="941" alt="Vehículo premium frente a la concesionaria" loading="eager" fetchpriority="high" decoding="async">{% elif hero and hero.resource.file %}<img class="asset-slot-image" src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="eager" fetchpriority="high" decoding="async">{% endif %}
+          </div>
+        {% endwith %}
       {% endwith %}
-    {% endwith %}
-    <div class="hero-photo-overlay" aria-hidden="true"></div>
-    <div class="hero-indicators" role="presentation" aria-label="Vehículos destacados">
-      {% for v in featured_vehicles %}<span class="{% if forloop.first %}is-active{% endif %}"></span>{% endfor %}
+      <div class="hero-photo-veil" aria-hidden="true"></div>
+      <div class="hero-indicators" role="presentation" aria-label="Vehículos destacados">
+        {% for v in featured_vehicles %}<span class="{% if forloop.first %}is-active{% endif %}"></span>{% endfor %}
+      </div>
     </div>
   </div>
   <div class="hero-benefits">
