@@ -1,25 +1,38 @@
 # VINOVA final asset handoff
 
-Estado N09: **PENDING — dependencia externa**. Ninguna de las nueve fotografías definitivas ha sido suministrada.
-El registry está preparado bajo `static/img/vinova/`: sólo devuelve una URL cuando el archivo allow-listed existe,
-por lo que la ausencia conserva el fallback diseñado y no genera solicitudes rotas.
+Estado N09: **IMPLEMENTED / VERIFIED**. Las nueve fotografías suministradas en `tilin/` fueron identificadas por
+contenido, preservadas como originales e integradas como WebP reales bajo `static/img/vinova/`.
 
-| # | Slot | Archivo canónico | Fuente mínima | Comportamiento |
-| --- | --- | --- | --- | --- |
-| 01 | Dashboard welcome | `01_dashboard-welcome.webp` | 1920×480, 4:1 | Cover horizontal; texto y overlay permanecen en CSS |
-| 02 | Home hero | `02_hero-home.webp` | 1920×1200, 8:5 | Cover, focal 68% 60%; eager y `fetchpriority="high"` |
-| 03 | Catálogo azul | `03_vehicle-catalog-blue.webp` | 1600×1200, 4:3 | Asset editorial; no sustituye media real automáticamente |
-| 04 | Catálogo plata | `04_vehicle-catalog-silver.webp` | 1600×1200, 4:3 | Asset editorial; no sustituye media real automáticamente |
-| 05 | Catálogo oscuro | `05_vehicle-catalog-dark.webp` | 1600×1200, 4:3 | Asset editorial; no sustituye media real automáticamente |
-| 06 | Taller/servicios | `06_workshop-services.webp` | 1920×840, 16:7 | Cover, focal 72% centro; overlay navy en CSS |
-| 07 | Showroom/about | `07_showroom-about.webp` | 1600×1200, 4:3 | Cover, focal 62% centro |
-| 08 | Contacto/ubicación | `08_contact-location.webp` | 1200×1600, 3:4 | Cover, focal 66% centro; full-width móvil |
-| 09 | Auth cover | `09_auth-cover.webp` | 1440×1800, 4:5 | Cover, focal 72% centro; contraste en CSS |
+| # | Fuente original | Archivo canónico | Uso verificado |
+| --- | --- | --- | --- |
+| 01 | `Imagen de ChatGPT 7 oct 2026, 20_47_11.png` | `01_dashboard-welcome.webp` | Banner de bienvenida Staff; vehículo a la derecha y overlay/copy en CSS |
+| 02 | `Imagen de ChatGPT 7 oct 2026, 20_27_04.png` | `02_hero-home.webp` | Hero Home; copy a la izquierda y vehículo a la derecha |
+| 03 | `Imagen de ChatGPT 7 oct 2026, 20_27_40.png` | `03_vehicle-catalog-blue.webp` | Composición editorial azul del hero de catálogo |
+| 04 | `Imagen de ChatGPT 7 oct 2026, 20_29_06.png` | `04_vehicle-catalog-silver.webp` | Composición editorial plata del hero de catálogo |
+| 05 | `Imagen de ChatGPT 7 oct 2026, 20_33_03.png` | `05_vehicle-catalog-dark.webp` | Composición editorial oscura del hero de catálogo |
+| 06 | `Imagen de ChatGPT 7 oct 2026, 20_38_47.png` | `06_workshop-services.webp` | Hero de servicio/postventa |
+| 07 | `Imagen de ChatGPT 7 oct 2026, 20_40_26.png` | `07_showroom-about.webp` | Bloque Nosotros/showroom |
+| 08 | `Imagen de ChatGPT 7 oct 2026, 20_48_07.png` | `08_contact-location.webp` | Contacto; fotografía de asesoría en showroom |
+| 09 | `Imagen de ChatGPT 7 oct 2026, 20_49_00.png` | `09_auth-cover.webp` | Cover premium de login |
 
-El logo opcional usa `static/img/vinova/vinova-symbol.svg`. Las fotografías deben ser WebP y no deben contener
-copy, botones, precios, navegación, degradados indispensables ni UI falsa. Las tres imágenes de catálogo no se
-asignan a vehículos reales: cada vehículo continúa usando su media library para evitar representar un registro con
-una fotografía incorrecta.
+## Optimización e integración
 
-Tras la entrega, validar dimensiones, peso, decodificación, crops, contraste, responsive y Light/Dark. Los assets
-no hero deben usar lazy loading; los LCP de Home/Auth/Dashboard se cargan eager/high según el slot existente.
+- Los canónicos conservan la proporción 16:9 y las dimensiones originales aproximadas de 1670×942; los slots
+  verticales usan `object-fit: cover` y `object-position` sin deformación ni reescalado artificial.
+- Cada canónico cuenta con variantes WebP de 960 y 640 px, referenciadas mediante `srcset` y `sizes`.
+- Peso de los canónicos: 103–253 KB; fuentes PNG preservadas: 1.8–2.3 MB.
+- Home, Auth y Dashboard usan carga eager/high por su rol LCP. Showroom, taller, contacto y composición editorial
+  usan lazy loading. Todas las imágenes declaran dimensiones intrínsecas para evitar layout shift.
+- Las tres fotografías de catálogo son editoriales y decorativas: nunca sustituyen la media real de una unidad.
+- El registry allow-listed sólo emite URLs cuando existen el canónico y las variantes disponibles.
+
+## Evidencia
+
+- Registry, WebP y variantes: `apps/common/tests/test_ui_assets.py` — PASS.
+- Django/staticfiles y catálogo público dirigido — PASS.
+- Chromium Public/Auth + accesibilidad: 17/17 PASS, Light/Dark y viewports 1440×900, 1366×768, 1024×768,
+  768×1024 y 390×844.
+- Capturas: `private/qa_reports/vinova-next/n09/final/chromium/` y la matriz Public/Auth final con lazy assets
+  decodificados en `private/qa_reports/vinova-next/n09/public-final/chromium/`.
+
+No faltan assets obligatorios. La aprobación visual humana continúa separada del cierre técnico.

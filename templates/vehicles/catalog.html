@@ -1,10 +1,21 @@
 {% extends 'base/public.html' %}
+{% load ui_assets %}
 {% block title %}Vehículos disponibles | Vinova Pro{% endblock %}
 {% block content %}
 <section class="catalog-hero">
-  <div class="catalog-hero-text">
-    <h1>Vehículos disponibles</h1>
-    <p>Explora los modelos publicados por la concesionaria y filtra por marca, modelo, precio o año.</p>
+  <div class="catalog-hero-inner">
+    <div class="catalog-hero-text">
+      <h1>Vehículos disponibles</h1>
+      <p>Explora los modelos publicados por la concesionaria y filtra por marca, modelo, precio o año.</p>
+    </div>
+    <div class="catalog-hero-media" aria-hidden="true">
+      {% ui_final_asset "vehicle-catalog-blue" as catalog_blue %}{% ui_final_srcset "vehicle-catalog-blue" as catalog_blue_srcset %}
+      {% ui_final_asset "vehicle-catalog-silver" as catalog_silver %}{% ui_final_srcset "vehicle-catalog-silver" as catalog_silver_srcset %}
+      {% ui_final_asset "vehicle-catalog-dark" as catalog_dark %}{% ui_final_srcset "vehicle-catalog-dark" as catalog_dark_srcset %}
+      {% if catalog_blue %}<img class="catalog-editorial catalog-editorial--blue" src="{{ catalog_blue }}" srcset="{{ catalog_blue_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1671" height="941" alt="" loading="lazy" decoding="async">{% endif %}
+      {% if catalog_silver %}<img class="catalog-editorial catalog-editorial--silver" src="{{ catalog_silver }}" srcset="{{ catalog_silver_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1672" height="941" alt="" loading="lazy" decoding="async">{% endif %}
+      {% if catalog_dark %}<img class="catalog-editorial catalog-editorial--dark" src="{{ catalog_dark }}" srcset="{{ catalog_dark_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1670" height="941" alt="" loading="lazy" decoding="async">{% endif %}
+    </div>
   </div>
 </section>
 

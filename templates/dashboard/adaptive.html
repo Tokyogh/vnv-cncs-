@@ -5,10 +5,10 @@
 {% block page_title %}Mi dashboard{% endblock %}
 {% block content %}
 <div class="adaptive-dashboard" data-dashboard-profile="{{ dashboard_profile.code }}">
-  {% ui_final_asset "dashboard-welcome" as dashboard_welcome_asset %}
+  {% ui_final_asset "dashboard-welcome" as dashboard_welcome_asset %}{% ui_final_srcset "dashboard-welcome" as dashboard_welcome_srcset %}
   <section class="dashboard-welcome{% if dashboard_welcome_asset %} has-final-asset{% endif %}" aria-labelledby="dashboard-welcome-title">
     {% if dashboard_welcome_asset %}
-      <img class="dashboard-welcome__media" src="{{ dashboard_welcome_asset }}" alt="" aria-hidden="true" width="1440" height="360" fetchpriority="high" decoding="async">
+      <img class="dashboard-welcome__media" src="{{ dashboard_welcome_asset }}" srcset="{{ dashboard_welcome_srcset }}" sizes="(max-width: 900px) 100vw, calc(100vw - 280px)" alt="" aria-hidden="true" width="1669" height="942" loading="eager" fetchpriority="high" decoding="async">
     {% endif %}
     <div class="dashboard-welcome__content">
       <span class="dashboard-welcome__eyebrow">{{ dashboard_heading }} · {{ dashboard_profile.name }}</span>

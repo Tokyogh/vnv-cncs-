@@ -1,66 +1,64 @@
 # VINOVA NEXT — Informe de cierre técnico
 
-Estado: **TECHNICAL UI PASS / CIERRE PARCIAL POR DEPENDENCIA EXTERNA N09**
+Estado: **TECHNICAL UI PASS / N09 Y N16 COMPLETADAS**
 
 Fecha: 2026-10-07
 
 Rama: `feature/v0-2-auth-roles`
 
-Commits verificados: `4e12c6b..80bced6`
+HEAD base de esta integración: `ada3e00830b5fac0148f90d02d12fa31777926c6`
 
-Este informe resume N00–N15 y prepara N16. No equivale a aprobación visual humana, autorización de push ni cierre
-de N09. Las nueve fotografías definitivas aún deben ser suministradas e integradas según
-`docs/ui/final-assets-manifest.md`.
+Este informe cierra técnicamente VINOVA NEXT N00–N16. No equivale a aprobación visual humana ni autorización de
+push: `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING` y `PUSH_AUTHORIZED: NO` se mantienen.
 
 ## Resultado técnico
 
-- N00–N08 y N10–N15 están completos y eliminados de la roadmap consumible.
-- Dashboard, Staff shell, controles, filtros, favoritos/recientes, Ctrl+K, Assist y búsqueda universal están
-  implementados con autorización backend y scope de sucursal/ownership.
+- N00–N16 están completos y la roadmap consumible no conserva fases pendientes.
+- Dashboard, Staff shell, controles, filtros, favoritos/recientes, Ctrl+K, Assist y búsqueda universal mantienen
+  autorización backend y scope de sucursal/ownership.
 - Lifecycle, backup/transfer, manifest firmado, preflight y Update Center conservan la separación entre Django y el
   componente privilegiado de despliegue.
+- Las nueve fotografías definitivas de N09 están optimizadas, registradas e integradas sin alterar lógica de negocio.
 - No se detectaron regresiones CRITICAL, HIGH o MEDIUM introducidas por VINOVA NEXT.
-- `VISUAL_APPROVED` y `FINAL_HUMAN_REVIEW` permanecen pendientes; `PUSH_AUTHORIZED` permanece en `NO`.
 
-## Regresión final N15
+## Integración final de assets N09
 
-El perfil oficial `full` terminó en verde sobre PostgreSQL y Redis efímeros y aislados:
+- Nueve canónicos WebP reales en `static/img/vinova/`, con 18 variantes responsive de 640/960 px.
+- Canónicos entre 103 y 253 KB; originales PNG entre 1.8 y 2.3 MB preservados en `tilin/`.
+- `srcset`, `sizes`, dimensiones intrínsecas, prioridad LCP y lazy loading aplicados según el slot.
+- Home, catálogo editorial, servicios, Nosotros, contacto, login y Dashboard usan sus fotografías definitivas.
+- El catálogo conserva la media real de cada unidad; los tres assets generados sólo forman una composición editorial.
+- La fotografía de contacto corresponde visualmente a asesoría en showroom y conserva el nombre canónico compatible
+  `08_contact-location.webp`.
+
+El mapeo fuente → destino y la política de crops están documentados en `docs/ui/final-assets-manifest.md`.
+
+## Regresión final
+
+La regresión integral N15 permanece válida: 9/9 gates, 2181 pytest y Chromium 29/29 PASS sobre PostgreSQL/Redis
+aislados, sin warnings ni regresiones críticas/altas/medias.
+
+Validación posterior a la integración N09:
 
 | Gate | Resultado |
 | --- | --- |
-| Runner agregado | 9/9 PASS · 0 warnings · 0 failures |
-| Ruff / Django / migrations / readiness | PASS |
-| OpenAPI / dependencias | PASS |
-| Pytest completo | 2181 PASS · 30 SKIP declarados |
-| Chromium funcional | 29/29 PASS |
-| Infraestructura | PostgreSQL aislado + Redis saludable; desmontada al finalizar |
+| Django system check | PASS · 0 issues |
+| Registry, decodificación WebP y variantes | PASS |
+| Tests dirigidos de assets + catálogo | 5/5 PASS |
+| Chromium Public/Auth + accesibilidad | 17/17 PASS |
+| Viewports | 1440×900 · 1366×768 · 1024×768 · 768×1024 · 390×844 |
+| Temas | Light/Dark PASS |
+| Imágenes / consola / controles / overflow | Sin 404, errores, controles sin nombre ni overflow horizontal |
 
-Evidencia privada del runner: `private/qa_reports/qa-18332f06af4146d3b76210c12df00c55.{json,html}`. Los reportes
-no se versionan.
+Evidencia privada de N09: `private/qa_reports/vinova-next/n09/final/` para la regresión combinada y Dashboard, y
+`private/qa_reports/vinova-next/n09/public-final/` para la matriz Public/Auth final con lazy assets decodificados.
+Incluye cinco rutas, cinco viewports y ambos temas. Los reportes privados no se versionan.
 
-## Evidencia visual revisada
+## Estado de cierre N16
 
-- Dashboard Light/Dark: cinco viewports en `private/qa_reports/vinova-next/n04/e2e-n04-full/`.
-- Public/Auth Light/Dark: cinco rutas por cinco viewports en `private/qa_reports/vinova-next/n10/final/`.
-- Update Center: 1366x768 Light y 390x844 Dark en `private/qa_reports/vinova-next/n14/chromium/`.
-- Las matrices no presentan overflow, imágenes rotas, controles sin nombre ni errores de consola.
+- Arquitectura, lifecycle y documentación coinciden con la implementación verificada.
+- Git fue revisado; `tilin/` permanece sin modificar y fuera del staging final.
+- No hay assets externos pendientes ni findings nuevos de seguridad abiertos.
+- La única acción pendiente es la revisión visual humana opcional y una futura instrucción expresa de push.
 
-Las capturas públicas muestran correctamente los fallbacks diseñados, pero no representan el resultado fotográfico
-final. Por ello el estado técnico puede ser PASS mientras la aprobación visual y N09 permanecen pendientes.
-
-## Pendientes reales
-
-1. Suministrar los nueve WebP definitivos de N09 con los nombres y dimensiones del manifest.
-2. Integrarlos, comprobar decodificación/peso, crops, `object-position`, responsive, Light/Dark y prioridad LCP.
-3. Reejecutar la matriz Public/Auth y la regresión relevante después de integrar los archivos.
-4. Solicitar revisión visual humana explícita.
-5. Finalizar N16, dejar la roadmap sin fases y decidir el push por instrucción del usuario.
-
-Los findings históricos LOW/INFO de D10 continúan documentados en `docs/VINOVA_PRO_FINAL_REPORT.md`; N15 no añadió
-nuevos findings de seguridad abiertos.
-
-## Handoff exacto
-
-Al recibir los assets, copiar únicamente archivos válidos y optimizados a `static/img/vinova/`, ejecutar los tests de
-`apps/common/tests/test_ui_assets.py`, la matriz N10 y el perfil QA relevante. Si todo permanece verde, cerrar N09,
-completar N16, actualizar `AGENTS.md` y conservar `VISUAL_APPROVED: NO` hasta aprobación expresa.
+Los findings históricos LOW/INFO de D10 continúan documentados en `docs/VINOVA_PRO_FINAL_REPORT.md`.

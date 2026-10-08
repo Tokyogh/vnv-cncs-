@@ -113,15 +113,13 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: N09
-PHASE_STATUS: BLOCKED_EXTERNAL
-CURRENT_STEP: N09-2
+CURRENT_PHASE: VINOVA NEXT COMPLETE
+PHASE_STATUS: COMPLETED
+CURRENT_STEP: N16-CLOSED
 
-LAST_COMPLETED: D10 — Auditoría integral. N00-N08, N10-N15 — UX, búsqueda, lifecycle y QA integral de VINOVA NEXT.
-RESUME: Esperar la entrega de los nueve WebP definidos en docs/ui/final-assets-manifest.md. Al recibirlos, validar e
-integrar N09, reejecutar su test de registry, la matriz Public/Auth y la regresión relevante; después finalizar N16 y
-vaciar la ROADMAP ACTIVA. El trabajo independiente de N16 ya está preparado en docs/VINOVA_NEXT_CLOSURE_REPORT.md:
-regresión 9/9, evidencia y Git revisados. No declarar VISUAL APPROVED ni hacer push sin instrucción expresa.
+LAST_COMPLETED: N16 — VINOVA NEXT cerrada técnicamente con N09 integrado y regresión final en verde.
+RESUME: VINOVA NEXT N00-N16 está técnicamente completa y la ROADMAP ACTIVA no tiene fases pendientes. Esperar la
+revisión visual humana y una instrucción expresa antes de cualquier push. No declarar VISUAL APPROVED sin aprobación.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PASS
@@ -231,12 +229,14 @@ N05 — COMPLETADA — Filtros 2.0 reutilizables en siete listados: búsqueda, o
 N06 — COMPLETADA — Navegación inteligente permission/module-aware: favoritos, recientes y Ctrl+K con teclado/foco accesible, persistencia local filtrada y registry sin SQL; Chromium 6/6.
 N07 — COMPLETADA — VINOVA Assist V1 determinista: intents/keywords, ayuda, deep-links y filtros seguros autorizados en backend, sin LLM ni acciones destructivas; permisos en una consulta y Chromium 7/7.
 N08 — COMPLETADA — Búsqueda universal de seis entidades reales con autorización previa, scope branch/ownership en backend, límites por fuente y Ctrl+K; Chromium 8/8.
+N09 — COMPLETADA — Nueve assets definitivos WebP integrados con variantes responsive, LCP/lazy loading y Chromium 17/17 en cinco viewports Light/Dark.
 N10 — COMPLETADA — Public/Auth con TECHNICAL UI PASS en cinco rutas, cinco viewports y Light/Dark; sin overflow, imágenes rotas, controles sin nombre ni errores de consola.
 N11 — COMPLETADA — Lifecycle separa product version, migration ledger, backup/transfer formats y define upgrade forward y rollback por restore verificado.
 N12 — COMPLETADA — Backup v3 y transfer .vinova con inventario/hash, compatibilidad, staging seguro, secretos reprovisionables y failure paths críticos probados.
 N13 — COMPLETADA — Manifest Ed25519 y preflight fail-closed con updater externo; Django permanece sin privilegios de host/Docker y failure flow documentado.
 N14 — COMPLETADA — Update Center autorizado y read-only muestra lifecycle, backup, health, release/preflight y agente sólo desde estado real saneado; sin acciones web falsas.
 N15 — COMPLETADA — QA full en PostgreSQL/Redis aislados: 9/9 gates, 2181 pytest y Chromium 29/29 PASS; sin warnings ni regresiones CRITICAL/HIGH/MEDIUM.
+N16 — COMPLETADA — Cierre técnico documentado, regresión y evidencia revisadas, roadmap vaciada y revisión visual humana pendiente.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 
@@ -1427,73 +1427,7 @@ AGENTS.md es una línea en HISTORIAL COMPACTO.
 
 ---
 
-## N09 — ASSETS DEFINITIVOS
-
-Objetivo:
-
-Integrar imágenes suministradas por usuario/ChatGPT.
-
-Trabajar:
-
-- optimización;
-- formatos;
-- crops;
-- object-position;
-- responsive;
-- loading;
-- LCP;
-- integración.
-
-Si falta una imagen:
-
-registrar y continuar trabajo independiente.
-
-Salida:
-
-assets disponibles integrados correctamente.
-
----
-
-## N16 — CIERRE
-
-Objetivo:
-
-Preparar revisión humana.
-
-Trabajar:
-
-- regresión final;
-- screenshots finales;
-- documentación;
-- arquitectura;
-- lifecycle docs;
-- findings restantes;
-- assets externos pendientes;
-- Git status;
-- commits locales;
-- reporte final.
-
-Si la evidencia lo permite:
-
-TECHNICAL_UI_STATUS: PASS
-
-Mantener:
-
-VISUAL_APPROVED: NO
-FINAL_HUMAN_REVIEW: PENDING
-PUSH_AUTHORIZED: NO
-
-hasta instrucción del usuario.
-
-Al completar N16:
-
-eliminar también N16 de ROADMAP ACTIVA.
-
-ROADMAP ACTIVA debe quedar:
-
 SIN FASES PENDIENTES.
-
-HISTORIAL COMPACTO debe contener N00-N16 en una línea por fase.
 
 ---
 

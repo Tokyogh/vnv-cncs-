@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from apps.common.templatetags.ui_assets import FINAL_ASSETS, ui_final_asset
+from apps.common.templatetags.ui_assets import FINAL_ASSETS, ui_final_asset, ui_final_srcset
 
 
 EXPECTED_PHOTO_PATHS = {
@@ -25,4 +25,30 @@ def test_missing_final_asset_keeps_fallback_without_broken_url(settings, tmp_pat
     settings.STATICFILES_DIRS = [tmp_path]
 
     assert ui_final_asset("home-hero") == ""
+    assert ui_final_srcset("home-hero") == ""
     assert ui_final_asset("unknown-slot") == ""
+    assert ui_final_srcset("unknown-slot") == ""
+
+
+def test_final_assets_decode_as_real_webp_with_responsive_variants():
+    from PIL import Image
+
+    static_root = Path(__file__).resolve().parents[3] / "static"
+    for relative_path in EXPECTED_PHOTO_PATHS.values():
+        canonical = static_root / relative_path
+        assert canonical.is_file()
+        with Image.open(canonical) as image:
+            assert image.format == "WEBP"
+            assert image.width >= 1600
+            assert image.height >= 900
+        for width in (640, 960):
+            variant = canonical.with_name(f"{canonical.stem}-{width}.webp")
+            assert variant.is_file()
+            with Image.open(variant) as image:
+                assert image.format == "WEBP"
+                assert image.width == width
+
+    srcset = ui_final_srcset("home-hero")
+    assert "02_hero-home-640.webp 640w" in srcset
+    assert "02_hero-home-960.webp 960w" in srcset
+    assert "02_hero-home.webp 1672w" in srcset

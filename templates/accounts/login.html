@@ -15,7 +15,7 @@
   </button>
   <main class="split-login">
     <section class="login-visual">
-      {% ui_final_asset "auth-cover" as auth_cover %}<div class="auth-cover asset-slot" data-asset-slot="auth-cover" role="img" aria-label="Vehículo en el showroom de la concesionaria Vinova Pro">{% if auth_cover %}<img class="asset-slot-image" src="{{ auth_cover }}" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async">{% endif %}</div>
+      {% ui_final_asset "auth-cover" as auth_cover %}{% ui_final_srcset "auth-cover" as auth_cover_srcset %}<div class="auth-cover asset-slot" data-asset-slot="auth-cover" role="img" aria-label="Vehículo premium en el showroom de Vinova Pro">{% if auth_cover %}<img class="asset-slot-image" src="{{ auth_cover }}" srcset="{{ auth_cover_srcset }}" sizes="(max-width: 900px) 1px, 53vw" width="1670" height="942" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async">{% endif %}</div>
       <div class="login-visual-body">
         <div class="brand-block login-brand">
           {% ui_final_asset "brand-logo" as brand_logo %}<div class="brand-mark">{% if brand_logo %}<img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" decoding="async">{% else %}V{% endif %}</div>

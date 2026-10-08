@@ -40,9 +40,21 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                     assert self.page.locator("html").get_attribute("data-theme") == theme
                     assert_no_document_overflow(self.page, route, viewport)
                     assert_controls_are_labeled(self.page, route)
+                    self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                     assert self.page.locator("img").evaluate_all(
-                        "images => images.every(image => image.complete && image.naturalWidth > 0)"
+                        """async images => {
+                          const decoded = await Promise.all(images.map(async image => {
+                            try {
+                              await image.decode();
+                              return image.complete && image.naturalWidth > 0;
+                            } catch (_) {
+                              return false;
+                            }
+                          }));
+                          return decoded.every(Boolean);
+                        }"""
                     )
+                    self.page.evaluate("window.scrollTo(0, 0)")
                     evidence_dir = evidence_root / theme / f"{width}x{height}"
                     evidence_dir.mkdir(parents=True, exist_ok=True)
                     self.page.screenshot(path=str(evidence_dir / f"{name}.png"), full_page=True)
@@ -84,6 +96,10 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
     def test_01_public_services_hero_and_items(self):
         self.page.goto(f"{self.live_server_url}/")
 
+        home_hero = self.page.locator('[data-asset-slot="hero-home"] img')
+        assert home_hero.count() == 1
+        assert "02_hero-home" in (home_hero.get_attribute("src") or "")
+
         hero = self.page.locator("#servicios")
         assert hero.evaluate("e => e.tagName") == "SECTION"
         assert self.page.locator(".service-hero-content h2").inner_text().split() == [
@@ -91,6 +107,11 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         ]
         assert self.page.locator(".service-hero-actions a").count() == 2
         assert self.page.locator(".service-hero-actions a").first.is_visible()
+        hero.scroll_into_view_if_needed()
+        workshop_image = hero.locator('[data-asset-slot="workshop-services"] img')
+        assert workshop_image.count() == 1
+        workshop_image.evaluate("image => image.decode()")
+        assert workshop_image.evaluate("image => image.complete && image.naturalWidth > 0")
 
         items = self.page.locator(".services-body .service-item")
         assert items.count() == 4
@@ -108,6 +129,11 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         assert about.locator(".about-content h2").is_visible()
         assert about.locator(".about-content .btn").is_visible()
         assert about.locator(".about-media").is_visible()
+        about.scroll_into_view_if_needed()
+        showroom_image = about.locator('[data-asset-slot="showroom-about"] img')
+        assert showroom_image.count() == 1
+        showroom_image.evaluate("image => image.decode()")
+        assert showroom_image.evaluate("image => image.complete && image.naturalWidth > 0")
 
         stats = about.locator(".about-stats article")
         assert stats.count() == 4
@@ -120,8 +146,10 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.goto(f"{self.live_server_url}/vehicles/")
 
         assert self.page.locator("#catalog-filters").count() == 1
+        assert self.page.locator(".catalog-hero-media .catalog-editorial").count() == 3
         assert self.page.locator(".catalog-sidebar").is_visible()
         assert self.page.locator(".vehicle-card").count() == 1
+        assert self.page.locator(".vehicle-card .vehicle-image-placeholder").count() == 1
         assert "1" in self.page.locator(".catalog-count").inner_text()
 
         self.page.locator("select[name='marca']").select_option(str(self.brand.pk))
