@@ -396,7 +396,7 @@ PHASE_STATUS: IN_PROGRESS
 
 CURRENT_STEP: R00-BASELINE-EN-CURSO
 
-
+RESUME: Orden de ejecución del programa de rediseño recibida. AGENTS.md fusionado (Parte I intacta + Parte B normativa), `web_carros/` excluido del staging vía .git/info/exclude. R00 en curso: baseline Django (check/migraciones/tests), documentación docs/vinova-redesign/ y matriz inicial; después continuar con R01 (auditoría exhaustiva de la referencia) sin editar `web_carros/`. VINOVA NEXT permanece cerrado. `tilin/` intacto. VISUAL_APPROVED NO, sin push.
 
 
 
