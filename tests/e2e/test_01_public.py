@@ -62,14 +62,21 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                         hero = self.page.locator(".public-hero")
                         content = hero.locator(".public-hero-content")
                         media = hero.locator(".hero-media")
+                        image_box = hero.locator(".hero-image")
+                        overlay = hero.locator(".hero-photo-overlay")
                         hero_box = hero.bounding_box()
                         content_box = content.bounding_box()
                         media_box = media.bounding_box()
-                        overlay_background = hero.locator(".hero-image").evaluate(
-                            "element => getComputedStyle(element, '::after').backgroundImage"
-                        )
+                        image_box_geometry = image_box.bounding_box()
+                        overlay_geometry = overlay.bounding_box()
+                        overlay_background = overlay.evaluate("element => getComputedStyle(element).backgroundImage")
                         assert overlay_background != "none"
                         assert "linear-gradient" in overlay_background
+                        assert image_box.evaluate("element => getComputedStyle(element).aspectRatio") == "auto"
+                        assert abs(image_box_geometry["width"] - media_box["width"]) <= 1
+                        assert abs(image_box_geometry["height"] - media_box["height"]) <= 1
+                        assert abs(overlay_geometry["width"] - media_box["width"]) <= 1
+                        assert abs(overlay_geometry["height"] - media_box["height"]) <= 1
                         assert hero.locator('[data-asset-slot="hero-home"] img').evaluate(
                             "image => image.complete && image.naturalWidth > 0"
                         )

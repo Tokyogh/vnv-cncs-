@@ -117,17 +117,20 @@ Estado: **IMPLEMENTED / VERIFIED**.
 
 Estado: **IMPLEMENTED / TECHNICALLY VERIFIED / HUMAN REVIEW PENDING**.
 
-- Causa estructural: la fotografía estaba limitada a la segunda columna del grid. La máscara empezaba dentro de esa
-  columna y no podía eliminar físicamente el límite entre el fondo izquierdo y la imagen derecha.
-- Causa CSS adicional: la máscara Dark hacía referencia a `--navy-dark`, token inexistente. El navegador invalidaba
-  toda la propiedad `background` del pseudo-elemento y el estilo computado resultaba `none`.
-- Solución: en desktop/tablet horizontal la fotografía ocupa toda la primera fila del hero como capa de fondo; el copy
-  permanece encima y una máscara horizontal basada en `--surface` y `--navy` protege su contraste antes de disolverse
-  sobre el vehículo. A 900 px o menos se conserva la recomposición apilada para mantener encuadre y legibilidad.
+- El commit `6f7a68c` eliminó la antigua limitación de columna, pero no neutralizó el token global
+  `--asset-ratio: 4 / 3`: `.hero-image.asset-slot` seguía midiendo 1440×1080 dentro de un media de 1440×560. La
+  fotografía y su pseudo-overlay se recortaban con geometrías distintas a la fila visible, y la caída más fuerte del
+  gradiente entre 40–54% conservaba la percepción de una costura.
+- Solución final: el slot del hero usa `aspect-ratio: auto` con especificidad local; fotografía, media y nueva capa DOM
+  `.hero-photo-overlay` comparten exactamente la misma geometría. El gradiente horizontal cubre todo el contenedor y
+  reduce su opacidad progresivamente en ocho puntos entre 0–96%, sin saltos alrededor del 40–55%.
+- `sizes="100vw"` hace que escritorio use una fuente adecuada al ancho real, evitando ampliar la variante de 960 px.
+- A 900 px o menos se conserva la recomposición apilada y el overlay vertical para mantener encuadre y legibilidad.
 - La fotografía original, navbar, logotipo, botones, dashboard, permisos y lógica de negocio no cambiaron.
 - Playwright Public: 9/9 PASS; Home Light/Dark validado en 1440×900, 1366×768, 1024×768, 768×1024 y 390×844,
   sin deformación, overflow, imágenes rotas ni errores de consola.
-- Evidencia anterior: `private/qa_reports/vinova-next/staff-brand-assets-public/`.
-- Evidencia final: `private/qa_reports/vinova-next/hero-dark-continuous-final/`.
+- Evidencia anterior al ajuste final: `private/qa_reports/vinova-next/hero-dark-continuous-final/`.
+- Evidencia final: `private/qa_reports/vinova-next/hero-dark-seam-final/`.
+- Recorte comparativo 40–55%: `private/qa_reports/vinova-next/hero-dark-seam-comparison/`.
 
 Se mantienen `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING` y `PUSH_AUTHORIZED: NO`.
