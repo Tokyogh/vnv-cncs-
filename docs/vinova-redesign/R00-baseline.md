@@ -1,4 +1,4 @@
-﻿# R00 — Baseline, alcance y protección de fuentes
+# R00 — Baseline, alcance y protección de fuentes
 
 - Fecha: 2026-10-08 02:56:44
 - Rama: feature/v0-2-auth-roles (HEAD: 61322ff)
