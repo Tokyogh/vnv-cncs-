@@ -22,6 +22,24 @@
   margin: 0 var(--space-8) var(--space-24);
 }
 
+.sidebar-brand-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+  border-radius: var(--radius);
+  color: #fff;
+}
+
+.sidebar-brand-link:hover .sidebar-brand-copy strong { color: #d7ecff; }
+
+.sidebar-brand-link:focus-visible {
+  outline: 2px solid #6eb9f4;
+  outline-offset: 3px;
+}
+
+.sidebar-brand-copy { min-width: 0; }
+
 .sidebar .brand-mark {
   display: grid;
   place-items: center;

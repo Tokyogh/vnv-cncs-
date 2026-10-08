@@ -224,7 +224,7 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
             (768, 1024),
             (390, 844),
         )
-        evidence_root = self.artifact_root / "n04-dashboard"
+        evidence_root = self.artifact_root / "post-n16-visual-corrections" / "dashboard"
         for theme in ("light", "dark"):
             for width, height in viewports:
                 viewport = {"width": width, "height": height}

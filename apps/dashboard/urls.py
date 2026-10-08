@@ -9,7 +9,9 @@ from apps.dashboard.views import (
     DashboardRouterView,
     InventoryDashboardView,
     MarketingDashboardView,
+    PublicAboutView,
     PublicHomeView,
+    PublicServicesView,
     SellerDashboardView,
     StaffDashboardView,
     SupportDashboardView,
@@ -23,6 +25,8 @@ app_name = "dashboard"
 
 urlpatterns = [
     path("", PublicHomeView.as_view(), name="home"),
+    path("servicios/", PublicServicesView.as_view(), name="services"),
+    path("nosotros/", PublicAboutView.as_view(), name="about"),
     path("dashboard/", DashboardRouterView.as_view(), name="staff_home"),
     path("dashboard/admin/", AdminDashboardView.as_view(), name="admin_home"),
     path("dashboard/branch/", BranchDashboardView.as_view(), name="branch_home"),

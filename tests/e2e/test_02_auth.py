@@ -50,6 +50,14 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         assert self.page.locator('#staff-sidebar .side-nav a[aria-current="page"]').inner_text().strip() == "Vehículos"
         assert "Tunland" in self.page.locator("body").inner_text()
 
+        brand = self.page.locator("#staff-sidebar .sidebar-brand-link")
+        assert brand.get_attribute("href") == "/dashboard/"
+        brand.focus()
+        assert brand.evaluate("element => document.activeElement === element")
+        brand.press("Enter")
+        self.page.wait_for_url(f"{self.live_server_url}/dashboard/")
+        assert self.page.locator('#staff-sidebar .side-nav a[aria-current="page"]').inner_text().strip() == "Mi dashboard"
+
         assert self.page.locator(".topbar-branch").count() == 1
         assert self.page.locator(".topbar-branch").inner_text().strip() != ""
         assert self.page.locator(".user-pill").is_visible()
@@ -65,6 +73,9 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         assert self.page.locator(".dashboard-welcome").is_visible()
         assert self.page.locator(".adaptive-metric").count() >= 4
         assert self.page.locator(".adaptive-widget--actions").is_visible()
+        actions = self.page.locator(".dashboard-action")
+        assert actions.count() == self.page.locator(".dashboard-action__icon svg").count()
+        assert all(not value.strip() for value in self.page.locator(".dashboard-action__icon").all_inner_texts())
         assert self.page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
         )

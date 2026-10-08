@@ -113,13 +113,14 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: VINOVA NEXT COMPLETE
+CURRENT_PHASE: POST-N16 VISUAL CORRECTIONS COMPLETE
 PHASE_STATUS: COMPLETED
-CURRENT_STEP: N16-CLOSED
+CURRENT_STEP: POST-N16-CLOSED
 
-LAST_COMPLETED: N16 — VINOVA NEXT cerrada técnicamente con N09 integrado y regresión final en verde.
-RESUME: VINOVA NEXT N00-N16 está técnicamente completa y la ROADMAP ACTIVA no tiene fases pendientes. Esperar la
-revisión visual humana y una instrucción expresa antes de cualquier push. No declarar VISUAL APPROVED sin aprobación.
+LAST_COMPLETED: POST-N16 — Navegación activa, hero oscuro, iconos de acciones y marcas enlazadas corregidos y validados.
+RESUME: VINOVA NEXT N00-N16 y sus correcciones visuales post-cierre están técnicamente completas; la ROADMAP ACTIVA
+no tiene fases pendientes. Esperar la revisión visual humana y una instrucción expresa antes de cualquier push. No
+declarar VISUAL APPROVED sin aprobación.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PASS
@@ -237,6 +238,7 @@ N13 — COMPLETADA — Manifest Ed25519 y preflight fail-closed con updater exte
 N14 — COMPLETADA — Update Center autorizado y read-only muestra lifecycle, backup, health, release/preflight y agente sólo desde estado real saneado; sin acciones web falsas.
 N15 — COMPLETADA — QA full en PostgreSQL/Redis aislados: 9/9 gates, 2181 pytest y Chromium 29/29 PASS; sin warnings ni regresiones CRITICAL/HIGH/MEDIUM.
 N16 — COMPLETADA — Cierre técnico documentado, regresión y evidencia revisadas, roadmap vaciada y revisión visual humana pendiente.
+POST-N16 — COMPLETADA — Navegación pública persistente, hero dark continuo, nueve iconos de acciones y marcas Home/Dashboard validados en la matriz final.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 

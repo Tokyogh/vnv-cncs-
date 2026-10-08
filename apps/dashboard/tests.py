@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -23,6 +24,37 @@ def test_public_home_is_available_without_login(client):
     assert response.status_code == 200
     assert b"Concesionaria automotriz" in response.content
     assert b"Usuarios y roles" not in response.content
+
+
+def _public_navigation(response):
+    html = response.content.decode()
+    match = re.search(r'<nav class="public-nav".*?</nav>', html, re.DOTALL)
+    assert match is not None
+    return match.group()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("path", "active_label"),
+    (
+        ("/vehicles/", "Vehículos"),
+        ("/servicios/", "Servicios"),
+        ("/nosotros/", "Nosotros"),
+        ("/leads/request/", "Contacto"),
+    ),
+)
+def test_public_navigation_marks_only_the_resolved_section(client, path, active_label):
+    navigation = _public_navigation(client.get(path))
+
+    assert navigation.count('aria-current="page"') == 1
+    assert f'aria-current="page">{active_label}</a>' in navigation
+
+
+@pytest.mark.django_db
+def test_public_home_does_not_mark_a_navigation_section(client):
+    navigation = _public_navigation(client.get("/"))
+
+    assert 'aria-current="page"' not in navigation
 
 
 @pytest.mark.django_db

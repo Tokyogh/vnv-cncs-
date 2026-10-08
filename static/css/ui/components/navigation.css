@@ -21,6 +21,13 @@
 
 .public-nav a:hover { background: var(--surface-2); color: var(--text); }
 
+.public-nav a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
 /* Navegación activa: azul corporativo claro con subrayado fino */
 .public-nav a[aria-current="page"],
 .public-nav a.is-active {

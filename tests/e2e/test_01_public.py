@@ -18,8 +18,19 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             "home": "/",
             "catalog": "/vehicles/",
             "detail": f"/vehicles/{self.vehicle.public_slug}/",
+            "services": "/servicios/#servicios",
+            "about": "/nosotros/#nosotros",
             "contact": "/leads/request/",
             "login": "/accounts/login/",
+        }
+        active_sections = {
+            "home": None,
+            "catalog": "Vehículos",
+            "detail": "Vehículos",
+            "services": "Servicios",
+            "about": "Nosotros",
+            "contact": "Contacto",
+            "login": None,
         }
         viewports = ((1440, 900), (1366, 768), (1024, 768), (768, 1024), (390, 844))
         console_errors = []
@@ -28,7 +39,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             lambda message: console_errors.append(message.text) if message.type == "error" else None,
         )
         self.page.goto(f"{self.live_server_url}/")
-        evidence_root = self.artifact_root / "n10-public-auth"
+        evidence_root = self.artifact_root / "post-n16-visual-corrections" / "public-auth"
 
         for theme in ("light", "dark"):
             self.page.evaluate("theme => localStorage.setItem('vinova-theme', theme)", theme)
@@ -40,6 +51,13 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                     assert self.page.locator("html").get_attribute("data-theme") == theme
                     assert_no_document_overflow(self.page, route, viewport)
                     assert_controls_are_labeled(self.page, route)
+                    public_nav = self.page.locator(".public-nav")
+                    if public_nav.count():
+                        active = public_nav.locator('a[aria-current="page"]')
+                        expected = active_sections[name]
+                        assert active.count() == (1 if expected else 0)
+                        if expected:
+                            assert (active.text_content() or "").strip() == expected
                     self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                     assert self.page.locator("img").evaluate_all(
                         """async images => {
@@ -60,6 +78,16 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                     self.page.screenshot(path=str(evidence_dir / f"{name}.png"), full_page=True)
 
         assert not console_errors, f"Errores de consola en Public/Auth N10: {console_errors}"
+
+    def test_00_public_brand_returns_home_with_keyboard(self):
+        self.page.goto(f"{self.live_server_url}/vehicles/")
+
+        brand = self.page.locator(".public-brand")
+        assert brand.get_attribute("href") == "/"
+        brand.focus()
+        assert brand.evaluate("element => document.activeElement === element")
+        brand.press("Enter")
+        self.page.wait_for_url(f"{self.live_server_url}/")
 
     def _assert_theme_toggle(self, theme, next_theme):
         toggle = self.page.locator("[data-theme-toggle]").first

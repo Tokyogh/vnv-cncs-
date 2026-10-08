@@ -57,6 +57,14 @@ class PublicHomeView(TemplateView):
         return ctx
 
 
+class PublicServicesView(PublicHomeView):
+    """Public services entry point; content remains shared with the home page."""
+
+
+class PublicAboutView(PublicHomeView):
+    """Public company entry point; content remains shared with the home page."""
+
+
 class DashboardRouterView(LoginRequiredMixin, TemplateView):
     """Entrada segura al panel correcto.
 

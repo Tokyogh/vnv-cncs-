@@ -20,6 +20,14 @@
   align-items: center;
   gap: var(--space-12);
   flex-shrink: 0;
+  border-radius: var(--radius);
+}
+
+.public-header .public-brand:hover .public-brand-text strong { color: var(--primary); }
+
+.public-header .public-brand:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
 }
 
 .public-header .public-brand .brand-mark {

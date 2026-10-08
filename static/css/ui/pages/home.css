@@ -104,7 +104,7 @@
 
 [data-theme="dark"] .hero-image::after {
   background:
-    linear-gradient(90deg, #0b1f3a 0%, rgba(11, 31, 56, .72) 12%, rgba(11, 31, 56, 0) 38%),
+    linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 88%, transparent) 12%, color-mix(in srgb, var(--surface) 44%, transparent) 30%, transparent 52%),
     linear-gradient(180deg, rgba(0, 0, 0, 0) 62%, rgba(2, 8, 14, .38) 100%);
 }
 

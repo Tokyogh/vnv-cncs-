@@ -6,7 +6,7 @@ Fecha: 2026-10-07
 
 Rama: `feature/v0-2-auth-roles`
 
-HEAD base de esta integración: `ada3e00830b5fac0148f90d02d12fa31777926c6`
+HEAD base de las correcciones post-N16: `fcedcff1e61df09486a73996280fe6606575184d`
 
 Este informe cierra técnicamente VINOVA NEXT N00–N16. No equivale a aprobación visual humana ni autorización de
 push: `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING` y `PUSH_AUTHORIZED: NO` se mantienen.
@@ -62,3 +62,37 @@ Incluye cinco rutas, cinco viewports y ambos temas. Los reportes privados no se 
 - La única acción pendiente es la revisión visual humana opcional y una futura instrucción expresa de push.
 
 Los findings históricos LOW/INFO de D10 continúan documentados en `docs/VINOVA_PRO_FINAL_REPORT.md`.
+
+## Correcciones visuales post-N16
+
+Estado: **IMPLEMENTED / VERIFIED**. Estas correcciones no reabren N09/N16 ni alteran permisos o lógica de negocio.
+
+| Corrección | Causa verificada | Resolución |
+| --- | --- | --- |
+| Navegación pública activa | Servicios y Nosotros eran fragmentos de Home; el servidor no podía distinguirlos al recargar. La selección restante dependía de subcadenas de URL. | Rutas públicas reales `/servicios/` y `/nosotros/` reutilizan el Home, conservan sus anclas y determinan `aria-current="page"` mediante `resolver_match`. Vehículos y Contacto usan su namespace, incluidas rutas secundarias. Home no marca ninguna sección. |
+| Empalme del hero en Dark | El overlay usaba `#0b1f3a`, distinto de la superficie dark semántica. | El degradado desktop/tablet parte de `var(--surface)` y se disuelve con `color-mix`, sin banda ni corte visible. |
+| Acciones rápidas numeradas | El template renderizaba el índice del bucle como icono. | Nueve SVG inline semánticos, monocromáticos y coherentes con el sistema visual sustituyen los números sin dependencias externas. |
+| Marcas como navegación | La marca pública ya enlazaba a Home, pero faltaba foco visual reforzado; la marca Staff desktop no era enlace. | La marca pública conserva Home con hover/focus; la marca interna enlaza al router autorizado `/dashboard/` y funciona con teclado. |
+
+### Verificación post-N16
+
+- Django check: PASS, 0 issues.
+- Registry/formatos/rutas dirigidas: 17/17 pytest PASS; Ruff PASS.
+- Chromium dirigido: 22/22 PASS después de corregir una aserción de prueba para navegación oculta en móvil.
+- Matriz Public/Auth: Home, catálogo, detalle, Servicios, Nosotros, Contacto y Login; 1440×900, 1366×768,
+  1024×768, 768×1024 y 390×844; Light/Dark; 70 capturas.
+- Matriz Dashboard: los mismos cinco viewports y ambos temas; 10 capturas.
+- Sin overflow horizontal, imágenes rotas, errores de consola ni controles sin nombre; enlaces de marca y estado activo
+  verificados también mediante teclado.
+- Evidencia privada: `private/qa_reports/vinova-next/post-n16-public-rerun/` (matriz Public/Auth final) y
+  `private/qa_reports/vinova-next/post-n16-visual-corrections/` (Dashboard y regresión Staff/accesibilidad).
+
+### Revalidación física de N09
+
+Los nueve canónicos y sus 18 variantes se abrieron físicamente con Pillow: 27/27 reportan formato `WEBP`, modo RGB
+y dimensiones proporcionales. `findstatic` resolvió cada canónico desde `static/img/vinova/`. No existen referencias
+de ejecución a `tilin/`, rutas absolutas Windows ni duplicados funcionales; los originales permanecen intactos y fuera
+del staging.
+
+Se mantienen `TECHNICAL_UI_STATUS: PASS`, `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING` y
+`PUSH_AUTHORIZED: NO`.

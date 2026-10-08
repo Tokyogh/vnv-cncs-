@@ -78,7 +78,7 @@
     <div class="dashboard-actions-grid">
       {% for action in dashboard_actions %}
       <a class="dashboard-action" href="{{ action.url }}" data-dashboard-action="{{ action.key }}">
-        <span class="dashboard-action__icon" aria-hidden="true">{{ forloop.counter|stringformat:'02d' }}</span>
+        <span class="dashboard-action__icon" aria-hidden="true">{% include 'dashboard/snippets/action_icon.html' %}</span>
         <span><strong>{{ action.title }}</strong><small>{{ action.description }}</small></span>
       </a>
       {% endfor %}

@@ -30,10 +30,10 @@
         </button>
       </div>
       <nav class="public-nav" aria-label="Navegación principal">
-        <a href="{% url 'vehicles:catalog' %}"{% if '/vehicles' in request.path or '/catalogo' in request.path %} aria-current="page"{% endif %}>Vehículos</a>
-        <a href="{% url 'dashboard:home' %}#servicios"{% if '/servicios' in request.path or '/services' in request.path %} aria-current="page"{% endif %}>Servicios</a>
-        <a href="{% url 'dashboard:home' %}#nosotros"{% if '/nosotros' in request.path or '/about' in request.path %} aria-current="page"{% endif %}>Nosotros</a>
-        <a href="{% url 'leads:public_request' %}"{% if '/leads' in request.path or '/contacto' in request.path %} aria-current="page"{% endif %}>Contacto</a>
+        <a href="{% url 'vehicles:catalog' %}"{% if request.resolver_match.namespace == 'vehicles' %} aria-current="page"{% endif %}>Vehículos</a>
+        <a href="{% url 'dashboard:services' %}#servicios"{% if request.resolver_match.view_name == 'dashboard:services' %} aria-current="page"{% endif %}>Servicios</a>
+        <a href="{% url 'dashboard:about' %}#nosotros"{% if request.resolver_match.view_name == 'dashboard:about' %} aria-current="page"{% endif %}>Nosotros</a>
+        <a href="{% url 'leads:public_request' %}"{% if request.resolver_match.namespace == 'leads' %} aria-current="page"{% endif %}>Contacto</a>
       </nav>
       <div class="public-nav-actions">
         <a class="public-header-search" href="{% url 'vehicles:catalog' %}?q=" aria-label="Buscar vehículos en el catálogo">
