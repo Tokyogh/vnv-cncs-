@@ -169,17 +169,17 @@ Debe mantenerse único, actualizado y sin duplicados.
 
 CURRENT_INITIATIVE: VINOVA_PRO_FUNCTIONAL_REDESIGN
 
-CURRENT_PHASE: R02
+CURRENT_PHASE: R03
 
 PHASE_STATUS: IN_PROGRESS
 
-CURRENT_STEP: DISENO_ARQUITECTURA_Y_MATRIZ_DE_BRECHAS
+CURRENT_STEP: CLIENTES_E_IDENTIFICACION_VALIDACION_NORMALIZACION
 
-LAST_COMPLETED: R01_REFERENCE_AUDIT
+LAST_COMPLETED: R02_GAP_ARCHITECTURE
 
-RESUME: R01 completada y verificada: los 8 ámbitos de web_carros/ auditados con referencias archivo:línea en docs/vinova-redesign/reference-inventory.md (§1-13, incluye 66 endpoints, 15+4 tablas, validadores cédula/RUC, guard de rol, S1-S22 de seguridad); functional-parity-matrix.md poblada con 55 filas (25 IMPLEMENTADO con evidencia Django, 27 PENDIENTE, 1 DESCARTADO_CON_MOTIVO); data-model-map.md e integrations-register.md completos; decisions.md con 15 decisiones; informe en phase-reports/R01-reference-audit.md; python manage.py check OK. Fase activa R02: arquitectura y brechas funcionales — tomar cada fila PENDIENTE de la matriz, definir entidades/relaciones/modelos Django nuevos/permisos/sucursales/ownership/módulos/migraciones/servicios/pruebas, y avanzar la columna "Equivalente VINOVA PRO" + "Adaptación necesaria" hacia diseño concreto; poblar data-model-map.md con modelos propuestos; decisions.md con cada elección. No reimprimir archivos gigantes; usar búsquedas dirigidas.
+RESUME: R01 completada (reference-inventory §1-13 con 66 endpoints, matriz 55 filas, S1-S22, phase-reports/R01-reference-audit.md) y R02 completada: diseño concreto de las 27 filas PENDIENTE en data-model-map.md §A-§D (modelos VehicleLinkCode, CustomerVehicle, MaintenanceRule, NotificationPreference, ModuleDefinition, User.avatar, extensiones ServiceOrder/Branch; app portal; 5 permisos nuevos; alcance R03-R14 confirmado) + decisions.md n°16-31 + informe R02-gap-architecture.md; python manage.py check OK en ambas. Fase activa R03: implementar validadores cédula/RUC (common/validators.py), normalización y deduplicación de identificación (common/normalization.py + customers/services.py), auditoría de cambios de identificación (AuditLog con snapshot), sin usar cédula como clave primaria; tests por cada regla. Después R04 (avatar+storage), R05 (búsqueda Staff), R06 (garaje/códigos), R07 (portal). No reimprimir archivos gigantes; usar búsquedas dirigidas.
 
-NEXT_PHASE: R03
+NEXT_PHASE: R04
 
 PUSH_AUTHORIZED: NO
 
@@ -358,6 +358,8 @@ R00 — COMPLETADA — Baseline Django, protección de web_carros/, fusión y de
 
 R01 — COMPLETADA — Auditoría exhaustiva de web_carros/: inventario con referencias exactas, matriz de paridad de 55 filas, mapa de modelo de datos, registro de integraciones e informe de fase.
 
+R02 — COMPLETADA — Diseño de arquitectura y brechas: modelos propuestos, permisos, migraciones previstas y alcance de fases R03–R14 documentado en data-model-map.md.
+
 Las fases posteriores se añadirán aquí únicamente cuando estén verificadas.
 
 El historial detallado de las iniciativas anteriores permanece en Git y en los documentos de cierre.
@@ -368,27 +370,26 @@ No reabrir VINOVA NEXT salvo regresiones concretas.
 
 # 9. ROADMAP ACTIVA
 
-## FASE ACTIVA: R02 — ARQUITECTURA Y BRECHAS FUNCIONALES
+## FASE ACTIVA: R03 — CLIENTES E IDENTIFICACIÓN
 
 Objetivo:
 
-Comparar cada función original de la matriz de paridad con VINOVA PRO y definir la arquitectura concreta de las brechas pendientes.
+Expedientes de cliente con identificación ecuatoriana válida, normalizada y deduplicada, con auditoría de cambios.
 
 Bloques de trabajo:
 
-1. Tomar las 27 filas PENDIENTE de functional-parity-matrix.md.
-2. Para cada una: entidades, relaciones, modelo(s) Django nuevos o modificados, permisos, alcance de sucursal, ownership, módulo asociado y migraciones.
-3. Servicios y flujos (validadores, almacenamiento, generación de documentos, integraciones) con pruebas previstas.
-4. Poblar data-model-map.md con modelos propuestos y decisions.md con cada elección.
-5. Confirmar alcance de R03–R07 según brechas priorizadas.
+1. Validadores `validate_ec_cedula` / `validate_ec_ruc` en `apps/common/validators.py` con tests.
+2. `normalize_identification()` en `apps/common/normalization.py` (solo dígitos, strip).
+3. Aplicar en formularios/servicios de customers: alta y edición con chequeo difuso de duplicados.
+4. Auditoría de cambios de identificación con snapshot en `AuditLog`.
+5. Data migration de normalización de `identification_number` existentes (no destructiva).
 
 Criterios de cierre:
 
-- Cada fila PENDIENTE tiene diseño concreto (modelo/permiso/migración/prueba).
-- data-model-map.md incluye modelos propuestos de Django.
-- decisions.md registra decisiones de arquitectura de R02.
-- Sin cambios de código funcional (fase de diseño).
-- Pruebas: python manage.py check sin errores.
+- Cédulas/RUC inválidos rechazados en backend (alta y edición).
+- Duplicados exactos rechazados; candidatos difusos avisados sin fusión automática.
+- Todo cambio de identificación queda auditado.
+- Pruebas: `python manage.py check` + tests nuevos en customers/common en verde.
 - Commit local al cerrar la fase.
 
 ---

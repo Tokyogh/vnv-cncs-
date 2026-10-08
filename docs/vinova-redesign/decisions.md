@@ -22,3 +22,22 @@
 13. **PDF**: WeasyPrint es la referencia funcional; librería final por decidir en R10 (WeasyPrint vs ReportLab) según despliegue; storage privado ya existente en VINOVA PRO.
 14. **Módulos**: la referencia es monolítica; se diseña matriz ON/OFF configurable (R14) sin romper módulos actuales.
 15. **No copiar debilidades**: lista `S1–S22` de `reference-inventory.md` §13; cada nueva implementación debe superar la referencia, no reproducirla.
+
+## R02
+
+16. **Garaje = tabla `CustomerVehicle`**, no campo en `Vehicle`: un vehículo puede cambiar de titular sin destruir historial; historial técnico (`ServiceOrder`) nunca se traslada al nuevo dueño.
+17. **Códigos de vinculación = `VehicleLinkCode`** con constraint parcial (un código ACTIVO por vehículo), generación con `secrets`, revocación y snapshot de reversa; la cédula sola nunca prueba propiedad.
+18. **Vinculación transaccional**: canje con `transaction.atomic` + advisory lock (`common/db_locks.py`); sin doble canje posible.
+19. **Portal = nueva app `apps/portal`** (no ramificar `accounts`): módulo OPCIONAL con `portal.access`, reutilizando selectores existentes con ownership filter.
+20. **Avatar en `User` con adaptador de storage**: `STORAGE_BACKEND` local por defecto; Cloudinary solo si hay credenciales; nunca hardcodear secretos; sin fallback silencioso roto (advertencia + guardado local).
+21. **Validadores ecuatorianos en `common/validators.py`**: cédula/RUC como funciones puras con tests propios; `identification_number` sigue sin ser clave primaria.
+22. **Deduplicación por servicio + constraint**: unicidad exacta en BD (ya existe) + chequeo difuso en alta; nunca fusión automática de expedientes con conflictos.
+23. **Identificación auditada**: cualquier cambio de cédula/RUC genera `AuditLog` con snapshot antes/después; prohibidas las actualizaciones silenciosas.
+24. **Postventa ampliada, no recreada**: `ServiceOrder` gana recepción (km, fecha, combustible, diagnóstico) y anulación con motivo; se conserva `ServiceOrderHistory`.
+25. **Reglas de mantenimiento configurables** (`MaintenanceRule`) en lugar de tabla hardcodeada; cálculo derivado sin persistir estado derivado.
+26. **PDF de factura con WeasyPrint** (referencia real) + plantilla corporativa; storage privado ya existente en `documents`; autorización obligatoria en descarga; numeración ya única en VINOVA PRO (no copiar la débil de la referencia).
+27. **Manuales como `ReusableAsset` publicable por modelo de vehículo**, descargables solo con autorización (nunca enlaces estáticos públicos como la referencia).
+28. **Mapas: conservar MapTiler/MapLibre** (proveedor verificado) con clave pública restringible por dominio y fallback estático sin clave; coordenadas reales en `Branch`, nunca inventadas.
+29. **Módulos configurables en BD (`ModuleDefinition`)** manteniendo el override env actual para despliegues; módulo OFF = 404 + ausencia en navbar/search/Assist (no solo CSS).
+30. **F55 (preview 3D)**: reutilizar `VehicleResource` (ya valida glb/gltf/usdz) bajo módulo `three_d`; sin rediseño de UI en esta iniciativa.
+31. **Orden de fases confirmado**: R03 clientes → R04 avatar/storage → R05 búsqueda → R06 garaje → R07 portal; público (F23/F39/F51) en R13; integraciones (F41–F43) en R12/R13.
