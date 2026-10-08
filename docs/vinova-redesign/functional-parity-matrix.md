@@ -1,2 +1,2 @@
-﻿# Functional parity matrix - DRAFT
-> Pendiente completar en R01
+﻿# Functional parity matrix - R01 PENDING
+> Completar fila por fila durante R01

@@ -1,2 +1,3 @@
-﻿# Decisions - DRAFT
-> Pendiente completar en R01
+﻿@"
+# Decisions - R00 base
+> Decisiones, riesgos, desviaciones - R00 base

@@ -1,2 +1,2 @@
-﻿# Integrations register - DRAFT
-> Pendiente completar en R01
+﻿# Integrations register - R01 PENDING
+> Proveedores reales, claves, fallbacks - R01 PENDING

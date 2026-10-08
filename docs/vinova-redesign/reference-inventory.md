@@ -1,2 +1,2 @@
-﻿# Reference inventory (web_carros/) - DRAFT
-> SOLO LECTURA. Pendiente de auditoría exhaustiva (R01)
+﻿# Reference inventory (web_carros/) - R01 PENDING
+> SOLO LECTURA. Auditoría exhaustiva pendiente (R01)
