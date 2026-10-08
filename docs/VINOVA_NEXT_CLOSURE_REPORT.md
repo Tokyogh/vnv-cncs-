@@ -96,3 +96,19 @@ del staging.
 
 Se mantienen `TECHNICAL_UI_STATUS: PASS`, `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING` y
 `PUSH_AUTHORIZED: NO`.
+
+## Marca Staff y respaldo local `tilin/`
+
+Estado: **IMPLEMENTED / VERIFIED**.
+
+- La regla genérica `.sidebar .brand-block span` anulaba el `display: grid` del icono por mayor especificidad y
+  desalineaba el icono respecto del copy. Los selectores ahora se limitan a `.sidebar-brand-copy`; el enlace usa una
+  fila flex estable, el icono conserva 40×40 y el texto evita saltos de línea.
+- El conjunto icono + nombre enlaza mediante `{% url 'dashboard:home' %}` al index público `/`. Un usuario Staff
+  autenticado puede abrirlo sin redirección al panel ni pérdida de sesión, y conserva “Panel interno” para regresar al
+  router autorizado del dashboard.
+- Los 27 WebP de `static/img/vinova/` están versionados: nueve canónicos y 18 variantes responsive. No hay uso directo
+  de `tilin/` ni dependencia funcional de sus PNG; `collectstatic` resuelve los assets canónicos.
+- `tilin/` permanece intacto como respaldo local temporal y está oculto únicamente mediante `.git/info/exclude`, que
+  no se versiona. Es prescindible sólo después de que el propietario autorice expresamente su eliminación.
+- Evidencia privada Light/Dark desktop/móvil: `private/qa_reports/vinova-next/staff-brand-home-link/`.

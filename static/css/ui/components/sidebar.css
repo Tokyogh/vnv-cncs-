@@ -26,7 +26,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   border-radius: var(--radius);
   color: #fff;
 }
@@ -38,11 +40,19 @@
   outline-offset: 3px;
 }
 
-.sidebar-brand-copy { min-width: 0; }
+.sidebar-brand-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
 
 .sidebar .brand-mark {
   display: grid;
   place-items: center;
+  flex: 0 0 var(--space-40);
   width: var(--space-40);
   height: var(--space-40);
   border-radius: var(--radius);
@@ -52,8 +62,19 @@
   font-size: var(--fs-18);
 }
 
-.sidebar .brand-block strong { display: block; color: #fff; font-size: var(--fs-15); }
-.sidebar .brand-block span { display: block; color: #8fa8bc; font-size: var(--fs-12); }
+.sidebar .sidebar-brand-copy strong {
+  display: block;
+  color: #fff;
+  font-size: var(--fs-15);
+  line-height: 1.2;
+}
+
+.sidebar .sidebar-brand-copy > span {
+  display: block;
+  color: #8fa8bc;
+  font-size: var(--fs-12);
+  line-height: 1.2;
+}
 
 .sidebar-footer {
   flex: 0 0 auto;

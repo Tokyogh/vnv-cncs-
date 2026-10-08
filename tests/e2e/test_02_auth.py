@@ -51,10 +51,18 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         assert "Tunland" in self.page.locator("body").inner_text()
 
         brand = self.page.locator("#staff-sidebar .sidebar-brand-link")
-        assert brand.get_attribute("href") == "/dashboard/"
+        assert brand.get_attribute("href") == "/"
         brand.focus()
         assert brand.evaluate("element => document.activeElement === element")
-        brand.press("Enter")
+        brand.click()
+        self.page.wait_for_url(f"{self.live_server_url}/")
+        assert self.page.locator(".public-nav-actions .nav-staff").is_visible()
+        assert self.page.locator(".public-nav-actions .nav-login").count() == 0
+
+        panel_link = self.page.locator(".public-nav-actions .nav-staff")
+        panel_link.focus()
+        assert panel_link.evaluate("element => document.activeElement === element")
+        panel_link.press("Enter")
         self.page.wait_for_url(f"{self.live_server_url}/dashboard/")
         assert self.page.locator('#staff-sidebar .side-nav a[aria-current="page"]').inner_text().strip() == "Mi dashboard"
 
@@ -79,6 +87,39 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         assert self.page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
         )
+
+    def test_02d_staff_brand_alignment_responsive_light_dark(self):
+        self.login()
+        evidence_root = self.artifact_root / "staff-brand-home-link"
+
+        for theme in ("light", "dark"):
+            self.page.goto(f"{self.live_server_url}/dashboard/")
+            self.page.evaluate("value => localStorage.setItem('vinova-theme', value)", theme)
+            for width, height in ((1440, 900), (390, 844)):
+                self.page.set_viewport_size({"width": width, "height": height})
+                self.page.reload(wait_until="load")
+                if width <= 900:
+                    self.page.locator('[data-drawer-open="staff-sidebar"]').click()
+
+                brand = self.page.locator("#staff-sidebar .sidebar-brand-link")
+                mark = brand.locator(".brand-mark")
+                copy = brand.locator(".sidebar-brand-copy")
+                assert brand.is_visible()
+                assert brand.get_attribute("href") == "/"
+                assert mark.bounding_box()["width"] == 40
+                assert mark.bounding_box()["height"] == 40
+                assert abs(
+                    mark.bounding_box()["y"] + mark.bounding_box()["height"] / 2
+                    - (copy.bounding_box()["y"] + copy.bounding_box()["height"] / 2)
+                ) <= 1
+                assert copy.evaluate("element => element.scrollWidth <= element.clientWidth")
+                assert self.page.evaluate(
+                    "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+                )
+
+                evidence_dir = evidence_root / theme
+                evidence_dir.mkdir(parents=True, exist_ok=True)
+                self.page.screenshot(path=str(evidence_dir / f"{width}x{height}.png"), full_page=True)
 
     def test_02_authentication_and_internal_navigation(self):
         self.login()

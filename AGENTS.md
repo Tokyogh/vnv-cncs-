@@ -113,14 +113,14 @@ Comprobar siempre el estado actual del repositorio.
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: POST-N16 VISUAL CORRECTIONS COMPLETE
+CURRENT_PHASE: POST-N16 BRAND AND LOCAL ASSET BACKUP COMPLETE
 PHASE_STATUS: COMPLETED
-CURRENT_STEP: POST-N16-CLOSED
+CURRENT_STEP: POST-N16-BRAND-CLOSED
 
-LAST_COMPLETED: POST-N16 — Navegación activa, hero oscuro, iconos de acciones y marcas enlazadas corregidos y validados.
-RESUME: VINOVA NEXT N00-N16 y sus correcciones visuales post-cierre están técnicamente completas; la ROADMAP ACTIVA
-no tiene fases pendientes. Esperar la revisión visual humana y una instrucción expresa antes de cualquier push. No
-declarar VISUAL APPROVED sin aprobación.
+LAST_COMPLETED: POST-N16 BRAND — Marca Staff alineada y enlazada al Home público; respaldo tilin excluido localmente.
+RESUME: VINOVA NEXT N00-N16 y sus correcciones post-cierre están técnicamente completas; la ROADMAP ACTIVA no tiene
+fases pendientes. `tilin/` es un respaldo local temporal, intacto y prescindible sólo cuando el propietario autorice
+su eliminación. Esperar la revisión visual humana y una instrucción expresa antes de cualquier push.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PASS
@@ -239,6 +239,7 @@ N14 — COMPLETADA — Update Center autorizado y read-only muestra lifecycle, b
 N15 — COMPLETADA — QA full en PostgreSQL/Redis aislados: 9/9 gates, 2181 pytest y Chromium 29/29 PASS; sin warnings ni regresiones CRITICAL/HIGH/MEDIUM.
 N16 — COMPLETADA — Cierre técnico documentado, regresión y evidencia revisadas, roadmap vaciada y revisión visual humana pendiente.
 POST-N16 — COMPLETADA — Navegación pública persistente, hero dark continuo, nueve iconos de acciones y marcas Home/Dashboard validados en la matriz final.
+POST-N16 BRAND — COMPLETADA — Marca Staff alineada y enlazada al Home público con sesión preservada; 27 WebP versionados y tilin excluido sólo localmente.
 
 Cuando una fase termine, sustituir/añadir una sola línea.
 

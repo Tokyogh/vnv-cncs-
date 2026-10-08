@@ -58,6 +58,25 @@ def test_public_home_does_not_mark_a_navigation_section(client):
 
 
 @pytest.mark.django_db
+def test_authenticated_staff_user_can_open_public_home_without_losing_session(client, django_user_model):
+    user = django_user_model.objects.create_user(
+        username="staff-public-home",
+        email="staff-public-home@example.com",
+        password="x",
+        is_staff=True,
+    )
+    assign_role(user, code="staff_public_home", permission_codes=("dashboard.view",))
+    client.force_login(user)
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.context["user"] == user
+    assert b"Panel interno" in response.content
+    assert b"Ingresar" not in response.content
+
+
+@pytest.mark.django_db
 def test_internal_dashboard_requires_login(client):
     response = client.get("/dashboard/")
     assert response.status_code == 302
