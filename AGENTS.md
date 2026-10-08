@@ -169,17 +169,17 @@ Debe mantenerse único, actualizado y sin duplicados.
 
 CURRENT_INITIATIVE: VINOVA_PRO_FUNCTIONAL_REDESIGN
 
-CURRENT_PHASE: R01
+CURRENT_PHASE: R02
 
 PHASE_STATUS: IN_PROGRESS
 
-CURRENT_STEP: AUDITORIA_EXHAUSTIVA_WEB_CARROS_INVENTARIO
+CURRENT_STEP: DISENO_ARQUITECTURA_Y_MATRIZ_DE_BRECHAS
 
-LAST_COMPLETED: R00_REDESIGN_PREP
+LAST_COMPLETED: R01_REFERENCE_AUDIT
 
-RESUME: R00 verificada y cerrada con evidencia (docs/vinova-redesign/R00-baseline-report.md, commits R00, baseline Django check OK, 2180 tests passed con 5 fallos preexistentes documentados, web_carros/ excluida de git, AGENTS.md fusionado y depurado). Fase activa R01: auditoría exhaustiva de web_carros/. Inicio confirmado: reference-inventory.md todavía es esqueleto, por lo que la auditoría debe realizarse desde el principio. Trabajar por bloques: estructura/rutas, modelos, autenticación/roles, clientes/vehículos, postventa/mantenimientos, facturas/manuales/PDF, notificaciones/mapas/storage, templates/JS/filtros/validaciones. Actualizar docs/vinova-redesign/reference-inventory.md y functional-parity-matrix.md con referencias exactas (archivo+ruta+función) tras cada bloque, y hacer commits locales incrementales. No reimprimir archivos gigantes; usar búsquedas dirigidas.
+RESUME: R01 completada y verificada: los 8 ámbitos de web_carros/ auditados con referencias archivo:línea en docs/vinova-redesign/reference-inventory.md (§1-13, incluye 66 endpoints, 15+4 tablas, validadores cédula/RUC, guard de rol, S1-S22 de seguridad); functional-parity-matrix.md poblada con 55 filas (25 IMPLEMENTADO con evidencia Django, 27 PENDIENTE, 1 DESCARTADO_CON_MOTIVO); data-model-map.md e integrations-register.md completos; decisions.md con 15 decisiones; informe en phase-reports/R01-reference-audit.md; python manage.py check OK. Fase activa R02: arquitectura y brechas funcionales — tomar cada fila PENDIENTE de la matriz, definir entidades/relaciones/modelos Django nuevos/permisos/sucursales/ownership/módulos/migraciones/servicios/pruebas, y avanzar la columna "Equivalente VINOVA PRO" + "Adaptación necesaria" hacia diseño concreto; poblar data-model-map.md con modelos propuestos; decisions.md con cada elección. No reimprimir archivos gigantes; usar búsquedas dirigidas.
 
-NEXT_PHASE: R02
+NEXT_PHASE: R03
 
 PUSH_AUTHORIZED: NO
 
@@ -356,6 +356,8 @@ POST-N16 — COMPLETADA TÉCNICAMENTE — Correcciones de navegación, marca, ic
 
 R00 — COMPLETADA — Baseline Django, protección de web_carros/, fusión y depuración de AGENTS.md, documentación inicial y matriz esqueleto.
 
+R01 — COMPLETADA — Auditoría exhaustiva de web_carros/: inventario con referencias exactas, matriz de paridad de 55 filas, mapa de modelo de datos, registro de integraciones e informe de fase.
+
 Las fases posteriores se añadirán aquí únicamente cuando estén verificadas.
 
 El historial detallado de las iniciativas anteriores permanece en Git y en los documentos de cierre.
@@ -366,31 +368,28 @@ No reabrir VINOVA NEXT salvo regresiones concretas.
 
 # 9. ROADMAP ACTIVA
 
-## FASE ACTIVA: R01 — AUDITORÍA EXHAUSTIVA DEL PROYECTO ORIGINAL
+## FASE ACTIVA: R02 — ARQUITECTURA Y BRECHAS FUNCIONALES
 
 Objetivo:
 
-Inventariar web_carros/ con referencias exactas y cubrir todos los ámbitos listados en R01 (sección 10).
+Comparar cada función original de la matriz de paridad con VINOVA PRO y definir la arquitectura concreta de las brechas pendientes.
 
 Bloques de trabajo:
 
-1. Estructura, rutas y URLs.
-2. Modelos y relaciones.
-3. Autenticación, roles y permisos.
-4. Clientes, cédula/RUC y vehículos.
-5. Postventa y mantenimientos.
-6. Facturas, manuales y generación PDF.
-7. Notificaciones, mapas y almacenamiento externo.
-8. Templates, JavaScript, filtros y validaciones.
+1. Tomar las 27 filas PENDIENTE de functional-parity-matrix.md.
+2. Para cada una: entidades, relaciones, modelo(s) Django nuevos o modificados, permisos, alcance de sucursal, ownership, módulo asociado y migraciones.
+3. Servicios y flujos (validadores, almacenamiento, generación de documentos, integraciones) con pruebas previstas.
+4. Poblar data-model-map.md con modelos propuestos y decisions.md con cada elección.
+5. Confirmar alcance de R03–R07 según brechas priorizadas.
 
 Criterios de cierre:
 
-- reference-inventory.md completo con archivo + ruta + función por cada bloque.
-- functional-parity-matrix.md poblada con estados reales.
-- integrations-register.md y data-model-map.md actualizados.
-- Todos los ámbitos de R01 auditados al menos una vez.
-- Commit local incremental tras cada bloque.
-- Pruebas: django check sin errores (no requiere suite completa).
+- Cada fila PENDIENTE tiene diseño concreto (modelo/permiso/migración/prueba).
+- data-model-map.md incluye modelos propuestos de Django.
+- decisions.md registra decisiones de arquitectura de R02.
+- Sin cambios de código funcional (fase de diseño).
+- Pruebas: python manage.py check sin errores.
+- Commit local al cerrar la fase.
 
 ---
 
