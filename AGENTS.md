@@ -109,22 +109,38 @@ Referencia histórica de cierre de auditoría conocida:
 No asumir que sigue siendo HEAD.
 Comprobar siempre el estado actual del repositorio.
 
+## VINOVA PRO FUNCTIONAL REDESIGN (R00–R16)
+
+Iniciativa autorizada mediante orden de ejecución expresa del usuario.
+
+Transformación funcional profunda con `./web_carros/` como referencia de solo
+lectura: auditoría de paridad, identidad cédula/RUC, expedientes, avatar,
+portal del cliente, garaje y vinculación, postventa, manuales, facturación
+documental, notificaciones, mapas/storage y sitio público modular.
+
+- Reglas normativas del programa: PARTE B de este archivo (§B.0–B.8).
+- Fases y checkpoint: §43 ROADMAP ACTIVA y §4 ESTADO DE EJECUCIÓN.
+- VINOVA NEXT (N00–N16 + post-cierre) permanece COMPLETADA; no reabrirlo.
+- El checklist "Definition of Done" de VINOVA NEXT (§49) sigue vigente para su
+  alcance; el programa de rediseño añade sus propios criterios en §B.8.
+
 ---
 
 # 4. ESTADO DE EJECUCIÓN
 
-CURRENT_PHASE: POST-N16 HERO PHOTO GEOMETRY COMPLETE
-PHASE_STATUS: COMPLETED
-CURRENT_STEP: POST-N16-HERO-PHOTO-GEOMETRY-CLOSED
+CURRENT_PHASE: R00
+PHASE_STATUS: IN_PROGRESS
+CURRENT_STEP: R00-BASELINE-EN-CURSO
 
 LAST_COMPLETED: POST-N16 HERO PHOTO GEOMETRY — Capa absoluta y máscara alfa directa validadas en Light/Dark responsive.
-RESUME: VINOVA NEXT N00-N16 y sus correcciones post-cierre están técnicamente completas; la ROADMAP ACTIVA no tiene
-fases pendientes. `tilin/` es un respaldo local temporal, intacto y prescindible sólo cuando el propietario autorice
-su eliminación. En escritorio, la fotografía del Hero Home cubre el hero como capa absoluta y recibe directamente una
-máscara alfa progresiva; VISUAL_APPROVED continúa en NO. Esperar una instrucción expresa antes de cualquier push.
+RESUME: Orden de ejecución del programa de rediseño recibida. AGENTS.md fusionado (Parte I intacta + Parte B normativa),
+`web_carros/` excluido del staging vía .git/info/exclude. R00 en curso: baseline Django (check/migraciones/tests),
+documentación docs/vinova-redesign/ y matriz inicial; después continuar con R01 (auditoría exhaustiva de la referencia)
+sin editar `web_carros/`. VINOVA NEXT permanece cerrado. `tilin/` intacto. VISUAL_APPROVED NO, sin push.
 
 PUSH_AUTHORIZED: NO
 TECHNICAL_UI_STATUS: PASS
+FUNCTIONAL_PARITY: NOT_AUDITED
 VISUAL_APPROVED: NO
 FINAL_HUMAN_REVIEW: PENDING
 
@@ -1432,7 +1448,45 @@ AGENTS.md es una línea en HISTORIAL COMPACTO.
 
 ---
 
-SIN FASES PENDIENTES.
+## FASE ACTIVA — R00 | Baseline, alcance y protección de fuentes
+
+**Estado:** EN_CURSO (orden de ejecución recibida).
+
+**Objetivo:** establecer línea base segura sin modificar comportamiento.
+
+**Acciones:**
+- Localizar proyecto Django, `AGENTS.md` existente y `web_carros/` en la raíz. ✔
+- Fusionar este AGENTS con las reglas permanentes existentes, sin reemplazar historial ni perder decisiones. ✔
+- Comprobar estado de rama y cambios sin revelar archivos sensibles. ✔
+- Confirmar referencia solo lectura, exclusión de staging y rutas seguras de exploración. ✔
+- Levantar inventario inicial de módulos, permisos, rutas y tests existentes.
+- Crear carpeta de documentación y matriz inicial, sin copiar bases de datos ni secretos.
+- Establecer pruebas base y registrar riesgos.
+
+**Criterios de cierre:** referencia protegida, baseline reproducible, roadmap/checkpoint persistidos, alcance validado, sin alteración funcional ni push.
+
+**Cola pendiente de R00:** inventario inicial + `docs/vinova-redesign/` + baseline (check, migraciones, tests) + riesgos + informe + commit.
+
+---
+
+## COLA DE FASES — RESUMEN (NO CONSUMIR HASTA ACTIVAR)
+
+- **R01 — Auditoría completa de `web_carros/`:** rutas, modelos, formularios, servicios, templates, JS, permisos, filtros, APIs, factura, mapas, storage y casos borde; inventario con referencias exactas.
+- **R02 — Brechas y arquitectura Django:** matriz de paridad, entidades y relaciones, módulos ON/OFF, políticas de acceso, migraciones seguras, contratos de integración y pruebas.
+- **R03 — Identidad y expedientes:** cédula/RUC, normalización, validación, deduplicación, cuentas vs. clientes, cambios auditados y permisos.
+- **R04 — Avatar y perfil global:** foto de perfil, menús en todas las navbars autenticadas, edición, accesibilidad, validación y almacenamiento desacoplado.
+- **R05 — Gestión Staff y búsqueda unificada:** consulta por cédula/RUC, placa, VIN, nombre, correo, teléfono; filtros, paginación, ámbito de sucursal y auditoría.
+- **R06 — Vehículos, garaje y vinculación:** identidad de unidad, fotos, códigos privados, propiedad, transferencia, archivo y permisos.
+- **R07 — Portal del cliente:** panel, Mi garaje, detalle, actividad, documentos, navegación y paridad funcional de la referencia.
+- **R08 — Postventa núcleo:** recepción, órdenes, estados, trabajos, kilometraje, responsables, cierre e historial técnico.
+- **R09 — Postventa cliente y documentos:** historial publicado, próximos servicios informativos, manuales, adjuntos y control de visibilidad.
+- **R10 — Facturación documental:** plantilla corporativa, líneas/impuestos, PDF, numeración, almacenamiento, filtros, anulaciones y acceso privado; sin SRI.
+- **R11 — Notificaciones:** bandeja, contador navbar, preferencias, lectura, archivado y eventos de negocio autorizados.
+- **R12 — Integraciones externas:** proveedor real de storage, fotos de perfil y documentos; proveedor real de mapas, sucursales, cuotas, fallbacks y pruebas.
+- **R13 — Sitio público modular:** index breve, páginas separadas equivalentes a referencia, navbar actual intacta, hero congelado, rutas/SEO y CSS modular.
+- **R14 — Integración Staff y dashboards:** permisos, navegación, indicadores, módulos ON/OFF, búsqueda universal y coherencia entre áreas.
+- **R15 — QA integral:** regresión, seguridad, permisos, datos, performance, Playwright Light/Dark responsive, migraciones y paridad funcional por fila.
+- **R16 — Cierre y entrega:** informe final, pendientes reales, capturas, instrucciones de configuración, checklist humano y commits locales; sin push ni aprobación ficticia.
 
 ---
 
@@ -1595,3 +1649,180 @@ Seguridad, modularidad, mantenibilidad y experiencia de usuario tienen la
 misma importancia.
 
 Continuar autónomamente hasta terminar la ROADMAP ACTIVA.
+
+---
+
+# PARTE B - PROGRAMA VINOVA_PRO_FUNCTIONAL_REDESIGN (REGLAS DEL REDISEÑO)
+
+> Fusionado por orden de ejecución del usuario. Regla de integridad: no reemplazar Parte I.
+> Fases R00-R16: ver §43 ROADMAP ACTIVA (consumible). Checkpoint: §4. Historial: §6. Autoridad: §7.
+> En conflicto prevalece la restricción más protectora. La Parte I permanece intacta.
+
+## B.0. Misión y alcance
+
+Evolucionar VINOVA PRO, plataforma empresarial automotriz en **Django**, hacia una solución integral de concesionaria con **postventa como eje funcional**, portal del cliente, expedientes, búsqueda por cédula/RUC, garaje, historial, documentación, facturación documental, notificaciones, fotografías de perfil, mapas, almacenamiento externo y sitio público reorganizado.
+
+`web_carros/` es el **proyecto de referencia funcional**: inspeccionar exhaustivamente su comportamiento, rutas, modelos, servicios, plantillas, JS, permisos, validaciones, flujos, proveedores y dependencias. Preservar la experiencia y lógica de negocio útil con **paridad funcional verificable**, pero adaptar a arquitectura Django, seguridad, modelo de datos y estilo visual corporativo actual. No trasplantar ciegamente código de otro framework ni copiar prácticas inseguras. Revisar autoría/licencia antes de copiar código literal; si no hay autorización clara, reimplementar el comportamiento.
+
+**Orden de ejecución recibida:** el trabajo avanza fase por fase según §43 ROADMAP ACTIVA, con autonoma íntegra (§B.3) e informe por fase (§B.8).
+
+## B.1. Límites no negociables
+
+1. **Single-tenant:** una instalación por organización; varias sucursales, empleados, clientes y roles. No introducir multi-tenancy.
+2. **Django como sistema de verdad:** reutilizar modelos, servicios, migraciones, permisos, autenticación y módulos existentes; no crear una segunda aplicación independiente ni integrar Flask en producción.
+3. **Módulos ON/OFF reales:** postventa/mantenimiento y 3D pueden desactivarse por instalación. Postventa es protagonista cuando está activa. Aplicar flags en vistas, servicios, menús, API, consultas y pruebas; no solo ocultar botones.
+4. **Permisos por rol + capacidad + sucursal + propiedad:** acceso mínimo necesario. No confiar en filtros del frontend. El cliente solo ve recursos que le correspondan; Staff solo ve lo permitido por su ámbito.
+5. **Identidad corporativa actual:** formal, sobria, minimalista, de oficina, responsive, Light/Dark. Prohibidos neón, glow, cyberpunk, gamer, RGB, efectos futuristas y CSS monolítico.
+6. **Navbar pública actual se conserva** en estructura, estilo y comportamiento, salvo integración cuidadosa de avatar/menú autenticado. No rediseñar logotipo ni iconos de acciones rápidas.
+7. **Hero Home congelado:** el usuario decidió abandonar temporalmente el problema de difuminado. No reabrirlo, reescribirlo ni alterar sus estilos/imagen salvo autorización explícita. La reorganización del index no autoriza rediseñar el hero.
+8. **No activar integración SRI** ni presentar un PDF como factura electrónica autorizada. Facturación interna/documental, con arquitectura preparada para futura integración fiscal independiente.
+9. **Sin recordatorios automáticos universales** de mantenimiento/kilometraje, sin chat/WhatsApp interno, sin funciones de pago no autorizadas. Notificaciones solo por eventos y reglas realmente habilitadas.
+10. **No push ni despliegue** sin autorización. No asumir aprobación visual. Conservar `VISUAL_APPROVED: NO`, `FINAL_HUMAN_REVIEW: PENDING`, `PUSH_AUTHORIZED: NO`.
+11. No alterar ni leer `nd.txt`, ni imprimir su nombre en informes o comandos exploratorios. No inspeccionar `.env`, claves, tokens, archivos privados, bases de datos o respaldos de la referencia. No borrar `tilin/`.
+12. No ejecutar `git clean`, `git reset --hard`, `git push --force`, `git push --force-with-lease`, `docker compose down -v` ni comandos destructivos equivalentes. Preservar cambios no confirmados.
+13. **Una sola herramienta editando a la vez:** nunca ejecutar Codex y OpenCode simultáneamente sobre el mismo repositorio.
+
+## B.2. Ubicación de fuentes y protección de la referencia
+
+- Raíz de trabajo: carpeta actual de VINOVA PRO (identificarla con `pwd` y estructura del proyecto; no suponer una ruta absoluta).
+- Referencia: `./web_carros/`. Si no existe, **detenerse y solicitar confirmación**, no descargar otra versión ni inventar rutas.
+- `web_carros/` es **SOLO LECTURA**: no editar, formatear, migrar, instalar dependencias dentro de ella, ejecutar su aplicación contra datos reales ni hacer commits allí.
+- La referencia **no debe incluirse en los commits de VINOVA PRO**. Si aparece como untracked, evitar `git add .`; usar staging selectivo. Puede añadirse una exclusión estrictamente local a `.git/info/exclude` cuando sea apropiado, sin tocar archivos personales ni alterar el repositorio compartido.
+- Examinar selectivamente archivos de código y documentación públicos: Python, HTML, CSS, JS, manifiestos y configuración no sensible. Excluir `nd.txt`, `.env*`, `*.sqlite*`, `*.db`, `*.sql`, backups, `media/`, `uploads/`, `private/`, llaves, credenciales, sesiones y archivos binarios de usuarios.
+- No copiar datos de clientes, números de cédula reales, facturas, imágenes privadas, claves API ni respaldos desde `web_carros/`.
+- Si un servicio externo necesita credenciales, definir variables de entorno y un contrato de configuración; solicitar al usuario que las configure de forma segura, sin pedirlas en el chat ni almacenarlas en Git.
+
+## B.3. Metodología autónoma y protección del progreso
+
+### Antes de cada fase
+
+1. Leer este documento y el `AGENTS.md` vigente, checkpoint y reglas permanentes; revisar la fase activa.
+2. Verificar rama, cambios locales y últimos commits **sin exponer archivos sensibles**. Preservar cualquier trabajo ajeno.
+3. Consultar el inventario funcional, mapa de equivalencias y decisiones previas.
+4. Identificar dependencias y establecer pruebas de aceptación concretas antes de editar.
+5. Limitar la fase a un conjunto coherente de módulos, migraciones, templates y CSS/JS propios.
+
+### Durante la fase
+
+- Avanzar autónomamente sin preguntas triviales; detenerse solo ante bloqueos reales, ambigüedad de negocio, credenciales, acciones destructivas o cambios irreversibles.
+- Preferir componentes y servicios reutilizables. Separar vistas, formularios, validadores, modelos, servicios, selectores, políticas de permisos, templates, CSS y JS por responsabilidad.
+- Evitar `views.py`, `services.py`, `styles.css` o `script.js` gigantes; refactorizar sin romper APIs públicas.
+- Preservar datos existentes: migraciones aditivas, reversibles cuando sea posible, y plan de backfill. No destruir ni reescribir históricos silenciosamente.
+- Nunca marcar una característica como implementada solo porque aparece visualmente: verificar backend, permisos, persistencia, errores y pruebas.
+- Si el repositorio de referencia contiene una conducta insegura, reproducir la intención funcional, **no la vulnerabilidad**, y registrar la desviación.
+
+### Cierre de cada fase
+
+1. Ejecutar tests específicos, Django check, linters pertinentes y pruebas de permisos; Playwright visual donde aplique.
+2. Revisar `git diff` y comprobar que **no** se incluyen `web_carros/`, secretos, datos, capturas privadas ni cambios fuera del alcance.
+3. Crear **commit local selectivo** con mensaje claro solo si la fase está completa y las pruebas pasan.
+4. Registrar un informe breve con archivos, decisiones, pruebas, incidencias y commit en `docs/vinova-redesign/`.
+5. **Consumir la fase:** eliminar su descripción detallada de la sección `FASE ACTIVA` de este AGENTS; agregar una línea compacta a `HISTORIAL`; mover la siguiente fase de la cola a `FASE ACTIVA`; actualizar `CURRENT_PHASE`, `CURRENT_STEP`, `RESUME`.
+6. No borrar reglas permanentes, fases futuras, decisiones históricas ni evidencias. No declarar aprobación visual ni hacer push.
+7. Si una fase queda bloqueada, conservarla activa y registrar exactamente qué falta para reanudar, sin inventar un PASS.
+
+## B.4. Inventario y paridad funcional: contrato obligatorio
+
+Antes de implementar, generar y mantener:
+
+- `docs/vinova-redesign/reference-inventory.md`: **inventario exhaustivo** de `web_carros/`, incluyendo árbol de módulos, rutas, templates, modelos, servicios, JS, validadores, filtros, eventos, APIs, integraciones y operaciones CRUD.
+- `docs/vinova-redesign/functional-parity-matrix.md`: una fila por función, con `ID`, archivo/ruta de origen, actor, precondiciones, datos, reglas, permisos, efectos, UI, estado actual VINOVA PRO, adaptación Django, pruebas y estado `PENDIENTE | EN_PROGRESO | IMPLEMENTADO | VALIDADO | DESCARTADO_CON_MOTIVO`.
+- `docs/vinova-redesign/data-model-map.md`: equivalencias y diferencias entre entidades de referencia y Django, claves, cardinalidades, ownership, constraints, índices y migraciones.
+- `docs/vinova-redesign/integrations-register.md`: proveedor real, endpoint, finalidad, dependencias, credenciales necesarias, privacidad, costos, cuotas, fallback y pruebas. **No adivinar proveedor de mapas o almacenamiento.**
+- `docs/vinova-redesign/decisions.md`: decisiones, riesgos, desviaciones de paridad, aprobaciones pendientes.
+
+Auditar también **funciones poco visibles**: búsqueda por cédula/RUC, validación y deduplicación, cambio de documento, perfiles, avatar, códigos de vinculación, transferencia de titularidad, vehículo archivado, búsqueda por placa/VIN, filtros Staff, mantenimientos, próximos servicios, manuales, facturas, notificaciones, lectura/ocultación, auditoría, permisos, documentos, formularios, mensajes de error y navegación.
+
+**No declarar «toda la lógica replicada» hasta que cada fila de la matriz tenga resultado probado o descarte justificado.** Distinguir lo realmente existente en la referencia de propuestas nuevas.
+
+## B.5. Reglas funcionales transversales
+
+### B.5.1 Cuentas, clientes e identidad
+
+- Separar `User` (autenticación), `CustomerProfile`/expediente (persona o entidad), y `VehicleOwnership`/vinculación. No usar cédula como PK, secreto o prueba suficiente de titularidad.
+- Identificación ecuatoriana: cédula/RUC, normalización, validación según tipo y reglas aplicables; permitir excepciones justificadas para extranjeros/pasaportes cuando el negocio lo requiera. Evitar asumir que todos son personas naturales.
+- Detectar duplicados por documento normalizado y resolver conflictos con permisos y auditoría. No fusionar automáticamente expedientes históricos.
+- Staff: búsqueda exacta por cédula/RUC y filtros por nombre, correo, teléfono, placa, VIN, sucursal y estado, sujetos a permisos. Paginación, índices, orden, rate limiting y resultados minimizados.
+- Acceso por cédula no equivale a autorización. Enmascarar datos sensibles en listados cuando corresponda; registrar accesos y modificaciones relevantes.
+
+### B.5.2 Fotografías de perfil y navegación
+
+- Avatar visible en **todas las navbars autenticadas**: sitio público cuando hay sesión, portal cliente y Staff. Mantener accesibilidad, menú y navegación actuales.
+- Subir, recortar si procede, sustituir y eliminar; avatar de reserva con iniciales. Validar tipo real de archivo, tamaño, dimensiones, procesar imágenes, evitar SVG ejecutable y nombres de archivo inseguros.
+- El almacenamiento externo se implementará mediante adaptador de Django y proveedor **confirmado** en la referencia; separar avatar público de documentos privados, manejar fallos, URLs, permisos y eliminación.
+
+### B.5.3 Garaje, vehículos y propiedad
+
+- Cada vehículo tendrá identidad técnica estable (VIN/chasis cuando exista, placa con historial si cambia, marca, modelo, versión, año, motor, imágenes, estado y sucursal según proceda).
+- Distinguir vehículo de inventario, vehículo vendido y vehículo atendido en taller; evitar duplicación de la misma unidad.
+- Vínculo cliente–vehículo con estado, fechas, rol de titular/usuario autorizado y trazabilidad; soportar cambio de propietario sin perder historial técnico ni filtrar documentos privados del propietario anterior.
+- Activación por código: tokens aleatorios no predecibles, expiración, un solo uso cuando aplique, revocación, intentos limitados, validación de identidad y auditoría.
+- Portal cliente: resumen, Mi garaje, detalle/fotos, historial, próximos servicios informativos, manuales, facturas/documentos, notificaciones y perfil.
+
+### B.5.4 Postventa operativa
+
+- Flujo real: recepción → identificación cliente/vehículo → orden de servicio → diagnóstico/observaciones → trabajo y repuestos/servicios → cierre → historial → documentación/factura → consulta del cliente.
+- Adaptar exactamente los estados y transiciones verificados de `web_carros/` cuando sean válidos; documentar extensiones necesarias.
+- Registros con fecha, sucursal, responsable, kilometraje, descripción, trabajos, costos, adjuntos y cambios auditados; no permitir alteraciones silenciosas de servicios cerrados.
+- Cliente consulta registros publicados/autorizados; no edita datos oficiales. No generar recordatorios universales automáticos.
+- El módulo debe poder apagarse sin romper ventas, perfiles, navegación ni expedientes.
+
+### B.5.5 Facturación documental y archivos
+
+- Auditar completamente el generador, plantilla y servicio de facturas de `web_carros/`; replicar comportamiento útil con Django.
+- Plantilla corporativa reusable para PDF: datos del emisor y sucursal, cliente, cédula/RUC, fecha, numeración interna, conceptos, cantidades, precios `Decimal`, descuentos, impuestos configurables, totales, vehículo/orden y notas.
+- Generación transaccional, numeración consistente, snapshots inmutables de datos emitidos, estados, anulaciones/correcciones trazables; evitar colisiones y doble emisión.
+- Almacenar metadatos en DB y PDF/adjuntos en almacenamiento autorizado; acceso privado con comprobación de propiedad/permiso, descarga segura, retención y copias de seguridad.
+- **No declarar validez tributaria electrónica ni autorización SRI.** El usuario debe aprobar una fase fiscal independiente si se requiere emisión oficial.
+- Manuales y documentos: versionado, tipo, modelo/vehículo, permisos, tamaño, MIME real, acceso seguro y auditoría.
+
+### B.5.6 Notificaciones
+
+- Bandeja con contador no leído, listado, detalle, marcar leído, marcar todas, ocultar/archivar cuando la referencia lo permita, preferencias y enlaces al recurso autorizado.
+- Eventos desde operaciones reales; emisión idempotente, aislamiento por destinatario y controles de permisos. No divulgar datos personales en avisos públicos.
+- Sin canal WhatsApp/chat interno ni recordatorios universales de kilometraje o fecha no aprobados.
+
+### B.5.7 Mapas y ubicaciones
+
+- Identificar proveedor/API **real** de `web_carros/`, condiciones de uso, geocodificación, rutas, marcadores y claves; no asumir Google Maps ni otra plataforma sin evidencia.
+- Integrar ubicación de sucursales y mapa de contacto/servicios, enlaces a navegación y fallback accesible si falla API, faltan claves o se supera cuota.
+- No exponer claves privadas ni ubicación sensible de clientes; usar coordenadas de sedes verificadas y respetar consentimiento si se solicita geolocalización.
+
+### B.5.8 Sitio público e identidad visual
+
+- Conservar navbar actual. Reducir el index a portada breve y útil: hero existente **sin rediseñarlo**, destacados moderados, acceso claro a catálogo y postventa y CTA.
+- Páginas independientes: Inicio, Vehículos/Catálogo, Servicios/Postventa, Nosotros y Contacto/Ubicaciones. Revisar qué rutas ya existen y **reutilizarlas**, no duplicarlas.
+- Tomar estructura funcional y contenido útil de la referencia, cambiando CSS al lenguaje corporativo actual; no copiar su estética anterior.
+- CSS tokenizado y por componente/página; JS modular, templates parciales, accesibilidad, responsive y Light/Dark. Preservar rutas públicas y SEO mediante redirecciones si cambia una URL.
+
+## B.6. Seguridad, privacidad y calidad
+
+- Usar ORM y consultas parametrizadas; nunca concatenar SQL con entrada de usuarios.
+- Escapar HTML, usar CSRF, validación de formularios/serializadores, permisos por objeto, límites de carga y protección contra IDOR, XSS, archivos maliciosos y fuerza bruta.
+- Datos de cédula/RUC, facturas y documentos: minimización, control de acceso, auditoría, políticas de retención y tratamiento conforme al marco de protección de datos aplicable en Ecuador; no registrar datos completos innecesariamente en logs.
+- Tests de aislamiento entre clientes, sucursales y roles, módulos desactivados, documentos privados, emisión duplicada, transferencia de titularidad, cambios de identificación, fallos de APIs y búsquedas masivas.
+- Mantener pruebas existentes verdes. Ejecutar Django check, tests dirigidos, linters, Playwright cuando proceda y verificar Light/Dark y 1440×900, 1366×768, 1024×768, 768×1024, 390×844.
+- Diferenciar PASS técnico de aceptación humana: capturas y reportes no implican `VISUAL_APPROVED: YES`.
+
+
+## B.7. Plan de fases (R00-R16)
+
+Las fases R00-R16 se gestionan EXCLUSIVAMENTE en §43 ROADMAP ACTIVA de la Parte I
+(regla consumible §5): fase activa con detalle y cola resumida. Al cerrar una fase: eliminarla
+de §43, añadir UNA línea a §6 HISTORIAL COMPACTO y actualizar §4 ESTADO DE EJECUCIÓN.
+
+## B.8. Formato de informe al usuario por fase
+
+Responder en español, de manera clara y verificable:
+
+1. **Fase y estado:** completada, parcial o bloqueada.
+2. **Referencia verificada:** qué rutas/archivos/comportamientos de `web_carros/` se estudiaron, sin divulgar secretos.
+3. **Cambios realizados:** módulos y comportamiento, diferenciando paridad de mejoras nuevas.
+4. **Pruebas:** comandos, resultados, fallos y límites de verificación.
+5. **Datos y seguridad:** migraciones, permisos, privacidad, almacenamiento y riesgos.
+6. **Git:** commit local si procede; nunca push no autorizado.
+7. **Checkpoint:** fase consumida, siguiente fase y tarea exacta para reanudar.
+8. **Aprobación humana:** dejar explícito lo que todavía no ha sido revisado visualmente.
+
+**Principio final:** VINOVA PRO debe operar como una concesionaria real, no como una colección de pantallas. Cada dato y acción debe tener propietario, ámbito, trazabilidad, persistencia, permisos, pruebas y una utilidad empresarial demostrable.
+
