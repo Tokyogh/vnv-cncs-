@@ -1,4 +1,4 @@
-﻿# VINOVA PRO â€” AGENTS.md
+# VINOVA PRO â€” AGENTS.md
 
 > ConstituciÃ³n tÃ©cnica, roadmap activa y estado de ejecuciÃ³n de VINOVA PRO.
 >
@@ -1825,4 +1825,3 @@ Responder en espaÃ±ol, de manera clara y verificable:
 8. **AprobaciÃ³n humana:** dejar explÃ­cito lo que todavÃ­a no ha sido revisado visualmente.
 
 **Principio final:** VINOVA PRO debe operar como una concesionaria real, no como una colecciÃ³n de pantallas. Cada dato y acciÃ³n debe tener propietario, Ã¡mbito, trazabilidad, persistencia, permisos, pruebas y una utilidad empresarial demostrable.
-
