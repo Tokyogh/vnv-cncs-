@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404
 from apps.common.search import clean_search_query
 from apps.common.modules import is_module_enabled
 from apps.customers.models import Customer
+from apps.documents.models import PrivateDocument, ReusableAsset
 from apps.post_sales.models import ServiceOrder
 from apps.vehicles.models import CustomerVehicle, VehicleMedia, VehiclePartSpecification
 
@@ -32,6 +33,8 @@ def portal_dashboard_data(customer: Customer) -> dict:
     data = {
         "vehicle_count": active_links.count(),
         "recent_vehicles": list(active_links[:3]),
+        "document_count": portal_private_documents_queryset(customer).count(),
+        "manual_count": portal_manuals_queryset(customer).count(),
     }
     if is_module_enabled("post_sales"):
         service_orders = portal_service_orders_queryset(customer)
@@ -109,3 +112,64 @@ def portal_service_order_detail(*, customer: Customer, order_pk: int) -> Service
         portal_service_orders_queryset(customer).prefetch_related("history"),
         pk=order_pk,
     )
+
+
+def portal_private_documents_queryset(customer: Customer):
+    """Documents explicitly assigned to the customer or generic to a currently owned vehicle.
+
+    A document assigned to a previous customer never follows the vehicle to its new
+    owner. Customer-specific documents remain in that customer's personal record.
+    """
+    return (
+        PrivateDocument.objects.filter(is_deleted=False, status=PrivateDocument.Status.ACTIVE)
+        .filter(
+            Q(customer=customer)
+            | Q(
+                customer__isnull=True,
+                vehicle__customer_links__customer=customer,
+                vehicle__customer_links__is_active=True,
+                vehicle__is_deleted=False,
+            )
+        )
+        .select_related("category", "branch", "vehicle", "vehicle__brand", "vehicle__model", "sale")
+        .distinct()
+        .order_by("-created_at", "-id")
+    )
+
+
+def portal_private_document_detail(*, customer: Customer, document_pk: int) -> PrivateDocument:
+    return get_object_or_404(portal_private_documents_queryset(customer), pk=document_pk)
+
+
+def portal_manuals_queryset(customer: Customer):
+    active_links = CustomerVehicle.objects.filter(
+        customer=customer,
+        is_active=True,
+        vehicle__is_deleted=False,
+    ).select_related("vehicle")
+    model_scope = Q(pk__in=[])
+    for link in active_links:
+        vehicle = link.vehicle
+        match = Q(vehicle_model_id=vehicle.model_id) & (
+            Q(vehicle_year__isnull=True) | Q(vehicle_year=vehicle.year)
+        )
+        if vehicle.branch_id:
+            match &= Q(branch__isnull=True) | Q(branch_id=vehicle.branch_id)
+        else:
+            match &= Q(branch__isnull=True)
+        model_scope |= match
+    return (
+        ReusableAsset.objects.filter(
+            model_scope,
+            is_deleted=False,
+            is_active=True,
+            asset_type=ReusableAsset.AssetType.MANUAL,
+            visibility=ReusableAsset.Visibility.PUBLIC,
+        )
+        .select_related("vehicle_model", "vehicle_model__brand", "branch")
+        .order_by("vehicle_model__brand__name", "vehicle_model__name", "vehicle_year", "title")
+    )
+
+
+def portal_manual_detail(*, customer: Customer, asset_pk: int) -> ReusableAsset:
+    return get_object_or_404(portal_manuals_queryset(customer), pk=asset_pk)

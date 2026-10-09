@@ -32,6 +32,7 @@
       <span class="eyebrow">{{ asset.get_asset_type_display }} · {{ asset.get_visibility_display }}</span>
       <h2>{{ asset.title }}</h2>
       <p>{{ asset.description|truncatechars:100|default:'Sin descripción.' }}</p>
+      {% if asset.vehicle_model %}<p class="muted">{{ asset.vehicle_model }} · {{ asset.vehicle_year|default:'Todos los años' }}</p>{% endif %}
       <div class="asset-meta"><span>{{ asset.size_bytes|filesizeformat }}</span><span>{{ asset.created_at|date:'d/m/Y' }}</span></div>
       <a class="btn btn-secondary" href="{% url 'documents_internal:asset_detail' asset.pk %}">Gestionar</a>
     </article>

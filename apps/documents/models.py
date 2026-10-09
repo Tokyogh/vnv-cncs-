@@ -69,12 +69,21 @@ class ReusableAsset(TimeStampedModel, SoftDeleteModel):
     size_bytes = models.PositiveBigIntegerField(default=0)
     extension = models.CharField(max_length=20, blank=True, db_index=True)
     branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.SET_NULL, related_name="reusable_assets")
+    vehicle_model = models.ForeignKey(
+        "vehicles.VehicleModel",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reusable_assets",
+    )
+    vehicle_year = models.PositiveSmallIntegerField(null=True, blank=True, db_index=True)
     uploaded_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="uploaded_reusable_assets")
     is_active = models.BooleanField(default=True, db_index=True)
 
     class Meta:
         indexes = [
             models.Index(fields=["asset_type", "visibility", "is_active"]),
+            models.Index(fields=["vehicle_model", "vehicle_year", "asset_type"]),
             models.Index(fields=["file_hash", "asset_type"]),
             models.Index(fields=["created_at"]),
         ]

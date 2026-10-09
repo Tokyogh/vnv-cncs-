@@ -30,7 +30,9 @@ def allowed_document_branch_ids(user) -> set[int]:
 
 
 def reusable_assets_queryset(*, query="", asset_type="", visibility="", user=None):
-    qs = ReusableAsset.objects.filter(is_deleted=False).select_related("branch", "uploaded_by")
+    qs = ReusableAsset.objects.filter(is_deleted=False).select_related(
+        "branch", "uploaded_by", "vehicle_model", "vehicle_model__brand"
+    )
     if user is not None and getattr(user, "is_authenticated", False) and not has_global_document_scope(user):
         branch_ids = allowed_document_branch_ids(user)
         # Los recursos públicos siguen disponibles; los internos requieren alcance de sucursal.

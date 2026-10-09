@@ -2,15 +2,14 @@
 
 ## Estado
 
-Fase actual: B5 — documentos y manuales privados.
-Último bloque validado: B4.
-Siguiente acción: auditar los modelos y descargas existentes de documentos, vincularlos al propietario activo y exponer una biblioteca privada sin servir artefactos sensibles mediante `MEDIA_URL`.
+Fase actual: B6 — facturas privadas y PDF idempotente.
+Último bloque validado: B5.
+Siguiente acción: reutilizar el módulo de facturación existente para exponer comprobantes del cliente y generar un único artefacto PDF privado y reproducible por factura, sin integrar SRI.
 Bloqueos: ninguno.
 Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloudinary y storage privado en staging con credenciales.
 
 ## Pendientes
 
-- **B5 — Documentos y manuales.** Biblioteca y descarga autorizada con auditoría. Aceptación: documentos privados sin `MEDIA_URL`, manuales publicados del modelo correcto y transferencia segura.
 - **B6 — Facturas.** Listado/detalle, PDF privado idempotente y vínculo documental. Aceptación: un artefacto reproducible por factura y descarga exclusiva del propietario/Staff, sin SRI.
 - **B7 — Notificaciones.** Bandeja, contador, lectura, archivo, preferencias y eventos idempotentes. Aceptación: recipients por User/Customer aislados y sin duplicados.
 - **B8 — Integración y UX.** Dashboard final, filtros, paginación, accesibilidad, responsive, rendimiento y gates. Aceptación: portal formal completo y módulos desactivados inaccesibles.
@@ -25,3 +24,4 @@ Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloud
 - **B2:** `apps.portal` creado con ownership central, dashboard, perfil, avatar, seguridad y configuración responsive; 38 pruebas focales locales y 27 pruebas PostgreSQL superadas, sin migraciones pendientes.
 - **B3:** garaje privado con búsqueda, detalle por vínculo activo, VIN enmascarado, multimedia pública autorizada y canje VNV reutilizado; 27 pruebas locales y 28 PostgreSQL superadas, incluida concurrencia y aislamiento.
 - **B4:** historial de posventa aislado por propietario y vehículo activo, ampliación operativa de `ServiceOrder`, cancelación justificada y próxima atención manual; 20 pruebas focales locales y 6 pruebas PostgreSQL superadas, con `post_sales.0002` aplicada y sin recordatorios automáticos.
+- **B5:** biblioteca privada con descargas autenticadas y auditadas, separación entre documentos personales y transferibles, y manuales publicados por modelo/año; 30 pruebas locales y 17 PostgreSQL superadas, con `documents.0002` aplicada.

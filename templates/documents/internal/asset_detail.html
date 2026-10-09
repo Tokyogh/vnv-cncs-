@@ -22,6 +22,8 @@
       <div><dt>MIME</dt><dd>{{ asset.mime_type|default:'N/D' }}</dd></div>
       <div><dt>Hash SHA-256</dt><dd class="hash-text">{{ asset.file_hash|default:'N/D' }}</dd></div>
       <div><dt>Sucursal</dt><dd>{{ asset.branch.name|default:'Global' }}</dd></div>
+      <div><dt>Modelo</dt><dd>{{ asset.vehicle_model|default:'No aplica' }}</dd></div>
+      <div><dt>Año</dt><dd>{{ asset.vehicle_year|default:'Todos los años' }}</dd></div>
       <div><dt>Activo</dt><dd>{% if asset.is_active %}Sí{% else %}No{% endif %}</dd></div>
       <div><dt>Subido por</dt><dd>{{ asset.uploaded_by.get_full_name|default:asset.uploaded_by.username|default:'Sistema' }}</dd></div>
     </dl>

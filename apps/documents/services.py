@@ -41,6 +41,8 @@ def _asset_snapshot(asset: ReusableAsset):
         "asset_type": asset.asset_type,
         "visibility": asset.visibility,
         "branch_id": asset.branch_id,
+        "vehicle_model_id": asset.vehicle_model_id,
+        "vehicle_year": asset.vehicle_year,
         "is_active": asset.is_active,
         "file_hash": asset.file_hash,
         "size_bytes": asset.size_bytes,
@@ -133,11 +135,29 @@ def archive_private_document(*, actor, document: PrivateDocument) -> PrivateDocu
 
 
 @transaction.atomic
-def register_document_download(*, actor, document: PrivateDocument) -> PrivateDocument:
+def register_document_download(*, actor, document: PrivateDocument, customer=None) -> PrivateDocument:
     document.last_downloaded_at = timezone.now()
     document.save(update_fields=["last_downloaded_at", "updated_at"])
-    audit_log(user=actor, action="documents.private.download", target=document, metadata={"file_hash": document.file_hash, "size_bytes": document.size_bytes})
+    audit_log(
+        user=actor,
+        action="documents.private.download",
+        target=document,
+        customer=customer,
+        metadata={"file_hash": document.file_hash, "size_bytes": document.size_bytes},
+    )
     return document
+
+
+@transaction.atomic
+def register_asset_download(*, actor, asset: ReusableAsset, customer=None) -> ReusableAsset:
+    audit_log(
+        user=actor,
+        action="documents.asset.download",
+        target=asset,
+        customer=customer,
+        metadata={"file_hash": asset.file_hash, "size_bytes": asset.size_bytes},
+    )
+    return asset
 
 
 @transaction.atomic

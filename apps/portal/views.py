@@ -1,15 +1,24 @@
+from pathlib import Path
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import FileResponse, Http404
 from django.shortcuts import redirect
+from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from apps.accounts.forms import AvatarUploadForm
 from apps.common.modules import OptionalModuleRequiredMixin
+from apps.documents.services import register_asset_download, register_document_download
 from apps.portal.forms import PortalCustomerProfileForm, PortalVehicleRedeemForm, PortalVehicleSearchForm
 from apps.portal.selectors import (
     portal_customer_for_user,
     portal_dashboard_data,
+    portal_manual_detail,
+    portal_manuals_queryset,
+    portal_private_document_detail,
+    portal_private_documents_queryset,
     portal_vehicle_link_detail,
     portal_vehicle_links_queryset,
     portal_service_order_detail,
@@ -163,3 +172,55 @@ class PortalServiceDetailView(PortalPostSalesRequiredMixin, DetailView):
 
     def get_object(self, queryset=None):
         return portal_service_order_detail(customer=self.customer, order_pk=self.kwargs["pk"])
+
+
+class PortalDocumentListView(PortalCustomerRequiredMixin, ListView):
+    template_name = "portal/documents/list.html"
+    context_object_name = "documents"
+    paginate_by = 12
+
+    def get_queryset(self):
+        return portal_private_documents_queryset(self.customer)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["manuals"] = portal_manuals_queryset(self.customer)
+        return context
+
+
+class PortalPrivateDocumentDetailView(PortalCustomerRequiredMixin, DetailView):
+    template_name = "portal/documents/detail.html"
+    context_object_name = "document"
+
+    def get_object(self, queryset=None):
+        return portal_private_document_detail(customer=self.customer, document_pk=self.kwargs["pk"])
+
+
+class PortalPrivateDocumentDownloadView(PortalCustomerRequiredMixin, View):
+    def get(self, request, pk):
+        document = portal_private_document_detail(customer=self.customer, document_pk=pk)
+        if not document.file:
+            raise Http404("El documento no tiene archivo asociado.")
+        register_document_download(actor=request.user, document=document, customer=self.customer)
+        filename = document.original_name or Path(document.file.name).name
+        response = FileResponse(document.file.open("rb"), as_attachment=True, filename=filename)
+        if document.mime_type:
+            response["Content-Type"] = document.mime_type
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class PortalManualDownloadView(PortalCustomerRequiredMixin, View):
+    def get(self, request, pk):
+        manual = portal_manual_detail(customer=self.customer, asset_pk=pk)
+        if not manual.file:
+            raise Http404("El manual no tiene archivo asociado.")
+        register_asset_download(actor=request.user, asset=manual, customer=self.customer)
+        filename = manual.original_name or Path(manual.file.name).name
+        response = FileResponse(manual.file.open("rb"), as_attachment=True, filename=filename)
+        if manual.mime_type:
+            response["Content-Type"] = manual.mime_type
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response

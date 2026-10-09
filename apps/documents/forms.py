@@ -6,6 +6,7 @@ from apps.branches.models import Branch
 from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
 from apps.documents.selectors import allowed_document_branch_ids, has_global_document_scope
 from apps.common.form_widgets import make_searchable_select
+from apps.vehicles.models import VehicleModel
 
 
 class DocumentSearchForm(forms.Form):
@@ -46,7 +47,10 @@ class AssetSearchForm(forms.Form):
 class ReusableAssetForm(forms.ModelForm):
     class Meta:
         model = ReusableAsset
-        fields = ["title", "asset_type", "file", "visibility", "description", "alt_text", "branch", "is_active"]
+        fields = [
+            "title", "asset_type", "file", "visibility", "description", "alt_text",
+            "branch", "vehicle_model", "vehicle_year", "is_active",
+        ]
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
     def __init__(self, *args, user=None, **kwargs):
@@ -59,10 +63,23 @@ class ReusableAssetForm(forms.ModelForm):
             if not self.instance.pk and branch_qs.count() == 1:
                 self.fields["branch"].initial = branch_qs.first()
         self.fields["branch"].queryset = branch_qs
+        self.fields["vehicle_model"].queryset = VehicleModel.objects.filter(is_active=True).select_related("brand")
+        self.fields["vehicle_model"].required = False
+        self.fields["vehicle_model"].empty_label = "Sin modelo específico"
         self.fields["branch"].empty_label = "Sin sucursal específica"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
+        make_searchable_select(self.fields["vehicle_model"], "Buscar marca o modelo...")
+
+    def clean(self):
+        cleaned = super().clean()
+        vehicle_model = cleaned.get("vehicle_model")
+        if cleaned.get("asset_type") == ReusableAsset.AssetType.MANUAL and vehicle_model is None:
+            self.add_error("vehicle_model", "Selecciona el modelo al que corresponde el manual.")
+        if cleaned.get("vehicle_year") is not None and vehicle_model is None:
+            self.add_error("vehicle_year", "Selecciona un modelo antes de indicar el año.")
+        return cleaned
 
 
 class PrivateDocumentForm(forms.ModelForm):

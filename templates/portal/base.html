@@ -13,6 +13,7 @@
 <nav class="portal-nav" aria-label="Secciones de mi cuenta">
   <a href="{% url 'portal:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Resumen</a>
   <a href="{% url 'portal:vehicle_list' %}"{% if request.resolver_match.url_name == 'vehicle_list' or request.resolver_match.url_name == 'vehicle_detail' or request.resolver_match.url_name == 'vehicle_redeem' %} aria-current="page"{% endif %}>Mis vehículos</a>
+  <a href="{% url 'portal:document_list' %}"{% if request.resolver_match.url_name == 'document_list' or request.resolver_match.url_name == 'document_detail' %} aria-current="page"{% endif %}>Documentos</a>
   {% if portal_modules.post_sales %}<a href="{% url 'portal:service_list' %}"{% if request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_detail' %} aria-current="page"{% endif %}>Servicios</a>{% endif %}
   <a href="{% url 'portal:profile' %}"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% endif %}>Perfil</a>
   <a href="{% url 'portal:settings' %}"{% if request.resolver_match.url_name == 'settings' %} aria-current="page"{% endif %}>Configuración</a>
