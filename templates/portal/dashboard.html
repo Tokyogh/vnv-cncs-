@@ -11,10 +11,10 @@
 
 <section class="portal-grid">
   <article class="panel-card">
-    <div class="panel-header"><div><h2>Mi garaje</h2><p>Tus vehículos vinculados recientemente.</p></div><a class="btn btn-secondary" href="{% url 'vehicles:redeem' %}">Agregar con código VNV</a></div>
+    <div class="panel-header"><div><h2>Mi garaje</h2><p>Tus vehículos vinculados recientemente.</p></div><a class="btn btn-secondary" href="{% url 'portal:vehicle_redeem' %}">Agregar con código VNV</a></div>
     <div class="portal-vehicle-list">
       {% for link in recent_vehicles %}
-        <div class="portal-vehicle-row"><div><strong>{{ link.vehicle }}</strong><span>{{ link.vehicle.year }} · {{ link.vehicle.branch.name|default:'Vinova' }}</span></div><span class="state state-ok">Vinculado</span></div>
+        <a class="portal-vehicle-row" href="{% url 'portal:vehicle_detail' link.pk %}"><div><strong>{{ link.vehicle }}</strong><span>{{ link.vehicle.year }} · {{ link.vehicle.branch.name|default:'Vinova' }}</span></div><span class="state state-ok">Vinculado</span></a>
       {% empty %}
         <div class="empty-state"><h3>Aún no hay vehículos</h3><p>Usa el código privado entregado por la concesionaria para agregar tu primera unidad.</p></div>
       {% endfor %}

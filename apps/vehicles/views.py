@@ -564,7 +564,7 @@ class VehicleRedeemCodeView(LoginRequiredMixin, View):
         return int(raw)
 
     def get(self, request):
-        return render(request, self.template_name)
+        return redirect("portal:vehicle_redeem")
 
     def post(self, request):
         customer = self._client_customer(request)
@@ -579,7 +579,8 @@ class VehicleRedeemCodeView(LoginRequiredMixin, View):
             messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         else:
             messages.success(request, f"{link.vehicle} se agregó a tu garaje digital.")
-        return redirect("vehicles:redeem")
+            return redirect("portal:vehicle_detail", pk=link.pk)
+        return redirect("portal:vehicle_redeem")
 
 
 class VehicleCatalogDataView(PermissionCodeRequiredMixin, View):

@@ -1,0 +1,37 @@
+{% extends 'portal/base.html' %}
+{% block portal_title %}{{ vehicle_link.vehicle.model.name }}{% endblock %}
+{% block portal_heading %}{{ vehicle_link.vehicle.brand.name }} {{ vehicle_link.vehicle.model.name }}{% endblock %}
+{% block portal_lead %}Ficha privada de la unidad vinculada a tu expediente.{% endblock %}
+{% block portal_content %}
+<nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="{% url 'portal:vehicle_list' %}">Mis vehículos</a><span aria-hidden="true">/</span><span aria-current="page">{{ vehicle_link.vehicle.model.name }}</span></nav>
+
+<section class="portal-vehicle-detail">
+  <div class="portal-private-gallery">
+    {% for media in gallery %}
+      <figure{% if not forloop.first %} class="portal-gallery-secondary"{% endif %}><img src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:vehicle_link.vehicle }}"{% if not forloop.first %} loading="lazy"{% endif %} decoding="async">{% if media.title %}<figcaption>{{ media.title }}</figcaption>{% endif %}</figure>
+    {% empty %}<div class="vehicle-image-placeholder large" role="img" aria-label="Vehículo sin fotografía pública"></div>{% endfor %}
+  </div>
+  <article class="panel-card">
+    <span class="state state-ok">Vínculo activo</span>
+    <h2>{{ vehicle_link.vehicle.year }} {{ vehicle_link.vehicle.model.name }}{% if vehicle_link.vehicle.version %} {{ vehicle_link.vehicle.version }}{% endif %}</h2>
+    <dl class="data-list">
+      <div><dt>Placa</dt><dd>{{ vehicle_link.vehicle.plate|default:'No registrada' }}</dd></div>
+      <div><dt>VIN protegido</dt><dd>{{ masked_vin }}</dd></div>
+      <div><dt>Color</dt><dd>{{ vehicle_link.vehicle.color|default:'No registrado' }}</dd></div>
+      <div><dt>Kilometraje registrado</dt><dd>{{ vehicle_link.vehicle.mileage|default:0 }} km</dd></div>
+      <div><dt>Sucursal</dt><dd>{{ vehicle_link.vehicle.branch.name|default:'No asignada' }}</dd></div>
+      <div><dt>Vinculación</dt><dd>{{ vehicle_link.linked_at|date:'d/m/Y H:i' }}</dd></div>
+      <div><dt>Rol</dt><dd>{{ vehicle_link.get_role_type_display }}</dd></div>
+    </dl>
+  </article>
+</section>
+
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Ficha técnica</h2><p>Información técnica registrada por la concesionaria.</p></div></div>
+  <div class="portal-spec-grid">
+    {% for part in vehicle_link.vehicle.part_specs.all %}
+      <article><span class="eyebrow">{{ part.get_part_code_display }}</span><h3>{{ part.title }}</h3><p>{{ part.summary|default:part.description }}</p>{% if part.specs %}<dl>{% for key, value in part.specs.items %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}</article>
+    {% empty %}<div class="empty-state"><h3>Ficha en preparación</h3><p>La concesionaria todavía no ha publicado especificaciones adicionales para esta unidad.</p></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

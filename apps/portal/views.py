@@ -1,14 +1,21 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import redirect
-from django.views.generic import FormView, TemplateView
+from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from apps.accounts.forms import AvatarUploadForm
-from apps.portal.forms import PortalCustomerProfileForm
-from apps.portal.selectors import portal_customer_for_user, portal_dashboard_data
+from apps.portal.forms import PortalCustomerProfileForm, PortalVehicleRedeemForm, PortalVehicleSearchForm
+from apps.portal.selectors import (
+    portal_customer_for_user,
+    portal_dashboard_data,
+    portal_vehicle_link_detail,
+    portal_vehicle_links_queryset,
+)
 from apps.portal.services import update_portal_customer_profile
 from apps.security_center.services import get_security_profile
+from apps.vehicles.models import VehicleMedia
+from apps.vehicles.services import redeem_link_code
 
 
 class PortalCustomerRequiredMixin(LoginRequiredMixin):
@@ -65,3 +72,61 @@ class PortalSettingsView(PortalCustomerRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context["security_profile"] = get_security_profile(self.request.user)
         return context
+
+
+class PortalVehicleListView(PortalCustomerRequiredMixin, ListView):
+    template_name = "portal/vehicles/list.html"
+    context_object_name = "vehicle_links"
+    paginate_by = 12
+
+    def get_queryset(self):
+        self.search_form = PortalVehicleSearchForm(self.request.GET)
+        query = self.search_form.cleaned_data.get("q", "") if self.search_form.is_valid() else ""
+        return portal_vehicle_links_queryset(self.customer, query=query)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["search_form"] = self.search_form
+        return context
+
+
+class PortalVehicleDetailView(PortalCustomerRequiredMixin, DetailView):
+    template_name = "portal/vehicles/detail.html"
+    context_object_name = "vehicle_link"
+
+    def get_object(self, queryset=None):
+        return portal_vehicle_link_detail(customer=self.customer, link_pk=self.kwargs["pk"])
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        vehicle = self.object.vehicle
+        context["gallery"] = [
+            item
+            for item in vehicle.media.all()
+            if item.media_type in {VehicleMedia.MediaType.HERO, VehicleMedia.MediaType.IMAGE}
+        ]
+        context["model_3d"] = next(
+            (item for item in vehicle.media.all() if item.media_type == VehicleMedia.MediaType.MODEL_3D),
+            None,
+        )
+        context["masked_vin"] = f"••••••{vehicle.vin[-6:]}" if vehicle.vin else "No registrado"
+        return context
+
+
+class PortalVehicleRedeemView(PortalCustomerRequiredMixin, FormView):
+    template_name = "portal/vehicles/redeem.html"
+    form_class = PortalVehicleRedeemForm
+
+    def form_valid(self, form):
+        try:
+            link = redeem_link_code(
+                actor=self.request.user,
+                customer=self.customer,
+                code=form.cleaned_data["code"],
+                current_mileage=form.cleaned_data.get("mileage"),
+            )
+        except ValidationError as exc:
+            form.add_error("code", exc.message if hasattr(exc, "message") else str(exc))
+            return self.form_invalid(form)
+        messages.success(self.request, f"{link.vehicle} se agregó a tu garaje.")
+        return redirect("portal:vehicle_detail", pk=link.pk)

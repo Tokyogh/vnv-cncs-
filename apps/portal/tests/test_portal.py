@@ -6,7 +6,16 @@ from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.security_center.services import get_security_profile
-from apps.vehicles.models import CustomerVehicle, Vehicle, VehicleBrand, VehicleModel
+from apps.vehicles.models import (
+    CustomerVehicle,
+    Vehicle,
+    VehicleBrand,
+    VehicleLinkCode,
+    VehicleMedia,
+    VehicleModel,
+    VehicleResource,
+)
+from apps.vehicles.services import generate_vehicle_link_code
 
 
 @pytest.fixture
@@ -157,3 +166,117 @@ def test_legacy_profile_title_contains_no_markup(client, django_user_model):
     assert response.status_code == 200
     assert title.strip() == "Mi perfil | Vinova Pro"
     assert "<section" not in title
+
+
+@pytest.mark.django_db
+def test_private_garage_list_and_search_only_show_active_owned_links(client, portal_context):
+    user, customer = portal_context
+    brand_a = VehicleBrand.objects.create(name="Toyota Portal")
+    brand_b = VehicleBrand.objects.create(name="Honda Portal")
+    model_a = VehicleModel.objects.create(brand=brand_a, name="Corolla")
+    model_b = VehicleModel.objects.create(brand=brand_b, name="Civic")
+    visible = Vehicle.objects.create(brand=brand_a, model=model_a, year=2025, plate="PBA1234", public_slug="portal-visible")
+    inactive = Vehicle.objects.create(brand=brand_b, model=model_b, year=2024, plate="PBB1234", public_slug="portal-inactive")
+    CustomerVehicle.objects.create(customer=customer, vehicle=visible)
+    CustomerVehicle.objects.create(customer=customer, vehicle=inactive, is_active=False)
+    client.force_login(user)
+
+    response = client.get(reverse("portal:vehicle_list"), {"q": "Toyota"})
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert "Corolla" in content
+    assert "Civic" not in content
+
+
+@pytest.mark.django_db
+def test_private_vehicle_detail_hides_foreign_inactive_and_non_public_media(
+    client, portal_context
+):
+    user, customer = portal_context
+    brand = VehicleBrand.objects.create(name="Detalle Portal")
+    model = VehicleModel.objects.create(brand=brand, name="Seguro")
+    vehicle = Vehicle.objects.create(
+        brand=brand,
+        model=model,
+        year=2026,
+        vin="1HGCM82633A123456",
+        public_slug="detalle-seguro",
+    )
+    link = CustomerVehicle.objects.create(customer=customer, vehicle=vehicle)
+    public_resource = VehicleResource.objects.create(
+        title="Foto autorizada", resource_type=VehicleResource.ResourceType.IMAGE, file="vehicles/resources/public.jpg"
+    )
+    private_resource = VehicleResource.objects.create(
+        title="Foto interna secreta", resource_type=VehicleResource.ResourceType.IMAGE, file="vehicles/resources/private.jpg"
+    )
+    VehicleMedia.objects.create(
+        vehicle=vehicle,
+        resource=public_resource,
+        media_type=VehicleMedia.MediaType.IMAGE,
+        title="Vista autorizada",
+        is_public=True,
+    )
+    VehicleMedia.objects.create(
+        vehicle=vehicle,
+        resource=private_resource,
+        media_type=VehicleMedia.MediaType.IMAGE,
+        title="Vista interna secreta",
+        is_public=False,
+    )
+    client.force_login(user)
+
+    response = client.get(reverse("portal:vehicle_detail", kwargs={"pk": link.pk}))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert "Vista autorizada" in content
+    assert "Vista interna secreta" not in content
+    assert "1HGCM82633A123456" not in content
+    assert "••••••123456" in content
+
+    link.is_active = False
+    link.save(update_fields=["is_active"])
+    assert client.get(reverse("portal:vehicle_detail", kwargs={"pk": link.pk})).status_code == 404
+
+
+@pytest.mark.django_db
+def test_customer_cannot_open_another_customers_vehicle(client, portal_context, django_user_model):
+    user, _ = portal_context
+    other = Customer.objects.create(first_name="Ajeno", email="ajeno@example.com")
+    brand = VehicleBrand.objects.create(name="Aislamiento Portal")
+    model = VehicleModel.objects.create(brand=brand, name="Privado")
+    vehicle = Vehicle.objects.create(brand=brand, model=model, year=2025, public_slug="vehiculo-ajeno")
+    foreign_link = CustomerVehicle.objects.create(customer=other, vehicle=vehicle)
+    client.force_login(user)
+    assert client.get(reverse("portal:vehicle_detail", kwargs={"pk": foreign_link.pk})).status_code == 404
+
+
+@pytest.mark.django_db
+def test_portal_redeem_uses_existing_atomic_service(client, portal_context):
+    user, customer = portal_context
+    brand = VehicleBrand.objects.create(name="Canje Portal")
+    model = VehicleModel.objects.create(brand=brand, name="VNV")
+    vehicle = Vehicle.objects.create(brand=brand, model=model, year=2026, public_slug="canje-portal")
+    code = generate_vehicle_link_code(actor=None, vehicle=vehicle)
+    client.force_login(user)
+
+    response = client.post(
+        reverse("portal:vehicle_redeem"),
+        {"code": code.code, "mileage": 1200},
+    )
+
+    link = CustomerVehicle.objects.get(customer=customer, vehicle=vehicle, is_active=True)
+    assert response.status_code == 302
+    assert response.url == reverse("portal:vehicle_detail", kwargs={"pk": link.pk})
+    code.refresh_from_db()
+    assert code.status == VehicleLinkCode.Status.USED
+
+
+@pytest.mark.django_db
+def test_portal_redeem_invalid_code_stays_on_form(client, portal_context):
+    user, _ = portal_context
+    client.force_login(user)
+    response = client.post(reverse("portal:vehicle_redeem"), {"code": "VNV-NO-VALIDO"})
+    assert response.status_code == 200
+    assert response.context["form"].errors["code"]
