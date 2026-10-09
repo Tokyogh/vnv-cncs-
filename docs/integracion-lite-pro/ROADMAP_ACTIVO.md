@@ -2,15 +2,14 @@
 
 ## Estado
 
-Fase actual: B7 — notificaciones del portal.
-Último bloque validado: B6.
-Siguiente acción: extender el sistema de notificaciones existente con bandeja del cliente, contador, lectura, archivo, preferencias y eventos idempotentes vinculados a User/Customer.
+Fase actual: B8 — integración y UX.
+Último bloque validado: B7.
+Siguiente acción: consolidar dashboard, filtros, paginación, accesibilidad, responsive, rendimiento y gates de módulos del portal completo.
 Bloqueos: ninguno.
-Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloudinary y storage privado en staging con credenciales.
+Verificaciones externas pendientes: ciclo Cloudinary y storage privado en staging con credenciales.
 
 ## Pendientes
 
-- **B7 — Notificaciones.** Bandeja, contador, lectura, archivo, preferencias y eventos idempotentes. Aceptación: recipients por User/Customer aislados y sin duplicados.
 - **B8 — Integración y UX.** Dashboard final, filtros, paginación, accesibilidad, responsive, rendimiento y gates. Aceptación: portal formal completo y módulos desactivados inaccesibles.
 - **B9 — Storage.** Cloudinary operativo para avatar y backend privado S3-compatible opcional. Aceptación: configuración reproducible, fallos controlados, secretos protegidos y validación local; staging queda explícito si faltan credenciales.
 - **B10 — Importación histórica LITE.** **OMITIDO POR DECISIÓN PENDIENTE.** No importar datos sin autorización adicional; continuar con B11.
@@ -25,3 +24,4 @@ Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloud
 - **B4:** historial de posventa aislado por propietario y vehículo activo, ampliación operativa de `ServiceOrder`, cancelación justificada y próxima atención manual; 20 pruebas focales locales y 6 pruebas PostgreSQL superadas, con `post_sales.0002` aplicada y sin recordatorios automáticos.
 - **B5:** biblioteca privada con descargas autenticadas y auditadas, separación entre documentos personales y transferibles, y manuales publicados por modelo/año; 30 pruebas locales y 17 PostgreSQL superadas, con `documents.0002` aplicada.
 - **B6:** listado y detalle privado de comprobantes, PDF determinista enlazado a `PrivateDocument`, descarga Staff/cliente auditada e idempotencia concurrente; 33 pruebas locales y 30 PostgreSQL superadas, sin integrar SRI ni requerir migraciones.
+- **B7:** bandeja privada con contador, lectura, archivo y preferencias; eventos de factura, documento y servicio reutilizan `NotificationMessage`/`NotificationRecipient` con claves idempotentes y aislamiento por `Customer`; migración `notifications.0004` aplicada y concurrencia real validada en PostgreSQL.

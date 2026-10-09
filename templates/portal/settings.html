@@ -22,5 +22,21 @@
     <p>Tu información privada se muestra únicamente dentro de esta cuenta y conforme al expediente vinculado.</p>
     <a class="btn btn-light" href="{% url 'privacy_public:request' %}">Solicitar acceso o corrección de datos</a>
   </article>
+  <article class="panel-card">
+    <h2>Preferencias de notificación</h2>
+    <p>Elige qué avisos deseas recibir en tu bandeja privada.</p>
+    <form method="post" class="portal-preferences-form">
+      {% csrf_token %}
+      {% for field in form %}
+        <label class="portal-preference-option" for="{{ field.id_for_label }}">
+          {{ field }}
+          <span>{{ field.label }}</span>
+        </label>
+        {% if field.errors %}<div class="form-error">{{ field.errors|striptags }}</div>{% endif %}
+      {% endfor %}
+      <p class="form-help">La opción de correo registra tu consentimiento. Los avisos permanecen disponibles en el portal aunque no exista un proveedor de correo configurado.</p>
+      <button class="btn btn-primary" type="submit">Guardar preferencias</button>
+    </form>
+  </article>
 </section>
 {% endblock %}

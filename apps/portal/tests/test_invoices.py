@@ -13,7 +13,8 @@ from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
 from apps.invoices.models import InvoiceLine, InvoiceRecord
-from apps.invoices.services import ensure_invoice_pdf, issue_invoice, recalculate_invoice_totals
+from apps.invoices.services import ensure_invoice_pdf, issue_invoice, recalculate_invoice_totals, void_invoice
+from apps.notifications.models import NotificationMessage
 from apps.portal.selectors import portal_invoices_queryset
 
 
@@ -28,12 +29,15 @@ def invoice_portal_context(db, django_user_model):
     issue_permission, _ = PermissionCode.objects.update_or_create(
         code="invoices.issue", defaults={"module": "invoices", "name": "Emitir facturas"}
     )
+    void_permission, _ = PermissionCode.objects.update_or_create(
+        code="invoices.void", defaults={"module": "invoices", "name": "Anular facturas"}
+    )
     client_role, _ = Role.objects.update_or_create(
         code="cliente", defaults={"name": "Cliente", "level": 100, "is_active": True}
     )
     client_role.permissions.add(portal_permission)
     staff_role = Role.objects.create(code="billing-portal-test", name="Facturación portal")
-    staff_role.permissions.add(view_permission, issue_permission)
+    staff_role.permissions.add(view_permission, issue_permission, void_permission)
     company = Company.objects.create(
         legal_name="Facturas Portal S.A.", commercial_name="Facturas Portal", ruc="1790000000051"
     )
@@ -82,11 +86,15 @@ def _invoice(*, number, customer, company, branch, status=InvoiceRecord.Status.D
 
 
 @pytest.mark.django_db
-def test_issuing_invoice_creates_one_reproducible_private_pdf(invoice_portal_context):
+def test_issuing_invoice_creates_one_reproducible_private_pdf(
+    invoice_portal_context,
+    django_capture_on_commit_callbacks,
+):
     _, customer, _, _, staff, company, branch = invoice_portal_context
     invoice = _invoice(number="FAC-PORTAL-0001", customer=customer, company=company, branch=branch)
 
-    issue_invoice(actor=staff, invoice=invoice)
+    with django_capture_on_commit_callbacks(execute=True):
+        issue_invoice(actor=staff, invoice=invoice)
     invoice.refresh_from_db()
     first = invoice.linked_document
     with first.file.open("rb") as handle:
@@ -102,6 +110,26 @@ def test_issuing_invoice_creates_one_reproducible_private_pdf(invoice_portal_con
     assert first.document_type == PrivateDocument.DocumentType.INVOICE
     assert first.customer_id == customer.pk
     assert PrivateDocument.objects.filter(linked_invoices=invoice).count() == 1
+    notification = NotificationMessage.objects.get(dedup_key=f"invoice:{invoice.pk}:issued")
+    assert notification.related_document_id == first.pk
+    assert notification.recipients.get().customer_id == customer.pk
+
+
+@pytest.mark.django_db
+def test_voiding_invoice_notifies_customer_after_commit(
+    invoice_portal_context,
+    django_capture_on_commit_callbacks,
+):
+    _, customer, _, _, staff, company, branch = invoice_portal_context
+    invoice = _invoice(number="FAC-PORTAL-VOID", customer=customer, company=company, branch=branch)
+    with django_capture_on_commit_callbacks(execute=True):
+        issue_invoice(actor=staff, invoice=invoice)
+    with django_capture_on_commit_callbacks(execute=True):
+        void_invoice(actor=staff, invoice=invoice, reason="Corrección solicitada")
+
+    notification = NotificationMessage.objects.get(dedup_key=f"invoice:{invoice.pk}:void")
+    assert notification.related_document_id == invoice.linked_document_id
+    assert notification.recipients.get().customer_id == customer.pk
 
 
 @pytest.mark.django_db

@@ -145,6 +145,39 @@ class NotificationRecipient(TimeStampedModel):
         return self.status == self.DeliveryStatus.READ
 
 
+class CustomerNotificationPreference(TimeStampedModel):
+    customer = models.OneToOneField(
+        "customers.Customer",
+        on_delete=models.CASCADE,
+        related_name="notification_preference",
+    )
+    invoice_updates = models.BooleanField(default=True)
+    document_updates = models.BooleanField(default=True)
+    service_updates = models.BooleanField(default=True)
+    general_alerts = models.BooleanField(default=True)
+    email_enabled = models.BooleanField(
+        default=False,
+        help_text="Reserva la preferencia; no activa envíos externos sin un proveedor configurado.",
+    )
+
+    class Meta:
+        verbose_name = "Preferencia de notificaciones de cliente"
+        verbose_name_plural = "Preferencias de notificaciones de clientes"
+
+    def __str__(self):
+        return f"Preferencias de {self.customer.display_name}"
+
+    def allows(self, message_type: str) -> bool:
+        mapping = {
+            NotificationMessage.MessageType.INVOICE: self.invoice_updates,
+            NotificationMessage.MessageType.DOCUMENT: self.document_updates,
+            NotificationMessage.MessageType.MAINTENANCE: self.service_updates,
+            NotificationMessage.MessageType.ALERT: self.general_alerts,
+            NotificationMessage.MessageType.SYSTEM: self.general_alerts,
+        }
+        return mapping.get(message_type, self.general_alerts)
+
+
 class Campaign(TimeStampedModel, SoftDeleteModel):
     class Status(models.TextChoices):
         DRAFT = "draft", "Borrador"

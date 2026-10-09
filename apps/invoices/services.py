@@ -192,7 +192,21 @@ def issue_invoice(*, actor, invoice: InvoiceRecord, note="") -> InvoiceRecord:
     create_status_history(invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=note or "Factura emitida")
     audit_log(user=actor, action="invoices.issue", target=invoice, before=before, after=_invoice_snapshot(invoice))
     apply_confirmed_sale_payments(actor=actor, invoice=invoice, note="Aplicación automática al emitir")
-    ensure_invoice_pdf(actor=actor, invoice=invoice)
+    document = ensure_invoice_pdf(actor=actor, invoice=invoice)
+    if invoice.customer_id:
+        from apps.notifications.services import schedule_customer_event_notification
+
+        schedule_customer_event_notification(
+            customer=invoice.customer,
+            title=f"Factura {invoice.number} emitida",
+            body=f"Tu comprobante {invoice.number} por {invoice.total} ya está disponible para consulta y descarga.",
+            message_type="invoice",
+            dedup_key=f"invoice:{invoice.pk}:issued",
+            actor=actor,
+            branch=invoice.branch,
+            related_sale=invoice.sale,
+            related_document=document,
+        )
     return invoice
 
 
@@ -316,4 +330,18 @@ def void_invoice(*, actor, invoice: InvoiceRecord, reason: str) -> InvoiceRecord
     invoice.save(update_fields=["status", "voided_by", "voided_at", "void_reason", "updated_at"])
     create_status_history(invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=invoice.void_reason)
     audit_log(user=actor, action="invoices.void", target=invoice, before=before, after=_invoice_snapshot(invoice))
+    if invoice.customer_id:
+        from apps.notifications.services import schedule_customer_event_notification
+
+        schedule_customer_event_notification(
+            customer=invoice.customer,
+            title=f"Factura {invoice.number} anulada",
+            body=f"Tu comprobante {invoice.number} fue anulado. Motivo: {invoice.void_reason}",
+            message_type="invoice",
+            dedup_key=f"invoice:{invoice.pk}:void",
+            actor=actor,
+            branch=invoice.branch,
+            related_sale=invoice.sale,
+            related_document=invoice.linked_document,
+        )
     return invoice

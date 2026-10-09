@@ -9,6 +9,7 @@ from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
+from apps.notifications.models import NotificationMessage
 from apps.portal.selectors import portal_service_orders_queryset
 from apps.post_sales.forms import ServiceOrderOperationalForm
 from apps.post_sales.models import ServiceOrder, ServiceOrderLine
@@ -132,7 +133,10 @@ def test_transfer_cuts_former_access_and_does_not_expose_previous_customer_histo
 @pytest.mark.django_db
 @override_settings(VINOVA_MODULE_POST_SALES_ENABLED=True)
 def test_operational_details_validate_mileage_and_cancellation_reason(
-    client, service_portal_context, django_user_model
+    client,
+    service_portal_context,
+    django_user_model,
+    django_capture_on_commit_callbacks,
 ):
     _, customer, branch, vehicle, _ = service_portal_context
     manage = PermissionCode.objects.create(
@@ -196,12 +200,18 @@ def test_operational_details_validate_mileage_and_cancellation_reason(
             order_id=order.pk,
             new_status=ServiceOrder.Status.CANCELLED,
         )
-    transition_service_order(
-        actor=actor,
-        order_id=order.pk,
-        new_status=ServiceOrder.Status.CANCELLED,
-        note="Cliente reprogramará",
-    )
+    with django_capture_on_commit_callbacks(execute=True):
+        transition_service_order(
+            actor=actor,
+            order_id=order.pk,
+            new_status=ServiceOrder.Status.CANCELLED,
+            note="Cliente reprogramará",
+        )
     order.refresh_from_db()
     assert order.cancellation_reason == "Cliente reprogramará"
     assert order.cancelled_at is not None
+    notification = NotificationMessage.objects.get(
+        dedup_key=f"service-order:{order.pk}:status:{ServiceOrder.Status.CANCELLED}"
+    )
+    assert notification.related_customer_id == customer.pk
+    assert notification.related_vehicle_id == vehicle.pk

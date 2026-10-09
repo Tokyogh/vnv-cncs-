@@ -107,6 +107,21 @@ def create_private_document(*, actor, form) -> PrivateDocument:
     document.uploaded_by = actor if getattr(actor, "is_authenticated", False) else None
     document.save()
     audit_log(user=actor, action="documents.private.create", target=document, after=_document_snapshot(document))
+    if document.customer_id and document.document_type != PrivateDocument.DocumentType.INVOICE:
+        from apps.notifications.services import schedule_customer_event_notification
+
+        schedule_customer_event_notification(
+            customer=document.customer,
+            title=f"Nuevo documento: {document.title}",
+            body="Se publicó un nuevo documento privado en tu expediente.",
+            message_type="document",
+            dedup_key=f"document:{document.pk}:published",
+            actor=actor,
+            branch=document.branch,
+            related_vehicle=document.vehicle,
+            related_sale=document.sale,
+            related_document=document,
+        )
     return document
 
 

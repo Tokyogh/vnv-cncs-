@@ -12,7 +12,7 @@ from apps.accounts.forms import AvatarUploadForm
 from apps.common.modules import OptionalModuleRequiredMixin
 from apps.documents.services import register_asset_download, register_document_download
 from apps.invoices.services import ensure_invoice_pdf
-from apps.portal.forms import PortalCustomerProfileForm, PortalVehicleRedeemForm, PortalVehicleSearchForm
+from apps.portal.forms import PortalCustomerProfileForm, PortalNotificationPreferenceForm, PortalVehicleRedeemForm, PortalVehicleSearchForm
 from apps.portal.selectors import (
     portal_customer_for_user,
     portal_dashboard_data,
@@ -22,12 +22,21 @@ from apps.portal.selectors import (
     portal_manuals_queryset,
     portal_private_document_detail,
     portal_private_documents_queryset,
+    portal_notification_recipient_detail,
+    portal_notifications_queryset,
     portal_vehicle_link_detail,
     portal_vehicle_links_queryset,
     portal_service_order_detail,
     portal_service_orders_queryset,
 )
 from apps.portal.services import update_portal_customer_profile
+from apps.notifications.models import CustomerNotificationPreference, NotificationRecipient
+from apps.notifications.services import (
+    archive_recipient,
+    mark_all_customer_recipients_read,
+    mark_recipient_read,
+    update_customer_notification_preferences,
+)
 from apps.security_center.services import get_security_profile
 from apps.post_sales.models import ServiceOrder
 from apps.vehicles.models import VehicleMedia
@@ -43,6 +52,7 @@ class PortalCustomerRequiredMixin(LoginRequiredMixin):
         if not request.user.has_perm_code("portal.access"):
             raise PermissionDenied("No tienes acceso al portal de clientes.")
         self.customer = portal_customer_for_user(request.user)
+        request.portal_customer = self.customer
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -57,6 +67,7 @@ class PortalDashboardView(PortalCustomerRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(portal_dashboard_data(self.customer))
+        self.request.portal_unread_notifications = context["unread_notification_count"]
         return context
 
 
@@ -81,8 +92,19 @@ class PortalProfileView(PortalCustomerRequiredMixin, FormView):
         return context
 
 
-class PortalSettingsView(PortalCustomerRequiredMixin, TemplateView):
+class PortalSettingsView(PortalCustomerRequiredMixin, FormView):
     template_name = "portal/settings.html"
+    form_class = PortalNotificationPreferenceForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = CustomerNotificationPreference.objects.filter(customer=self.customer).first() or CustomerNotificationPreference(customer=self.customer)
+        return kwargs
+
+    def form_valid(self, form):
+        update_customer_notification_preferences(actor=self.request.user, customer=self.customer, form=form)
+        messages.success(self.request, "Tus preferencias de notificación fueron actualizadas.")
+        return redirect("portal:settings")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -257,3 +279,42 @@ class PortalInvoiceDownloadView(PortalCustomerRequiredMixin, View):
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+class PortalNotificationListView(PortalCustomerRequiredMixin, ListView):
+    template_name = "portal/notifications/list.html"
+    context_object_name = "recipients"
+    paginate_by = 15
+
+    def get_queryset(self):
+        return portal_notifications_queryset(self.customer)
+
+
+class PortalNotificationDetailView(PortalCustomerRequiredMixin, DetailView):
+    template_name = "portal/notifications/detail.html"
+    context_object_name = "recipient"
+
+    def get_object(self, queryset=None):
+        recipient = portal_notification_recipient_detail(
+            customer=self.customer,
+            recipient_pk=self.kwargs["pk"],
+        )
+        if recipient.status == NotificationRecipient.DeliveryStatus.UNREAD:
+            mark_recipient_read(actor=self.request.user, recipient=recipient)
+        return recipient
+
+
+class PortalNotificationArchiveView(PortalCustomerRequiredMixin, View):
+    def post(self, request, pk):
+        recipient = portal_notification_recipient_detail(customer=self.customer, recipient_pk=pk)
+        archive_recipient(actor=request.user, recipient=recipient)
+        messages.success(request, "Notificación archivada.")
+        return redirect("portal:notification_list")
+
+
+class PortalNotificationReadAllView(PortalCustomerRequiredMixin, View):
+    def post(self, request):
+        updated = mark_all_customer_recipients_read(actor=request.user, customer=self.customer)
+        if updated:
+            messages.success(request, f"Se marcaron {updated} notificaciones como leídas.")
+        return redirect("portal:notification_list")

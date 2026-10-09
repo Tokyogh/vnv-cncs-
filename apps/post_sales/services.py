@@ -53,7 +53,11 @@ def create_service_order(*, actor, form):
 @transaction.atomic
 def transition_service_order(*, actor, order_id, new_status, note=""):
     _require_enabled()
-    order = ServiceOrder.objects.select_for_update().select_related("branch").get(pk=order_id)
+    order = (
+        ServiceOrder.objects.select_for_update()
+        .select_related("branch", "customer", "vehicle")
+        .get(pk=order_id)
+    )
     _require_branch(actor, order.branch_id)
     if new_status not in TRANSITIONS.get(order.status, set()):
         raise ValidationError("Transición de estado no permitida.")
@@ -94,6 +98,19 @@ def transition_service_order(*, actor, order_id, new_status, note=""):
         branch=order.branch,
         before={"status": previous},
         after={"status": new_status},
+    )
+    from apps.notifications.services import schedule_customer_event_notification
+
+    schedule_customer_event_notification(
+        customer=order.customer,
+        title=f"Servicio actualizado: {order.get_status_display()}",
+        body=f"La orden de servicio {order.pk} para {order.vehicle} cambió a {order.get_status_display()}.",
+        message_type="maintenance",
+        dedup_key=f"service-order:{order.pk}:status:{new_status}",
+        actor=actor,
+        priority="high" if new_status == ServiceOrder.Status.CANCELLED else "normal",
+        branch=order.branch,
+        related_vehicle=order.vehicle,
     )
     return order
 

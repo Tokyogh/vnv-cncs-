@@ -12,7 +12,7 @@ from apps.audit.services import audit_log
 from apps.accounts.scopes import accessible_branch_ids, accessible_users_queryset
 from apps.common.modules import is_module_enabled
 from apps.customers.models import Customer
-from apps.notifications.models import Campaign, CampaignRecipient, NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.notifications.models import Campaign, CampaignRecipient, CustomerNotificationPreference, NotificationMessage, NotificationRecipient, NotificationTemplate
 from apps.privacy.models import ConsentRecord
 from apps.sales.models import SaleRecord
 
@@ -137,6 +137,132 @@ def archive_recipient(*, actor, recipient: NotificationRecipient) -> Notificatio
     recipient.save(update_fields=["status", "archived_at", "updated_at"])
     audit_log(user=actor, action="notifications.recipient.archive", target=recipient.notification, before=before, after={"status": recipient.status})
     return recipient
+
+
+@transaction.atomic
+def create_customer_event_notification(
+    *,
+    customer: Customer,
+    title: str,
+    body: str,
+    message_type: str,
+    dedup_key: str,
+    actor=None,
+    priority=NotificationMessage.Priority.NORMAL,
+    branch=None,
+    related_vehicle=None,
+    related_sale=None,
+    related_document=None,
+):
+    """Create one portal event per stable key, respecting customer preferences."""
+    account = customer.account
+    if account is None or not account.is_active:
+        return None
+    preference, _ = CustomerNotificationPreference.objects.get_or_create(customer=customer)
+    if not preference.allows(message_type):
+        return None
+    dedup_key = (dedup_key or "").strip()
+    if not dedup_key:
+        raise ValidationError("La notificación de evento requiere una clave idempotente.")
+    existing = NotificationMessage.objects.filter(dedup_key=dedup_key).first()
+    if existing:
+        return existing
+    try:
+        with transaction.atomic():
+            message = NotificationMessage.objects.create(
+                title=title[:180],
+                body=body,
+                message_type=message_type,
+                priority=priority,
+                status=NotificationMessage.Status.SENT,
+                sender=actor if getattr(actor, "is_authenticated", False) else None,
+                branch=branch or customer.assigned_branch,
+                related_customer=customer,
+                related_vehicle=related_vehicle,
+                related_sale=related_sale,
+                related_document=related_document,
+                dedup_key=dedup_key,
+                created_by=actor if getattr(actor, "is_authenticated", False) else None,
+            )
+    except IntegrityError:
+        return NotificationMessage.objects.get(dedup_key=dedup_key)
+    NotificationRecipient.objects.create(
+        notification=message,
+        recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+        customer=customer,
+        display_name_snapshot=_customer_display_name(customer),
+        email_snapshot=customer.email or "",
+    )
+    audit_log(
+        user=actor,
+        action="notifications.customer_event.create",
+        target=message,
+        customer=customer,
+        after={**_message_snapshot(message), "dedup_key": dedup_key},
+    )
+    return message
+
+
+def schedule_customer_event_notification(**event):
+    """Publish an in-app customer event only after its business transaction commits."""
+    transaction.on_commit(
+        lambda: create_customer_event_notification(**event),
+        robust=True,
+    )
+
+
+@transaction.atomic
+def mark_all_customer_recipients_read(*, actor, customer: Customer) -> int:
+    now = timezone.now()
+    owned = Q(
+        recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+        customer=customer,
+    )
+    if customer.account_id:
+        owned |= Q(
+            recipient_type=NotificationRecipient.RecipientType.USER,
+            user_id=customer.account_id,
+        )
+    updated = NotificationRecipient.objects.filter(
+        owned,
+        status=NotificationRecipient.DeliveryStatus.UNREAD,
+        notification__is_deleted=False,
+        notification__status=NotificationMessage.Status.SENT,
+    ).update(
+        status=NotificationRecipient.DeliveryStatus.READ,
+        read_at=now,
+        updated_at=now,
+    )
+    if updated:
+        audit_log(
+            user=actor,
+            action="notifications.customer_recipients.read_all",
+            target=customer,
+            customer=customer,
+            metadata={"updated": updated},
+        )
+    return updated
+
+
+@transaction.atomic
+def update_customer_notification_preferences(*, actor, customer: Customer, form):
+    preference, _ = CustomerNotificationPreference.objects.select_for_update().get_or_create(customer=customer)
+    before = {
+        field: getattr(preference, field)
+        for field in ("invoice_updates", "document_updates", "service_updates", "general_alerts", "email_enabled")
+    }
+    for field in before:
+        setattr(preference, field, form.cleaned_data[field])
+    preference.save(update_fields=[*before.keys(), "updated_at"])
+    audit_log(
+        user=actor,
+        action="notifications.customer_preferences.update",
+        target=customer,
+        customer=customer,
+        before=before,
+        after={field: getattr(preference, field) for field in before},
+    )
+    return preference
 
 
 @transaction.atomic

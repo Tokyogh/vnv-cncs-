@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.customers.models import Customer
+from apps.notifications.models import CustomerNotificationPreference
 
 
 class PortalCustomerProfileForm(forms.Form):
@@ -43,3 +44,22 @@ class PortalVehicleRedeemForm(forms.Form):
         max_value=9_999_999,
         widget=forms.NumberInput(attrs={"class": "form-control", "inputmode": "numeric"}),
     )
+
+
+class PortalNotificationPreferenceForm(forms.ModelForm):
+    class Meta:
+        model = CustomerNotificationPreference
+        fields = (
+            "invoice_updates",
+            "document_updates",
+            "service_updates",
+            "general_alerts",
+            "email_enabled",
+        )
+        labels = {
+            "invoice_updates": "Facturas y comprobantes",
+            "document_updates": "Documentos publicados",
+            "service_updates": "Cambios en servicios",
+            "general_alerts": "Alertas generales",
+            "email_enabled": "Permitir correo cuando exista un proveedor configurado",
+        }

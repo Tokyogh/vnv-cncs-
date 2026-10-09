@@ -1,6 +1,13 @@
 from django.contrib import admin
 
-from apps.notifications.models import Campaign, CampaignRecipient, NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.notifications.models import (
+    Campaign,
+    CampaignRecipient,
+    CustomerNotificationPreference,
+    NotificationMessage,
+    NotificationRecipient,
+    NotificationTemplate,
+)
 
 
 class NotificationRecipientInline(admin.TabularInline):
@@ -26,6 +33,27 @@ class NotificationRecipientAdmin(admin.ModelAdmin):
     list_filter = ["recipient_type", "status"]
     search_fields = ["notification__title", "display_name_snapshot", "email_snapshot", "user__email", "customer__email"]
     autocomplete_fields = ["notification", "user", "customer"]
+
+
+@admin.register(CustomerNotificationPreference)
+class CustomerNotificationPreferenceAdmin(admin.ModelAdmin):
+    list_display = [
+        "customer",
+        "invoice_updates",
+        "document_updates",
+        "service_updates",
+        "general_alerts",
+        "email_enabled",
+    ]
+    list_filter = [
+        "invoice_updates",
+        "document_updates",
+        "service_updates",
+        "general_alerts",
+        "email_enabled",
+    ]
+    search_fields = ["customer__first_name", "customer__last_name", "customer__email"]
+    autocomplete_fields = ["customer"]
 
 
 @admin.register(NotificationTemplate)

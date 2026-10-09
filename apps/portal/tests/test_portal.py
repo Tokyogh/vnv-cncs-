@@ -5,6 +5,7 @@ from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
+from apps.notifications.models import NotificationMessage
 from apps.security_center.services import get_security_profile
 from apps.vehicles.models import (
     CustomerVehicle,
@@ -253,7 +254,11 @@ def test_customer_cannot_open_another_customers_vehicle(client, portal_context, 
 
 
 @pytest.mark.django_db
-def test_portal_redeem_uses_existing_atomic_service(client, portal_context):
+def test_portal_redeem_uses_existing_atomic_service(
+    client,
+    portal_context,
+    django_capture_on_commit_callbacks,
+):
     user, customer = portal_context
     brand = VehicleBrand.objects.create(name="Canje Portal")
     model = VehicleModel.objects.create(brand=brand, name="VNV")
@@ -261,16 +266,19 @@ def test_portal_redeem_uses_existing_atomic_service(client, portal_context):
     code = generate_vehicle_link_code(actor=None, vehicle=vehicle)
     client.force_login(user)
 
-    response = client.post(
-        reverse("portal:vehicle_redeem"),
-        {"code": code.code, "mileage": 1200},
-    )
+    with django_capture_on_commit_callbacks(execute=True):
+        response = client.post(
+            reverse("portal:vehicle_redeem"),
+            {"code": code.code, "mileage": 1200},
+        )
 
     link = CustomerVehicle.objects.get(customer=customer, vehicle=vehicle, is_active=True)
     assert response.status_code == 302
     assert response.url == reverse("portal:vehicle_detail", kwargs={"pk": link.pk})
     code.refresh_from_db()
     assert code.status == VehicleLinkCode.Status.USED
+    notification = NotificationMessage.objects.get(dedup_key=f"vehicle-link:{link.pk}:redeemed")
+    assert notification.related_vehicle_id == vehicle.pk
 
 
 @pytest.mark.django_db

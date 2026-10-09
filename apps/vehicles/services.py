@@ -448,6 +448,18 @@ def redeem_link_code(*, actor=None, customer, code: str, current_mileage=None) -
         },
         is_sensitive=True,
     )
+    from apps.notifications.services import schedule_customer_event_notification
+
+    schedule_customer_event_notification(
+        customer=customer,
+        title="Vehículo agregado a tu garaje",
+        body=f"{vehicle} ya está disponible en tu garaje privado.",
+        message_type="alert",
+        dedup_key=f"vehicle-link:{link.pk}:redeemed",
+        actor=actor,
+        branch=vehicle.branch,
+        related_vehicle=vehicle,
+    )
     return link
 
 

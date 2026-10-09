@@ -9,6 +9,7 @@ from apps.common.modules import is_module_enabled
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument, ReusableAsset
 from apps.invoices.models import InvoiceRecord
+from apps.notifications.models import NotificationMessage, NotificationRecipient
 from apps.post_sales.models import ServiceOrder
 from apps.vehicles.models import CustomerVehicle, VehicleMedia, VehiclePartSpecification
 
@@ -37,6 +38,9 @@ def portal_dashboard_data(customer: Customer) -> dict:
         "document_count": portal_private_documents_queryset(customer).count(),
         "manual_count": portal_manuals_queryset(customer).count(),
         "invoice_count": portal_invoices_queryset(customer).count(),
+        "unread_notification_count": portal_notifications_queryset(customer).filter(
+            status=NotificationRecipient.DeliveryStatus.UNREAD
+        ).count(),
     }
     if is_module_enabled("post_sales"):
         service_orders = portal_service_orders_queryset(customer)
@@ -191,3 +195,33 @@ def portal_invoices_queryset(customer: Customer):
 
 def portal_invoice_detail(*, customer: Customer, invoice_pk: int) -> InvoiceRecord:
     return get_object_or_404(portal_invoices_queryset(customer), pk=invoice_pk)
+
+
+def portal_notifications_queryset(customer: Customer, *, include_archived=False):
+    owned = Q(
+        recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+        customer=customer,
+    )
+    if customer.account_id:
+        owned |= Q(
+            recipient_type=NotificationRecipient.RecipientType.USER,
+            user_id=customer.account_id,
+        )
+    queryset = NotificationRecipient.objects.filter(
+        owned,
+        notification__is_deleted=False,
+        notification__status=NotificationMessage.Status.SENT,
+    ).select_related(
+        "notification",
+        "notification__sender",
+        "notification__related_vehicle",
+        "notification__related_sale",
+        "notification__related_document",
+    )
+    if not include_archived:
+        queryset = queryset.exclude(status=NotificationRecipient.DeliveryStatus.ARCHIVED)
+    return queryset.order_by("-notification__sent_at", "-created_at")
+
+
+def portal_notification_recipient_detail(*, customer: Customer, recipient_pk: int) -> NotificationRecipient:
+    return get_object_or_404(portal_notifications_queryset(customer, include_archived=True), pk=recipient_pk)

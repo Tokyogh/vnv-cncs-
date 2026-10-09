@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db.models import Q
 
 from apps.common.modules import is_module_enabled
 
@@ -35,7 +36,11 @@ def staff_shell_context(request):
     """
     user = getattr(request, "user", None)
     if not user or not user.is_authenticated:
-        return {"staff_unread_notifications": 0, "staff_branch_label": None}
+        return {
+            "staff_unread_notifications": 0,
+            "portal_unread_notifications": 0,
+            "staff_branch_label": None,
+        }
 
     branch = getattr(user, "branch", None)
     unread = 0
@@ -47,7 +52,29 @@ def staff_shell_context(request):
             status=NotificationRecipient.DeliveryStatus.UNREAD,
         ).count()
 
+    portal_unread = getattr(request, "portal_unread_notifications", 0)
+    portal_customer = getattr(request, "portal_customer", None)
+    if portal_customer is not None and not hasattr(request, "portal_unread_notifications"):
+        from apps.notifications.models import NotificationRecipient
+
+        owned = Q(
+            recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+            customer=portal_customer,
+        )
+        if portal_customer.account_id:
+            owned |= Q(
+                recipient_type=NotificationRecipient.RecipientType.USER,
+                user_id=portal_customer.account_id,
+            )
+        portal_unread = NotificationRecipient.objects.filter(
+            owned,
+            status=NotificationRecipient.DeliveryStatus.UNREAD,
+            notification__is_deleted=False,
+            notification__status="sent",
+        ).count()
+
     return {
         "staff_unread_notifications": unread,
+        "portal_unread_notifications": portal_unread,
         "staff_branch_label": getattr(branch, "name", None) if branch else None,
     }
