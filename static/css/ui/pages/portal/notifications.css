@@ -52,7 +52,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  color: var(--color-text-muted);
+  color: var(--text-2, #52647a);
   font-size: .875rem;
 }
 

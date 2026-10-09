@@ -3,6 +3,10 @@
 {% block portal_heading %}Documentos y manuales{% endblock %}
 {% block portal_lead %}Consulta archivos de tu expediente y manuales publicados para tus vehículos actuales.{% endblock %}
 {% block portal_content %}
+<form method="get" class="portal-filter-form" role="search" aria-label="Filtrar documentos">
+  {% for field in filter_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}
+  <div class="filter-actions"><button class="btn btn-secondary" type="submit">Filtrar</button>{% if request.GET.q or request.GET.document_type %}<a class="btn btn-light" href="{% url 'portal:document_list' %}">Limpiar</a>{% endif %}</div>
+</form>
 <section class="panel-card">
   <div class="panel-header"><div><h2>Mi biblioteca privada</h2><p>Contratos, garantías y documentos vinculados a tu expediente.</p></div></div>
   <div class="portal-document-grid">
@@ -20,9 +24,9 @@
 
 {% if page_obj.paginator.num_pages > 1 %}
 <nav class="pagination-bar" aria-label="Paginación de documentos">
-  {% if page_obj.has_previous %}<a class="btn btn-light" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+  {% if page_obj.has_previous %}<a class="btn btn-light" href="?q={{ request.GET.q|urlencode }}&amp;document_type={{ request.GET.document_type|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
   <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
-  {% if page_obj.has_next %}<a class="btn btn-light" href="?page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+  {% if page_obj.has_next %}<a class="btn btn-light" href="?q={{ request.GET.q|urlencode }}&amp;document_type={{ request.GET.document_type|urlencode }}&amp;page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
 </nav>
 {% endif %}
 

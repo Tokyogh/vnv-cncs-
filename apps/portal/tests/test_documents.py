@@ -131,6 +131,12 @@ def test_portal_lists_only_own_documents_and_matching_published_manuals(client, 
     assert "Documento ajeno" not in content
     assert "Manual año incorrecto" not in content
     assert client.get(reverse("portal:document_detail", kwargs={"pk": hidden.pk})).status_code == 404
+    filtered = client.get(
+        reverse("portal:document_list"),
+        {"q": "Contrato", "document_type": PrivateDocument.DocumentType.CONTRACT},
+    ).content.decode()
+    assert "Contrato personal" in filtered
+    assert "Garantía de unidad" not in filtered
 
 
 @pytest.mark.django_db

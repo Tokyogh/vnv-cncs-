@@ -55,23 +55,27 @@ def staff_shell_context(request):
     portal_unread = getattr(request, "portal_unread_notifications", 0)
     portal_customer = getattr(request, "portal_customer", None)
     if portal_customer is not None and not hasattr(request, "portal_unread_notifications"):
-        from apps.notifications.models import NotificationRecipient
+        annotated_count = getattr(portal_customer, "portal_unread_count", None)
+        if annotated_count is not None:
+            portal_unread = annotated_count
+        else:
+            from apps.notifications.models import NotificationRecipient
 
-        owned = Q(
-            recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
-            customer=portal_customer,
-        )
-        if portal_customer.account_id:
-            owned |= Q(
-                recipient_type=NotificationRecipient.RecipientType.USER,
-                user_id=portal_customer.account_id,
+            owned = Q(
+                recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+                customer=portal_customer,
             )
-        portal_unread = NotificationRecipient.objects.filter(
-            owned,
-            status=NotificationRecipient.DeliveryStatus.UNREAD,
-            notification__is_deleted=False,
-            notification__status="sent",
-        ).count()
+            if portal_customer.account_id:
+                owned |= Q(
+                    recipient_type=NotificationRecipient.RecipientType.USER,
+                    user_id=portal_customer.account_id,
+                )
+            portal_unread = NotificationRecipient.objects.filter(
+                owned,
+                status=NotificationRecipient.DeliveryStatus.UNREAD,
+                notification__is_deleted=False,
+                notification__status="sent",
+            ).count()
 
     return {
         "staff_unread_notifications": unread,

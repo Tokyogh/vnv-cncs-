@@ -150,6 +150,12 @@ def test_portal_lists_only_own_non_draft_invoices(client, invoice_portal_context
     assert draft.number not in content
     assert foreign.number not in content
     assert client.get(reverse("portal:invoice_detail", kwargs={"pk": foreign.pk})).status_code == 404
+    filtered = client.get(
+        reverse("portal:invoice_list"),
+        {"q": "OWN", "status": InvoiceRecord.Status.ISSUED},
+    ).content.decode()
+    assert own.number in filtered
+    assert foreign.number not in filtered
 
 
 @pytest.mark.django_db

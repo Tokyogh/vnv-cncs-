@@ -111,6 +111,16 @@ def test_portal_inbox_isolates_customer_recipients_and_marks_read(client, notifi
     assert "Aviso ajeno" not in content
     assert "Aviso interno" in content
     assert client.get(reverse("portal:notification_detail", kwargs={"pk": foreign.pk})).status_code == 404
+    filtered = client.get(
+        reverse("portal:notification_list"),
+        {
+            "q": "propio",
+            "message_type": NotificationMessage.MessageType.ALERT,
+            "delivery_status": NotificationRecipient.DeliveryStatus.UNREAD,
+        },
+    ).content.decode()
+    assert "Aviso propio" in filtered
+    assert "Aviso interno" not in filtered
     detail = client.get(reverse("portal:notification_detail", kwargs={"pk": own.pk}))
     assert detail.status_code == 200
     own.refresh_from_db()

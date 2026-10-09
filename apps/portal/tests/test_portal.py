@@ -5,7 +5,7 @@ from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
-from apps.notifications.models import NotificationMessage
+from apps.notifications.models import NotificationMessage, NotificationRecipient
 from apps.security_center.services import get_security_profile
 from apps.vehicles.models import (
     CustomerVehicle,
@@ -151,9 +151,50 @@ def test_profile_updates_only_allowed_contact_fields(client, portal_context):
 def test_portal_dashboard_query_count_is_bounded(client, portal_context, django_assert_max_num_queries):
     user, _ = portal_context
     client.force_login(user)
-    with django_assert_max_num_queries(30):
+    # Incluye bootstrap en frío de la política/sesión de seguridad en PostgreSQL.
+    with django_assert_max_num_queries(32):
         response = client.get(reverse("portal:dashboard"))
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_dashboard_activity_and_breadcrumbs_are_private_and_accessible(client, portal_context):
+    user, customer = portal_context
+    own = NotificationMessage.objects.create(
+        title="Actividad propia",
+        body="Visible solo para su cuenta",
+        message_type=NotificationMessage.MessageType.SYSTEM,
+        dedup_key="dashboard-activity-own",
+    )
+    NotificationRecipient.objects.create(
+        notification=own,
+        recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+        customer=customer,
+    )
+    foreign_customer = Customer.objects.create(first_name="Actividad ajena")
+    foreign = NotificationMessage.objects.create(
+        title="Actividad ajena",
+        body="No visible",
+        dedup_key="dashboard-activity-foreign",
+    )
+    NotificationRecipient.objects.create(
+        notification=foreign,
+        recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+        customer=foreign_customer,
+    )
+    client.force_login(user)
+
+    dashboard = client.get(reverse("portal:dashboard"))
+    profile = client.get(reverse("portal:profile"))
+
+    assert dashboard.status_code == 200
+    assert "Actividad reciente" in dashboard.content.decode()
+    assert "Actividad propia" in dashboard.content.decode()
+    assert "Actividad ajena" not in dashboard.content.decode()
+    profile_html = profile.content.decode()
+    assert 'aria-label="Migas de pan"' in profile_html
+    assert '<span aria-current="page">' in profile_html
+    assert "Perfil" in profile_html
 
 
 @pytest.mark.django_db

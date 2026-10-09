@@ -12,7 +12,16 @@ from apps.accounts.forms import AvatarUploadForm
 from apps.common.modules import OptionalModuleRequiredMixin
 from apps.documents.services import register_asset_download, register_document_download
 from apps.invoices.services import ensure_invoice_pdf
-from apps.portal.forms import PortalCustomerProfileForm, PortalNotificationPreferenceForm, PortalVehicleRedeemForm, PortalVehicleSearchForm
+from apps.portal.forms import (
+    PortalCustomerProfileForm,
+    PortalDocumentFilterForm,
+    PortalInvoiceFilterForm,
+    PortalNotificationFilterForm,
+    PortalNotificationPreferenceForm,
+    PortalServiceFilterForm,
+    PortalVehicleRedeemForm,
+    PortalVehicleSearchForm,
+)
 from apps.portal.selectors import (
     portal_customer_for_user,
     portal_dashboard_data,
@@ -38,7 +47,6 @@ from apps.notifications.services import (
     update_customer_notification_preferences,
 )
 from apps.security_center.services import get_security_profile
-from apps.post_sales.models import ServiceOrder
 from apps.vehicles.models import VehicleMedia
 from apps.vehicles.services import redeem_link_code
 
@@ -174,20 +182,23 @@ class PortalPostSalesRequiredMixin(OptionalModuleRequiredMixin, PortalCustomerRe
     module_code = "post_sales"
 
 
-class PortalServiceListView(PortalPostSalesRequiredMixin, TemplateView):
+class PortalServiceListView(PortalPostSalesRequiredMixin, ListView):
     template_name = "portal/services/list.html"
+    context_object_name = "orders"
+    paginate_by = 12
+
+    def get_queryset(self):
+        self.filter_form = PortalServiceFilterForm(self.request.GET)
+        filters = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
+        return portal_service_orders_queryset(
+            self.customer,
+            query=filters.get("q", ""),
+            status=filters.get("status", ""),
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        orders = portal_service_orders_queryset(self.customer)
-        context["upcoming_orders"] = list(
-            orders.filter(status__in=(ServiceOrder.Status.SCHEDULED, ServiceOrder.Status.IN_PROGRESS))
-            .order_by("scheduled_at", "-created_at")
-        )
-        context["history_orders"] = list(
-            orders.filter(status__in=(ServiceOrder.Status.COMPLETED, ServiceOrder.Status.CANCELLED))
-            .order_by("-completed_at", "-cancelled_at", "-created_at")
-        )
+        context["filter_form"] = self.filter_form
         return context
 
 
@@ -205,11 +216,18 @@ class PortalDocumentListView(PortalCustomerRequiredMixin, ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        return portal_private_documents_queryset(self.customer)
+        self.filter_form = PortalDocumentFilterForm(self.request.GET)
+        filters = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
+        return portal_private_documents_queryset(
+            self.customer,
+            query=filters.get("q", ""),
+            document_type=filters.get("document_type", ""),
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["manuals"] = portal_manuals_queryset(self.customer)
+        context["filter_form"] = self.filter_form
         return context
 
 
@@ -257,7 +275,18 @@ class PortalInvoiceListView(PortalCustomerRequiredMixin, ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        return portal_invoices_queryset(self.customer)
+        self.filter_form = PortalInvoiceFilterForm(self.request.GET)
+        filters = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
+        return portal_invoices_queryset(
+            self.customer,
+            query=filters.get("q", ""),
+            status=filters.get("status", ""),
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["filter_form"] = self.filter_form
+        return context
 
 
 class PortalInvoiceDetailView(PortalCustomerRequiredMixin, DetailView):
@@ -287,7 +316,19 @@ class PortalNotificationListView(PortalCustomerRequiredMixin, ListView):
     paginate_by = 15
 
     def get_queryset(self):
-        return portal_notifications_queryset(self.customer)
+        self.filter_form = PortalNotificationFilterForm(self.request.GET)
+        filters = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
+        return portal_notifications_queryset(
+            self.customer,
+            query=filters.get("q", ""),
+            message_type=filters.get("message_type", ""),
+            delivery_status=filters.get("delivery_status", ""),
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["filter_form"] = self.filter_form
+        return context
 
 
 class PortalNotificationDetailView(PortalCustomerRequiredMixin, DetailView):

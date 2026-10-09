@@ -2,6 +2,22 @@
 {% block title %}{% block portal_title %}Mi cuenta{% endblock %} | Vinova Pro{% endblock %}
 {% block main_class %}portal-shell{% endblock %}
 {% block content %}
+<nav class="portal-breadcrumb" aria-label="Migas de pan">
+  <a href="{% url 'portal:dashboard' %}">Mi cuenta</a>
+  {% if request.resolver_match.url_name != 'dashboard' %}
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">
+      {% if request.resolver_match.url_name == 'profile' %}Perfil
+      {% elif request.resolver_match.url_name == 'settings' %}Configuración
+      {% elif 'vehicle' in request.resolver_match.url_name %}Vehículos
+      {% elif 'document' in request.resolver_match.url_name or 'manual' in request.resolver_match.url_name %}Documentos
+      {% elif 'invoice' in request.resolver_match.url_name %}Facturas
+      {% elif 'notification' in request.resolver_match.url_name %}Notificaciones
+      {% elif 'service' in request.resolver_match.url_name %}Servicios
+      {% else %}Sección privada{% endif %}
+    </span>
+  {% endif %}
+</nav>
 <header class="portal-heading">
   <div>
     <span class="eyebrow">Portal privado</span>

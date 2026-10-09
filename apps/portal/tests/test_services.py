@@ -107,6 +107,38 @@ def test_portal_services_show_only_non_draft_orders_for_active_owned_vehicle(
     assert "15/01/2027" in detail_content
     assert "Cambio de aceite" in detail_content
     assert "no generan recordatorios automáticos" in detail_content
+    filtered = client.get(
+        reverse("portal:service_list"),
+        {"q": "Mantenimiento visible", "status": ServiceOrder.Status.COMPLETED},
+    ).content.decode()
+    assert "PORTAL-SERVICE-1" in filtered
+    assert "PORTAL-DRAFT" not in filtered
+
+
+@pytest.mark.django_db
+@override_settings(VINOVA_MODULE_POST_SALES_ENABLED=True)
+def test_portal_services_are_paginated_and_keep_filters(client, service_portal_context):
+    user, customer, branch, vehicle, _ = service_portal_context
+    for index in range(13):
+        ServiceOrder.objects.create(
+            number=f"PORTAL-PAGE-{index:02d}",
+            branch=branch,
+            customer=customer,
+            vehicle=vehicle,
+            status=ServiceOrder.Status.COMPLETED,
+            description="Servicio paginado",
+        )
+    client.force_login(user)
+
+    response = client.get(
+        reverse("portal:service_list"),
+        {"q": "paginado", "status": ServiceOrder.Status.COMPLETED},
+    )
+
+    assert response.status_code == 200
+    assert len(response.context["orders"]) == 12
+    assert response.context["page_obj"].paginator.num_pages == 2
+    assert "q=paginado&amp;status=completed&amp;page=2" in response.content.decode()
 
 
 @pytest.mark.django_db

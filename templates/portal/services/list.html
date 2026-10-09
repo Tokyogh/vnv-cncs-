@@ -3,27 +3,28 @@
 {% block portal_heading %}Servicios y mantenimientos{% endblock %}
 {% block portal_lead %}Consulta citas, trabajos en curso e historial registrado para tus vehículos actuales.{% endblock %}
 {% block portal_content %}
+<form method="get" class="portal-filter-form" role="search" aria-label="Filtrar servicios">
+  {% for field in filter_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}
+  <div class="filter-actions"><button class="btn btn-secondary" type="submit">Filtrar</button>{% if request.GET.q or request.GET.status %}<a class="btn btn-light" href="{% url 'portal:service_list' %}">Limpiar</a>{% endif %}</div>
+</form>
 <section class="panel-card">
-  <div class="panel-header"><div><h2>Próximas atenciones</h2><p>Citas programadas y órdenes actualmente en proceso.</p></div></div>
+  <div class="panel-header"><div><h2>Mis atenciones</h2><p>Citas, trabajos en curso y servicios finalizados o cancelados.</p></div></div>
   <div class="portal-service-list">
-    {% for order in upcoming_orders %}
+    {% for order in orders %}
       <a class="portal-service-row" href="{% url 'portal:service_detail' order.pk %}">
         <div><strong>{{ order.number }} · {{ order.vehicle }}</strong><span>{{ order.description|truncatechars:120 }}</span></div>
-        <div><span class="state state-{{ order.status }}">{{ order.get_status_display }}</span><small>{% if order.scheduled_at %}{{ order.scheduled_at|date:'d/m/Y H:i' }}{% else %}Fecha por confirmar{% endif %}</small></div>
+        <div><span class="state state-{{ order.status }}">{{ order.get_status_display }}</span><small>{% if order.scheduled_at %}{{ order.scheduled_at|date:'d/m/Y H:i' }}{% elif order.completed_at %}{{ order.completed_at|date:'d/m/Y' }}{% elif order.cancelled_at %}{{ order.cancelled_at|date:'d/m/Y' }}{% else %}Fecha por confirmar{% endif %}</small></div>
       </a>
-    {% empty %}<div class="empty-state"><h3>Sin atenciones próximas</h3><p>No hay citas programadas ni servicios en curso para tus vehículos vinculados.</p></div>{% endfor %}
+    {% empty %}
+      <div class="empty-state"><h3>Sin servicios disponibles</h3><p>{% if request.GET.q or request.GET.status %}No existen resultados para los filtros seleccionados.{% else %}Las atenciones de tus vehículos vinculados aparecerán aquí.{% endif %}</p></div>
+    {% endfor %}
   </div>
 </section>
-
-<section class="panel-card">
-  <div class="panel-header"><div><h2>Historial</h2><p>Servicios finalizados o cancelados asociados a tu expediente.</p></div></div>
-  <div class="portal-service-list">
-    {% for order in history_orders %}
-      <a class="portal-service-row" href="{% url 'portal:service_detail' order.pk %}">
-        <div><strong>{{ order.number }} · {{ order.vehicle }}</strong><span>{{ order.description|truncatechars:120 }}</span></div>
-        <div><span class="state state-{{ order.status }}">{{ order.get_status_display }}</span><small>{% if order.completed_at %}{{ order.completed_at|date:'d/m/Y' }}{% elif order.cancelled_at %}{{ order.cancelled_at|date:'d/m/Y' }}{% endif %}</small></div>
-      </a>
-    {% empty %}<div class="empty-state"><h3>Sin historial disponible</h3><p>Los servicios completados aparecerán aquí.</p></div>{% endfor %}
-  </div>
-</section>
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination-bar" aria-label="Paginación de servicios">
+  {% if page_obj.has_previous %}<a class="btn btn-light" href="?q={{ request.GET.q|urlencode }}&amp;status={{ request.GET.status|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn btn-light" href="?q={{ request.GET.q|urlencode }}&amp;status={{ request.GET.status|urlencode }}&amp;page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
 {% endblock %}

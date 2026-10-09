@@ -1,7 +1,10 @@
 from django import forms
 
 from apps.customers.models import Customer
-from apps.notifications.models import CustomerNotificationPreference
+from apps.documents.models import PrivateDocument
+from apps.invoices.models import InvoiceRecord
+from apps.notifications.models import CustomerNotificationPreference, NotificationMessage, NotificationRecipient
+from apps.post_sales.models import ServiceOrder
 
 
 class PortalCustomerProfileForm(forms.Form):
@@ -21,6 +24,76 @@ class PortalVehicleSearchForm(forms.Form):
         widget=forms.SearchInput(
             attrs={"class": "form-control", "placeholder": "Marca, modelo, versión o placa"}
         ),
+    )
+
+
+class PortalDocumentFilterForm(forms.Form):
+    q = forms.CharField(
+        label="Buscar documentos",
+        required=False,
+        max_length=100,
+        widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Título, archivo o vehículo"}),
+    )
+    document_type = forms.ChoiceField(
+        label="Tipo",
+        required=False,
+        choices=[("", "Todos los tipos"), *PrivateDocument.DocumentType.choices],
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+
+
+class PortalInvoiceFilterForm(forms.Form):
+    q = forms.CharField(
+        label="Buscar comprobantes",
+        required=False,
+        max_length=100,
+        widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Número de comprobante"}),
+    )
+    status = forms.ChoiceField(
+        label="Estado",
+        required=False,
+        choices=[("", "Todos los estados"), *InvoiceRecord.Status.choices],
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+
+
+class PortalNotificationFilterForm(forms.Form):
+    q = forms.CharField(
+        label="Buscar notificaciones",
+        required=False,
+        max_length=100,
+        widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Título o contenido"}),
+    )
+    message_type = forms.ChoiceField(
+        label="Categoría",
+        required=False,
+        choices=[("", "Todas las categorías"), *NotificationMessage.MessageType.choices],
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+    delivery_status = forms.ChoiceField(
+        label="Lectura",
+        required=False,
+        choices=[
+            ("", "Leídas y no leídas"),
+            (NotificationRecipient.DeliveryStatus.UNREAD, "No leídas"),
+            (NotificationRecipient.DeliveryStatus.READ, "Leídas"),
+        ],
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+
+
+class PortalServiceFilterForm(forms.Form):
+    q = forms.CharField(
+        label="Buscar servicios",
+        required=False,
+        max_length=100,
+        widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Orden, vehículo o descripción"}),
+    )
+    status = forms.ChoiceField(
+        label="Estado",
+        required=False,
+        choices=[("", "Todos los estados"), *ServiceOrder.Status.choices],
+        widget=forms.Select(attrs={"class": "form-control"}),
     )
 
 

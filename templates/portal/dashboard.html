@@ -35,4 +35,22 @@
     <a href="{% url 'vehicles:catalog' %}">Explorar catálogo público</a>
   </aside>
 </section>
+
+<section class="panel-card portal-activity" aria-labelledby="portal-activity-title">
+  <div class="panel-header">
+    <div><h2 id="portal-activity-title">Actividad reciente</h2><p>Últimos cambios disponibles en tu cuenta.</p></div>
+  </div>
+  <ol class="portal-activity-list">
+    {% for activity in recent_activity %}
+      <li>
+        <a href="{{ activity.url }}">
+          <span><small>{{ activity.label }}</small><strong>{{ activity.activity_title }}</strong></span>
+          <time datetime="{{ activity.activity_at|date:'c' }}">{{ activity.activity_at|date:'d/m/Y H:i' }}</time>
+        </a>
+      </li>
+    {% empty %}
+      <li class="empty-state"><h3>Sin actividad reciente</h3><p>Los cambios de tu expediente aparecerán aquí.</p></li>
+    {% endfor %}
+  </ol>
+</section>
 {% endblock %}
