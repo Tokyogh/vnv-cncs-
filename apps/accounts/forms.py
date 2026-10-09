@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
 from apps.accounts.models import Role
@@ -40,6 +40,83 @@ class VinovaLoginForm(AuthenticationForm):
         "invalid_login": "Usuario/correo o contraseña incorrectos. Revisa tus datos o contacta al administrador.",
         "inactive": "Esta cuenta está desactivada.",
     }
+
+
+class ClientRegistrationForm(forms.Form):
+    first_name = forms.CharField(label="Nombres", max_length=100, widget=forms.TextInput(attrs={"class": "form-control"}))
+    last_name = forms.CharField(label="Apellidos", max_length=120, widget=forms.TextInput(attrs={"class": "form-control"}))
+    email = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}))
+    phone = forms.CharField(label="Teléfono", max_length=30, required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
+    password1 = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
+    password2 = forms.CharField(label="Confirmar contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
+    accept_terms = forms.BooleanField(label="Acepto los términos y el tratamiento de mis datos")
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+    def clean(self):
+        cleaned = super().clean()
+        password1 = cleaned.get("password1")
+        password2 = cleaned.get("password2")
+        if password1 and password2 and password1 != password2:
+            self.add_error("password2", "Las contraseñas no coinciden.")
+        if password1:
+            candidate = User(
+                email=cleaned.get("email", ""),
+                first_name=cleaned.get("first_name", ""),
+                last_name=cleaned.get("last_name", ""),
+            )
+            try:
+                validate_password(password1, user=candidate)
+            except forms.ValidationError as exc:
+                self.add_error("password1", exc)
+        return cleaned
+
+
+class ClientInvitationAcceptForm(forms.Form):
+    password1 = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
+    password2 = forms.CharField(label="Confirmar contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
+
+    def __init__(self, *args, email="", **kwargs):
+        self.email = email
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned = super().clean()
+        password1 = cleaned.get("password1")
+        password2 = cleaned.get("password2")
+        if password1 and password2 and password1 != password2:
+            self.add_error("password2", "Las contraseñas no coinciden.")
+        if password1:
+            try:
+                validate_password(password1, user=User(email=self.email))
+            except forms.ValidationError as exc:
+                self.add_error("password1", exc)
+        return cleaned
+
+
+class ClientActivationConfirmForm(forms.Form):
+    confirm = forms.BooleanField(label="Confirmo que deseo activar mi cuenta", required=True)
+
+
+class VinovaPasswordResetForm(PasswordResetForm):
+    email = forms.EmailField(
+        label="Correo",
+        widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}),
+    )
+
+
+class VinovaSetPasswordForm(SetPasswordForm):
+    new_password1 = forms.CharField(
+        label="Nueva contraseña",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}),
+    )
+    new_password2 = forms.CharField(
+        label="Confirmar contraseña",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}),
+    )
 
 
 class UserSearchForm(forms.Form):

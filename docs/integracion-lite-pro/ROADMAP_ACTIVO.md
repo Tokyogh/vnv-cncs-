@@ -2,15 +2,14 @@
 
 ## Estado
 
-Fase actual: B1 — identidad, invitación, registro y recuperación.
-Último bloque validado: B0.
-Siguiente acción: diseñar los servicios y modelos mínimos de activación/invitación, registro configurable y recuperación anti-enumeración.
+Fase actual: B2 — shell, dashboard, perfil y configuración del portal.
+Último bloque validado: B1.
+Siguiente acción: crear `apps.portal`, centralizar la resolución Customer y construir navegación, dashboard, perfil y configuración cliente.
 Bloqueos: ninguno.
 Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloudinary y storage privado en staging con credenciales.
 
 ## Pendientes
 
-- **B1 — Identidad cliente.** Registro configurable, invitación/activación, recuperación y enlace atómico cuenta–Customer–rol. Aceptación: flujo anti-enumeración, tokens de un solo uso y acceso `portal.access` sin autoasociación insegura.
 - **B2 — Shell del portal.** Crear `apps.portal`, dashboard, perfil, configuración, avatar y navegación responsive. Aceptación: `/mi-cuenta/` aislado por Customer y dashboard Staff intacto.
 - **B3 — Garaje privado.** Listado, filtros, detalle, multimedia y canje VNV. Aceptación: únicamente vínculos activos propios y corte de acceso tras transferencia.
 - **B4 — Postventa.** Historial, citas, kilometraje, diagnóstico, cancelación y próxima atención manual. Aceptación: aislamiento, transiciones válidas y funcionamiento con módulo ON/OFF, sin recordatorios automáticos.
@@ -25,3 +24,4 @@ Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloud
 ## Completados
 
 - **B0:** base Customer/garaje/canje estabilizada; checks y migraciones limpias, `vehicles.0007` aplicada en PostgreSQL, 95 pruebas focales locales y 15 pruebas PostgreSQL superadas (incluida carrera de doble canje).
+- **B1:** registro configurable, invitación/activación de un solo uso y recuperación anti-enumeración implementados; 94 pruebas de regresión locales y 7 flujos focales PostgreSQL superados; migraciones `accounts.0005` y `enterprise.0002` aplicadas.

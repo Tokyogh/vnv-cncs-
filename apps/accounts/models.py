@@ -418,3 +418,52 @@ class UserRole(TimeStampedModel):
 
     def __str__(self):
         return f"{self.user} - {self.role}"
+
+
+class ClientInvitation(TimeStampedModel):
+    """Token persistente y de un solo uso para acceso de clientes."""
+
+    class Kind(models.TextChoices):
+        STAFF_INVITATION = "staff_invitation", "Invitación de la concesionaria"
+        REGISTRATION_ACTIVATION = "registration_activation", "Activación de registro"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        ACCEPTED = "accepted", "Aceptada"
+        REVOKED = "revoked", "Revocada"
+
+    customer = models.ForeignKey(
+        "customers.Customer", on_delete=models.PROTECT, related_name="client_invitations"
+    )
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.PROTECT, related_name="client_invitations"
+    )
+    email = models.EmailField(db_index=True)
+    token_digest = models.CharField(max_length=64, unique=True, editable=False)
+    kind = models.CharField(max_length=30, choices=Kind.choices)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+    expires_at = models.DateTimeField(db_index=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    invited_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="created_client_invitations"
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["customer"],
+                condition=models.Q(status="pending"),
+                name="unique_pending_client_invitation",
+            )
+        ]
+        indexes = [models.Index(fields=["email", "status"])]
+        verbose_name = "Invitación de cliente"
+        verbose_name_plural = "Invitaciones de clientes"
+
+    @property
+    def is_expired(self):
+        return self.expires_at <= timezone.now()
+
+    def __str__(self):
+        return f"{self.email} · {self.get_status_display()}"

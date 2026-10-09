@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
+from apps.accounts.client_services import create_staff_client_invitation, send_client_access_email
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.common.http import safe_next_url
 from apps.customers.forms import CustomerAccountLinkForm, CustomerForm, CustomerNoteForm, CustomerSearchForm, CustomerVehicleInterestForm
@@ -133,6 +134,37 @@ class InternalCustomerLinkAccountView(PermissionCodeRequiredMixin, View):
                 messages.success(request, "Cuenta de acceso vinculada al expediente.")
         else:
             messages.error(request, "No se pudo vincular la cuenta. Revisa los datos.")
+        return redirect("customers_internal:detail", pk=customer.pk)
+
+
+class InternalCustomerInviteAccountView(PermissionCodeRequiredMixin, View):
+    permission_code = "customers.manage"
+
+    def post(self, request, pk):
+        customer = get_object_or_404(
+            customer_detail_queryset(user=request.user, permission_codes=("customers.manage",)),
+            pk=pk,
+        )
+        try:
+            invitation, raw_token = create_staff_client_invitation(actor=request.user, customer=customer)
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+        else:
+            accept_url = request.build_absolute_uri(
+                reverse("accounts:client_invitation_accept", kwargs={"token": raw_token})
+            )
+            delivered = send_client_access_email(
+                invitation=invitation,
+                raw_token=raw_token,
+                accept_url=accept_url,
+            )
+            if delivered:
+                messages.success(request, "Invitación enviada al correo del cliente.")
+            else:
+                messages.warning(
+                    request,
+                    "La invitación fue creada, pero el correo no pudo entregarse. Revisa la configuración de email.",
+                )
         return redirect("customers_internal:detail", pk=customer.pk)
 
 

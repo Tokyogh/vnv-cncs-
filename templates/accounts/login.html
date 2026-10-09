@@ -49,7 +49,8 @@
           <label>{{ form.password.label }} {{ form.password }}</label>
           <button class="btn btn-primary full">Ingresar</button>
         </form>
-        <p class="login-form-note">¿Olvidaste tu contraseña? Solicita el restablecimiento al administrador de tu sucursal.</p>
+        <p class="login-form-note"><a href="{% url 'accounts:password_reset' %}">¿Olvidaste tu contraseña?</a></p>
+        {% if vinova_public_settings.allow_client_registration %}<p class="login-form-note"><a href="{% url 'accounts:client_registration' %}">Crear cuenta de cliente</a></p>{% endif %}
         <div class="login-form-foot">
           <span class="login-form-support">{% if vinova_public_settings.public_phone %}Soporte: {{ vinova_public_settings.public_phone }}{% else %}Soporte: contacta al administrador de tu sucursal{% endif %}</span>
           {% if vinova_public_settings.public_email %}<span>{{ vinova_public_settings.public_email }}</span>{% endif %}

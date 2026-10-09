@@ -42,6 +42,10 @@ class CompanyPublicSettings(TimeStampedModel):
     show_vehicle_prices = models.BooleanField(default=True)
     show_social_links = models.BooleanField(default=True)
     enable_public_contact_cta = models.BooleanField(default=True)
+    allow_client_registration = models.BooleanField(
+        default=False,
+        help_text="Permite crear nuevas cuentas de cliente desde la web pública. No enlaza expedientes existentes.",
+    )
 
     privacy_policy = models.TextField(blank=True)
     terms_and_conditions = models.TextField(blank=True)

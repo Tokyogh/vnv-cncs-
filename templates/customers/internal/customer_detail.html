@@ -119,6 +119,13 @@
       <div><dt>Cuenta vinculada</dt><dd>{% if customer.account %}{{ customer.account.get_full_name|default:customer.account.username }} · {{ customer.account.email }}{% else %}Sin cuenta vinculada{% endif %}</dd></div>
     </dl>
     {% if request.user.can_manage_customers %}
+      {% if not customer.account %}
+        <form method="post" action="{% url 'customers_internal:invite_account' customer.pk %}" class="stacked-form">
+          {% csrf_token %}
+          <p class="muted">Envía una invitación de un solo uso al correo registrado en este expediente.</p>
+          <button class="btn btn-secondary">Enviar invitación al portal</button>
+        </form>
+      {% endif %}
       <form method="post" action="{% url 'customers_internal:link_account' customer.pk %}" class="stacked-form">
         {% csrf_token %}
         {% for field in account_link_form %}

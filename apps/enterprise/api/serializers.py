@@ -24,6 +24,7 @@ class CompanyPublicSettingsSerializer(serializers.ModelSerializer):
             "footer_text",
             "show_public_branches",
             "show_vehicle_prices",
+            "allow_client_registration",
             "updated_at",
         ]
         read_only_fields = ["company", "company_name", "updated_at"]

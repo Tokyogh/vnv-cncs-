@@ -2,23 +2,42 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView, LogoutView
-from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404, redirect
+from django.contrib.auth.views import (
+    LoginView,
+    LogoutView,
+    PasswordResetCompleteView,
+    PasswordResetConfirmView,
+    PasswordResetDoneView,
+    PasswordResetView,
+)
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
+from django.views.generic import CreateView, DetailView, FormView, ListView, TemplateView, UpdateView
 
+from apps.accounts.client_services import (
+    accept_client_invitation,
+    create_client_registration,
+    get_client_invitation,
+    send_client_access_email,
+)
 from apps.accounts.forms import (
     AdminPasswordSetForm,
     AvatarUploadForm,
+    ClientActivationConfirmForm,
+    ClientInvitationAcceptForm,
+    ClientRegistrationForm,
     InternalUserCreateForm,
     InternalUserUpdateForm,
     UserRoleAssignForm,
     UserSearchForm,
+    VinovaPasswordResetForm,
+    VinovaSetPasswordForm,
     VinovaLoginForm,
 )
-from apps.accounts.models import User, UserRole
+from apps.accounts.models import ClientInvitation, User, UserRole
 from apps.accounts.selectors import active_user_roles_for, manageable_users_queryset, user_detail_queryset, user_list_queryset, visible_user_roles_for
 from apps.accounts.services import (
     assign_role_to_user,
@@ -30,6 +49,8 @@ from apps.accounts.services import (
 )
 from apps.accounts.storage import resolved_avatar_provider
 from apps.common.http import safe_next_url
+from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
+from apps.enterprise.selectors import get_primary_company, get_public_settings
 
 
 class VinovaLoginView(LoginView):
@@ -55,6 +76,115 @@ class VinovaLoginView(LoginView):
 
 class VinovaLogoutView(LogoutView):
     next_page = reverse_lazy("accounts:login")
+
+
+def _client_registration_enabled() -> bool:
+    company = get_primary_company()
+    if company is None:
+        return False
+    return bool(get_public_settings(company).allow_client_registration)
+
+
+class ClientRegistrationView(FormView):
+    template_name = "accounts/client_registration.html"
+    form_class = ClientRegistrationForm
+    success_url = reverse_lazy("accounts:client_registration_done")
+
+    def dispatch(self, request, *args, **kwargs):
+        if not _client_registration_enabled():
+            raise Http404("El registro público de clientes no está habilitado.")
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if public_rate_limit_exceeded(request, scope="client-registration"):
+            return public_rate_limited_response()
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        try:
+            invitation, raw_token = create_client_registration(cleaned_data=form.cleaned_data)
+        except ValidationError as exc:
+            form.add_error(None, exc.message if hasattr(exc, "message") else str(exc))
+            return self.form_invalid(form)
+        accept_url = self.request.build_absolute_uri(
+            reverse("accounts:client_invitation_accept", kwargs={"token": raw_token})
+        )
+        send_client_access_email(invitation=invitation, raw_token=raw_token, accept_url=accept_url)
+        return super().form_valid(form)
+
+
+class ClientRegistrationDoneView(TemplateView):
+    template_name = "accounts/client_registration_done.html"
+
+
+class ClientInvitationAcceptView(View):
+    template_name = "accounts/client_invitation_accept.html"
+    invalid_template_name = "accounts/client_invitation_invalid.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.raw_token = kwargs["token"]
+        try:
+            self.invitation = get_client_invitation(self.raw_token)
+        except ValidationError as exc:
+            return render(
+                request,
+                self.invalid_template_name,
+                {"error": exc.message if hasattr(exc, "message") else str(exc)},
+                status=410,
+            )
+        return super().dispatch(request, *args, **kwargs)
+
+    def _form(self, data=None):
+        if self.invitation.kind == ClientInvitation.Kind.STAFF_INVITATION:
+            return ClientInvitationAcceptForm(data, email=self.invitation.email)
+        return ClientActivationConfirmForm(data)
+
+    def get(self, request, *args, **kwargs):
+        return render(request, self.template_name, {"invitation": self.invitation, "form": self._form()})
+
+    def post(self, request, *args, **kwargs):
+        if public_rate_limit_exceeded(request, scope="client-invitation-accept"):
+            return public_rate_limited_response()
+        form = self._form(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"invitation": self.invitation, "form": form})
+        try:
+            accept_client_invitation(
+                raw_token=self.raw_token,
+                password=form.cleaned_data.get("password1"),
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc.message if hasattr(exc, "message") else str(exc))
+            return render(request, self.template_name, {"invitation": self.invitation, "form": form})
+        messages.success(request, "Tu cuenta quedó activa. Ya puedes iniciar sesión.")
+        return redirect("accounts:login")
+
+
+class VinovaPasswordResetView(PasswordResetView):
+    template_name = "accounts/password_reset_form.html"
+    email_template_name = "accounts/email/password_reset_email.txt"
+    subject_template_name = "accounts/email/password_reset_subject.txt"
+    form_class = VinovaPasswordResetForm
+    success_url = reverse_lazy("accounts:password_reset_done")
+
+    def post(self, request, *args, **kwargs):
+        if public_rate_limit_exceeded(request, scope="password-reset"):
+            return public_rate_limited_response()
+        return super().post(request, *args, **kwargs)
+
+
+class VinovaPasswordResetDoneView(PasswordResetDoneView):
+    template_name = "accounts/password_reset_done.html"
+
+
+class VinovaPasswordResetConfirmView(PasswordResetConfirmView):
+    template_name = "accounts/password_reset_confirm.html"
+    form_class = VinovaSetPasswordForm
+    success_url = reverse_lazy("accounts:password_reset_complete")
+
+
+class VinovaPasswordResetCompleteView(PasswordResetCompleteView):
+    template_name = "accounts/password_reset_complete.html"
 
 
 

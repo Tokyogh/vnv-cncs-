@@ -5,7 +5,14 @@ from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
 
 @admin.register(CompanyPublicSettings)
 class CompanyPublicSettingsAdmin(admin.ModelAdmin):
-    list_display = ("company", "public_email", "public_phone", "show_public_branches", "show_vehicle_prices")
+    list_display = (
+        "company",
+        "public_email",
+        "public_phone",
+        "show_public_branches",
+        "show_vehicle_prices",
+        "allow_client_registration",
+    )
     search_fields = ("company__commercial_name", "public_email", "public_phone")
 
 

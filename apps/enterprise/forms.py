@@ -114,6 +114,7 @@ class PublicSiteForm(forms.ModelForm):
             "footer_text",
             "show_public_branches",
             "show_vehicle_prices",
+            "allow_client_registration",
         ]
         labels = {
             "hero_eyebrow": "Texto pequeño del hero",
@@ -128,6 +129,7 @@ class PublicSiteForm(forms.ModelForm):
             "footer_text": "Texto del footer",
             "show_public_branches": "Mostrar sucursales públicas",
             "show_vehicle_prices": "Mostrar precios de vehículos",
+            "allow_client_registration": "Permitir registro público de nuevos clientes",
         }
         widgets = {
             "hero_eyebrow": forms.TextInput(attrs=FORM_CONTROL),

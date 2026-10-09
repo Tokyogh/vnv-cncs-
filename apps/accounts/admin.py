@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from apps.accounts.models import PermissionCode, Role, User, UserRole
+from apps.accounts.models import ClientInvitation, PermissionCode, Role, User, UserRole
 
 
 class UserRoleInline(admin.TabularInline):
@@ -42,3 +42,12 @@ class UserRoleAdmin(admin.ModelAdmin):
     search_fields = ["user__username", "user__email", "role__name", "role__code"]
     list_filter = ["is_active", "role", "branch"]
     autocomplete_fields = ["user", "role", "branch", "assigned_by"]
+
+
+@admin.register(ClientInvitation)
+class ClientInvitationAdmin(admin.ModelAdmin):
+    list_display = ["email", "customer", "kind", "status", "expires_at", "accepted_at"]
+    search_fields = ["email", "customer__first_name", "customer__last_name"]
+    list_filter = ["kind", "status"]
+    readonly_fields = ["token_digest", "accepted_at", "created_at", "updated_at"]
+    autocomplete_fields = ["customer", "user", "invited_by"]
