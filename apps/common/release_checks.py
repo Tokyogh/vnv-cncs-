@@ -433,6 +433,7 @@ def check_release_files() -> list[ReleaseCheckResult]:
 
 
 def check_storage_layout() -> list[ReleaseCheckResult]:
+    failures: list[str] = []
     private_root = Path(settings.PRIVATE_STORAGE_ROOT).resolve()
     public_roots = {Path(settings.MEDIA_ROOT).resolve(), Path(settings.STATIC_ROOT).resolve()}
     overlaps = [
@@ -441,8 +442,42 @@ def check_storage_layout() -> list[ReleaseCheckResult]:
         if private_root == root or root in private_root.parents or private_root in root.parents
     ]
     if overlaps:
-        return [_error("storage.private", f"PRIVATE_STORAGE_ROOT se solapa con rutas públicas: {overlaps}")]
-    return [_ok("storage.private", "El almacenamiento privado está separado de media y staticfiles.")]
+        failures.append(f"PRIVATE_STORAGE_ROOT se solapa con rutas públicas: {overlaps}")
+
+    avatar_backend = settings.STORAGE_BACKEND
+    if avatar_backend not in {"local", "cloudinary"}:
+        failures.append("STORAGE_BACKEND debe ser local o cloudinary")
+    elif avatar_backend == "cloudinary":
+        required = {
+            "CLOUDINARY_CLOUD_NAME": settings.CLOUDINARY_CLOUD_NAME,
+            "CLOUDINARY_API_KEY": settings.CLOUDINARY_API_KEY,
+            "CLOUDINARY_API_SECRET": settings.CLOUDINARY_API_SECRET,
+        }
+        missing = sorted(name for name, value in required.items() if not value)
+        if missing:
+            failures.append(f"Cloudinary no tiene variables requeridas: {', '.join(missing)}")
+
+    private_backend = settings.PRIVATE_STORAGE_BACKEND
+    if private_backend not in {"local", "s3"}:
+        failures.append("PRIVATE_STORAGE_BACKEND debe ser local o s3")
+    elif private_backend == "s3":
+        required = {
+            "S3_ENDPOINT_URL": settings.S3_ENDPOINT_URL,
+            "S3_ACCESS_KEY_ID": settings.S3_ACCESS_KEY_ID,
+            "S3_SECRET_ACCESS_KEY": settings.S3_SECRET_ACCESS_KEY,
+            "S3_BUCKET_NAME": settings.S3_BUCKET_NAME,
+        }
+        missing = sorted(name for name, value in required.items() if not value)
+        if missing:
+            failures.append(f"S3 privado no tiene variables requeridas: {', '.join(missing)}")
+        if settings.S3_SIGNED_URL_EXPIRE_SECONDS < 1:
+            failures.append("S3_SIGNED_URL_EXPIRE_SECONDS debe ser positivo")
+        if settings.S3_ADDRESSING_STYLE not in {"path", "virtual", "auto"}:
+            failures.append("S3_ADDRESSING_STYLE debe ser path, virtual o auto")
+
+    if failures:
+        return [_error("storage.private", "Configuración de storage inválida: " + "; ".join(failures))]
+    return [_ok("storage.private", "Backends válidos y almacenamiento privado separado de rutas públicas.")]
 
 
 def run_static_release_checks() -> list[ReleaseCheckResult]:

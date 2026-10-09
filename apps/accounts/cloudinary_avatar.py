@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from django.conf import settings
 from django.core.files.storage import Storage
 
 
@@ -48,7 +49,8 @@ class CloudinaryAvatarStorage(Storage):
 
         from django.core.files.base import File
 
-        return File(urllib.request.urlopen(self.url(name)))  # noqa: S310
+        timeout = getattr(settings, "CLOUDINARY_HTTP_TIMEOUT_SECONDS", 15)
+        return File(urllib.request.urlopen(self.url(name), timeout=timeout))  # noqa: S310
 
     def url(self, name):
         from cloudinary.utils import cloudinary_url

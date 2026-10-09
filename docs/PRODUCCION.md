@@ -140,7 +140,29 @@ Supervise errores del logger `django` y pruebe restablecimiento de contraseña a
 
 ## 9. Almacenamiento
 
-La configuración local usa volúmenes para `media` y `private`. Para S3/R2/GCS se incluyen `django-storages` y `boto3`, pero el cambio debe probarse con políticas privadas, URLs firmadas, ciclo de vida, CORS y recuperación. No cambie el backend de documentos sensibles sin una migración de archivos validada.
+La configuración local usa volúmenes para `media` y `private`. Los avatares pueden
+usar Cloudinary con `STORAGE_BACKEND=cloudinary` y las tres variables
+`CLOUDINARY_*`. Los documentos sensibles pueden usar un servicio S3-compatible
+(S3, R2 o MinIO) con `PRIVATE_STORAGE_BACKEND=s3`, endpoint, credenciales y bucket.
+El backend privado no publica dominio, usa URLs firmadas cortas, ACL privada y
+cifrado de objetos `AES256`.
+
+Antes de activar un proveedor, copie todos los archivos existentes y valide sus
+hashes. No cambie el backend con archivos pendientes de migración: los registros
+conservan la clave del objeto, no el proveedor histórico. El fallback local evita
+que una configuración incompleta impida arrancar, pero `/health/ready/` y
+`check_release_readiness --strict` la reportan como inválida.
+
+En staging, después de cargar credenciales reales, ejecute el ciclo temporal:
+
+```bash
+python manage.py check_storage_integrations --live
+```
+
+El comando crea, lee, genera URL y elimina objetos temporales sin imprimir
+credenciales. Verifique además reemplazo y borrado de avatar, descarga protegida,
+caducidad de URL, política de bucket sin acceso público y recuperación ante caída
+del proveedor. Sin `--live`, el comando solo realiza probes no destructivos.
 
 ## 10. Monitoreo
 

@@ -38,7 +38,9 @@ def _redis_check() -> tuple[bool, str]:
 
 def _storage_check() -> tuple[bool, str]:
     if settings.PRIVATE_STORAGE_BACKEND != "local":
-        return True, "external"
+        from apps.documents.storage import private_storage_health_check
+
+        return private_storage_health_check()
     try:
         root = Path(settings.PRIVATE_STORAGE_ROOT)
         root.mkdir(parents=True, exist_ok=True)
@@ -69,6 +71,10 @@ def dependency_status() -> dict[str, tuple[bool, str]]:
         "redis": _redis_check(),
         "storage": _storage_check(),
     }
+    if settings.STORAGE_BACKEND != "local":
+        from apps.accounts.storage import avatar_storage_health_check
+
+        status["avatar_storage"] = avatar_storage_health_check()
     if settings.VINOVA_REQUIRE_CELERY_READY:
         status["celery_pipeline"] = _celery_pipeline_check()
     return status

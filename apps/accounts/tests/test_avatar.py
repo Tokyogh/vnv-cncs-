@@ -10,7 +10,13 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from PIL import Image
 
-from apps.accounts.storage import AvatarStorage, avatar_storage, build_avatar_backend, resolved_avatar_provider
+from apps.accounts.storage import (
+    AvatarStorage,
+    avatar_storage,
+    avatar_storage_health_check,
+    build_avatar_backend,
+    resolved_avatar_provider,
+)
 from apps.common.validators import validate_avatar_image
 
 
@@ -241,11 +247,26 @@ def _install_fake_cloudinary():
     uploader = types.ModuleType("cloudinary.uploader")
 
     def upload(content, **kwargs):
+        if upload.failure:
+            raise RuntimeError("provider unavailable: super-secret-value")
         upload.calls.append(kwargs)
-        return {"public_id": kwargs["public_id"]}
+        public_id = kwargs["public_id"]
+        upload.objects[public_id] = content.read()
+        return {"public_id": public_id}
 
     upload.calls = []
+    upload.objects = {}
+    upload.failure = False
     uploader.upload = upload
+
+    def destroy(name, **kwargs):
+        if destroy.failure:
+            raise RuntimeError("provider unavailable: super-secret-value")
+        upload.objects.pop(name, None)
+        return {"result": "ok"}
+
+    destroy.failure = False
+    uploader.destroy = destroy
 
     utils = types.ModuleType("cloudinary.utils")
     utils.cloudinary_url = lambda name, **kwargs: (f"https://cdn.example.com/{name}", {})
@@ -258,7 +279,14 @@ def _install_fake_cloudinary():
     exceptions.NotFound = NotFound
 
     api = types.ModuleType("cloudinary.api")
-    api.resource = lambda name, **kwargs: {"bytes": 123}
+
+    def resource(name, **kwargs):
+        if name not in upload.objects:
+            raise NotFound(name)
+        return {"bytes": len(upload.objects[name])}
+
+    api.resource = resource
+    api.ping = lambda: {"status": "ok"}
 
     cloudinary.uploader = uploader
     cloudinary.utils = utils
@@ -290,6 +318,10 @@ def test_cloudinary_backend_used_when_sdk_and_credentials_present(settings, monk
         assert name == "vinova/avatars/avatars/2026/10/foto"
         assert uploader.upload.calls[0]["overwrite"] is True
         assert backend.url(name) == f"https://cdn.example.com/{name}"
+        assert backend.exists(name)
+        assert backend.size(name) == len(png_bytes())
+        backend.delete(name)
+        assert not backend.exists(name)
     finally:
         for module in ("cloudinary", "cloudinary.uploader", "cloudinary.utils", "cloudinary.exceptions", "cloudinary.api"):
             sys.modules.pop(module, None)
@@ -304,3 +336,42 @@ def test_avatar_storage_delegates_local_operations(media_root):
         assert handle.read() == b"datos"
     storage.delete(name)
     assert not storage.exists(name)
+
+
+def test_cloudinary_health_probe_is_real_and_redacted(settings, monkeypatch):
+    settings.STORAGE_BACKEND = "cloudinary"
+    settings.CLOUDINARY_CLOUD_NAME = "demo"
+    settings.CLOUDINARY_API_KEY = "key"
+    settings.CLOUDINARY_API_SECRET = "super-secret-value"
+    monkeypatch.setattr("apps.accounts.storage.cloudinary_sdk_available", lambda: True)
+    _install_fake_cloudinary()
+
+    assert avatar_storage_health_check() == (True, "ok")
+
+
+@pytest.mark.django_db
+def test_cloudinary_failure_is_controlled_and_keeps_previous_avatar(
+    client, django_user_model, media_root, settings, monkeypatch
+):
+    user = django_user_model.objects.create_user(username="ana", email="ana@example.com", password="VinovaTest2026*")
+    client.force_login(user)
+    client.post(reverse("accounts:avatar_update"), {"avatar": png_upload()})
+    user.refresh_from_db()
+    original_name = user.avatar.name
+    assert (media_root / original_name).exists()
+
+    settings.STORAGE_BACKEND = "cloudinary"
+    settings.CLOUDINARY_CLOUD_NAME = "demo"
+    settings.CLOUDINARY_API_KEY = "key"
+    settings.CLOUDINARY_API_SECRET = "super-secret-value"
+    monkeypatch.setattr("apps.accounts.storage.cloudinary_sdk_available", lambda: True)
+    _, uploader = _install_fake_cloudinary()
+    uploader.upload.failure = True
+    avatar_storage.reset()
+
+    response = client.post(reverse("accounts:avatar_update"), {"avatar": png_upload(content=png_bytes(color=(3, 4, 5)))})
+
+    assert response.status_code == 302
+    user.refresh_from_db()
+    assert user.avatar.name == original_name
+    assert (media_root / original_name).exists()

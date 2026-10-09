@@ -133,3 +133,23 @@ def resolved_avatar_provider():
     if isinstance(backend, FileSystemStorage):
         return "local"
     return "cloudinary"
+
+
+def avatar_storage_health_check() -> tuple[bool, str]:
+    """Comprueba el proveedor configurado sin exponer credenciales."""
+    backend = getattr(settings, "STORAGE_BACKEND", "local")
+    if backend == "local":
+        return True, "local"
+    if backend != "cloudinary":
+        return False, "unsupported_backend"
+    if not all(_cloudinary_credentials()):
+        return False, "missing_credentials"
+    if not cloudinary_sdk_available():
+        return False, "sdk_unavailable"
+    try:
+        from cloudinary import api
+
+        api.ping()
+    except Exception as exc:  # noqa: BLE001 - el healthcheck solo publica la clase
+        return False, exc.__class__.__name__
+    return True, "ok"

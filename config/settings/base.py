@@ -144,6 +144,20 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CLOUDINARY_CLOUD_NAME = env("CLOUDINARY_CLOUD_NAME", default="")
 CLOUDINARY_API_KEY = env("CLOUDINARY_API_KEY", default="")
 CLOUDINARY_API_SECRET = env("CLOUDINARY_API_SECRET", default="")
+CLOUDINARY_HTTP_TIMEOUT_SECONDS = env.int("CLOUDINARY_HTTP_TIMEOUT_SECONDS", default=15)
+
+# Documentos privados. El backend S3-compatible solo se activa con todos los
+# datos requeridos; el adaptador conserva fallback local para recuperación.
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="")
+S3_ACCESS_KEY_ID = env("S3_ACCESS_KEY_ID", default="")
+S3_SECRET_ACCESS_KEY = env("S3_SECRET_ACCESS_KEY", default="")
+S3_BUCKET_NAME = env("S3_BUCKET_NAME", default="")
+S3_REGION_NAME = env("S3_REGION_NAME", default="auto")
+S3_ADDRESSING_STYLE = env("S3_ADDRESSING_STYLE", default="path").lower()
+S3_PRIVATE_PREFIX = env("S3_PRIVATE_PREFIX", default="vinova/private").strip("/")
+S3_SIGNED_URL_EXPIRE_SECONDS = env.int("S3_SIGNED_URL_EXPIRE_SECONDS", default=300)
+S3_CONNECT_TIMEOUT_SECONDS = env.int("S3_CONNECT_TIMEOUT_SECONDS", default=5)
+S3_READ_TIMEOUT_SECONDS = env.int("S3_READ_TIMEOUT_SECONDS", default=30)
 VINOVA_AVATAR_MAX_MB = env.int("VINOVA_AVATAR_MAX_MB", default=5)
 VINOVA_AVATAR_MIN_DIMENSION = env.int("VINOVA_AVATAR_MIN_DIMENSION", default=64)
 VINOVA_AVATAR_MAX_DIMENSION = env.int("VINOVA_AVATAR_MAX_DIMENSION", default=4096)

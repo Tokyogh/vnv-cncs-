@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import time
+from io import StringIO
 from pathlib import Path
 
 import pytest
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import override_settings
 from django.urls import resolve, reverse
 
@@ -118,3 +120,47 @@ def test_internal_health_probe_uses_trusted_https_header(client):
         ready = client.get("/health/live/", HTTP_X_FORWARDED_PROTO="https")
     assert redirected.status_code == 301
     assert ready.status_code == 200
+
+
+def test_external_private_storage_failure_makes_readiness_unavailable(client, settings, monkeypatch):
+    settings.PRIVATE_STORAGE_BACKEND = "s3"
+    settings.STORAGE_BACKEND = "local"
+    settings.VINOVA_REQUIRE_CELERY_READY = False
+    monkeypatch.setattr(
+        "apps.documents.storage.private_storage_health_check",
+        lambda: (False, "ProviderUnavailable"),
+    )
+
+    response = client.get("/health/ready/")
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "unavailable"}
+
+
+def test_cloudinary_failure_makes_readiness_unavailable(client, settings, monkeypatch, tmp_path):
+    settings.PRIVATE_STORAGE_BACKEND = "local"
+    settings.PRIVATE_STORAGE_ROOT = tmp_path / "private"
+    settings.STORAGE_BACKEND = "cloudinary"
+    settings.VINOVA_REQUIRE_CELERY_READY = False
+    monkeypatch.setattr(
+        "apps.accounts.storage.avatar_storage_health_check",
+        lambda: (False, "ProviderUnavailable"),
+    )
+
+    response = client.get("/health/ready/")
+
+    assert response.status_code == 503
+
+
+def test_storage_smoke_command_runs_full_local_lifecycle(settings, tmp_path):
+    settings.STORAGE_BACKEND = "local"
+    settings.MEDIA_ROOT = tmp_path / "media"
+    settings.PRIVATE_STORAGE_BACKEND = "local"
+    settings.PRIVATE_STORAGE_ROOT = tmp_path / "private"
+    output = StringIO()
+
+    call_command("check_storage_integrations", live=True, stdout=output)
+
+    assert "Ciclos live" in output.getvalue()
+    assert list((tmp_path / "media").rglob("*.png")) == []
+    assert list((tmp_path / "private").rglob("*.txt")) == []

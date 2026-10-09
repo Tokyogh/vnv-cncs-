@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import (
@@ -11,6 +13,7 @@ from django.contrib.auth.views import (
     PasswordResetView,
 )
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -51,6 +54,8 @@ from apps.accounts.storage import resolved_avatar_provider
 from apps.common.http import safe_next_url
 from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
 from apps.enterprise.selectors import get_primary_company, get_public_settings
+
+logger = logging.getLogger(__name__)
 
 
 class VinovaLoginView(LoginView):
@@ -220,12 +225,22 @@ class AvatarUpdateView(LoginRequiredMixin, View):
         old_name = user.avatar.name if user.avatar else None
         old_storage = user.avatar.storage if user.avatar else None
 
-        user.avatar = form.cleaned_data["avatar"]
-        user.avatar_provider = resolved_avatar_provider()
-        user.save(update_fields=["avatar", "avatar_provider"])
+        try:
+            user.avatar = form.cleaned_data["avatar"]
+            user.avatar_provider = resolved_avatar_provider()
+            with transaction.atomic():
+                user.save(update_fields=["avatar", "avatar_provider"])
+        except Exception as exc:  # noqa: BLE001 - proveedor externo no debe romper la vista
+            logger.warning("Falló la actualización del avatar (%s).", exc.__class__.__name__)
+            user.refresh_from_db(fields=["avatar", "avatar_provider"])
+            messages.error(request, "No se pudo guardar la fotografía. Inténtalo nuevamente más tarde.")
+            return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
 
         if old_name and old_name != user.avatar.name:
-            old_storage.delete(old_name)
+            try:
+                old_storage.delete(old_name)
+            except Exception as exc:  # noqa: BLE001 - la foto nueva ya quedó persistida
+                logger.warning("No se pudo limpiar el avatar anterior (%s).", exc.__class__.__name__)
 
         messages.success(request, "Fotografía de perfil actualizada.")
         return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
@@ -238,8 +253,15 @@ class AvatarDeleteView(LoginRequiredMixin, View):
             messages.info(request, "No tienes una fotografía de perfil registrada.")
             return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
 
-        user.delete_avatar()
-        user.save(update_fields=["avatar", "avatar_provider"])
+        try:
+            with transaction.atomic():
+                user.delete_avatar()
+                user.save(update_fields=["avatar", "avatar_provider"])
+        except Exception as exc:  # noqa: BLE001 - proveedor externo no debe romper la vista
+            logger.warning("Falló la eliminación del avatar (%s).", exc.__class__.__name__)
+            user.refresh_from_db(fields=["avatar", "avatar_provider"])
+            messages.error(request, "No se pudo eliminar la fotografía. Inténtalo nuevamente más tarde.")
+            return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
         messages.success(request, "Fotografía de perfil eliminada.")
         return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
 

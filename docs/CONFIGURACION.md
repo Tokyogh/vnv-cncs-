@@ -31,7 +31,13 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
 ## Correo, storage y observabilidad
 
 - Variables `EMAIL_*` para SMTP.
-- `PRIVATE_STORAGE_ROOT` o variables del backend externo seleccionado.
+- `STORAGE_BACKEND=local|cloudinary` controla avatares. Cloudinary requiere
+  `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`.
+- `PRIVATE_STORAGE_BACKEND=local|s3` controla documentos sensibles. S3-compatible
+  requiere endpoint, access key, secret, bucket y región; genera URL firmada con
+  expiración y cifra objetos con AES-256 del proveedor.
+- `PRIVATE_STORAGE_ROOT` sigue siendo el fallback local. Seleccionar un backend
+  externo incompleto hace fallar el readiness y la verificación estricta.
 - `SENTRY_DSN`, entorno, release y sample rate.
 - `LOG_LEVEL` y `DJANGO_LOG_LEVEL`.
 

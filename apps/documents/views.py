@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from django.contrib import messages
@@ -29,6 +30,8 @@ from apps.documents.services import (
     update_private_document,
     update_reusable_asset,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentLibraryView(PermissionCodeRequiredMixin, ListView):
@@ -74,7 +77,12 @@ class PrivateDocumentCreateView(PermissionCodeRequiredMixin, CreateView):
         return kwargs
 
     def form_valid(self, form):
-        self.object = create_private_document(actor=self.request.user, form=form)
+        try:
+            self.object = create_private_document(actor=self.request.user, form=form)
+        except Exception as exc:  # noqa: BLE001 - fallo externo controlado y sin detalles sensibles
+            logger.warning("Falló el almacenamiento del documento privado (%s).", exc.__class__.__name__)
+            messages.error(self.request, "No se pudo almacenar el documento. Inténtalo nuevamente más tarde.")
+            return self.form_invalid(form)
         messages.success(self.request, "Documento privado cargado correctamente.")
         return redirect("documents_internal:detail", pk=self.object.pk)
 
@@ -116,7 +124,14 @@ class PrivateDocumentUpdateView(PermissionCodeRequiredMixin, DetailView):
         self.object = self.get_object()
         form = PrivateDocumentForm(request.POST, request.FILES, instance=self.object, user=request.user)
         if form.is_valid():
-            self.object = update_private_document(actor=request.user, document=self.object, form=form)
+            try:
+                self.object = update_private_document(actor=request.user, document=self.object, form=form)
+            except Exception as exc:  # noqa: BLE001 - fallo externo controlado y sin detalles sensibles
+                logger.warning("Falló el almacenamiento del documento privado (%s).", exc.__class__.__name__)
+                messages.error(request, "No se pudo almacenar el documento. Inténtalo nuevamente más tarde.")
+                return self.render_to_response(
+                    self.get_context_data(form=form, mode="update", page_heading="Editar documento privado")
+                )
             messages.success(request, "Documento actualizado correctamente.")
             return redirect("documents_internal:detail", pk=self.object.pk)
         return self.render_to_response(self.get_context_data(form=form, mode="update", page_heading="Editar documento privado"))
@@ -129,9 +144,15 @@ class PrivateDocumentDownloadView(PermissionCodeRequiredMixin, View):
         document = get_object_or_404(private_documents_queryset(user=request.user), pk=pk)
         if not document.file:
             raise Http404("El documento no tiene archivo asociado.")
+        try:
+            handle = document.file.open("rb")
+        except Exception as exc:  # noqa: BLE001 - fallo externo controlado y sin detalles sensibles
+            logger.warning("Falló la lectura del documento privado (%s).", exc.__class__.__name__)
+            messages.error(request, "El archivo no está disponible temporalmente. Inténtalo nuevamente más tarde.")
+            return redirect("documents_internal:detail", pk=document.pk)
         register_document_download(actor=request.user, document=document)
         filename = document.original_name or Path(document.file.name).name
-        response = FileResponse(document.file.open("rb"), as_attachment=True, filename=filename)
+        response = FileResponse(handle, as_attachment=True, filename=filename)
         if document.mime_type:
             response["Content-Type"] = document.mime_type
         response["X-Content-Type-Options"] = "nosniff"
