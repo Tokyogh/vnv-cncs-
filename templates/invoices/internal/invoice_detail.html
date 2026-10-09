@@ -5,6 +5,7 @@
 {% block topbar_actions %}
   <a class="btn btn-light" href="{% url 'invoices_internal:list' %}">Volver</a>
   <a class="btn btn-secondary" target="_blank" href="{% url 'invoices_internal:print' invoice.pk %}">Vista imprimible</a>
+  {% if invoice.status != 'draft' %}<a class="btn btn-primary" href="{% url 'invoices_internal:pdf_download' invoice.pk %}">Descargar PDF</a>{% endif %}
 {% endblock %}
 {% block content %}
 <section class="detail-grid two-columns invoices-detail-grid">

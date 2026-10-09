@@ -2,15 +2,14 @@
 
 ## Estado
 
-Fase actual: B6 — facturas privadas y PDF idempotente.
-Último bloque validado: B5.
-Siguiente acción: reutilizar el módulo de facturación existente para exponer comprobantes del cliente y generar un único artefacto PDF privado y reproducible por factura, sin integrar SRI.
+Fase actual: B7 — notificaciones del portal.
+Último bloque validado: B6.
+Siguiente acción: extender el sistema de notificaciones existente con bandeja del cliente, contador, lectura, archivo, preferencias y eventos idempotentes vinculados a User/Customer.
 Bloqueos: ninguno.
 Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloudinary y storage privado en staging con credenciales.
 
 ## Pendientes
 
-- **B6 — Facturas.** Listado/detalle, PDF privado idempotente y vínculo documental. Aceptación: un artefacto reproducible por factura y descarga exclusiva del propietario/Staff, sin SRI.
 - **B7 — Notificaciones.** Bandeja, contador, lectura, archivo, preferencias y eventos idempotentes. Aceptación: recipients por User/Customer aislados y sin duplicados.
 - **B8 — Integración y UX.** Dashboard final, filtros, paginación, accesibilidad, responsive, rendimiento y gates. Aceptación: portal formal completo y módulos desactivados inaccesibles.
 - **B9 — Storage.** Cloudinary operativo para avatar y backend privado S3-compatible opcional. Aceptación: configuración reproducible, fallos controlados, secretos protegidos y validación local; staging queda explícito si faltan credenciales.
@@ -25,3 +24,4 @@ Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloud
 - **B3:** garaje privado con búsqueda, detalle por vínculo activo, VIN enmascarado, multimedia pública autorizada y canje VNV reutilizado; 27 pruebas locales y 28 PostgreSQL superadas, incluida concurrencia y aislamiento.
 - **B4:** historial de posventa aislado por propietario y vehículo activo, ampliación operativa de `ServiceOrder`, cancelación justificada y próxima atención manual; 20 pruebas focales locales y 6 pruebas PostgreSQL superadas, con `post_sales.0002` aplicada y sin recordatorios automáticos.
 - **B5:** biblioteca privada con descargas autenticadas y auditadas, separación entre documentos personales y transferibles, y manuales publicados por modelo/año; 30 pruebas locales y 17 PostgreSQL superadas, con `documents.0002` aplicada.
+- **B6:** listado y detalle privado de comprobantes, PDF determinista enlazado a `PrivateDocument`, descarga Staff/cliente auditada e idempotencia concurrente; 33 pruebas locales y 30 PostgreSQL superadas, sin integrar SRI ni requerir migraciones.

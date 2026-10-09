@@ -8,6 +8,7 @@ from apps.common.search import clean_search_query
 from apps.common.modules import is_module_enabled
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument, ReusableAsset
+from apps.invoices.models import InvoiceRecord
 from apps.post_sales.models import ServiceOrder
 from apps.vehicles.models import CustomerVehicle, VehicleMedia, VehiclePartSpecification
 
@@ -35,6 +36,7 @@ def portal_dashboard_data(customer: Customer) -> dict:
         "recent_vehicles": list(active_links[:3]),
         "document_count": portal_private_documents_queryset(customer).count(),
         "manual_count": portal_manuals_queryset(customer).count(),
+        "invoice_count": portal_invoices_queryset(customer).count(),
     }
     if is_module_enabled("post_sales"):
         service_orders = portal_service_orders_queryset(customer)
@@ -173,3 +175,19 @@ def portal_manuals_queryset(customer: Customer):
 
 def portal_manual_detail(*, customer: Customer, asset_pk: int) -> ReusableAsset:
     return get_object_or_404(portal_manuals_queryset(customer), pk=asset_pk)
+
+
+def portal_invoices_queryset(customer: Customer):
+    return (
+        InvoiceRecord.objects.filter(customer=customer, is_deleted=False)
+        .exclude(status=InvoiceRecord.Status.DRAFT)
+        .select_related(
+            "company", "branch", "customer", "sale", "sale__vehicle", "linked_document"
+        )
+        .prefetch_related("lines", "payment_applications")
+        .order_by("-issue_date", "-created_at")
+    )
+
+
+def portal_invoice_detail(*, customer: Customer, invoice_pk: int) -> InvoiceRecord:
+    return get_object_or_404(portal_invoices_queryset(customer), pk=invoice_pk)

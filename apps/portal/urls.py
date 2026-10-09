@@ -3,6 +3,9 @@ from django.urls import path
 from apps.portal.views import (
     PortalDashboardView,
     PortalDocumentListView,
+    PortalInvoiceDetailView,
+    PortalInvoiceDownloadView,
+    PortalInvoiceListView,
     PortalManualDownloadView,
     PortalPrivateDocumentDetailView,
     PortalPrivateDocumentDownloadView,
@@ -28,6 +31,9 @@ urlpatterns = [
     path("documentos/<int:pk>/", PortalPrivateDocumentDetailView.as_view(), name="document_detail"),
     path("documentos/<int:pk>/descargar/", PortalPrivateDocumentDownloadView.as_view(), name="document_download"),
     path("manuales/<int:pk>/descargar/", PortalManualDownloadView.as_view(), name="manual_download"),
+    path("facturas/", PortalInvoiceListView.as_view(), name="invoice_list"),
+    path("facturas/<int:pk>/", PortalInvoiceDetailView.as_view(), name="invoice_detail"),
+    path("facturas/<int:pk>/descargar/", PortalInvoiceDownloadView.as_view(), name="invoice_download"),
     path("servicios/", PortalServiceListView.as_view(), name="service_list"),
     path("servicios/<int:pk>/", PortalServiceDetailView.as_view(), name="service_detail"),
 ]

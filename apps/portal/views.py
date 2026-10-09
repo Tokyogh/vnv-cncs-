@@ -11,10 +11,13 @@ from django.views.generic import DetailView, FormView, ListView, TemplateView
 from apps.accounts.forms import AvatarUploadForm
 from apps.common.modules import OptionalModuleRequiredMixin
 from apps.documents.services import register_asset_download, register_document_download
+from apps.invoices.services import ensure_invoice_pdf
 from apps.portal.forms import PortalCustomerProfileForm, PortalVehicleRedeemForm, PortalVehicleSearchForm
 from apps.portal.selectors import (
     portal_customer_for_user,
     portal_dashboard_data,
+    portal_invoice_detail,
+    portal_invoices_queryset,
     portal_manual_detail,
     portal_manuals_queryset,
     portal_private_document_detail,
@@ -221,6 +224,36 @@ class PortalManualDownloadView(PortalCustomerRequiredMixin, View):
         response = FileResponse(manual.file.open("rb"), as_attachment=True, filename=filename)
         if manual.mime_type:
             response["Content-Type"] = manual.mime_type
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class PortalInvoiceListView(PortalCustomerRequiredMixin, ListView):
+    template_name = "portal/invoices/list.html"
+    context_object_name = "invoices"
+    paginate_by = 12
+
+    def get_queryset(self):
+        return portal_invoices_queryset(self.customer)
+
+
+class PortalInvoiceDetailView(PortalCustomerRequiredMixin, DetailView):
+    template_name = "portal/invoices/detail.html"
+    context_object_name = "invoice"
+
+    def get_object(self, queryset=None):
+        return portal_invoice_detail(customer=self.customer, invoice_pk=self.kwargs["pk"])
+
+
+class PortalInvoiceDownloadView(PortalCustomerRequiredMixin, View):
+    def get(self, request, pk):
+        invoice = portal_invoice_detail(customer=self.customer, invoice_pk=pk)
+        document = ensure_invoice_pdf(actor=request.user, invoice=invoice, customer=self.customer)
+        register_document_download(actor=request.user, document=document, customer=self.customer)
+        filename = document.original_name or Path(document.file.name).name
+        response = FileResponse(document.file.open("rb"), as_attachment=True, filename=filename)
+        response["Content-Type"] = "application/pdf"
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response

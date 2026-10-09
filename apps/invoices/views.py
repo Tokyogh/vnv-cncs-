@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.documents.services import register_document_download
 from apps.invoices.forms import InvoiceActionForm, InvoiceFromSaleForm, InvoiceLineForm, InvoicePaymentApplicationForm, InvoiceSearchForm
 from apps.invoices.selectors import invoice_detail_queryset, invoice_list_queryset, invoice_metrics, invoice_payments_queryset, ready_sales_for_invoicing_queryset
-from apps.invoices.services import add_invoice_line, apply_confirmed_sale_payments, apply_payment, create_invoice_from_sale, issue_invoice, void_invoice
+from apps.invoices.services import add_invoice_line, apply_confirmed_sale_payments, apply_payment, create_invoice_from_sale, ensure_invoice_pdf, issue_invoice, void_invoice
 
 
 class InvoiceAccessMixin(PermissionCodeRequiredMixin):
@@ -187,3 +191,19 @@ class InvoicePrintView(InvoiceAccessMixin, DetailView):
 
     def get_queryset(self):
         return invoice_detail_queryset(self.request.user)
+
+
+class InvoicePdfDownloadView(InvoiceAccessMixin, View):
+    def get(self, request, pk):
+        invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
+        try:
+            document = ensure_invoice_pdf(actor=request.user, invoice=invoice)
+        except ValidationError as exc:
+            raise Http404(str(exc)) from exc
+        register_document_download(actor=request.user, document=document)
+        filename = document.original_name or Path(document.file.name).name
+        response = FileResponse(document.file.open("rb"), as_attachment=True, filename=filename)
+        response["Content-Type"] = "application/pdf"
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response

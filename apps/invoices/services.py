@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
+import re
 from decimal import Decimal
 
+from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum
@@ -9,7 +12,9 @@ from django.utils import timezone
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
-from apps.invoices.selectors import INVOICE_ISSUE_PERMISSIONS, INVOICE_VOID_PERMISSIONS
+from apps.documents.models import PrivateDocument
+from apps.invoices.pdf import render_invoice_pdf
+from apps.invoices.selectors import INVOICE_ISSUE_PERMISSIONS, INVOICE_SCOPE_PERMISSIONS, INVOICE_VOID_PERMISSIONS
 from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceRecord, InvoiceSequence, InvoiceStatusHistory
 from apps.sales.models import SalePayment, SaleRecord
 
@@ -187,7 +192,71 @@ def issue_invoice(*, actor, invoice: InvoiceRecord, note="") -> InvoiceRecord:
     create_status_history(invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=note or "Factura emitida")
     audit_log(user=actor, action="invoices.issue", target=invoice, before=before, after=_invoice_snapshot(invoice))
     apply_confirmed_sale_payments(actor=actor, invoice=invoice, note="Aplicación automática al emitir")
+    ensure_invoice_pdf(actor=actor, invoice=invoice)
     return invoice
+
+
+@transaction.atomic
+def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> PrivateDocument:
+    """Create the single private PDF artifact for an invoice and reuse it thereafter."""
+    InvoiceRecord.objects.select_for_update().only("pk").get(pk=invoice.pk)
+    locked = (
+        InvoiceRecord.objects
+        .select_related("company", "branch", "customer", "sale", "sale__vehicle", "linked_document")
+        .prefetch_related("lines")
+        .get(pk=invoice.pk)
+    )
+    if customer is None:
+        _require_invoice_branch_access(
+            actor=actor,
+            branch=locked.branch,
+            permission_codes=INVOICE_SCOPE_PERMISSIONS,
+        )
+    elif (
+        locked.customer_id != customer.pk
+        or customer.account_id != getattr(actor, "pk", None)
+        or not actor.has_perm_code("portal.access")
+    ):
+        raise ValidationError("No tienes permiso para generar este comprobante.")
+    if locked.status == InvoiceRecord.Status.DRAFT:
+        raise ValidationError("No se puede generar el PDF de un comprobante en borrador.")
+    if locked.linked_document_id:
+        return locked.linked_document
+
+    payload = render_invoice_pdf(locked)
+    digest = hashlib.sha256(payload).hexdigest()
+    safe_number = re.sub(r"[^A-Za-z0-9_-]+", "-", locked.number).strip("-") or str(locked.pk)
+    filename = f"factura-{safe_number}.pdf"
+    document = PrivateDocument(
+        title=f"Comprobante {locked.number}",
+        document_type=PrivateDocument.DocumentType.INVOICE,
+        status=PrivateDocument.Status.ACTIVE,
+        branch=locked.branch,
+        customer=locked.customer,
+        vehicle=locked.sale.vehicle if locked.sale_id else None,
+        sale=locked.sale,
+        notes=f"Artefacto PDF emitido para {locked.number}.",
+        is_confidential=True,
+        file_hash=digest,
+        original_name=filename,
+        mime_type="application/pdf",
+        size_bytes=len(payload),
+        extension=".pdf",
+        uploaded_by=actor if getattr(actor, "is_authenticated", False) else None,
+    )
+    document.file.save(filename, ContentFile(payload), save=False)
+    document.save()
+    locked.linked_document = document
+    locked.save(update_fields=["linked_document", "updated_at"])
+    invoice.linked_document = document
+    audit_log(
+        user=actor,
+        action="invoices.pdf.create",
+        target=locked,
+        customer=locked.customer,
+        metadata={"document_id": document.pk, "file_hash": digest, "size_bytes": len(payload)},
+    )
+    return document
 
 
 @transaction.atomic
