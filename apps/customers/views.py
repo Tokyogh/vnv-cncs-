@@ -55,6 +55,13 @@ class InternalCustomerListView(CustomerPermissionFallbackMixin, ListView):
             customer_type=customer_type,
             branch=branch,
             sort=sort,
+            identification=self.search_form.cleaned_data.get("identification", ""),
+            first_name=self.search_form.cleaned_data.get("first_name", ""),
+            last_name=self.search_form.cleaned_data.get("last_name", ""),
+            email=self.search_form.cleaned_data.get("email", ""),
+            phone=self.search_form.cleaned_data.get("phone", ""),
+            plate=self.search_form.cleaned_data.get("plate", ""),
+            vin=self.search_form.cleaned_data.get("vin", ""),
         )
 
     def get_context_data(self, **kwargs):

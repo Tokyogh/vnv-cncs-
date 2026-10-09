@@ -21,7 +21,7 @@
 </section>
 
 {% url 'vehicles_internal:list' as filter_clear_url %}
-{% vinova_filter_panel search_form filter_clear_url 'vehicles' common='q,status,sort' advanced='branch' %}
+{% vinova_filter_panel search_form filter_clear_url 'vehicles' common='q,status,sort' advanced='vin,plate,internal_code,brand,model,branch' %}
 
 <section class="panel-card table-panel">
   <div class="panel-header">

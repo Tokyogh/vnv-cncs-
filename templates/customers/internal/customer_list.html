@@ -15,7 +15,7 @@
 </section>
 
 {% url 'customers_internal:list' as filter_clear_url %}
-{% vinova_filter_panel search_form filter_clear_url 'customers' common='q,status,sort' advanced='customer_type,branch' %}
+{% vinova_filter_panel search_form filter_clear_url 'customers' common='q,status,sort' advanced='identification,first_name,last_name,email,phone,plate,vin,customer_type,branch' %}
 
 <section class="panel-card table-panel">
   <div class="panel-header">

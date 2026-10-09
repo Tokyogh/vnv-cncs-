@@ -29,6 +29,17 @@ class CustomerSearchForm(forms.Form):
         label="Buscar",
         widget=forms.TextInput(attrs={"placeholder": "Nombre, cédula/RUC, correo, teléfono, ciudad..."}),
     )
+    identification = forms.CharField(
+        required=False,
+        label="Cédula / RUC",
+        widget=forms.TextInput(attrs={"placeholder": "Cédula o RUC exacto", "inputmode": "numeric"}),
+    )
+    first_name = forms.CharField(required=False, label="Nombres")
+    last_name = forms.CharField(required=False, label="Apellidos")
+    email = forms.CharField(required=False, label="Correo")
+    phone = forms.CharField(required=False, label="Teléfono", widget=forms.TextInput(attrs={"inputmode": "tel"}))
+    plate = forms.CharField(required=False, label="Placa", widget=forms.TextInput(attrs={"placeholder": "Placa del vehículo"}))
+    vin = forms.CharField(required=False, label="VIN", widget=forms.TextInput(attrs={"placeholder": "Chasis / VIN"}))
     status = forms.ChoiceField(required=False, label="Estado")
     customer_type = forms.ChoiceField(required=False, label="Tipo")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())

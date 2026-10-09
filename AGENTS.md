@@ -169,17 +169,17 @@ Debe mantenerse único, actualizado y sin duplicados.
 
 CURRENT_INITIATIVE: VINOVA_PRO_FUNCTIONAL_REDESIGN
 
-CURRENT_PHASE: R05
+CURRENT_PHASE: R06
 
 PHASE_STATUS: IN_PROGRESS
 
-CURRENT_STEP: STAFF_SEARCH
+CURRENT_STEP: GARAGE_CODES
 
-LAST_COMPLETED: R04_AVATAR_STORAGE
+LAST_COMPLETED: R05_STAFF_SEARCH
 
-RESUME: R00-R03 completadas (auditoría de la referencia, matriz 55 filas, diseño de brechas en data-model-map.md §A-§D, decisions.md n°1-36, identificación de clientes en R03 con validadores EC/normalización/dedupe/audit). R04 COMPLETADA: campo User.avatar ImageField + avatar_provider con migración accounts.0003; adaptador apps/accounts/storage.py (local por defecto, Cloudinary solo con SDK+credenciales, fallback local con aviso) y apps/accounts/cloudinary_avatar.py; validación Pillow validate_avatar_image (formato/tamaño 5MB/dimensiones 64-4096, sin archivos falsos); vistas accounts.avatar_update/avatar_delete (subida/sustitución/edición/borrado del propio avatar); render en components/avatar.html (navbar Staff, navbar pública autenticada, perfil y ficha de usuario, con iniciales de respaldo); 19 tests en apps/accounts/tests/test_avatar.py; suite completa 2237 passed / 2 skipped / 5 failed (solo preexistentes de R00); ruff limpio; informe phase-reports/R04-avatar-storage.md. Fase activa R05 (búsqueda empresarial Staff, filas F12-F14): búsqueda por cédula/RUC, nombre, apellidos, correo, teléfono, placa, VIN, sucursal y estado con filtros avanzados, paginación, índices, permisos reales, protección contra consultas masivas y acceso autorizado al expediente. Después R06 (garaje/códigos), R07 (portal). No reimprimir archivos gigantes; usar búsquedas dirigidas.
+RESUME: R00-R04 completadas (auditoría de la referencia, matriz 55 filas, diseño de brechas en data-model-map.md §A-§D, decisions.md n°1-36, cédula/RUC EC en R03, avatar/storage en R04). R05 COMPLETADA: búsqueda empresarial Staff sobre los listados internos — apps/common/search.py (mínimos/máximos de longitud anti-enumeración, placa con separadores tolerantes) + CustomerSearchForm/customer_list_queryset (identificación cédula/RUC exacta si EC válida o parcial ≥6 dígitos, nombre, apellidos, correo, teléfono, placa y VIN vía interests, estado, tipo, sucursal, orden) + VehicleSearchForm/internal_vehicle_queryset (VIN, placa, código interno, marca, modelo, estado, sucursal); plantillas con panel avanzado; permisos y scoping intactos; sin N+1 (CaptureQueriesContext) e índices existentes; contrato de accesibilidad actualizado. Tests: 26 nuevos (9 customer + 9 vehicle + 8 common helpers); apps{customers,vehicles,common} = 220 passed/1 skipped; suite completa 2262 passed/33 skipped/6 failed (5 preexistentes R00 + 1 bloqueo SQLite transitorio del e2e contract durante corrida completa, pasa solo); check/makemigrations/ruff OK; informe phase-reports/R05-staff-search.md; matriz F13 VALIDADO; decisions n°37-42. Fase activa R06 (garaje digital y códigos privados de vinculación, filas F18-F20/F21): modelo A1 VehicleLinkCode (VNV-XXXX… con secrets, 1 por vehículo, revocable, auditado), modelo A2 CustomerVehicle, canje transaccional con advisory lock (apps/common/db_locks.py), reversa con snapshot, permisos vehicles.link_codes, historial de propietarios y archivado. Después R07 (portal del cliente). No reimprimir archivos gigantes; usar búsquedas dirigidas.
 
-NEXT_PHASE: R06
+NEXT_PHASE: R07
 
 PUSH_AUTHORIZED: NO
 
@@ -364,6 +364,8 @@ R03 — COMPLETADA — Identificación de clientes: validadores cédula/RUC EC, 
 
 R04 — COMPLETADA — Fotografías de perfil: campo `User.avatar` + `avatar_provider`, adaptador de storage (local/Cloudinary con fallback), validación Pillow, subida/sustitución/borrado y render en navbar Staff/pública, perfil y ficha; filas F25/F44 IMPLEMENTADAS con pruebas.
 
+R05 — COMPLETADA — Búsqueda empresarial Staff: `apps/common/search.py` con anti-enumeración, filtros avanzados de clientes (cédula/RUC, nombre, apellidos, correo, teléfono, placa, VIN, sucursal, estado) y vehículos (VIN, placa, código interno, marca, modelo), paginación, scoping por sucursal y permisos; 26 tests, sin N+1; fila F13 VALIDADA.
+
 Las fases posteriores se añadirán aquí únicamente cuando estén verificadas.
 
 El historial detallado de las iniciativas anteriores permanece en Git y en los documentos de cierre.
@@ -374,27 +376,28 @@ No reabrir VINOVA NEXT salvo regresiones concretas.
 
 # 9. ROADMAP ACTIVA
 
-## FASE ACTIVA: R05 — BÚSQUEDA EMPRESARIAL STAFF
+## FASE ACTIVA: R06 — VEHÍCULOS Y GARAJE DIGITAL
 
 Objetivo:
 
-Búsqueda profesional de clientes y vehículos para Staff con filtros, permisos reales y protección contra consultas masivas.
+Vehículos vinculados a clientes, fotografías y fichas técnicas existentes, con códigos privados de vinculación (VNV-XXXX…), revocación, cambio de titular con historial y archivado.
 
 Bloques de trabajo:
 
-1. Búsqueda por cédula/RUC (normalizada), nombre, apellidos, correo, teléfono, placa, VIN, sucursal y estado en los listados internos de clientes y vehículos.
-2. Filtros avanzados combinables, paginación y ordenamiento; límite de resultados y consultas parametrizadas (sin SQL concatenado).
-3. Índices y `select_related`/`prefetch_related` para evitar N+1; `full_clean` aplicado a la identificación de búsqueda.
-4. Permisos reales (`customers.view`/`customers.manage`, `vehicles.view`) y respeto de sucursal; acceso al expediente solo autorizado.
-5. Protección contra enumeración/consultas masivas (mínimos de longitud, rate limit si aplica, sin exponer datos de más).
-6. Tests de cada campo de búsqueda, filtros, paginación, permisos y sucursales; verificar ausencia de N+1.
+1. Modelo A1 `VehicleLinkCode`: código aleatorio `secrets.choice` (16 B, prefijo VNV-XXXX), único, invalidable, con vencimiento, generado bajo `vehicles.link_codes`. (F18)
+2. Modelo A2 `CustomerVehicle`: vínculo seguro cliente↔vehículo con rol, fechas y estado; constraint de un propietario activo por vehículo. (F19)
+3. Canje transaccional `redeem_link_code()` con advisory lock (`apps/common/db_locks.py`); reversa con snapshot previo. (F19/F20)
+4. Historial de propietarios autorizado y archivado sin borrar nada. (F20/F21)
+5. Reglas R06 (AGENTS §13): códigos aleatorios no predecibles, revocables, auditables; la cédula por sí sola no demuestra propiedad.
+6. Tests: generación/unicidad/vencimiento/revocación, doble canje, cambios de titular, aislamiento entre clientes, permisos.
+7. Vistas Staff (generar/revocar) y endpoint de canje del cliente (consumido al inicio de R07 portal).
 
 Criterios de cierre:
 
-- Cada criterio de búsqueda (cédula/RUC, nombre, apellidos, correo, teléfono, placa, VIN, sucursal, estado) probado.
-- Permisos y alcance por sucursal verificados; sin filtración entre sucursales.
-- Sin consultas masivas sin límite; índices presentes.
-- `python manage.py check` + tests de búsqueda en verde.
+- Códigos aleatorios, únicos, revocables y auditados; 1 por vehículo.
+- Canje atómico (advisory lock) sin doble uso; reversa con snapshot.
+- Historial de propietarios preserva el historial técnico del vehículo.
+- `python manage.py check` + tests de garaje en verde.
 - Commit local al cerrar la fase.
 
 ---
@@ -492,7 +495,7 @@ Implementar:
 - Avatar en portal cliente.
 - Avatar en Staff.
 
-## R05 — BÚSQUEDA EMPRESARIAL STAFF
+## R05 — BÚSQUEDA EMPRESARIAL STAFF — COMPLETADA (ver historial R05 y phase-reports/R05-staff-search.md)
 
 Implementar búsqueda por:
 

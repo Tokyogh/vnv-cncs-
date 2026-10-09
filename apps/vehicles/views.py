@@ -275,7 +275,18 @@ class InternalVehicleListView(PermissionCodeRequiredMixin, ListView):
             status = self.search_form.cleaned_data.get("status", "")
             branch = self.search_form.cleaned_data.get("branch")
             sort = self.search_form.cleaned_data.get("sort", "")
-        return internal_vehicle_queryset(user=self.request.user, query=query, status=status, branch=branch, sort=sort)
+        return internal_vehicle_queryset(
+            user=self.request.user,
+            query=query,
+            status=status,
+            branch=branch,
+            sort=sort,
+            vin=self.search_form.cleaned_data.get("vin", ""),
+            plate=self.search_form.cleaned_data.get("plate", ""),
+            internal_code=self.search_form.cleaned_data.get("internal_code", ""),
+            brand=self.search_form.cleaned_data.get("brand"),
+            model=self.search_form.cleaned_data.get("model"),
+        )
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

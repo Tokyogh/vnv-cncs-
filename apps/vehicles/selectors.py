@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.db.models import Prefetch, Q
 
 from apps.accounts.scopes import scope_queryset_to_user_branches
+from apps.common.search import clean_search_query, normalize_vin, plate_startswith_q
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleMedia, VehicleModel, VehiclePartSpecification
 
 VEHICLE_SCOPE_PERMISSIONS = ("vehicles.view", "vehicles.manage", "vehicles.publish")
@@ -37,24 +38,50 @@ def public_vehicle_queryset():
     )
 
 
-def internal_vehicle_queryset(*, user, query: str = "", status: str = "", branch=None, sort: str = ""):
+def internal_vehicle_queryset(
+    *,
+    user,
+    query: str = "",
+    status: str = "",
+    branch=None,
+    sort: str = "",
+    vin: str = "",
+    plate: str = "",
+    internal_code: str = "",
+    brand=None,
+    model=None,
+):
     qs = (
         accessible_vehicle_queryset(user)
         .select_related("brand", "model", "branch", "branch__company")
         .prefetch_related("media", "highlights")
     )
-    if query:
+    text = clean_search_query(query)
+    if text:
         qs = qs.filter(
-            Q(brand__name__icontains=query)
-            | Q(model__name__icontains=query)
-            | Q(version__icontains=query)
-            | Q(internal_code__icontains=query)
-            | Q(vin__icontains=query)
-            | Q(plate__icontains=query)
-            | Q(color__icontains=query)
-            | Q(branch__name__icontains=query)
-            | Q(branch__city__icontains=query)
+            Q(brand__name__icontains=text)
+            | Q(model__name__icontains=text)
+            | Q(version__icontains=text)
+            | Q(internal_code__icontains=text)
+            | Q(vin__icontains=text)
+            | Q(plate__icontains=text)
+            | Q(color__icontains=text)
+            | Q(branch__name__icontains=text)
+            | Q(branch__city__icontains=text)
         )
+    vin_q = normalize_vin(vin)
+    if vin_q:
+        qs = qs.filter(vin__istartswith=vin_q)
+    plate_q = plate_startswith_q(plate)
+    if plate_q:
+        qs = qs.filter(plate_q)
+    code_q = clean_search_query(internal_code)
+    if code_q:
+        qs = qs.filter(internal_code__istartswith=code_q)
+    if brand:
+        qs = qs.filter(brand=brand)
+    if model:
+        qs = qs.filter(model=model)
     if status:
         qs = qs.filter(status=status)
     if branch:

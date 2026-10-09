@@ -19,7 +19,7 @@
 | **F10** | Normalización + deduplicación de identificación | `trabajador.py:784-797, 912-927` | `/trabajador/usuarios/crear` | Staff | Duplicado rechazado (solo en flujo trabajador) | IMPLEMENTADO (R03) — `common/normalization.py::normalize_identification`, `customers/identification.py` (exacta + difusa ≥0.92 con aviso, sin fusión), constraint única existente | Data migration `customers/0002`; tests `test_identification_management.py` | IMPLEMENTADO |
 | **F11** | Auditoría de cambios de identidad | no existe (actualización silenciosa `facturas.py:99`) | — | Sistema | — | IMPLEMENTADO (R03) — `customers.identification_change` en `customers/services.py::_audit_identification_change` con snapshot antes/después, `is_sensitive=True` | Test de trazabilidad en `test_identification_management.py` | IMPLEMENTADO |
 | **F12** | Expediente de cliente (detalle + notas) | `admin.py:253-272`, `trabajador.py:108-126` | `/admin`, `/trabajador` | Staff | Rol personal | EXISTE — `apps/customers/views.py:80` + `CustomerNote` | Añadir pestañas: vehículos, mantenimientos, facturas, documentos | IMPLEMENTADO |
-| **F13** | Búsqueda Staff por cédula/correo/nombre/placa | `perfil.py:532-647`, `services/notificaciones.py:151-217` | AJAX | Staff | LIMIT 30/25, sin scoping de sucursal | EXISTE — `apps/customers/selectors.py:49-58`, `apps/vehicles/selectors.py:48-57`, `universal_search.py` | Añadir filtros avanzados + paginación + scoping por sucursal (R05) | IMPLEMENTADO |
+| **F13** | Búsqueda Staff por cédula/correo/nombre/placa | `perfil.py:532-647`, `services/notificaciones.py:151-217` | AJAX | Staff | LIMIT 30/25, sin scoping de sucursal | IMPLEMENTADO (R05) — `apps/common/search.py`, `apps/customers/selectors.py::customer_list_queryset` (cédula/RUC, nombre, apellidos, correo, teléfono, placa, VIN, sucursal, estado), `apps/vehicles/selectors.py::internal_vehicle_queryset` (VIN, placa, código, marca, modelo), paginación, índices y scoping por sucursal | Filtros avanzados, longitud mínima anti-enumeración, `select_related`/`prefetch_related`, permisos `customers.view`/`vehicles.view` | VALIDADO |
 | **F14** | Alta de clientes por personal con dedupe | `trabajador.py:758-871` | `/trabajador/usuarios/crear` | Staff | Cédula validada + única, password ≥ 8 | EXISTE — formulario de cliente interno | Conectar con F09/F10 | IMPLEMENTADO |
 | **F15** | Edición de cédula con comprobación de duplicado | `trabajador.py:874-956` | `/trabajador/usuarios/<id>/cedula` | Staff | Solo rol USUARIO, audita cambio | IMPLEMENTADO (R03) — edición vía formulario/API pasa por validador + duplicado + `customers.identification_change` | Cubierto por tests de alta/edición | IMPLEMENTADO |
 | **F16** | Vehículos: ficha técnica + fotos | `admin.py:387-760`, `core.py:1702` | `/admin/vehiculos/guardar` | Staff | Magic bytes, estados cerrados | EXISTE — `apps/vehicles/models.py` (VehicleMedia, part_specs) | — | IMPLEMENTADO |
@@ -63,10 +63,10 @@
 | **F54** | Scoping por sucursal en operaciones | no existe (brecha) | — | — | — | EXISTE — `UserRole` por sucursal + selectores | Aplicar a búsquedas, facturas, postventa (R14) | IMPLEMENTADO |
 | **F55** | Webcatálogo/preview 3D de vehículos | `catalogo.py:410-503`, `script3.js:907+` | `/catalog/vehiculos/<id>/preview/guardar` | Staff | Prefijo protegido | NO EXISTE | Descartado si 3D es módulo opcional; evaluar en R02 | PENDIENTE |
 
-## Resumen de estados (R01)
+## Resumen de estados (R05)
 
 - Filas totales: 55.
 - IMPLEMENTADO (existencia verificada en VINOVA PRO): 31 (25 en R01 + F09/F10/F11/F15 en R03 + F25/F44 en R04).
 - PENDIENTE (brecha real a construir): 21.
 - DESCARTADO_CON_MOTIVO: 1 (F03, cambio de contraseña autenticado — se implementa como mejora en fase de cuentas).
-- VALIDADO: 0 (la validación por pruebas ocurre en las fases de implementación R03–R15).
+- VALIDADO: 1 (F13 — búsqueda Staff R05 con pruebas en `apps/customers/tests/test_staff_search.py`, `apps/vehicles/tests/test_staff_search.py` y `apps/common/tests/test_search_helpers.py`).

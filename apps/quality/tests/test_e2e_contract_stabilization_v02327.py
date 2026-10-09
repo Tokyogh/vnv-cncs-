@@ -32,7 +32,10 @@ def test_document_heading_selector_is_unambiguous():
 def test_customer_search_filters_have_accessible_names():
     form = CustomerSearchForm()
 
-    assert set(form.fields) == {"q", "status", "customer_type", "branch", "sort"}
+    assert set(form.fields) == {
+        "q", "identification", "first_name", "last_name", "email", "phone",
+        "plate", "vin", "status", "customer_type", "branch", "sort",
+    }
     for field in form.fields.values():
         assert field.widget.attrs.get("aria-label") == field.label
 

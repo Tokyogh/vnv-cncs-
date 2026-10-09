@@ -148,4 +148,4 @@ Se añaden a `seed_roles.py` con migración de datos (crear PermissionCode si no
 
 ## D. Alcance de fases confirmado (R03–R07)
 
-R03 clientes → R04 avatar/storage → R05 búsqueda Staff → R06 garaje/códigos → R07 portal. Las filas F23/F39/F51 (público) se agrupan en R13; F41–F43 en R12/R13; F46/F47/F49 en R11; F27–F29/F28 en R08; F33 en R10; F36 en R09; F52/F54 en R14.
+R03 clientes → R04 avatar/storage → R05 búsqueda Staff (COMPLETADA: filtros avanzados, paginación, índices, scoping, anti-enumeración) → R06 garaje/códigos → R07 portal. Las filas F23/F39/F51 (público) se agrupan en R13; F41–F43 en R12/R13; F46/F47/F49 en R11; F27–F29/F28 en R08; F33 en R10; F36 en R09; F52/F54 en R14.

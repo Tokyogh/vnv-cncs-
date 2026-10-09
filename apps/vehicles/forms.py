@@ -20,6 +20,11 @@ from apps.common.form_widgets import make_searchable_select
 
 class VehicleSearchForm(forms.Form):
     q = forms.CharField(required=False, label="Buscar", widget=forms.TextInput(attrs={"placeholder": "Marca, modelo, código interno, VIN, placa..."}))
+    vin = forms.CharField(required=False, label="VIN", widget=forms.TextInput(attrs={"placeholder": "Chasis / VIN"}))
+    plate = forms.CharField(required=False, label="Placa", widget=forms.TextInput(attrs={"placeholder": "Placa"}))
+    internal_code = forms.CharField(required=False, label="Código interno")
+    brand = forms.ModelChoiceField(required=False, label="Marca", queryset=VehicleBrand.objects.filter(is_active=True))
+    model = forms.ModelChoiceField(required=False, label="Modelo", queryset=VehicleModel.objects.filter(is_active=True))
     status = forms.ChoiceField(required=False, label="Estado")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
     sort = forms.ChoiceField(required=False, label="Orden", choices=[
@@ -37,9 +42,13 @@ class VehicleSearchForm(forms.Form):
             permission_codes=("vehicles.view", "vehicles.manage", "vehicles.publish"),
         )
         self.fields["branch"].empty_label = "Todas las sucursales"
+        self.fields["brand"].empty_label = "Todas las marcas"
+        self.fields["model"].empty_label = "Todos los modelos"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
+        make_searchable_select(self.fields["brand"], "Buscar marca...")
+        make_searchable_select(self.fields["model"], "Buscar modelo...")
 
 
 class VehicleBrandForm(forms.ModelForm):
