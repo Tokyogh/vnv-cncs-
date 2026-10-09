@@ -46,6 +46,14 @@ class Customer(TimeStampedModel, SoftDeleteModel):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PROSPECT, db_index=True)
     assigned_branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.SET_NULL, related_name="customers")
     assigned_advisor = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="assigned_customers")
+    account = models.OneToOneField(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="customer_profile",
+        help_text="Cuenta de acceso que representa a este cliente en el portal.",
+    )
     internal_notes = models.TextField(blank=True)
     created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="created_customers")
 

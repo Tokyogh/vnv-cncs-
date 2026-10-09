@@ -16,6 +16,7 @@ PERMISSIONS = [
     ('accounts', 'accounts.assign_roles', 'Asignar roles'), ('companies', 'companies.manage', 'Gestionar empresa'),
     ('branches', 'branches.manage', 'Gestionar sucursales'), ('vehicles', 'vehicles.view', 'Ver vehículos'),
     ('vehicles', 'vehicles.manage', 'Gestionar vehículos'), ('vehicles', 'vehicles.publish', 'Publicar u ocultar vehículos'),
+    ('vehicles', 'vehicles.link_codes', 'Generar y revocar códigos de vinculación'),
     ('vehicles', 'vehicles.delete_permanent', 'Eliminar vehículos permanentemente'), ('inventory', 'inventory.view', 'Ver inventario'),
     ('inventory', 'inventory.manage_stock', 'Gestionar stock'), ('customers', 'customers.view', 'Ver clientes'),
     ('customers', 'customers.manage', 'Gestionar clientes'), ('sales', 'sales.quote', 'Crear cotizaciones'),
@@ -37,18 +38,19 @@ PERMISSIONS = [
     ('help', 'help.view', 'Ver centro de ayuda y capacitación'), ('help', 'help.manage', 'Gestionar contenido de ayuda'),
     ('quality', 'quality.view', 'Ver historial y resultados del QA Bot'), ('quality', 'quality.run', 'Ejecutar perfiles cerrados del QA Bot'),
     ('post_sales', 'post_sales.view', 'Ver postventa'), ('post_sales', 'post_sales.manage', 'Gestionar órdenes de postventa'),
+    ('portal', 'portal.access', 'Acceso al portal del cliente'),
 ]
 ROLE_PERMISSION_MAP = {
     'admin_general': [p[1] for p in PERMISSIONS],
-    'admin_sucursal': ['dashboard.view','vehicles.view','vehicles.manage','inventory.view','inventory.manage_stock','customers.view','customers.manage','sales.quote','sales.reserve','sales.sell','invoices.view','invoices.issue','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send','notifications.manage_templates','campaigns.view','campaigns.manage','campaigns.send','reports.view','imports.manage','data.export','leads.view','leads.manage','leads.assign','leads.export','analytics.view','analytics.export','privacy.view','privacy.manage','privacy.export'],
+    'admin_sucursal': ['dashboard.view','vehicles.view','vehicles.manage','vehicles.link_codes','inventory.view','inventory.manage_stock','customers.view','customers.manage','sales.quote','sales.reserve','sales.sell','invoices.view','invoices.issue','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send','notifications.manage_templates','campaigns.view','campaigns.manage','campaigns.send','reports.view','imports.manage','data.export','leads.view','leads.manage','leads.assign','leads.export','analytics.view','analytics.export','privacy.view','privacy.manage','privacy.export'],
     'gerente_comercial': ['dashboard.view','vehicles.view','customers.view','sales.quote','sales.reserve','sales.sell','invoices.view','documents.view','documents.download_private','notifications.view','notifications.send','campaigns.view','campaigns.manage','campaigns.send','reports.view','leads.view','leads.manage','leads.assign','leads.export','analytics.view','analytics.export'],
     'jefe_inventario': ['dashboard.view','vehicles.view','vehicles.manage','inventory.view','inventory.manage_stock','reports.view','imports.manage','data.export'],
     'vendedor': ['dashboard.view','vehicles.view','customers.view','customers.manage','sales.quote','sales.reserve','documents.view','notifications.view','notifications.send','leads.view','leads.manage'],
-    'asesor_postventa': ['dashboard.view','customers.view','documents.view','documents.download_private','notifications.view','notifications.send','post_sales.view','post_sales.manage'],
+    'asesor_postventa': ['dashboard.view','customers.view','vehicles.link_codes','documents.view','documents.download_private','notifications.view','notifications.send','post_sales.view','post_sales.manage'],
     'facturacion': ['dashboard.view','sales.sell','invoices.view','invoices.issue','invoices.manage','invoices.void','documents.view','documents.manage','documents.download_private','notifications.view','notifications.send'],
     'bodega': ['dashboard.view','inventory.view','inventory.manage_stock'], 'marketing': ['dashboard.view','vehicles.view','vehicles.manage','vehicles.publish','customers.view','notifications.view','notifications.send','notifications.manage_templates','campaigns.view','campaigns.manage','campaigns.send','imports.manage','analytics.view'],
     'soporte_cliente': ['dashboard.view','customers.view','documents.view','notifications.view','notifications.send','leads.view','leads.manage','privacy.view','privacy.manage'], 'auditor': ['dashboard.view','vehicles.view','inventory.view','customers.view','sales.quote','invoices.view','documents.view','notifications.view','reports.view','data.export','audit.view','audit.export','leads.view','leads.export','analytics.view','analytics.export','continuity.view','privacy.view','privacy.export','security.view','integrations.view','quality.view'],
-    'cliente': [],
+    'cliente': ['portal.access'],
 }
 
 for _role_code, _permissions in ROLE_PERMISSION_MAP.items():

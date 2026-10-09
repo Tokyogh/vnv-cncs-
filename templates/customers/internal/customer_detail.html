@@ -92,4 +92,43 @@
     {% endif %}
   </article>
 </section>
+
+<section class="detail-grid two-columns customer-garage-grid">
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Garaje digital</h2><p>Vehículos vinculados al expediente. El historial se conserva aunque cambie el titular o se desvincule.</p></div></div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Vehículo</th><th>Rol</th><th>Vinculado</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for link in garage %}
+            <tr>
+              <td>{{ link.vehicle }}</td>
+              <td>{{ link.get_role_type_display }}</td>
+              <td>{{ link.linked_at|date:'d/m/Y H:i' }}</td>
+              <td>{% if link.is_active %}<span class="state state-vehicle-active">Activo</span>{% else %}<span class="state state-vehicle-archived">{% if link.unlinked_reason %}{{ link.unlinked_reason|truncatechars:40 }}{% else %}Archivado{% endif %}</span>{% endif %}</td>
+            </tr>
+          {% empty %}<p class="muted">Este cliente aún no tiene vehículos en su garaje.</p>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Cuenta de acceso</h2><p>Permite que el usuario entre al garaje digital y futuro portal desde su cuenta Vinova.</p></div></div>
+    <dl class="data-list">
+      <div><dt>Cuenta vinculada</dt><dd>{% if customer.account %}{{ customer.account.get_full_name|default:customer.account.username }} · {{ customer.account.email }}{% else %}Sin cuenta vinculada{% endif %}</dd></div>
+    </dl>
+    {% if request.user.can_manage_customers %}
+      <form method="post" action="{% url 'customers_internal:link_account' customer.pk %}" class="stacked-form">
+        {% csrf_token %}
+        {% for field in account_link_form %}
+          <label class="form-field"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+        {% endfor %}
+        <button class="btn btn-primary">Guardar vinculación</button>
+      </form>
+    {% else %}
+      <p>No tienes permiso para gestionar cuentas de acceso.</p>
+    {% endif %}
+  </article>
+</section>
 {% endblock %}

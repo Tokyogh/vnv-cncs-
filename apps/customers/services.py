@@ -177,6 +177,28 @@ def add_customer_note_from_data(*, actor, validated_data: dict) -> CustomerNote:
 
 
 @transaction.atomic
+def link_customer_account(*, actor, customer: Customer, user) -> Customer:
+    """Vincula una cuenta de acceso al expediente de cliente (portal/garaje)."""
+    _require_customer_branch_access(actor=actor, customer=customer)
+    if user is None or not getattr(user, "pk", None):
+        raise ValidationError("Selecciona una cuenta de usuario.")
+    user = type(user).objects.select_for_update().get(pk=user.pk)
+    customer = Customer.objects.select_for_update().get(pk=customer.pk)
+    if not user.is_active:
+        raise ValidationError("La cuenta seleccionada está inactiva.")
+    if not user.has_perm_code("portal.access"):
+        raise ValidationError("La cuenta seleccionada no tiene el rol o permiso de acceso al portal.")
+    existing = Customer.objects.filter(account=user).exclude(pk=customer.pk).first()
+    if existing is not None:
+        raise ValidationError("Esa cuenta ya está vinculada a otro expediente de cliente.")
+    before = {"account": customer.account_id}
+    customer.account = user
+    customer.save(update_fields=["account", "updated_at"])
+    audit_log(user=actor, action="customers.account_link", target=customer, before=before, after={"account": customer.account_id})
+    return customer
+
+
+@transaction.atomic
 def add_vehicle_interest(*, actor, customer: Customer, form) -> CustomerVehicleInterest:
     _require_customer_branch_access(actor=actor, customer=customer)
     interest = form.save(commit=False)

@@ -1,13 +1,45 @@
 from django.contrib import admin
 from apps.vehicles.models import (
+    CustomerVehicle,
     Vehicle,
     VehicleBrand,
-    VehicleModel,
-    VehicleResource,
-    VehicleMedia,
-    VehiclePartSpecification,
     VehicleCommercialHighlight,
+    VehicleLinkCode,
+    VehicleMedia,
+    VehicleModel,
+    VehiclePartSpecification,
+    VehicleResource,
 )
+
+
+@admin.register(VehicleLinkCode)
+class VehicleLinkCodeAdmin(admin.ModelAdmin):
+    list_display = ["code", "vehicle", "status", "created_at", "expires_at"]
+    search_fields = ["code", "vehicle__internal_code", "vehicle__vin", "vehicle__plate"]
+    list_filter = ["status", "created_at"]
+    autocomplete_fields = ["vehicle"]
+    readonly_fields = ["code", "created_by", "used_by", "revoked_by"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CustomerVehicle)
+class CustomerVehicleAdmin(admin.ModelAdmin):
+    list_display = ["customer", "vehicle", "role_type", "is_active", "created_at"]
+    search_fields = ["customer__first_name", "customer__last_name", "customer__business_name", "vehicle__internal_code", "vehicle__vin", "vehicle__plate"]
+    list_filter = ["role_type", "is_active"]
+    autocomplete_fields = ["customer", "vehicle"]
+    readonly_fields = ["created_at", "updated_at"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 class VehicleMediaInline(admin.TabularInline):

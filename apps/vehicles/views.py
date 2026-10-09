@@ -3,6 +3,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
@@ -11,10 +12,13 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
+from apps.accounts.scopes import accessible_branch_ids
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction
 from apps.common.http import safe_next_url
+from apps.customers.models import Customer
+from apps.customers.selectors import linkable_customer_queryset
 from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleMediaUploadForm, VehicleModelForm, VehicleSearchForm
 from apps.vehicles.models import Vehicle, VehicleMedia, VehiclePartSpecification
 from apps.vehicles.selectors import (
@@ -24,8 +28,10 @@ from apps.vehicles.selectors import (
     model_list_queryset,
     public_vehicle_queryset,
     vehicle_detail_queryset,
+    vehicle_link_codes_queryset,
+    vehicle_links_queryset,
 )
-from apps.vehicles.services import archive_vehicle, create_brand, create_model, create_vehicle, hide_vehicle, publish_vehicle, update_vehicle, upload_vehicle_media
+from apps.vehicles.services import archive_vehicle, create_brand, create_model, create_vehicle, generate_vehicle_link_code, hide_vehicle, publish_vehicle, redeem_link_code, revoke_vehicle_link_code, transfer_customer_vehicle, unlink_customer_vehicle, update_vehicle, upload_vehicle_media
 
 
 class VehicleCatalogView(View):
@@ -348,6 +354,10 @@ class InternalVehicleDetailView(PermissionCodeRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["media_upload_form"] = VehicleMediaUploadForm()
+        ctx["link_codes"] = vehicle_link_codes_queryset(self.object)[:10]
+        ctx["customer_links"] = vehicle_links_queryset(self.object)
+        ctx["can_manage_link_codes"] = self.request.user.has_perm_code("vehicles.link_codes")
+        ctx["garage_customer_choices"] = linkable_customer_queryset(user=self.request.user)[:100]
         return ctx
 
 
@@ -421,6 +431,155 @@ class InternalVehicleMediaUploadView(PermissionCodeRequiredMixin, View):
         else:
             messages.error(request, "No se pudo cargar el archivo. Revisa extensión, tamaño y datos.")
         return redirect("vehicles_internal:detail", pk=vehicle.pk)
+
+
+class _VehicleLinkCodeScopedMixin:
+    def vehicle_or_404(self, request, pk):
+        return get_object_or_404(
+            vehicle_detail_queryset(request.user, permission_codes=("vehicles.link_codes",)),
+            pk=pk,
+        )
+
+    def link_code_or_404(self, vehicle, code_pk):
+        return get_object_or_404(vehicle_link_codes_queryset(vehicle), pk=code_pk)
+
+    def customer_link_or_404(self, vehicle, link_pk):
+        return get_object_or_404(vehicle_links_queryset(vehicle), pk=link_pk)
+
+
+class InternalVehicleLinkCodeGenerateView(PermissionCodeRequiredMixin, _VehicleLinkCodeScopedMixin, View):
+    permission_code = "vehicles.link_codes"
+
+    def post(self, request, pk):
+        vehicle = self.vehicle_or_404(request, pk)
+        expires_days = None
+        try:
+            expires_days = int(request.POST.get("expires_days", "") or "")
+        except ValueError:
+            expires_days = None
+        if expires_days and not (1 <= expires_days <= 90):
+            expires_days = None
+        try:
+            code_obj = generate_vehicle_link_code(actor=request.user, vehicle=vehicle, expires_after_days=expires_days)
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+        else:
+            messages.success(request, f"Código de vinculación generado: {code_obj.code}")
+        return redirect("vehicles_internal:detail", pk=vehicle.pk)
+
+
+class InternalVehicleLinkCodeRevokeView(PermissionCodeRequiredMixin, _VehicleLinkCodeScopedMixin, View):
+    permission_code = "vehicles.link_codes"
+
+    def post(self, request, pk, code_pk):
+        vehicle = self.vehicle_or_404(request, pk)
+        code_obj = self.link_code_or_404(vehicle, code_pk)
+        try:
+            revoke_vehicle_link_code(
+                actor=request.user,
+                link_code=code_obj,
+                reason=request.POST.get("reason", "")[:220],
+            )
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+        else:
+            messages.success(request, "Código revocado correctamente.")
+        return redirect("vehicles_internal:detail", pk=vehicle.pk)
+
+
+class InternalCustomerVehicleUnlinkView(PermissionCodeRequiredMixin, _VehicleLinkCodeScopedMixin, View):
+    permission_code = "vehicles.link_codes"
+
+    def post(self, request, pk, link_pk):
+        vehicle = self.vehicle_or_404(request, pk)
+        link = self.customer_link_or_404(vehicle, link_pk)
+        try:
+            unlink_customer_vehicle(
+                actor=request.user,
+                link=link,
+                reason=request.POST.get("reason", "")[:220],
+            )
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+        else:
+            messages.success(request, "Vinculación desactivada. El historial del vehículo se conserva.")
+        return redirect("vehicles_internal:detail", pk=vehicle.pk)
+
+
+class InternalVehicleTransferView(PermissionCodeRequiredMixin, _VehicleLinkCodeScopedMixin, View):
+    permission_code = "vehicles.link_codes"
+
+    def post(self, request, pk, link_pk):
+        vehicle = self.vehicle_or_404(request, pk)
+        link = self.customer_link_or_404(vehicle, link_pk)
+        customer_qs = Customer.objects.filter(is_deleted=False)
+        branch_ids = accessible_branch_ids(request.user, permission_codes=("customers.view", "customers.manage"))
+        if branch_ids is not None:
+            customer_qs = customer_qs.filter(assigned_branch_id__in=branch_ids)
+        new_customer = get_object_or_404(customer_qs, pk=request.POST.get("customer"))
+        try:
+            transfer_customer_vehicle(
+                actor=request.user,
+                link=link,
+                new_customer=new_customer,
+                reason=request.POST.get("reason", "")[:220],
+            )
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+        else:
+            messages.success(request, "Titularidad transferida. El historial técnico del vehículo se conserva.")
+        return redirect("vehicles_internal:detail", pk=vehicle.pk)
+
+
+class VehicleRedeemCodeView(LoginRequiredMixin, View):
+    """Endpoint de canje de código privado para el portal del cliente.
+
+    R06 entrega el endpoint canjeable; el portal completo (R07) lo consume
+    dentro de su dashboard. El canje requiere la cuenta vinculada al
+    expediente de cliente y el permiso `portal.access`.
+    """
+
+    template_name = "vehicles/redeem.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if self._client_customer(request) is None:
+            messages.error(
+                request,
+                "Tu cuenta no está vinculada a un expediente de cliente o no tiene acceso al garaje digital.",
+            )
+            return redirect("vehicles:catalog")
+        return super().dispatch(request, *args, **kwargs)
+
+    def _client_customer(self, request):
+        if not request.user.has_perm_code("portal.access"):
+            return None
+        return Customer.objects.filter(account=request.user, is_deleted=False).first()
+
+    def _mileage_value(self, request):
+        raw = request.POST.get("mileage", "").strip()
+        if not raw.isdigit():
+            return None
+        return int(raw)
+
+    def get(self, request):
+        return render(request, self.template_name)
+
+    def post(self, request):
+        customer = self._client_customer(request)
+        try:
+            link = redeem_link_code(
+                actor=request.user,
+                customer=customer,
+                code=request.POST.get("code", ""),
+                current_mileage=self._mileage_value(request),
+            )
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+        else:
+            messages.success(request, f"{link.vehicle} se agregó a tu garaje digital.")
+        return redirect("vehicles:redeem")
 
 
 class VehicleCatalogDataView(PermissionCodeRequiredMixin, View):

@@ -4,7 +4,15 @@ from django.db.models import Prefetch, Q
 
 from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.common.search import clean_search_query, normalize_vin, plate_startswith_q
-from apps.vehicles.models import Vehicle, VehicleBrand, VehicleMedia, VehicleModel, VehiclePartSpecification
+from apps.vehicles.models import (
+    CustomerVehicle,
+    Vehicle,
+    VehicleBrand,
+    VehicleLinkCode,
+    VehicleMedia,
+    VehicleModel,
+    VehiclePartSpecification,
+)
 
 VEHICLE_SCOPE_PERMISSIONS = ("vehicles.view", "vehicles.manage", "vehicles.publish")
 
@@ -107,6 +115,22 @@ def vehicle_detail_queryset(user, *, permission_codes=VEHICLE_SCOPE_PERMISSIONS)
 
 def brand_list_queryset():
     return VehicleBrand.objects.order_by("name")
+
+
+def vehicle_links_queryset(vehicle):
+    return (
+        CustomerVehicle.objects.filter(vehicle=vehicle)
+        .select_related("customer", "linked_via")
+        .order_by("-created_at", "-id")
+    )
+
+
+def vehicle_link_codes_queryset(vehicle):
+    return (
+        VehicleLinkCode.objects.filter(vehicle=vehicle)
+        .select_related("created_by", "used_by", "revoked_by")
+        .order_by("-created_at", "-id")
+    )
 
 
 def model_list_queryset():

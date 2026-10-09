@@ -5,6 +5,7 @@ from apps.customers.views import (
     InternalCustomerAddNoteView,
     InternalCustomerCreateView,
     InternalCustomerDetailView,
+    InternalCustomerLinkAccountView,
     InternalCustomerListView,
     InternalCustomerStatusView,
     InternalCustomerUpdateView,
@@ -20,4 +21,5 @@ urlpatterns = [
     path("<int:pk>/status/<str:action>/", InternalCustomerStatusView.as_view(), name="status_action"),
     path("<int:pk>/notes/new/", InternalCustomerAddNoteView.as_view(), name="add_note"),
     path("<int:pk>/interests/new/", InternalCustomerAddInterestView.as_view(), name="add_interest"),
+    path("<int:pk>/account/link/", InternalCustomerLinkAccountView.as_view(), name="link_account"),
 ]

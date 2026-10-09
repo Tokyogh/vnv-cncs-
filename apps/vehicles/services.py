@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -8,7 +11,8 @@ from django.utils.text import slugify
 from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
 from apps.common.db_locks import acquire_transaction_advisory_lock
-from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+from apps.customers.models import Customer
+from apps.vehicles.models import CustomerVehicle, Vehicle, VehicleBrand, VehicleLinkCode, VehicleModel
 
 COMMERCIAL_VEHICLE_STATUSES = {Vehicle.Status.RESERVED, Vehicle.Status.SOLD}
 PUBLISHING_VEHICLE_STATUSES = {Vehicle.Status.AVAILABLE, Vehicle.Status.HIDDEN, Vehicle.Status.ARCHIVED}
@@ -284,3 +288,246 @@ def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
         after={"media_id": media.pk, "resource_id": resource.pk, "media_type": media.media_type, "file_hash": resource.file_hash},
     )
     return media
+
+
+def _require_link_code_permission(*, actor, branch) -> None:
+    """La gestión de códigos requiere `vehicles.link_codes` en la sucursal."""
+    if actor is None:
+        return
+    if branch is None:
+        if accessible_branch_ids(actor, permission_codes=("vehicles.link_codes",)) is not None:
+            raise ValidationError("No tienes alcance global para gestionar códigos de vinculación sin sucursal.")
+        return
+    if not actor.has_perm_code("vehicles.link_codes", branch=branch):
+        raise ValidationError("No tienes permiso para gestionar códigos de vinculación en esta sucursal.")
+
+
+def _compact_link_code(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]+", "", (value or "").upper())
+
+
+def _link_code_lookup_pattern(value: str) -> str | None:
+    compact = _compact_link_code(value)
+    if not (10 <= len(compact) <= 30):
+        return None
+    separator = r"[\s\-]*"
+    return "^" + separator.join(re.escape(char) for char in compact) + "$"
+
+
+def _customer_vehicle_snapshot(link: CustomerVehicle, *, active: bool) -> dict:
+    return {
+        "customer": link.customer_id,
+        "vehicle": link.vehicle_id,
+        "active": active,
+        "snapshot_customer_name": link.snapshot_customer_name,
+        "snapshot_identification": link.snapshot_identification,
+        "unlinked_at": link.unlinked_at.isoformat() if link.unlinked_at else None,
+    }
+
+
+@transaction.atomic
+def generate_vehicle_link_code(*, actor, vehicle: Vehicle, expires_after_days: int | None = None) -> VehicleLinkCode:
+    vehicle = _locked_vehicle(vehicle)
+    _require_link_code_permission(actor=actor, branch=vehicle.branch)
+    for active in VehicleLinkCode.objects.select_for_update().filter(vehicle=vehicle, status=VehicleLinkCode.Status.ACTIVE):
+        before = {"code_mask": active.masked, "status": VehicleLinkCode.Status.ACTIVE}
+        active.status = VehicleLinkCode.Status.REVOKED
+        active.revoked_by = actor if getattr(actor, "is_authenticated", False) else None
+        active.revocation_reason = "Reemplazado por un nuevo código."
+        active.save(update_fields=["status", "revoked_by", "revocation_reason", "updated_at"])
+        audit_log(
+            user=actor,
+            action="vehicles.link_code.revoke",
+            target=vehicle,
+            branch=vehicle.branch,
+            before=before,
+            after={"code_mask": active.masked, "status": VehicleLinkCode.Status.REVOKED},
+            is_sensitive=True,
+        )
+    expires_at = None
+    if expires_after_days:
+        expires_at = timezone.now() + timedelta(days=expires_after_days)
+    code_obj = VehicleLinkCode.objects.create(
+        vehicle=vehicle,
+        code=VehicleLinkCode.generate_new_code(),
+        expires_at=expires_at,
+        created_by=actor if getattr(actor, "is_authenticated", False) else None,
+    )
+    audit_log(
+        user=actor,
+        action="vehicles.link_code.generate",
+        target=vehicle,
+        branch=vehicle.branch,
+        after={"code_mask": code_obj.masked, "expires_at": expires_at.isoformat() if expires_at else None},
+        is_sensitive=True,
+    )
+    return code_obj
+
+
+@transaction.atomic
+def revoke_vehicle_link_code(*, actor, link_code: VehicleLinkCode, reason: str = "") -> VehicleLinkCode:
+    code_obj = VehicleLinkCode.objects.select_for_update().select_related("vehicle").get(pk=link_code.pk)
+    _require_link_code_permission(actor=actor, branch=code_obj.vehicle.branch)
+    if code_obj.status == VehicleLinkCode.Status.USED:
+        raise ValidationError("El código ya fue utilizado; desactiva la vinculación del cliente en el garaje.")
+    if code_obj.status == VehicleLinkCode.Status.REVOKED:
+        raise ValidationError("El código ya fue revocado.")
+    before = {"code_mask": code_obj.masked, "status": code_obj.status}
+    code_obj.status = VehicleLinkCode.Status.REVOKED
+    code_obj.revoked_by = actor if getattr(actor, "is_authenticated", False) else None
+    code_obj.revocation_reason = reason
+    code_obj.save(update_fields=["status", "revoked_by", "revocation_reason", "updated_at"])
+    audit_log(
+        user=actor,
+        action="vehicles.link_code.revoke",
+        target=code_obj.vehicle,
+        branch=code_obj.vehicle.branch,
+        before=before,
+        after={"code_mask": code_obj.masked, "status": VehicleLinkCode.Status.REVOKED},
+        is_sensitive=True,
+    )
+    return code_obj
+
+
+@transaction.atomic
+def redeem_link_code(*, actor=None, customer, code: str, current_mileage=None) -> CustomerVehicle:
+    """Canje atómico de un código privado por parte del cliente (garaje).
+
+    Serializa la operación con advisory lock sobre el código y bloquea filas
+    (`select_for_update`) para impedir doble canje y doble propietario activo.
+    """
+    if customer is None or not getattr(customer, "pk", None):
+        raise ValidationError("No se identificó un expediente de cliente para el canje.")
+    pattern = _link_code_lookup_pattern(code)
+    if not pattern:
+        raise ValidationError("El código de vinculación no tiene un formato válido.")
+    acquire_transaction_advisory_lock(namespace="vehicle-link-codes", value=_compact_link_code(code))
+    code_obj = (
+        VehicleLinkCode.objects.select_for_update()
+        .select_related("vehicle")
+        .filter(code__iregex=pattern)
+        .first()
+    )
+    if code_obj is None:
+        raise ValidationError("El código de vinculación no es válido o ya no está disponible.")
+    if code_obj.status != VehicleLinkCode.Status.ACTIVE:
+        raise ValidationError("El código de vinculación ya fue utilizado o revocado.")
+    if code_obj.is_expired:
+        raise ValidationError("El código de vinculación caducó. Solicita uno nuevo a la concesionaria.")
+    vehicle = Vehicle.objects.select_for_update().get(pk=code_obj.vehicle_id, is_deleted=False)
+    existing_active = CustomerVehicle.objects.select_for_update().filter(vehicle=vehicle, is_active=True).first()
+    if existing_active is not None:
+        if existing_active.customer_id == customer.pk:
+            raise ValidationError("Este vehículo ya está vinculado a tu garaje.")
+        raise ValidationError("El vehículo ya está vinculado a otro cliente. Solicita la transferencia a la concesionaria.")
+    link = CustomerVehicle.objects.create(
+        customer=customer,
+        vehicle=vehicle,
+        linked_via=code_obj,
+        initial_mileage=current_mileage if current_mileage is not None else vehicle.mileage,
+        snapshot_customer_name=customer.display_name,
+        snapshot_identification=customer.identification_number or "",
+        is_active=True,
+    )
+    code_obj.status = VehicleLinkCode.Status.USED
+    code_obj.used_by = customer
+    code_obj.used_at = timezone.now()
+    code_obj.save(update_fields=["status", "used_by", "used_at", "updated_at"])
+    audit_log(
+        user=actor if getattr(actor, "is_authenticated", False) else None,
+        action="vehicles.link_code.redeemed",
+        target=link,
+        customer=customer,
+        branch=vehicle.branch,
+        before={"code_mask": code_obj.masked, "status": VehicleLinkCode.Status.ACTIVE},
+        after={
+            "code_mask": code_obj.masked,
+            "status": VehicleLinkCode.Status.USED,
+            "vehicle": vehicle.pk,
+            "customer": customer.pk,
+        },
+        is_sensitive=True,
+    )
+    return link
+
+
+@transaction.atomic
+def unlink_customer_vehicle(*, actor, link: CustomerVehicle, reason: str = "") -> CustomerVehicle:
+    """Desactiva un vínculo activo conservando el historial (archivado)."""
+    link = CustomerVehicle.objects.select_for_update().select_related("vehicle", "customer").get(pk=link.pk)
+    _require_link_code_permission(actor=actor, branch=link.vehicle.branch)
+    if not link.is_active:
+        raise ValidationError("El vínculo ya está inactivo.")
+    link.refresh_snapshots()
+    before = _customer_vehicle_snapshot(link, active=True)
+    link.is_active = False
+    link.unlinked_at = timezone.now()
+    link.unlinked_reason = reason
+    link.save(update_fields=["is_active", "unlinked_at", "unlinked_reason", "snapshot_customer_name", "snapshot_identification", "updated_at"])
+    audit_log(
+        user=actor,
+        action="vehicles.customer_vehicle.unlink",
+        target=link,
+        branch=link.vehicle.branch,
+        before=before,
+        after=_customer_vehicle_snapshot(link, active=False),
+        severity="medium",
+    )
+    return link
+
+
+@transaction.atomic
+def transfer_customer_vehicle(*, actor, link: CustomerVehicle, new_customer: Customer, reason: str = "") -> CustomerVehicle:
+    """Cambio de titular: desactiva el propietario actual y vincula el nuevo.
+
+    Preserva el historial técnico del vehículo y jamás traslada los documentos
+    privados del propietario anterior al nuevo.
+    """
+    link = CustomerVehicle.objects.select_for_update().select_related("vehicle", "customer").get(pk=link.pk)
+    _require_link_code_permission(actor=actor, branch=link.vehicle.branch)
+    if not link.is_active:
+        raise ValidationError("El vínculo del titular actual ya está inactivo.")
+    if new_customer is None or not getattr(new_customer, "pk", None):
+        raise ValidationError("Selecciona el nuevo titular.")
+    if new_customer.pk == link.customer_id:
+        raise ValidationError("El nuevo titular ya es el titular actual.")
+    vehicle = Vehicle.objects.select_for_update().get(pk=link.vehicle_id, is_deleted=False)
+    former_owner = link.customer_id
+
+    link.refresh_snapshots()
+    before = _customer_vehicle_snapshot(link, active=True)
+    link.is_active = False
+    link.unlinked_at = timezone.now()
+    link.unlinked_reason = reason or "Transferencia de titularidad"
+    link.save(update_fields=["is_active", "unlinked_at", "unlinked_reason", "snapshot_customer_name", "snapshot_identification", "updated_at"])
+    audit_log(
+        user=actor,
+        action="vehicles.customer_vehicle.unlink",
+        target=link,
+        branch=vehicle.branch,
+        before=before,
+        after=_customer_vehicle_snapshot(link, active=False),
+        metadata={"reason": reason or "transferencia de titularidad"},
+        severity="medium",
+    )
+    new_link = CustomerVehicle.objects.create(
+        customer=new_customer,
+        vehicle=vehicle,
+        role_type=CustomerVehicle.RoleType.OWNER,
+        linked_via=None,
+        initial_mileage=vehicle.mileage,
+        snapshot_customer_name=new_customer.display_name,
+        snapshot_identification=new_customer.identification_number or "",
+        is_active=True,
+    )
+    audit_log(
+        user=actor,
+        action="vehicles.customer_vehicle.transfer",
+        target=new_link,
+        branch=vehicle.branch,
+        before={"previous_customer": former_owner, "vehicle": vehicle.pk},
+        after={"new_customer": new_customer.pk, "vehicle": vehicle.pk},
+        metadata={"reason": reason or "transferencia de titularidad"},
+        severity="medium",
+    )
+    return new_link

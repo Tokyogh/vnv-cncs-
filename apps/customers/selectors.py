@@ -6,7 +6,7 @@ from apps.accounts.scopes import accessible_branches_queryset, accessible_users_
 from apps.common.search import clean_identification_query, clean_name_query, clean_phone_query, clean_search_query, normalize_vin, plate_startswith_q
 from apps.common.validators import is_valid_ec_cedula, is_valid_ec_ruc
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
-from apps.vehicles.models import Vehicle
+from apps.vehicles.models import CustomerVehicle, Vehicle
 
 
 CUSTOMER_PERMISSION_CODES = ("customers.view", "customers.manage")
@@ -137,6 +137,10 @@ def customer_detail_queryset(*, user, permission_codes=CUSTOMER_PERMISSION_CODES
     )
 
 
+def linkable_customer_queryset(*, user):
+    return accessible_customer_queryset(user).select_related("assigned_branch").order_by("first_name", "last_name", "business_name")
+
+
 def customer_metrics(*, user):
     base = accessible_customer_queryset(user)
     return {
@@ -162,3 +166,11 @@ def customer_notes_queryset(customer: Customer):
 
 def customer_interests_queryset(customer: Customer):
     return CustomerVehicleInterest.objects.select_related("vehicle", "vehicle__brand", "vehicle__model", "created_by").filter(customer=customer).order_by("-created_at")
+
+
+def customer_garage_queryset(customer: Customer):
+    return (
+        CustomerVehicle.objects.filter(customer=customer)
+        .select_related("vehicle__brand", "vehicle__model", "vehicle__branch", "linked_via")
+        .order_by("-created_at", "-id")
+    )

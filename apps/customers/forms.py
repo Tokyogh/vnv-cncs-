@@ -198,3 +198,18 @@ class CustomerVehicleInterestForm(forms.ModelForm):
         make_searchable_select(self.fields["vehicle"], "Buscar vehículo por marca, modelo, VIN o placa...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+
+
+class CustomerAccountLinkForm(forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = ["account"]
+        labels = {"account": "Cuenta de acceso"}
+        help_texts = {"account": "El usuario que representará a este cliente en el portal y garaje digital."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["account"].queryset = self.fields["account"].queryset.filter(is_active=True).order_by("username")
+        self.fields["account"].empty_label = "Sin cuenta vinculada"
+        make_searchable_select(self.fields["account"], "Buscar usuario por nombre o correo...")
+        self.fields["account"].widget.attrs.setdefault("class", "form-control")

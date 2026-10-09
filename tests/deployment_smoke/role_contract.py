@@ -31,7 +31,7 @@ ROLE_PERMISSION_MAP = {
     "admin_general": {"*"},
     "superadmin": {"*"},
     "admin_sucursal": {
-        "dashboard.view", "vehicles.view", "vehicles.manage", "inventory.view", "inventory.manage_stock",
+        "dashboard.view", "vehicles.view", "vehicles.manage", "vehicles.link_codes", "inventory.view", "inventory.manage_stock",
         "customers.view", "customers.manage", "sales.quote", "sales.reserve", "sales.sell", "invoices.view",
         "invoices.issue", "documents.view", "documents.manage", "documents.download_private", "notifications.view",
         "notifications.send", "notifications.manage_templates", "campaigns.view", "campaigns.manage",
@@ -56,7 +56,7 @@ ROLE_PERMISSION_MAP = {
     },
     "asesor_postventa": {
         "dashboard.view", "customers.view", "documents.view", "documents.download_private", "notifications.view",
-        "notifications.send", "post_sales.view", "post_sales.manage", "help.view",
+        "notifications.send", "post_sales.view", "post_sales.manage", "help.view", "vehicles.link_codes",
     },
     "facturacion": {
         "dashboard.view", "sales.sell", "invoices.view", "invoices.issue", "invoices.manage", "invoices.void",
@@ -79,7 +79,7 @@ ROLE_PERMISSION_MAP = {
         "leads.view", "leads.export", "analytics.view", "analytics.export", "continuity.view", "privacy.view",
         "privacy.export", "security.view", "integrations.view", "quality.view", "help.view",
     },
-    "cliente": set(),
+    "cliente": {"portal.access"},
 }
 
 EXPECTED_DASHBOARD_PATH = {

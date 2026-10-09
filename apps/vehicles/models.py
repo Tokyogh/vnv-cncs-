@@ -1,7 +1,10 @@
 import re
+import secrets
 import unicodedata
 
 from django.db import models
+from django.db.models import Q
+from django.utils import timezone
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
 from apps.common.validators import validate_upload_extension, validate_upload_size
@@ -237,6 +240,139 @@ class VehiclePartSpecification(TimeStampedModel):
 
     def __str__(self):
         return f"{self.vehicle} - {self.title}"
+
+
+class VehicleLinkCode(TimeStampedModel):
+    """Código privado único que permite vincular un vehículo a un cliente.
+
+    El código es aleatorio (`secrets`), no predecible, revocable y auditado.
+    La cédula o RUC por sí sola nunca demuestra propiedad: la titularidad se
+    acredita canjeando un código activo o mediante transferencia autorizada.
+    """
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Activo"
+        USED = "used", "Usado"
+        REVOKED = "revoked", "Revocado"
+
+    _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    _CODE_GROUPS = 4
+    _CODE_GROUP_LENGTH = 4
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="link_codes")
+    code = models.CharField(max_length=23, unique=True, editable=False, db_index=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    used_by = models.ForeignKey(
+        "customers.Customer", null=True, blank=True, on_delete=models.SET_NULL, related_name="redeemed_link_codes"
+    )
+    used_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="revoked_vehicle_link_codes"
+    )
+    revocation_reason = models.CharField(max_length=220, blank=True)
+    created_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="created_vehicle_link_codes"
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["vehicle"],
+                condition=Q(status="active"),
+                name="unique_active_link_code_per_vehicle",
+            )
+        ]
+        indexes = [models.Index(fields=["status", "created_at"])]
+        verbose_name = "Código de vinculación"
+        verbose_name_plural = "Códigos de vinculación"
+
+    def __str__(self):
+        return f"{self.masked} · {self.vehicle}"
+
+    @classmethod
+    def generate_new_code(cls) -> str:
+        while True:
+            groups = [
+                "".join(secrets.choice(cls._CODE_ALPHABET) for _ in range(cls._CODE_GROUP_LENGTH))
+                for _ in range(cls._CODE_GROUPS)
+            ]
+            candidate = "VNV-" + "-".join(groups)
+            if not cls.objects.filter(code=candidate).exists():
+                return candidate
+
+    @property
+    def masked(self) -> str:
+        return f"VNV-••••-••••-{self.code[-4:]}"
+
+    @property
+    def is_expired(self) -> bool:
+        return bool(self.expires_at and self.expires_at <= timezone.now())
+
+    @property
+    def is_usable(self) -> bool:
+        return self.status == self.Status.ACTIVE and not self.is_expired
+
+
+class CustomerVehicle(TimeStampedModel):
+    """Vínculo persistente cliente↔vehículo (garaje digital).
+
+    Un vehículo puede tener distintos propietarios a lo largo del tiempo; cada
+    cambio se registra desactivando el vínculo anterior y creando uno nuevo sin
+    borrar el historial. Los documentos privados del antiguo propietario nunca
+    se trasladan al nuevo.
+    """
+
+    class RoleType(models.TextChoices):
+        OWNER = "owner", "Propietario"
+        PRIMARY_DRIVER = "driver", "Conductor principal"
+        OTHER = "other", "Otro"
+
+    customer = models.ForeignKey("customers.Customer", on_delete=models.CASCADE, related_name="garage_vehicles")
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="customer_links")
+    role_type = models.CharField(max_length=30, choices=RoleType.choices, default=RoleType.OWNER, db_index=True)
+    linked_via = models.ForeignKey(
+        VehicleLinkCode, null=True, blank=True, on_delete=models.SET_NULL, related_name="customer_links"
+    )
+    initial_mileage = models.PositiveIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    unlinked_at = models.DateTimeField(null=True, blank=True)
+    unlinked_reason = models.CharField(max_length=220, blank=True)
+    snapshot_customer_name = models.CharField(max_length=220, blank=True)
+    snapshot_identification = models.CharField(max_length=30, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["customer", "vehicle"],
+                condition=Q(is_active=True),
+                name="unique_active_customer_vehicle",
+            ),
+            models.UniqueConstraint(
+                fields=["vehicle"],
+                condition=Q(is_active=True, role_type="owner"),
+                name="unique_active_vehicle_owner",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["vehicle", "is_active"]),
+            models.Index(fields=["customer", "is_active"]),
+        ]
+        verbose_name = "Vehículo de cliente (garaje)"
+        verbose_name_plural = "Vehículos del garaje"
+
+    def __str__(self):
+        return f"{self.customer.display_name} · {self.vehicle}"
+
+    @property
+    def linked_at(self):
+        return self.created_at
+
+    def refresh_snapshots(self):
+        self.snapshot_customer_name = self.customer.display_name
+        self.snapshot_identification = self.customer.identification_number or ""
 
 
 class VehicleCommercialHighlight(TimeStampedModel):

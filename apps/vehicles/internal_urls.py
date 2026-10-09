@@ -1,11 +1,15 @@
 from django.urls import path
 
 from apps.vehicles.views import (
+    InternalCustomerVehicleUnlinkView,
     InternalVehicleCreateView,
     InternalVehicleDetailView,
+    InternalVehicleLinkCodeGenerateView,
+    InternalVehicleLinkCodeRevokeView,
     InternalVehicleListView,
     InternalVehicleMediaUploadView,
     InternalVehicleStatusView,
+    InternalVehicleTransferView,
     InternalVehicleUpdateView,
     VehicleBrandCreateView,
     VehicleCatalogDataView,
@@ -23,5 +27,9 @@ urlpatterns = [
     path("<int:pk>/", InternalVehicleDetailView.as_view(), name="detail"),
     path("<int:pk>/edit/", InternalVehicleUpdateView.as_view(), name="update"),
     path("<int:pk>/media/upload/", InternalVehicleMediaUploadView.as_view(), name="media_upload"),
+    path("<int:pk>/link-code/generate/", InternalVehicleLinkCodeGenerateView.as_view(), name="link_code_generate"),
+    path("<int:pk>/link-code/<int:code_pk>/revoke/", InternalVehicleLinkCodeRevokeView.as_view(), name="link_code_revoke"),
+    path("<int:pk>/garage/<int:link_pk>/unlink/", InternalCustomerVehicleUnlinkView.as_view(), name="garage_unlink"),
+    path("<int:pk>/garage/<int:link_pk>/transfer/", InternalVehicleTransferView.as_view(), name="garage_transfer"),
     path("<int:pk>/<str:action>/", InternalVehicleStatusView.as_view(), name="status_action"),
 ]

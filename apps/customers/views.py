@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
@@ -8,10 +9,10 @@ from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.common.http import safe_next_url
-from apps.customers.forms import CustomerForm, CustomerNoteForm, CustomerSearchForm, CustomerVehicleInterestForm
+from apps.customers.forms import CustomerAccountLinkForm, CustomerForm, CustomerNoteForm, CustomerSearchForm, CustomerVehicleInterestForm
 from apps.customers.models import Customer
-from apps.customers.selectors import customer_detail_queryset, customer_interests_queryset, customer_list_queryset, customer_metrics, customer_notes_queryset
-from apps.customers.services import activate_customer, add_customer_note, add_vehicle_interest, archive_customer, create_customer, update_customer
+from apps.customers.selectors import customer_detail_queryset, customer_garage_queryset, customer_interests_queryset, customer_list_queryset, customer_metrics, customer_notes_queryset
+from apps.customers.services import activate_customer, add_customer_note, add_vehicle_interest, archive_customer, create_customer, link_customer_account, update_customer
 
 
 class CustomerPermissionFallbackMixin(PermissionCodeRequiredMixin):
@@ -106,9 +107,33 @@ class InternalCustomerDetailView(CustomerPermissionFallbackMixin, DetailView):
         ctx = super().get_context_data(**kwargs)
         ctx["note_form"] = CustomerNoteForm()
         ctx["interest_form"] = CustomerVehicleInterestForm(user=self.request.user)
+        ctx["account_link_form"] = CustomerAccountLinkForm(instance=self.object)
         ctx["notes"] = customer_notes_queryset(self.object)[:12]
         ctx["interests"] = customer_interests_queryset(self.object)[:12]
+        ctx["garage"] = customer_garage_queryset(self.object)
+        ctx["can_manage_garage"] = self.request.user.has_perm_code("vehicles.link_codes")
         return ctx
+
+
+class InternalCustomerLinkAccountView(PermissionCodeRequiredMixin, View):
+    permission_code = "customers.manage"
+
+    def post(self, request, pk):
+        customer = get_object_or_404(
+            customer_detail_queryset(user=request.user, permission_codes=("customers.manage",)),
+            pk=pk,
+        )
+        form = CustomerAccountLinkForm(request.POST, instance=customer)
+        if form.is_valid():
+            try:
+                link_customer_account(actor=request.user, customer=customer, user=form.cleaned_data["account"])
+            except ValidationError as exc:
+                messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+            else:
+                messages.success(request, "Cuenta de acceso vinculada al expediente.")
+        else:
+            messages.error(request, "No se pudo vincular la cuenta. Revisa los datos.")
+        return redirect("customers_internal:detail", pk=customer.pk)
 
 
 class InternalCustomerUpdateView(PermissionCodeRequiredMixin, DetailView):
