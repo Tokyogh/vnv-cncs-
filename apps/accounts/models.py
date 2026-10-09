@@ -2,7 +2,9 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
 
+from apps.accounts.storage import avatar_storage
 from apps.common.models import TimeStampedModel
+from apps.common.validators import validate_avatar_image
 
 
 class PermissionCode(TimeStampedModel):
@@ -44,9 +46,20 @@ class Role(TimeStampedModel):
 
 
 class User(AbstractUser):
+    class AvatarProvider(models.TextChoices):
+        LOCAL = "local", "Local"
+        CLOUDINARY = "cloudinary", "Cloudinary"
+
     email = models.EmailField(unique=True, db_index=True)
     phone = models.CharField(max_length=30, blank=True)
     branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.SET_NULL, related_name="users")
+    avatar = models.ImageField(
+        upload_to="avatars/%Y/%m/",
+        storage=avatar_storage,
+        blank=True,
+        validators=[validate_avatar_image],
+    )
+    avatar_provider = models.CharField(max_length=20, choices=AvatarProvider.choices, default=AvatarProvider.LOCAL)
     must_change_password = models.BooleanField(default=False)
     failed_login_count = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
@@ -61,6 +74,27 @@ class User(AbstractUser):
     @property
     def is_locked(self):
         return bool(self.locked_until and self.locked_until > timezone.now())
+
+    @property
+    def avatar_url(self):
+        if not self.avatar or not self.avatar.name:
+            return ""
+        try:
+            return self.avatar.url
+        except ValueError:
+            return ""
+
+    @property
+    def avatar_initials(self):
+        source = self.get_full_name().strip() or self.username or "?"
+        initials = "".join(part[0] for part in source.split()[:2]).upper()
+        return initials or "?"
+
+    def delete_avatar(self):
+        if self.avatar and self.avatar.name:
+            self.avatar.delete(save=False)
+        self.avatar = ""
+        self.avatar_provider = self.AvatarProvider.LOCAL
 
     def active_role_assignments(self):
         now = timezone.now()

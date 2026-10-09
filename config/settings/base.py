@@ -138,6 +138,15 @@ STORAGE_BACKEND = env("STORAGE_BACKEND", default="local").lower()
 PRIVATE_STORAGE_BACKEND = env("PRIVATE_STORAGE_BACKEND", default="local").lower()
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Avatar uploads. CLOUDINARY_* se leen del entorno y nunca se versionan.
+# Con STORAGE_BACKEND=cloudinary pero sin credenciales se usa almacenamiento local.
+CLOUDINARY_CLOUD_NAME = env("CLOUDINARY_CLOUD_NAME", default="")
+CLOUDINARY_API_KEY = env("CLOUDINARY_API_KEY", default="")
+CLOUDINARY_API_SECRET = env("CLOUDINARY_API_SECRET", default="")
+VINOVA_AVATAR_MAX_MB = env.int("VINOVA_AVATAR_MAX_MB", default=5)
+VINOVA_AVATAR_MIN_DIMENSION = env.int("VINOVA_AVATAR_MIN_DIMENSION", default=64)
+VINOVA_AVATAR_MAX_DIMENSION = env.int("VINOVA_AVATAR_MAX_DIMENSION", default=4096)
+
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = env("EMAIL_HOST", default="mailpit")
 EMAIL_PORT = env("EMAIL_PORT")

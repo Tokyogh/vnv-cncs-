@@ -38,13 +38,27 @@
 
 <section class="detail-grid two-columns public-profile-grid">
   <article class="panel-card profile-card">
-    <div class="avatar-lg">{{ request.user.username|first|upper }}</div>
+    {% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-profile' avatar_alt='Fotografía de perfil' %}
     <h2>{{ request.user.get_full_name|default:request.user.username }}</h2>
     <p>{{ request.user.email }}</p>
     <div class="profile-meta">
       {% if request.user.is_active %}<span class="state state-ok">Cuenta activa</span>{% else %}<span class="state state-danger">Cuenta inactiva</span>{% endif %}
       {% if request.user.branch %}<span>{{ request.user.branch }}</span>{% else %}<span>Sin sucursal principal</span>{% endif %}
     </div>
+    <form method="post" action="{% url 'accounts:avatar_update' %}" enctype="multipart/form-data" class="avatar-form">
+      {% csrf_token %}
+      <div class="form-field">
+        {{ avatar_form.avatar.label_tag }}
+        {{ avatar_form.avatar }}
+        {% if avatar_form.avatar.help_text %}<small>{{ avatar_form.avatar.help_text }}</small>{% endif %}
+      </div>
+      <div class="module-actions">
+        <button class="btn btn-primary" type="submit">Guardar fotografía</button>
+        {% if request.user.avatar %}
+          <button class="btn btn-light" type="submit" formaction="{% url 'accounts:avatar_delete' %}" formnovalidate>Eliminar fotografía</button>
+        {% endif %}
+      </div>
+    </form>
   </article>
   <article class="panel-card">
     <h2>Alcance de cuenta</h2>

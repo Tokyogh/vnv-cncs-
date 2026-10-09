@@ -20,7 +20,7 @@ Claves adicionales leídas por código con defaults: `MAX_UPLOAD_MB`, `LOGIN_MAX
 
 | Proveedor | Estado actual | Evidencia | Plan |
 |---|---|---|---|
-| Cloudinary / storage externo | **PARCIAL**: hooks `STORAGE_BACKEND`/`PRIVATE_STORAGE_BACKEND` sin backend configurado; `boto3`+`django-storages` en requirements de producción sin uso | `config/settings/base.py:137-138`, `requirements/production.txt` | R04 (avatar) + R12: adaptador de storage con fallback local; documentar credenciales |
+| Cloudinary / storage externo | **ADAPTADOR LISTO (R04)**: `apps/accounts/storage.py` resuelve `STORAGE_BACKEND`; local por defecto, Cloudinary solo con SDK + `CLOUDINARY_*`; fallback local con aviso. SDK `cloudinary` no instalado (se añadirá en R12 con credenciales reales) | `config/settings/base.py`, `apps/accounts/storage.py`, `apps/accounts/cloudinary_avatar.py`, `apps/accounts/tests/test_avatar.py` | R12: instalar SDK, probar subida real y documentar cuotas/restringir claves |
 | Mapas | **NO EXISTE** (0 coincidencias leaflet/mapbox/google en templates/static; `Branch` sin lat/lng; Permissions-Policy bloquea geolocalización) | grep en `templates/`, `static/`, `apps/` | R12: añadir lat/lng a `Branch`, integrar MapTiler (mismo proveedor real) con fallback sin clave |
 | SMTP | **EXISTE** (backend de correo Django configurable) | `config/settings/` | R12: verificar configuración y plantillas HTML |
 | PDF | **NO EXISTE** (sin librería PDF; salida actual = vista imprimible HTML) | `requirements/base.txt`, `apps/invoices/views.py:184` | R10: elegir WeasyPrint o ReportLab y añadir a requirements; storage privado ya existe (`documents/storage.py`) |

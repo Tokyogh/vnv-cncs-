@@ -31,7 +31,7 @@
 | **F22** | Catálogo público de vehículos con filtros | `catalogo.py:163-407` | GET `/catalog` | Público | Solo activos/disponibles, LIKE escapado | EXISTE — `apps/vehicles/urls.py:8-10`, `selectors.py:33` | Añadir filtros que falten (rangos km, orden) | IMPLEMENTADO |
 | **F23** | Catálogo público de repuestos/artículos | `articulos.py:565-676` | GET `/articulos` | Público | Oculta stock real; disponibilidad por sucursal | NO EXISTE — solo flag `InventoryItem.is_public` | Nueva vista pública + reservación por WhatsApp (R13) | PENDIENTE |
 | **F24** | Portal del cliente (10 secciones) | `perfil.py:9-361`, `profile.html` | GET `/perfil` | Cliente | Aislamiento por sesión | NO EXISTE — solo `accounts:profile` | Dashboard, garaje, historial, documentos, facturas, perfil (R07) | PENDIENTE |
-| **F25** | Avatar de perfil con validación y subida | `perfil.py:1177-1243` + Cloudinary | POST `/perfil/foto` | Cliente | Extensión + magic bytes, 300×300 | NO EXISTE — `User` sin ImageField | Nuevo modelo/ campo + storage + navbars (R04) | PENDIENTE |
+| **F25** | Avatar de perfil con validación y subida | `perfil.py:1177-1243` + Cloudinary | POST `/perfil/foto` | Cliente | Extensión + magic bytes, 300×300 | IMPLEMENTADO (R04) — `User.avatar` + `avatar_provider` (`accounts.0003`), validación Pillow (`apps/common/validators.py::validate_avatar_image`), subida/sustitución/borrado y render en navbar/portal/ficha | Tests `apps/accounts/tests/test_avatar.py` (19) | IMPLEMENTADO |
 | **F26** | Historial de mantenimientos del cliente | `perfil.py:82-138, 156-186` | GET `/perfil` | Cliente | Solo propios, no anulado | NO EXISTE (histórico en ServiceOrder interno sin portal) | Tras R08/R09 | PENDIENTE |
 | **F27** | Registro de mantenimiento por personal con recepción | `perfil.py:650-906` | POST `/mantenimientos/registrar` | Staff | Cédula EC, km, tipo, costo; genera factura | PARCIAL — `ServiceOrder` existe sin recepción/km/diagnóstico | Ampliar modelo con kilometraje, diagnóstico, recepción (R08) | PENDIENTE |
 | **F28** | Reglas de programación de servicio (km/meses) | `core.py:1243-1327` | cálculo | Sistema | Intervalos por tipo de servicio | NO EXISTE | Implementar configurable (R08), sin recordatorios universales impuestos | PENDIENTE |
@@ -50,7 +50,7 @@
 | **F41** | Directorio público de sucursales + mapa | `routes/instituciones.py`, `instituciones.html`, `instituciones.js` | GET `/instituciones` | Público | Coordenadas lat/lng en BD | PARCIAL — sección pública de sucursales sin coordenadas (`public_home.html:153-171`) | Añadir lat/lng + página independiente (R12/R13) | PENDIENTE |
 | **F42** | Mapa interactivo MapTiler/MapLibre | `instituciones.js:406-451`, `admin.js:727-1027` | público + admin | Público/Staff | Clave `MAPTILER_KEY` cliente | NO EXISTE | Integrar proveedor real (R12), con fallback sin clave | PENDIENTE |
 | **F43** | Selector de coordenadas en panel admin | `admin.js:727-1027`, `admin.html:2415-2484` | `/admin/establecimientos/guardar` | ADMIN | `normalizar_coordenada` + geolocalización navegador | NO EXISTE | R12 | PENDIENTE |
-| **F44** | Almacenamiento externo de imágenes (Cloudinary) | `core.py:157-164`, `perfil.py:1197-1215` | POST `/perfil/foto` | Cliente | Solo avatares; sin fallback | PARCIAL — hooks `STORAGE_BACKEND` sin backend configurado | Adaptador de storage + fallback local (R04/R12) | PENDIENTE |
+| **F44** | Almacenamiento externo de imágenes (Cloudinary) | `core.py:157-164`, `perfil.py:1197-1215` | POST `/perfil/foto` | Cliente | Solo avatares; sin fallback | IMPLEMENTADO (R04) — adaptador `apps/accounts/storage.py` + `cloudinary_avatar.py`; local por defecto, Cloudinary con SDK+credenciales, fallback local con aviso | Tests de resolución y fallback en `test_avatar.py`; integración real en R12 | IMPLEMENTADO |
 | **F45** | Notificaciones en app (bandeja, contador, leídas) | `services/notificaciones.py`, `perfil.py:364-459` | `/perfil/notificaciones/*` | Cliente | Aislamiento por destinatario | EXISTE — `apps/notifications/` (inbox, unread_for_user, mark-read) | — | IMPLEMENTADO |
 | **F46** | Marcar todas como leídas | `perfil.py:398-425` | POST `/perfil/notificaciones/marcar-todas` | Cliente | Solo propias | NO EXISTE (grep `mark_all` = 0) | Añadir endpoint + test (R11) | PENDIENTE |
 | **F47** | Preferencias de notificación por categoría | `perfil.py:462-517` | POST `/perfil/notificaciones` | Cliente | 5 flags en `usuarios` | NO EXISTE (solo preferencias de ayuda) | Nuevo modelo de preferencias (R11) | PENDIENTE |
@@ -66,7 +66,7 @@
 ## Resumen de estados (R01)
 
 - Filas totales: 55.
-- IMPLEMENTADO (existencia verificada en VINOVA PRO): 29 (25 en R01 + F09/F10/F11/F15 cerradas en R03).
-- PENDIENTE (brecha real a construir): 23.
+- IMPLEMENTADO (existencia verificada en VINOVA PRO): 31 (25 en R01 + F09/F10/F11/F15 en R03 + F25/F44 en R04).
+- PENDIENTE (brecha real a construir): 21.
 - DESCARTADO_CON_MOTIVO: 1 (F03, cambio de contraseña autenticado — se implementa como mejora en fase de cuentas).
 - VALIDADO: 0 (la validación por pruebas ocurre en las fases de implementación R03–R15).

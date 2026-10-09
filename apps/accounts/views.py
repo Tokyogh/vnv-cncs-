@@ -11,6 +11,7 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 
 from apps.accounts.forms import (
     AdminPasswordSetForm,
+    AvatarUploadForm,
     InternalUserCreateForm,
     InternalUserUpdateForm,
     UserRoleAssignForm,
@@ -27,6 +28,7 @@ from apps.accounts.services import (
     toggle_user_active_state,
     update_internal_user,
 )
+from apps.accounts.storage import resolved_avatar_provider
 from apps.common.http import safe_next_url
 
 
@@ -63,7 +65,46 @@ class UserProfileView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["active_roles"] = active_user_roles_for(self.request.user)
+        ctx["avatar_form"] = AvatarUploadForm()
         return ctx
+
+
+class AvatarUpdateView(LoginRequiredMixin, View):
+    """Subida, sustitución y edición del avatar del propio usuario."""
+
+    def post(self, request):
+        form = AvatarUploadForm(request.POST, request.FILES)
+        if not form.is_valid():
+            errors = " ".join(error for field_errors in form.errors.values() for error in field_errors)
+            messages.error(request, f"No se pudo actualizar la fotografía. {errors}".strip())
+            return redirect("accounts:profile")
+
+        user = request.user
+        old_name = user.avatar.name if user.avatar else None
+        old_storage = user.avatar.storage if user.avatar else None
+
+        user.avatar = form.cleaned_data["avatar"]
+        user.avatar_provider = resolved_avatar_provider()
+        user.save(update_fields=["avatar", "avatar_provider"])
+
+        if old_name and old_name != user.avatar.name:
+            old_storage.delete(old_name)
+
+        messages.success(request, "Fotografía de perfil actualizada.")
+        return redirect("accounts:profile")
+
+
+class AvatarDeleteView(LoginRequiredMixin, View):
+    def post(self, request):
+        user = request.user
+        if not user.avatar:
+            messages.info(request, "No tienes una fotografía de perfil registrada.")
+            return redirect("accounts:profile")
+
+        user.delete_avatar()
+        user.save(update_fields=["avatar", "avatar_provider"])
+        messages.success(request, "Fotografía de perfil eliminada.")
+        return redirect("accounts:profile")
 
 
 class PermissionCodeRequiredMixin(LoginRequiredMixin):

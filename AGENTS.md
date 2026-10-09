@@ -169,17 +169,17 @@ Debe mantenerse único, actualizado y sin duplicados.
 
 CURRENT_INITIATIVE: VINOVA_PRO_FUNCTIONAL_REDESIGN
 
-CURRENT_PHASE: R04
+CURRENT_PHASE: R05
 
 PHASE_STATUS: IN_PROGRESS
 
-CURRENT_STEP: AVATAR_Y_STORAGE
+CURRENT_STEP: STAFF_SEARCH
 
-LAST_COMPLETED: R03_CLIENT_IDENTIFICATION
+LAST_COMPLETED: R04_AVATAR_STORAGE
 
-RESUME: R00-R02 completadas (auditoría de la referencia, matriz de 55 filas, diseño de brechas en data-model-map.md §A-§D, decisions.md n°1-31). R03 COMPLETADA: validadores EC en apps/common/validators.py, normalización en apps/common/normalization.py, módulo apps/customers/identification.py (validación por tipo, duplicado exacto, candidatos difusos ≥0.92 sin fusión), aplicación en Customer.clean/save, CustomerForm.clean y vistas, auditoría customers.identification_change con snapshot, data migration customers/0002; tests apps/common/tests/test_ec_identification.py + apps/customers/tests/test_identification_management.py; suite completa 2214 passed / 2 skipped / 5 failed (solo fallos preexistentes de R00); ruff limpio; informe phase-reports/R03-customers-identification.md. Fase activa R04 (avatar+storage, filas F25/F44): campo User.avatar ImageField(upload_to="avatars/%Y/%m/") + avatar_provider (LOCAL/CLOUDINARY) en accounts, migración accounts.000X, adaptador get_storage() según settings.STORAGE_BACKEND (local por defecto, Cloudinary solo con credenciales, sin secretos hardcodeados), validación real de imagen con Pillow (formato/tamaño/dimensiones, sin archivos disfrazados), subida/edición/sustitución/eliminación + avatar en navbar pública autenticada, portal cliente y Staff; tests imagen/permisos/render. Después R05 (búsqueda Staff), R06 (garaje/códigos), R07 (portal). No reimprimir archivos gigantes; usar búsquedas dirigidas.
+RESUME: R00-R03 completadas (auditoría de la referencia, matriz 55 filas, diseño de brechas en data-model-map.md §A-§D, decisions.md n°1-36, identificación de clientes en R03 con validadores EC/normalización/dedupe/audit). R04 COMPLETADA: campo User.avatar ImageField + avatar_provider con migración accounts.0003; adaptador apps/accounts/storage.py (local por defecto, Cloudinary solo con SDK+credenciales, fallback local con aviso) y apps/accounts/cloudinary_avatar.py; validación Pillow validate_avatar_image (formato/tamaño 5MB/dimensiones 64-4096, sin archivos falsos); vistas accounts.avatar_update/avatar_delete (subida/sustitución/edición/borrado del propio avatar); render en components/avatar.html (navbar Staff, navbar pública autenticada, perfil y ficha de usuario, con iniciales de respaldo); 19 tests en apps/accounts/tests/test_avatar.py; suite completa 2237 passed / 2 skipped / 5 failed (solo preexistentes de R00); ruff limpio; informe phase-reports/R04-avatar-storage.md. Fase activa R05 (búsqueda empresarial Staff, filas F12-F14): búsqueda por cédula/RUC, nombre, apellidos, correo, teléfono, placa, VIN, sucursal y estado con filtros avanzados, paginación, índices, permisos reales, protección contra consultas masivas y acceso autorizado al expediente. Después R06 (garaje/códigos), R07 (portal). No reimprimir archivos gigantes; usar búsquedas dirigidas.
 
-NEXT_PHASE: R05
+NEXT_PHASE: R06
 
 PUSH_AUTHORIZED: NO
 
@@ -362,6 +362,8 @@ R02 — COMPLETADA — Diseño de arquitectura y brechas: modelos propuestos, pe
 
 R03 — COMPLETADA — Identificación de clientes: validadores cédula/RUC EC, normalización, deduplicación exacta y difusa (aviso), auditoría de cambios de identificación y data migration no destructiva; filas F09/F10/F11/F15 IMPLEMENTADAS y con pruebas.
 
+R04 — COMPLETADA — Fotografías de perfil: campo `User.avatar` + `avatar_provider`, adaptador de storage (local/Cloudinary con fallback), validación Pillow, subida/sustitución/borrado y render en navbar Staff/pública, perfil y ficha; filas F25/F44 IMPLEMENTADAS con pruebas.
+
 Las fases posteriores se añadirán aquí únicamente cuando estén verificadas.
 
 El historial detallado de las iniciativas anteriores permanece en Git y en los documentos de cierre.
@@ -372,27 +374,27 @@ No reabrir VINOVA NEXT salvo regresiones concretas.
 
 # 9. ROADMAP ACTIVA
 
-## FASE ACTIVA: R04 — FOTOGRAFÍAS DE PERFIL (AVATAR Y STORAGE)
+## FASE ACTIVA: R05 — BÚSQUEDA EMPRESARIAL STAFF
 
 Objetivo:
 
-Avatar de usuario validado, almacenable en local o en proveedor externo (Cloudinary opcional), visible en la navbar pública autenticada, portal del cliente y Staff.
+Búsqueda profesional de clientes y vehículos para Staff con filtros, permisos reales y protección contra consultas masivas.
 
 Bloques de trabajo:
 
-1. Campo `User.avatar` (ImageField `upload_to="avatars/%Y/%m/"`, blank) + `avatar_provider` (LOCAL/CLOUDINARY) en `accounts`, con migración `accounts.000X`.
-2. Adaptador `get_storage()` según `settings.STORAGE_BACKEND` (`local` por defecto; `cloudinary` solo con credenciales presentes; nunca hardcodear secretos).
-3. Validación real de imagen con Pillow (formato, tamaño, dimensiones, magic bytes; sin ejecutables disfrazados).
-4. Subida, edición, sustitución y eliminación del avatar con permisos correctos.
-5. Render del avatar en navbar pública autenticada, portal del cliente y Staff (con avatar predeterminado si no existe).
-6. Tests de imagen inválida, permisos, sustitución/borrado y render; documentar credenciales del proveedor externo.
+1. Búsqueda por cédula/RUC (normalizada), nombre, apellidos, correo, teléfono, placa, VIN, sucursal y estado en los listados internos de clientes y vehículos.
+2. Filtros avanzados combinables, paginación y ordenamiento; límite de resultados y consultas parametrizadas (sin SQL concatenado).
+3. Índices y `select_related`/`prefetch_related` para evitar N+1; `full_clean` aplicado a la identificación de búsqueda.
+4. Permisos reales (`customers.view`/`customers.manage`, `vehicles.view`) y respeto de sucursal; acceso al expediente solo autorizado.
+5. Protección contra enumeración/consultas masivas (mínimos de longitud, rate limit si aplica, sin exponer datos de más).
+6. Tests de cada campo de búsqueda, filtros, paginación, permisos y sucursales; verificar ausencia de N+1.
 
 Criterios de cierre:
 
-- Imágenes inválidas rechazadas en backend; válidas almacenadas según `STORAGE_BACKEND`.
-- Sin secretos en código; fallback local seguro si faltan credenciales del proveedor.
-- Avatar visible en las tres superficies con permiso correcto.
-- Pruebas: `python manage.py check` + tests de avatar/storage/render en verde.
+- Cada criterio de búsqueda (cédula/RUC, nombre, apellidos, correo, teléfono, placa, VIN, sucursal, estado) probado.
+- Permisos y alcance por sucursal verificados; sin filtración entre sucursales.
+- Sin consultas masivas sin límite; índices presentes.
+- `python manage.py check` + tests de búsqueda en verde.
 - Commit local al cerrar la fase.
 
 ---

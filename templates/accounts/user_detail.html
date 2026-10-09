@@ -9,7 +9,7 @@
 {% block content %}
 <section class="detail-grid user-access-summary">
   <article class="panel-card profile-card">
-    <div class="avatar-lg">{{ managed_user.username|slice:':1'|upper }}</div>
+    {% include 'components/avatar.html' with avatar_user=managed_user avatar_size='avatar-profile' avatar_alt='Fotografía de perfil' %}
     <h2>{{ managed_user.get_full_name|default:managed_user.username }}</h2>
     <p>{{ managed_user.email }}</p>
     <div class="profile-meta">

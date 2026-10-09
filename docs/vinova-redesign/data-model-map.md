@@ -83,15 +83,15 @@ Modelos, permisos, migraciones y pruebas por cada fila PENDIENTE de `functional-
 - Tests: módulo OFF → 404 en URLs, ausente en navbar/search/Assist; env override sigue funcionando.
 
 ### A6. Avatar (`apps.accounts.User`)
-- `avatar` ImageField(upload_to="avatars/%Y/%m/", blank=True) + `avatar_provider` Char(choices LOCAL/CLOUDINARY, default LOCAL).
-- Procesamiento: Pillow (decodificación real, max 5 MB, 4096² px, recorte centrado 512²), guardado vía adaptador A7.
-- Migración: `accounts.000X_add_user_avatar`.
-- Tests: subida válida/inválida (tipo falso, >5 MB), sustitución, eliminación → default, presencia en navbar Staff/portal/pública.
+- `avatar` ImageField(upload_to="avatars/%Y/%m/", blank=True) + `avatar_provider` Char(choices LOCAL/CLOUDINARY, default LOCAL). Implementado en R04.
+- Procesamiento: Pillow (decodificación real, max 5 MB, 64²–4096² px, rechazo de bombas de descompresión), guardado vía adaptador A7. **Desviación justificada**: no se recorta a 512² (el diseño inicial lo preveía); se conserva la imagen validada para no imponer encuadre. Render con `components/avatar.html` (imagen o iniciales).
+- Migración: `accounts.0003_user_avatar_user_avatar_provider`.
+- Tests: subida válida/inválida (tipo falso, >5 MB, dimensiones), sustitución, eliminación → default, presencia en navbar Staff/portal/pública (`apps/accounts/tests/test_avatar.py`, 19 pruebas).
 
-### A7. Adaptador de storage (`apps.common.storage`)
-- `get_storage()` según `settings.STORAGE_BACKEND` (`local` default | `cloudinary` si credenciales presentes); backend local con `FileSystemStorage` dentro de `MEDIA_ROOT` y `PrivateDocument`-style path guard.
+### A7. Adaptador de storage (`apps/accounts/storage.py`)
+- `get_avatar_storage()`/`AvatarStorage` según `settings.STORAGE_BACKEND` (`local` default | `cloudinary` si credenciales presentes y SDK instalado; fallback local con aviso). Backend local con `FileSystemStorage` dentro de `MEDIA_ROOT`. Implementado en R04 (el archivo se ubicó en `apps/accounts/` por convivencia del dominio avatar; un adaptador genérico para documentos podrá generalizarse en R12).
 - Sin claves en código; documentación de `.env` en `integrations-register.md`.
-- Tests: local E2E; cloudinary se salta sin credenciales (skipIf).
+- Tests: local E2E; cloudinary sin credenciales/SDK degrada a local; ruta cloudinary verificada con SDK simulado (no hay integración real hasta R12).
 
 ### A8. Extensiones de modelos existentes
 | Modelo | Campos nuevos | Fila | Migración |
@@ -100,7 +100,7 @@ Modelos, permisos, migraciones y pruebas por cada fila PENDIENTE de `functional-
 | `ServiceOrder` | `void_reason` Char(220) blank, `voided_by` FK User null | F29 | `post_sales.000X_void_fields` |
 | `Branch` | `latitude`/`longitude` Decimal(9,6) null, `pin_label` Char(120) blank, `services` JSONField default list, `image_url` URL blank | F41/F43 | `branches.000X_geo_fields` |
 | `Customer` | sin campos nuevos (normalización en datos) | F09/F10 | data migration `customers.000X_normalize_identification` |
-| `User` | `avatar` (A6) | F25 | `accounts.000X` |
+| `User` | `avatar` + `avatar_provider` (A6) | F25/F44 | `accounts.0003` |
 
 ## B. Permisos nuevos (PermissionCode)
 
@@ -127,7 +127,7 @@ Se añaden a `seed_roles.py` con migración de datos (crear PermissionCode si no
 | F20 | Revocación A1 + `CustomerVehicle.deactivate()` + snapshot; permiso `vehicles.link_codes`; test reversa | R06 |
 | F23 | Vistas públicas `inventory/catalog` con `is_public=True`, agregado booleano de disponibilidad por sucursal (sin costos/stock exacto); sin modelo nuevo; test sin autenticación | R13 |
 | F24 | Nueva app `apps/portal` (dashboard, garaje, facturas, documentos, notificaciones, perfil) sobre selectores existentes con ownership filter; `portal.access`; tests de aislamiento por cliente | R07 |
-| F25 | Campo A6 + adaptador A7 + vistas de subida/borrado; tests imagen/permisos/render | R04 |
+| F25 | Campo A6 + adaptador A7 + vistas de subida/borrado; tests imagen/permisos/render | R04 — IMPLEMENTADO |
 | F26 | Vista portal que filtra `ServiceOrder` por `customer`↔`CustomerVehicle`; test "cliente no ve órdenes ajenas" | R09 |
 | F27 | Campos A8 en `ServiceOrder` + vista recepción con km/diagnóstico bajo `post_sales.reception`; test recepción y cierre | R08 |
 | F28 | Modelo A3 + servicio de cálculo + vista admin de reglas (`maintenance.rules`); test cálculos | R08 |
@@ -138,7 +138,7 @@ Se añaden a `seed_roles.py` con migración de datos (crear PermissionCode si no
 | F41 | Campos A8 en `Branch` + página `/ubicaciones/` con lista + mapa MapTiler con fallback sin key; test render sin clave | R13 |
 | F42 | Integración MapTiler/MapLibre (cliente) con `MAPTILER_PUBLIC_KEY` en settings; fallback estático; test de contenido con/sin key | R12 |
 | F43 | Vista admin selector de coordenadas bajo `branches.geo`; validación rango Ecuador (-5..2, -81..-75) como warning; test validación | R12 |
-| F44 | Adaptador A7 con `STORAGE_BACKEND`; documentación de credenciales; tests local + skip cloudinary | R04/R12 |
+| F44 | Adaptador A7 con `STORAGE_BACKEND`; documentación de credenciales; tests local + skip cloudinary | R04 — IMPLEMENTADO (integración real en R12) |
 | F46 | Endpoint `notifications/mark-all` (POST, CSRF) con ownership por destinatario; test marca solo las propias | R11 |
 | F47 | Modelo A4 + vista preferencias en portal; test defaults/persistencia | R11 |
 | F49 | `apps/notifications/events.py`: emisión de factura, cierre de orden, canje de código → `create_notification()` respetando A4; tests por evento | R11 |

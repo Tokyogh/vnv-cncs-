@@ -6,6 +6,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 
 IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+AVATAR_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+AVATAR_FORMATS = {'JPEG', 'PNG', 'WEBP'}
 DOCUMENT_EXTENSIONS = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.p12', '.pfx'}
 MODEL_3D_EXTENSIONS = {'.glb', '.gltf', '.usdz'}
 VIDEO_EXTENSIONS = {'.mp4', '.webm', '.mov'}
@@ -335,6 +337,52 @@ def validate_upload_size(value):
     max_bytes = settings.VINOVA_MAX_UPLOAD_MB * 1024 * 1024
     if value.size > max_bytes:
         raise ValidationError(f'El archivo supera {settings.VINOVA_MAX_UPLOAD_MB} MB')
+
+
+def validate_avatar_image(value):
+    """Valida una imagen de avatar real (formato, decodificación y dimensiones).
+
+    Usa Pillow para comprobar que el contenido es una imagen decodificable del
+    tipo esperado; un archivo con extensión válida pero contenido distinto se
+    rechaza. También bloquea bombas de descompresión (Pillow) y aplica límites
+    de tamaño y dimensiones configurables por entorno.
+    """
+
+    from PIL import Image, UnidentifiedImageError
+
+    max_bytes = settings.VINOVA_AVATAR_MAX_MB * 1024 * 1024
+    if getattr(value, 'size', None) is not None and value.size > max_bytes:
+        raise ValidationError(f'La imagen supera {settings.VINOVA_AVATAR_MAX_MB} MB.')
+
+    suffix = Path(value.name).suffix.lower()
+    if suffix not in AVATAR_EXTENSIONS:
+        raise ValidationError('Formato no permitido. Usa una imagen JPG, PNG o WEBP.')
+
+    try:
+        value.seek(0)
+        with Image.open(value) as image:
+            image.verify()
+        value.seek(0)
+        with Image.open(value) as image:
+            image_format = image.format
+            width, height = image.size
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ValidationError('El archivo no es una imagen válida.') from exc
+    finally:
+        try:
+            value.seek(0)
+        except (AttributeError, ValueError):
+            pass
+
+    if image_format not in AVATAR_FORMATS:
+        raise ValidationError('Formato de imagen no permitido. Usa JPG, PNG o WEBP.')
+
+    min_dimension = settings.VINOVA_AVATAR_MIN_DIMENSION
+    max_dimension = settings.VINOVA_AVATAR_MAX_DIMENSION
+    if width < min_dimension or height < min_dimension:
+        raise ValidationError(f'La imagen debe medir al menos {min_dimension}×{min_dimension} píxeles.')
+    if width > max_dimension or height > max_dimension:
+        raise ValidationError(f'La imagen no debe superar {max_dimension}×{max_dimension} píxeles.')
 
 
 _EC_CEDULA_COEFFICIENTS = (2, 1, 2, 1, 2, 1, 2, 1, 2)

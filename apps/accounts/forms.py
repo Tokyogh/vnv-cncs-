@@ -9,6 +9,7 @@ from apps.accounts.models import Role
 from apps.accounts.scopes import accessible_branches_queryset, assignable_role_queryset_for
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
+from apps.common.validators import validate_avatar_image
 
 User = get_user_model()
 
@@ -46,6 +47,17 @@ class UserSearchForm(forms.Form):
         required=False,
         label="Buscar",
         widget=forms.SearchInput(attrs={"placeholder": "Buscar por nombre, usuario, correo o teléfono", "class": "form-control"}),
+    )
+
+
+class AvatarUploadForm(forms.Form):
+    avatar = forms.ImageField(
+        label="Fotografía de perfil",
+        validators=[validate_avatar_image],
+        widget=forms.ClearableFileInput(
+            attrs={"class": "form-control", "accept": "image/jpeg,image/png,image/webp"}
+        ),
+        help_text="JPG, PNG o WEBP. Se valida el contenido real, el tamaño y las dimensiones.",
     )
 
 
