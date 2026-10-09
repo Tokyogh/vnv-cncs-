@@ -9,3 +9,13 @@ def normalize_email(value: str | None) -> str:
 
 def normalize_phone(value: str | None) -> str:
     return re.sub(r"\D", "", value or "")
+
+
+def normalize_identification(value: str | None) -> str:
+    cleaned = (value or "").strip()
+    cleaned = re.sub(r"[\s.\-/_]+", "", cleaned)
+    return cleaned
+
+
+def identification_digits(value: str | None) -> str:
+    return re.sub(r"\D", "", value or "")

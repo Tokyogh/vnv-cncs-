@@ -82,7 +82,7 @@ def test_customer_manager_can_create_customer(client, customer_manager, branch):
         {
             "customer_type": Customer.CustomerType.NATURAL,
             "identification_type": Customer.IdentificationType.CEDULA,
-            "identification_number": "0911111111",
+            "identification_number": "0911453215",
             "first_name": "Carlos",
             "last_name": "Mendoza",
             "email": "carlos@example.com",
@@ -99,7 +99,7 @@ def test_customer_manager_can_create_customer(client, customer_manager, branch):
         },
     )
 
-    customer = Customer.objects.get(identification_number="0911111111")
+    customer = Customer.objects.get(identification_number="0911453215")
     assert response.status_code == 302
     assert response.headers["Location"] == f"/dashboard/customers/{customer.pk}/"
     assert customer.created_by == customer_manager

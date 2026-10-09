@@ -23,6 +23,16 @@ class CustomerPermissionFallbackMixin(PermissionCodeRequiredMixin):
         return super().dispatch(request, *args, **kwargs)
 
 
+def _warn_fuzzy_identification(request, form) -> None:
+    candidates = getattr(form, "fuzzy_candidates", None) or []
+    if candidates:
+        names = ", ".join(candidate.display_name for candidate in candidates[:3])
+        messages.warning(
+            request,
+            f"Posibles clientes duplicados con identificación similar: {names}. Verifica antes de continuar.",
+        )
+
+
 class InternalCustomerListView(CustomerPermissionFallbackMixin, ListView):
     template_name = "customers/internal/customer_list.html"
     context_object_name = "customers"
@@ -67,6 +77,7 @@ class InternalCustomerCreateView(PermissionCodeRequiredMixin, CreateView):
 
     def form_valid(self, form):
         self.object = create_customer(actor=self.request.user, form=form)
+        _warn_fuzzy_identification(self.request, form)
         messages.success(self.request, "Cliente creado correctamente.")
         return redirect("customers_internal:detail", pk=self.object.pk)
 
@@ -111,6 +122,7 @@ class InternalCustomerUpdateView(PermissionCodeRequiredMixin, DetailView):
         form = CustomerForm(request.POST, instance=self.object, user=request.user)
         if form.is_valid():
             self.object = update_customer(actor=request.user, customer=self.object, form=form)
+            _warn_fuzzy_identification(request, form)
             messages.success(request, "Cliente actualizado correctamente.")
             return redirect("customers_internal:detail", pk=self.object.pk)
         return self.render_to_response(self.get_context_data(form=form, mode="update", page_heading="Editar cliente"))

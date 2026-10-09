@@ -169,17 +169,17 @@ Debe mantenerse único, actualizado y sin duplicados.
 
 CURRENT_INITIATIVE: VINOVA_PRO_FUNCTIONAL_REDESIGN
 
-CURRENT_PHASE: R03
+CURRENT_PHASE: R04
 
 PHASE_STATUS: IN_PROGRESS
 
-CURRENT_STEP: CLIENTES_E_IDENTIFICACION_VALIDACION_NORMALIZACION
+CURRENT_STEP: AVATAR_Y_STORAGE
 
-LAST_COMPLETED: R02_GAP_ARCHITECTURE
+LAST_COMPLETED: R03_CLIENT_IDENTIFICATION
 
-RESUME: R01 completada (reference-inventory §1-13 con 66 endpoints, matriz 55 filas, S1-S22, phase-reports/R01-reference-audit.md) y R02 completada: diseño concreto de las 27 filas PENDIENTE en data-model-map.md §A-§D (modelos VehicleLinkCode, CustomerVehicle, MaintenanceRule, NotificationPreference, ModuleDefinition, User.avatar, extensiones ServiceOrder/Branch; app portal; 5 permisos nuevos; alcance R03-R14 confirmado) + decisions.md n°16-31 + informe R02-gap-architecture.md; python manage.py check OK en ambas. Fase activa R03: implementar validadores cédula/RUC (common/validators.py), normalización y deduplicación de identificación (common/normalization.py + customers/services.py), auditoría de cambios de identificación (AuditLog con snapshot), sin usar cédula como clave primaria; tests por cada regla. Después R04 (avatar+storage), R05 (búsqueda Staff), R06 (garaje/códigos), R07 (portal). No reimprimir archivos gigantes; usar búsquedas dirigidas.
+RESUME: R00-R02 completadas (auditoría de la referencia, matriz de 55 filas, diseño de brechas en data-model-map.md §A-§D, decisions.md n°1-31). R03 COMPLETADA: validadores EC en apps/common/validators.py, normalización en apps/common/normalization.py, módulo apps/customers/identification.py (validación por tipo, duplicado exacto, candidatos difusos ≥0.92 sin fusión), aplicación en Customer.clean/save, CustomerForm.clean y vistas, auditoría customers.identification_change con snapshot, data migration customers/0002; tests apps/common/tests/test_ec_identification.py + apps/customers/tests/test_identification_management.py; suite completa 2214 passed / 2 skipped / 5 failed (solo fallos preexistentes de R00); ruff limpio; informe phase-reports/R03-customers-identification.md. Fase activa R04 (avatar+storage, filas F25/F44): campo User.avatar ImageField(upload_to="avatars/%Y/%m/") + avatar_provider (LOCAL/CLOUDINARY) en accounts, migración accounts.000X, adaptador get_storage() según settings.STORAGE_BACKEND (local por defecto, Cloudinary solo con credenciales, sin secretos hardcodeados), validación real de imagen con Pillow (formato/tamaño/dimensiones, sin archivos disfrazados), subida/edición/sustitución/eliminación + avatar en navbar pública autenticada, portal cliente y Staff; tests imagen/permisos/render. Después R05 (búsqueda Staff), R06 (garaje/códigos), R07 (portal). No reimprimir archivos gigantes; usar búsquedas dirigidas.
 
-NEXT_PHASE: R04
+NEXT_PHASE: R05
 
 PUSH_AUTHORIZED: NO
 
@@ -360,6 +360,8 @@ R01 — COMPLETADA — Auditoría exhaustiva de web_carros/: inventario con refe
 
 R02 — COMPLETADA — Diseño de arquitectura y brechas: modelos propuestos, permisos, migraciones previstas y alcance de fases R03–R14 documentado en data-model-map.md.
 
+R03 — COMPLETADA — Identificación de clientes: validadores cédula/RUC EC, normalización, deduplicación exacta y difusa (aviso), auditoría de cambios de identificación y data migration no destructiva; filas F09/F10/F11/F15 IMPLEMENTADAS y con pruebas.
+
 Las fases posteriores se añadirán aquí únicamente cuando estén verificadas.
 
 El historial detallado de las iniciativas anteriores permanece en Git y en los documentos de cierre.
@@ -370,26 +372,27 @@ No reabrir VINOVA NEXT salvo regresiones concretas.
 
 # 9. ROADMAP ACTIVA
 
-## FASE ACTIVA: R03 — CLIENTES E IDENTIFICACIÓN
+## FASE ACTIVA: R04 — FOTOGRAFÍAS DE PERFIL (AVATAR Y STORAGE)
 
 Objetivo:
 
-Expedientes de cliente con identificación ecuatoriana válida, normalizada y deduplicada, con auditoría de cambios.
+Avatar de usuario validado, almacenable en local o en proveedor externo (Cloudinary opcional), visible en la navbar pública autenticada, portal del cliente y Staff.
 
 Bloques de trabajo:
 
-1. Validadores `validate_ec_cedula` / `validate_ec_ruc` en `apps/common/validators.py` con tests.
-2. `normalize_identification()` en `apps/common/normalization.py` (solo dígitos, strip).
-3. Aplicar en formularios/servicios de customers: alta y edición con chequeo difuso de duplicados.
-4. Auditoría de cambios de identificación con snapshot en `AuditLog`.
-5. Data migration de normalización de `identification_number` existentes (no destructiva).
+1. Campo `User.avatar` (ImageField `upload_to="avatars/%Y/%m/"`, blank) + `avatar_provider` (LOCAL/CLOUDINARY) en `accounts`, con migración `accounts.000X`.
+2. Adaptador `get_storage()` según `settings.STORAGE_BACKEND` (`local` por defecto; `cloudinary` solo con credenciales presentes; nunca hardcodear secretos).
+3. Validación real de imagen con Pillow (formato, tamaño, dimensiones, magic bytes; sin ejecutables disfrazados).
+4. Subida, edición, sustitución y eliminación del avatar con permisos correctos.
+5. Render del avatar en navbar pública autenticada, portal del cliente y Staff (con avatar predeterminado si no existe).
+6. Tests de imagen inválida, permisos, sustitución/borrado y render; documentar credenciales del proveedor externo.
 
 Criterios de cierre:
 
-- Cédulas/RUC inválidos rechazados en backend (alta y edición).
-- Duplicados exactos rechazados; candidatos difusos avisados sin fusión automática.
-- Todo cambio de identificación queda auditado.
-- Pruebas: `python manage.py check` + tests nuevos en customers/common en verde.
+- Imágenes inválidas rechazadas en backend; válidas almacenadas según `STORAGE_BACKEND`.
+- Sin secretos en código; fallback local seguro si faltan credenciales del proveedor.
+- Avatar visible en las tres superficies con permiso correcto.
+- Pruebas: `python manage.py check` + tests de avatar/storage/render en verde.
 - Commit local al cerrar la fase.
 
 ---

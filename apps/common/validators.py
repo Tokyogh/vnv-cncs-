@@ -335,3 +335,78 @@ def validate_upload_size(value):
     max_bytes = settings.VINOVA_MAX_UPLOAD_MB * 1024 * 1024
     if value.size > max_bytes:
         raise ValidationError(f'El archivo supera {settings.VINOVA_MAX_UPLOAD_MB} MB')
+
+
+_EC_CEDULA_COEFFICIENTS = (2, 1, 2, 1, 2, 1, 2, 1, 2)
+_EC_RUC_PUBLIC_COEFFICIENTS = (3, 2, 7, 6, 5, 4, 3, 2)
+_EC_RUC_PRIVATE_COEFFICIENTS = (4, 3, 2, 7, 6, 5, 4, 3, 2)
+
+
+def _ec_digits(value) -> str:
+    from apps.common.normalization import identification_digits
+
+    return identification_digits(value)
+
+
+def is_valid_ec_cedula(value) -> bool:
+    cedula = _ec_digits(value)
+    if len(cedula) != 10 or not cedula.isdigit():
+        return False
+    if cedula == cedula[0] * 10:
+        return False
+    province = int(cedula[:2])
+    if province < 1 or province > 24:
+        return False
+    if int(cedula[2]) >= 6:
+        return False
+    total = 0
+    for index in range(9):
+        product = int(cedula[index]) * _EC_CEDULA_COEFFICIENTS[index]
+        if product >= 10:
+            product -= 9
+        total += product
+    verifier = (10 - (total % 10)) % 10
+    return verifier == int(cedula[9])
+
+
+def _ec_modulo_11(digits: str, coefficients) -> int | None:
+    total = sum(int(digit) * coefficient for digit, coefficient in zip(digits, coefficients))
+    result = 11 - (total % 11)
+    if result == 11:
+        return 0
+    if result == 10:
+        return None
+    return result
+
+
+def is_valid_ec_ruc(value) -> bool:
+    ruc = _ec_digits(value)
+    if len(ruc) != 13 or not ruc.isdigit():
+        return False
+    if ruc == ruc[0] * 13:
+        return False
+    province = int(ruc[:2])
+    if province < 1 or province > 24:
+        return False
+    if ruc[-3:] == "000":
+        return False
+    third_digit = int(ruc[2])
+    if third_digit < 6:
+        return is_valid_ec_cedula(ruc[:10])
+    if third_digit == 6:
+        verifier = _ec_modulo_11(ruc[:8], _EC_RUC_PUBLIC_COEFFICIENTS)
+        return verifier is not None and verifier == int(ruc[8])
+    if third_digit == 9:
+        verifier = _ec_modulo_11(ruc[:9], _EC_RUC_PRIVATE_COEFFICIENTS)
+        return verifier is not None and verifier == int(ruc[9])
+    return False
+
+
+def validate_ec_cedula(value):
+    if not is_valid_ec_cedula(value):
+        raise ValidationError("Ingresa una cédula ecuatoriana válida de 10 dígitos.")
+
+
+def validate_ec_ruc(value):
+    if not is_valid_ec_ruc(value):
+        raise ValidationError("Ingresa un RUC ecuatoriano válido de 13 dígitos.")

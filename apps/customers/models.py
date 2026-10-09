@@ -75,11 +75,20 @@ class Customer(TimeStampedModel, SoftDeleteModel):
         self.email = normalize_email(self.email)
         self.phone = normalize_phone(self.phone)
         self.whatsapp = normalize_phone(self.whatsapp)
+        from apps.customers.identification import validate_customer_identification
+
+        validate_customer_identification(self)
 
     def save(self, *args, **kwargs):
         self.email = normalize_email(self.email)
         self.phone = normalize_phone(self.phone)
         self.whatsapp = normalize_phone(self.whatsapp)
+        if self.identification_number:
+            from apps.customers.identification import normalize_for_storage
+
+            self.identification_number = normalize_for_storage(
+                self.identification_type or "", self.identification_number
+            ) or None
         super().save(*args, **kwargs)
 
     @property

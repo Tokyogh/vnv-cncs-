@@ -15,13 +15,13 @@
 | **F06** | Protección de cuentas ADMIN desde panel | `routes/admin.py:1483-1685` | `/admin/usuarios/*` | ADMIN | No crear/asignar/modificar rol ADMIN vía web | EXISTE (roles configurados por código) | Verificar equivalencia con matriz de permisos | IMPLEMENTADO |
 | **F07** | Auditoría de acciones con IP/UA | `vinova/core.py:179-210` | global | Sistema | Nunca rompe la operación | EXISTE (mejor) — `apps/audit/models.py` (hash encadenado) | — | IMPLEMENTADO |
 | **F08** | CSRG global + cabeceras de seguridad | `core.py:1912-1977` | global | Sistema | `secrets.compare_digest` | EXISTE — CsrfViewMiddleware + security middleware | Añadir CSP/HSTS en fase de seguridad | IMPLEMENTADO |
-| **F09** | Validación de cédula/RUC ecuatoriana (módulo 10/11) | `core.py:1077-1179` | múltiples | Staff/Sistema | 10/13 dígitos, provincia, dígito verificador | NO EXISTE — `apps/customers/forms.py:106-124` solo unicidad | Portar algoritmo completo a `apps/common/validators.py` (R03) | PENDIENTE |
-| **F10** | Normalización + deduplicación de identificación | `trabajador.py:784-797, 912-927` | `/trabajador/usuarios/crear` | Staff | Duplicado rechazado (solo en flujo trabajador) | PARCIAL — UniqueConstraint exacta en `customers/models.py:54-60` | Normalizar (solo dígitos), dedupe difusa, bloquear alta admin duplicada, avisos de coincidencia (R03) | PENDIENTE |
-| **F11** | Auditoría de cambios de identidad | no existe (actualización silenciosa `facturas.py:99`) | — | Sistema | — | PARCIAL — `AuditLog` genérico | Evento explícito con valor anterior (R03) | PENDIENTE |
+| **F09** | Validación de cédula/RUC ecuatoriana (módulo 10/11) | `core.py:1077-1179` | múltiples | Staff/Sistema | 10/13 dígitos, provincia, dígito verificador | IMPLEMENTADO (R03) — `apps/common/validators.py` (`is_valid_ec_cedula/ruc`, `validate_ec_*`) aplicado en `customers/models.py::Customer.clean` y `CustomerForm` | Tests `apps/common/tests/test_ec_identification.py` | IMPLEMENTADO |
+| **F10** | Normalización + deduplicación de identificación | `trabajador.py:784-797, 912-927` | `/trabajador/usuarios/crear` | Staff | Duplicado rechazado (solo en flujo trabajador) | IMPLEMENTADO (R03) — `common/normalization.py::normalize_identification`, `customers/identification.py` (exacta + difusa ≥0.92 con aviso, sin fusión), constraint única existente | Data migration `customers/0002`; tests `test_identification_management.py` | IMPLEMENTADO |
+| **F11** | Auditoría de cambios de identidad | no existe (actualización silenciosa `facturas.py:99`) | — | Sistema | — | IMPLEMENTADO (R03) — `customers.identification_change` en `customers/services.py::_audit_identification_change` con snapshot antes/después, `is_sensitive=True` | Test de trazabilidad en `test_identification_management.py` | IMPLEMENTADO |
 | **F12** | Expediente de cliente (detalle + notas) | `admin.py:253-272`, `trabajador.py:108-126` | `/admin`, `/trabajador` | Staff | Rol personal | EXISTE — `apps/customers/views.py:80` + `CustomerNote` | Añadir pestañas: vehículos, mantenimientos, facturas, documentos | IMPLEMENTADO |
 | **F13** | Búsqueda Staff por cédula/correo/nombre/placa | `perfil.py:532-647`, `services/notificaciones.py:151-217` | AJAX | Staff | LIMIT 30/25, sin scoping de sucursal | EXISTE — `apps/customers/selectors.py:49-58`, `apps/vehicles/selectors.py:48-57`, `universal_search.py` | Añadir filtros avanzados + paginación + scoping por sucursal (R05) | IMPLEMENTADO |
 | **F14** | Alta de clientes por personal con dedupe | `trabajador.py:758-871` | `/trabajador/usuarios/crear` | Staff | Cédula validada + única, password ≥ 8 | EXISTE — formulario de cliente interno | Conectar con F09/F10 | IMPLEMENTADO |
-| **F15** | Edición de cédula con comprobación de duplicado | `trabajador.py:874-956` | `/trabajador/usuarios/<id>/cedula` | Staff | Solo rol USUARIO, audita cambio | PARCIAL (alta/edición de cliente sin validador EC) | Tras F09/F10 | PENDIENTE |
+| **F15** | Edición de cédula con comprobación de duplicado | `trabajador.py:874-956` | `/trabajador/usuarios/<id>/cedula` | Staff | Solo rol USUARIO, audita cambio | IMPLEMENTADO (R03) — edición vía formulario/API pasa por validador + duplicado + `customers.identification_change` | Cubierto por tests de alta/edición | IMPLEMENTADO |
 | **F16** | Vehículos: ficha técnica + fotos | `admin.py:387-760`, `core.py:1702` | `/admin/vehiculos/guardar` | Staff | Magic bytes, estados cerrados | EXISTE — `apps/vehicles/models.py` (VehicleMedia, part_specs) | — | IMPLEMENTADO |
 | **F17** | Identidad de vehículo: código de catálogo único | `core.py:1772`, `migrar_estructura_vinova.py:112` | — | Sistema | Índice único parcial | EXISTE (mejor) — `vin` único + `internal_code` | Mantener; sin VIN en referencia | IMPLEMENTADO |
 | **F18** | Códigos privados de vinculación (VNV-XXXX…) | `core.py:1687-1699`, `admin.py:852-936` | `/admin/vehiculos/<id>/codigo/generar` | Staff | `secrets.choice`, un código por vehículo | NO EXISTE — grep sin resultados en `apps/` | Nuevo modelo + generación, revocación y auditoría (R06) | PENDIENTE |
@@ -66,8 +66,7 @@
 ## Resumen de estados (R01)
 
 - Filas totales: 55.
-- IMPLEMENTADO (existencia verificada en VINOVA PRO): 25.
-- PENDIENTE (brecha real a construir): 27.
-- PARCIAL ya consolidado en fila "Equivalente" (no cuenta como estado propio): —
+- IMPLEMENTADO (existencia verificada en VINOVA PRO): 29 (25 en R01 + F09/F10/F11/F15 cerradas en R03).
+- PENDIENTE (brecha real a construir): 23.
 - DESCARTADO_CON_MOTIVO: 1 (F03, cambio de contraseña autenticado — se implementa como mejora en fase de cuentas).
 - VALIDADO: 0 (la validación por pruebas ocurre en las fases de implementación R03–R15).

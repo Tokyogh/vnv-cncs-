@@ -32,6 +32,20 @@ def _require_customer_branch_access(*, actor, customer: Customer) -> None:
         raise ValidationError("No tienes permiso para gestionar clientes en esta sucursal.")
 
 
+def _audit_identification_change(*, actor, customer: Customer, before_value, after_value) -> None:
+    if (before_value or "") == (after_value or ""):
+        return
+    audit_log(
+        user=actor,
+        action="customers.identification_change",
+        target=customer,
+        before={"identification_number": before_value},
+        after={"identification_number": after_value},
+        severity="medium",
+        is_sensitive=True,
+    )
+
+
 def _validate_customer_assignment(*, actor, customer: Customer) -> None:
     _require_customer_branch_access(actor=actor, customer=customer)
     if customer.assigned_advisor_id and customer.assigned_branch_id:
@@ -82,6 +96,9 @@ def update_customer(*, actor, customer: Customer, form) -> Customer:
     customer.save()
     form.save_m2m()
     audit_log(user=actor, action="customers.update", target=customer, before=before, after=_customer_snapshot(customer))
+    _audit_identification_change(
+        actor=actor, customer=customer, before_value=before["identification_number"], after_value=customer.identification_number
+    )
     return customer
 
 
@@ -94,6 +111,9 @@ def update_customer_from_data(*, actor, customer: Customer, validated_data: dict
     customer.full_clean()
     customer.save()
     audit_log(user=actor, action="customers.update", target=customer, before=before, after=_customer_snapshot(customer))
+    _audit_identification_change(
+        actor=actor, customer=customer, before_value=before["identification_number"], after_value=customer.identification_number
+    )
     return customer
 
 

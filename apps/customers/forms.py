@@ -1,10 +1,17 @@
 from __future__ import annotations
 
 from django import forms
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
 from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
+from apps.customers.identification import (
+    find_exact_duplicate,
+    find_fuzzy_candidates,
+    normalize_for_storage,
+    validate_identification_value,
+)
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.customers.selectors import (
     accessible_customer_advisors_queryset,
@@ -88,6 +95,7 @@ class CustomerForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
+        self.fuzzy_candidates = []
         self.fields["assigned_branch"].queryset = accessible_customer_branches_queryset(
             user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
         )
@@ -110,17 +118,32 @@ class CustomerForm(forms.ModelForm):
         last_name = (cleaned.get("last_name") or "").strip()
         business_name = (cleaned.get("business_name") or "").strip()
         identification_number = (cleaned.get("identification_number") or "").strip()
+        identification_type = cleaned.get("identification_type") or ""
 
         if customer_type == Customer.CustomerType.COMPANY and not business_name:
             self.add_error("business_name", "La razón social es obligatoria para clientes empresa.")
         if customer_type == Customer.CustomerType.NATURAL and not (first_name or last_name) and not identification_number:
             self.add_error("first_name", "Registra al menos nombre, apellido o identificación para el cliente.")
         if identification_number:
-            qs = Customer.objects.filter(identification_number=identification_number)
-            if self.instance.pk:
-                qs = qs.exclude(pk=self.instance.pk)
-            if qs.exists():
-                self.add_error("identification_number", "Ya existe un cliente con esta identificación.")
+            normalized = normalize_for_storage(identification_type, identification_number)
+            try:
+                validate_identification_value(identification_type, normalized)
+            except DjangoValidationError as exc:
+                self.add_error("identification_number", exc.message_dict.get("identification_number", "Identificación inválida."))
+            else:
+                cleaned["identification_number"] = normalized
+                duplicate = find_exact_duplicate(normalized, exclude_pk=self.instance.pk)
+                if duplicate is not None:
+                    self.add_error(
+                        "identification_number",
+                        f"Ya existe un cliente con esta identificación: {duplicate.display_name}.",
+                    )
+                self.fuzzy_candidates = [
+                    candidate
+                    for candidate, _ratio in find_fuzzy_candidates(normalized, exclude_pk=self.instance.pk)
+                ]
+        else:
+            self.fuzzy_candidates = []
         return cleaned
 
 
