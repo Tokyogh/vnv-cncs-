@@ -58,12 +58,27 @@ def transition_service_order(*, actor, order_id, new_status, note=""):
     if new_status not in TRANSITIONS.get(order.status, set()):
         raise ValidationError("Transición de estado no permitida.")
     previous = order.status
+    note = (note or "").strip()
+    if new_status == ServiceOrder.Status.CANCELLED and not note:
+        raise ValidationError("Debes registrar el motivo de cancelación.")
     order.status = new_status
     if new_status == ServiceOrder.Status.IN_PROGRESS and not order.started_at:
         order.started_at = timezone.now()
     if new_status == ServiceOrder.Status.COMPLETED:
         order.completed_at = timezone.now()
-    order.save(update_fields=["status", "started_at", "completed_at", "updated_at"])
+    if new_status == ServiceOrder.Status.CANCELLED:
+        order.cancelled_at = timezone.now()
+        order.cancellation_reason = note[:220]
+    order.save(
+        update_fields=[
+            "status",
+            "started_at",
+            "completed_at",
+            "cancelled_at",
+            "cancellation_reason",
+            "updated_at",
+        ]
+    )
     ServiceOrderHistory.objects.create(
         order=order,
         previous_status=previous,
@@ -79,6 +94,37 @@ def transition_service_order(*, actor, order_id, new_status, note=""):
         branch=order.branch,
         before={"status": previous},
         after={"status": new_status},
+    )
+    return order
+
+
+@transaction.atomic
+def update_service_order_operational_details(*, actor, order_id, form):
+    _require_enabled()
+    order = ServiceOrder.objects.select_for_update().select_related("branch", "vehicle").get(pk=order_id)
+    _require_branch(actor, order.branch_id)
+    before = {
+        field: getattr(order, field)
+        for field in (
+            "scheduled_at",
+            "reception_mileage",
+            "delivery_mileage",
+            "diagnosis",
+            "next_service_date",
+            "next_service_mileage",
+        )
+    }
+    for field in before:
+        setattr(order, field, form.cleaned_data[field])
+    order.full_clean()
+    order.save(update_fields=[*before.keys(), "updated_at"])
+    audit_log(
+        user=actor,
+        action="post_sales.operational_details_updated",
+        target=order,
+        branch=order.branch,
+        before=before,
+        after={field: getattr(order, field) for field in before},
     )
     return order
 

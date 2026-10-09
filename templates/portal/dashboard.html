@@ -7,6 +7,7 @@
   <article class="portal-metric-card"><span>Vehículos vinculados</span><strong>{{ vehicle_count }}</strong><small>Solo vínculos activos de tu expediente.</small></article>
   <article class="portal-metric-card"><span>Estado de cuenta</span><strong>Activa</strong><small>{{ request.user.email }}</small></article>
   <article class="portal-metric-card"><span>Contacto preferido</span><strong>{{ portal_customer.get_preferred_contact_method_display }}</strong><small>{{ portal_customer.primary_contact }}</small></article>
+  {% if portal_modules.post_sales %}<article class="portal-metric-card"><span>Atenciones abiertas</span><strong>{{ open_service_count }}</strong><small>{% if next_service_order %}Próxima: {{ next_service_order.scheduled_at|date:'d/m/Y H:i' }}{% else %}Sin citas programadas{% endif %}</small></article>{% endif %}
 </section>
 
 <section class="portal-grid">
@@ -24,6 +25,7 @@
     <h2>Acciones rápidas</h2>
     <a href="{% url 'portal:profile' %}">Actualizar datos de contacto</a>
     <a href="{% url 'portal:settings' %}">Revisar seguridad y sesiones</a>
+    {% if portal_modules.post_sales %}<a href="{% url 'portal:service_list' %}">Consultar servicios e historial</a>{% endif %}
     <a href="{% url 'vehicles:catalog' %}">Explorar catálogo público</a>
   </aside>
 </section>

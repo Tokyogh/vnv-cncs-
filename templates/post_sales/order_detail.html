@@ -17,6 +17,15 @@
         <dd>{{ order.responsible|default:'Sin asignar' }}</dd>
         <dt>Estado</dt>
         <dd>{{ order.get_status_display }}</dd>
+        <dt>Kilometraje de recepción</dt>
+        <dd>{{ order.reception_mileage|default:'No registrado' }}</dd>
+        <dt>Kilometraje de entrega</dt>
+        <dd>{{ order.delivery_mileage|default:'No registrado' }}</dd>
+        <dt>Diagnóstico</dt>
+        <dd>{{ order.diagnosis|default:'No registrado' }}</dd>
+        <dt>Próxima atención</dt>
+        <dd>{% if order.next_service_date %}{{ order.next_service_date|date:'d/m/Y' }}{% endif %}{% if order.next_service_mileage %}{% if order.next_service_date %} · {% endif %}{{ order.next_service_mileage }} km{% endif %}{% if not order.next_service_date and not order.next_service_mileage %}Sin recomendación{% endif %}</dd>
+        {% if order.cancellation_reason %}<dt>Motivo de cancelación</dt><dd>{{ order.cancellation_reason }}</dd>{% endif %}
         <dt>Mano de obra</dt>
         <dd>${{ order.labor_cost }}</dd>
         <dt>Repuestos</dt>
@@ -36,6 +45,14 @@
       </article>
     {% endif %}
   </section>
+  {% if can_manage %}
+  <section class="panel-card">
+    <h2>Recepción, diagnóstico y próxima atención</h2>
+    <form method="post" action="{% url 'post_sales:operational_update' order.pk %}">
+      {% csrf_token %}{{ operational_form.as_p }}<button class="btn btn-primary">Guardar datos operativos</button>
+    </form>
+  </section>
+  {% endif %}
   <section class="panel-card">
     <h2>Servicios y costos</h2>
     <div class="responsive-table">

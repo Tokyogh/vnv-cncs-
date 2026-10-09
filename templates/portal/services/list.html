@@ -1,0 +1,29 @@
+{% extends 'portal/base.html' %}
+{% block portal_title %}Servicios{% endblock %}
+{% block portal_heading %}Servicios y mantenimientos{% endblock %}
+{% block portal_lead %}Consulta citas, trabajos en curso e historial registrado para tus vehículos actuales.{% endblock %}
+{% block portal_content %}
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Próximas atenciones</h2><p>Citas programadas y órdenes actualmente en proceso.</p></div></div>
+  <div class="portal-service-list">
+    {% for order in upcoming_orders %}
+      <a class="portal-service-row" href="{% url 'portal:service_detail' order.pk %}">
+        <div><strong>{{ order.number }} · {{ order.vehicle }}</strong><span>{{ order.description|truncatechars:120 }}</span></div>
+        <div><span class="state state-{{ order.status }}">{{ order.get_status_display }}</span><small>{% if order.scheduled_at %}{{ order.scheduled_at|date:'d/m/Y H:i' }}{% else %}Fecha por confirmar{% endif %}</small></div>
+      </a>
+    {% empty %}<div class="empty-state"><h3>Sin atenciones próximas</h3><p>No hay citas programadas ni servicios en curso para tus vehículos vinculados.</p></div>{% endfor %}
+  </div>
+</section>
+
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Historial</h2><p>Servicios finalizados o cancelados asociados a tu expediente.</p></div></div>
+  <div class="portal-service-list">
+    {% for order in history_orders %}
+      <a class="portal-service-row" href="{% url 'portal:service_detail' order.pk %}">
+        <div><strong>{{ order.number }} · {{ order.vehicle }}</strong><span>{{ order.description|truncatechars:120 }}</span></div>
+        <div><span class="state state-{{ order.status }}">{{ order.get_status_display }}</span><small>{% if order.completed_at %}{{ order.completed_at|date:'d/m/Y' }}{% elif order.cancelled_at %}{{ order.cancelled_at|date:'d/m/Y' }}{% endif %}</small></div>
+      </a>
+    {% empty %}<div class="empty-state"><h3>Sin historial disponible</h3><p>Los servicios completados aparecerán aquí.</p></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

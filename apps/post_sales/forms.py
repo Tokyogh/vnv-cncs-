@@ -17,6 +17,10 @@ class ServiceOrderForm(forms.ModelForm):
             "responsible",
             "description",
             "scheduled_at",
+            "reception_mileage",
+            "diagnosis",
+            "next_service_date",
+            "next_service_mileage",
             "labor_cost",
             "parts_cost",
             "external_cost",
@@ -24,7 +28,9 @@ class ServiceOrderForm(forms.ModelForm):
         )
         widgets = {
             "scheduled_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "next_service_date": forms.DateInput(attrs={"type": "date"}),
             "description": forms.Textarea(attrs={"rows": 4}),
+            "diagnosis": forms.Textarea(attrs={"rows": 4}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -72,6 +78,35 @@ class ServiceOrderSearchForm(forms.Form):
 class ServiceOrderStatusForm(forms.Form):
     status = forms.ChoiceField(choices=ServiceOrder.Status.choices)
     note = forms.CharField(required=False, max_length=220)
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("status") == ServiceOrder.Status.CANCELLED and not cleaned.get("note", "").strip():
+            self.add_error("note", "Indica el motivo de cancelación.")
+        return cleaned
+
+
+class ServiceOrderOperationalForm(forms.ModelForm):
+    class Meta:
+        model = ServiceOrder
+        fields = (
+            "scheduled_at",
+            "reception_mileage",
+            "delivery_mileage",
+            "diagnosis",
+            "next_service_date",
+            "next_service_mileage",
+        )
+        widgets = {
+            "scheduled_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "next_service_date": forms.DateInput(attrs={"type": "date"}),
+            "diagnosis": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
 
 
 class ServiceOrderLineForm(forms.ModelForm):

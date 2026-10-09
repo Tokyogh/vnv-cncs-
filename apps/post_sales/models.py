@@ -33,6 +33,13 @@ class ServiceOrder(TimeStampedModel):
     scheduled_at = models.DateTimeField(null=True, blank=True, db_index=True)
     started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    reception_mileage = models.PositiveIntegerField(null=True, blank=True)
+    delivery_mileage = models.PositiveIntegerField(null=True, blank=True)
+    diagnosis = models.TextField(blank=True)
+    cancellation_reason = models.CharField(max_length=220, blank=True)
+    next_service_date = models.DateField(null=True, blank=True, db_index=True)
+    next_service_mileage = models.PositiveIntegerField(null=True, blank=True)
     labor_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     parts_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     external_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
@@ -66,6 +73,15 @@ class ServiceOrder(TimeStampedModel):
             raise ValidationError({"vehicle": "El vehículo pertenece a otra sucursal."})
         if self.customer_id and self.branch_id and self.customer.assigned_branch_id not in (None, self.branch_id):
             raise ValidationError({"customer": "El cliente pertenece a otra sucursal."})
+        if (
+            self.reception_mileage is not None
+            and self.delivery_mileage is not None
+            and self.delivery_mileage < self.reception_mileage
+        ):
+            raise ValidationError({"delivery_mileage": "El kilometraje de entrega no puede ser menor al de recepción."})
+        baseline = self.delivery_mileage if self.delivery_mileage is not None else self.reception_mileage
+        if self.next_service_mileage is not None and baseline is not None and self.next_service_mileage <= baseline:
+            raise ValidationError({"next_service_mileage": "La próxima atención debe superar el kilometraje registrado."})
 
     def calculate_total(self):
         self.total_cost = sum((self.labor_cost, self.parts_cost, self.external_cost), Decimal("0.00"))

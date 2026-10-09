@@ -2,15 +2,14 @@
 
 ## Estado
 
-Fase actual: B4 — postventa, historial y próximas atenciones.
-Último bloque validado: B3.
-Siguiente acción: ampliar ServiceOrder con recepción/cierre, diagnóstico, cancelación y recomendación manual, y exponer historial aislado en el portal con módulo ON/OFF.
+Fase actual: B5 — documentos y manuales privados.
+Último bloque validado: B4.
+Siguiente acción: auditar los modelos y descargas existentes de documentos, vincularlos al propietario activo y exponer una biblioteca privada sin servir artefactos sensibles mediante `MEDIA_URL`.
 Bloqueos: ninguno.
 Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloudinary y storage privado en staging con credenciales.
 
 ## Pendientes
 
-- **B4 — Postventa.** Historial, citas, kilometraje, diagnóstico, cancelación y próxima atención manual. Aceptación: aislamiento, transiciones válidas y funcionamiento con módulo ON/OFF, sin recordatorios automáticos.
 - **B5 — Documentos y manuales.** Biblioteca y descarga autorizada con auditoría. Aceptación: documentos privados sin `MEDIA_URL`, manuales publicados del modelo correcto y transferencia segura.
 - **B6 — Facturas.** Listado/detalle, PDF privado idempotente y vínculo documental. Aceptación: un artefacto reproducible por factura y descarga exclusiva del propietario/Staff, sin SRI.
 - **B7 — Notificaciones.** Bandeja, contador, lectura, archivo, preferencias y eventos idempotentes. Aceptación: recipients por User/Customer aislados y sin duplicados.
@@ -25,3 +24,4 @@ Verificaciones externas pendientes: concurrencia real en PostgreSQL; ciclo Cloud
 - **B1:** registro configurable, invitación/activación de un solo uso y recuperación anti-enumeración implementados; 94 pruebas de regresión locales y 7 flujos focales PostgreSQL superados; migraciones `accounts.0005` y `enterprise.0002` aplicadas.
 - **B2:** `apps.portal` creado con ownership central, dashboard, perfil, avatar, seguridad y configuración responsive; 38 pruebas focales locales y 27 pruebas PostgreSQL superadas, sin migraciones pendientes.
 - **B3:** garaje privado con búsqueda, detalle por vínculo activo, VIN enmascarado, multimedia pública autorizada y canje VNV reutilizado; 27 pruebas locales y 28 PostgreSQL superadas, incluida concurrencia y aislamiento.
+- **B4:** historial de posventa aislado por propietario y vehículo activo, ampliación operativa de `ServiceOrder`, cancelación justificada y próxima atención manual; 20 pruebas focales locales y 6 pruebas PostgreSQL superadas, con `post_sales.0002` aplicada y sin recordatorios automáticos.

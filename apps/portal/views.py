@@ -5,15 +5,19 @@ from django.shortcuts import redirect
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from apps.accounts.forms import AvatarUploadForm
+from apps.common.modules import OptionalModuleRequiredMixin
 from apps.portal.forms import PortalCustomerProfileForm, PortalVehicleRedeemForm, PortalVehicleSearchForm
 from apps.portal.selectors import (
     portal_customer_for_user,
     portal_dashboard_data,
     portal_vehicle_link_detail,
     portal_vehicle_links_queryset,
+    portal_service_order_detail,
+    portal_service_orders_queryset,
 )
 from apps.portal.services import update_portal_customer_profile
 from apps.security_center.services import get_security_profile
+from apps.post_sales.models import ServiceOrder
 from apps.vehicles.models import VehicleMedia
 from apps.vehicles.services import redeem_link_code
 
@@ -130,3 +134,32 @@ class PortalVehicleRedeemView(PortalCustomerRequiredMixin, FormView):
             return self.form_invalid(form)
         messages.success(self.request, f"{link.vehicle} se agregó a tu garaje.")
         return redirect("portal:vehicle_detail", pk=link.pk)
+
+
+class PortalPostSalesRequiredMixin(OptionalModuleRequiredMixin, PortalCustomerRequiredMixin):
+    module_code = "post_sales"
+
+
+class PortalServiceListView(PortalPostSalesRequiredMixin, TemplateView):
+    template_name = "portal/services/list.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        orders = portal_service_orders_queryset(self.customer)
+        context["upcoming_orders"] = list(
+            orders.filter(status__in=(ServiceOrder.Status.SCHEDULED, ServiceOrder.Status.IN_PROGRESS))
+            .order_by("scheduled_at", "-created_at")
+        )
+        context["history_orders"] = list(
+            orders.filter(status__in=(ServiceOrder.Status.COMPLETED, ServiceOrder.Status.CANCELLED))
+            .order_by("-completed_at", "-cancelled_at", "-created_at")
+        )
+        return context
+
+
+class PortalServiceDetailView(PortalPostSalesRequiredMixin, DetailView):
+    template_name = "portal/services/detail.html"
+    context_object_name = "service_order"
+
+    def get_object(self, queryset=None):
+        return portal_service_order_detail(customer=self.customer, order_pk=self.kwargs["pk"])

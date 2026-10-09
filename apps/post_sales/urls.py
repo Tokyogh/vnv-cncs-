@@ -5,6 +5,7 @@ from apps.post_sales.views import (
     ServiceOrderDetailView,
     ServiceOrderLineCreateView,
     ServiceOrderListView,
+    ServiceOrderOperationalUpdateView,
     ServiceOrderStatusView,
 )
 
@@ -17,4 +18,5 @@ urlpatterns = [
     path("<int:pk>/", ServiceOrderDetailView.as_view(), name="detail"),
     path("<int:pk>/status/", ServiceOrderStatusView.as_view(), name="status"),
     path("<int:pk>/lines/new/", ServiceOrderLineCreateView.as_view(), name="line_create"),
+    path("<int:pk>/operational/", ServiceOrderOperationalUpdateView.as_view(), name="operational_update"),
 ]
