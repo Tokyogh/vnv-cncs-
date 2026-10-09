@@ -182,6 +182,10 @@ class User(AbstractUser):
         ).exists()
 
     @property
+    def can_access_portal(self):
+        return self.has_perm_code("portal.access")
+
+    @property
     def can_manage_users(self):
         return self.has_perm_code("accounts.manage_users")
 

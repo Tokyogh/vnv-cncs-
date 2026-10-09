@@ -67,6 +67,8 @@ class VinovaLoginView(LoginView):
         user = self.request.user
         if getattr(user, "can_access_internal_panel", False):
             return reverse("dashboard:staff_home")
+        if user.has_perm_code("portal.access"):
+            return reverse("portal:dashboard")
         return reverse("accounts:profile")
 
     def form_invalid(self, form):
@@ -192,6 +194,11 @@ class VinovaPasswordResetCompleteView(PasswordResetCompleteView):
 class UserProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and request.user.has_perm_code("portal.access"):
+            return redirect("portal:profile")
+        return super().dispatch(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["active_roles"] = active_user_roles_for(self.request.user)
@@ -207,7 +214,7 @@ class AvatarUpdateView(LoginRequiredMixin, View):
         if not form.is_valid():
             errors = " ".join(error for field_errors in form.errors.values() for error in field_errors)
             messages.error(request, f"No se pudo actualizar la fotografía. {errors}".strip())
-            return redirect("accounts:profile")
+            return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
 
         user = request.user
         old_name = user.avatar.name if user.avatar else None
@@ -221,7 +228,7 @@ class AvatarUpdateView(LoginRequiredMixin, View):
             old_storage.delete(old_name)
 
         messages.success(request, "Fotografía de perfil actualizada.")
-        return redirect("accounts:profile")
+        return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
 
 
 class AvatarDeleteView(LoginRequiredMixin, View):
@@ -229,12 +236,12 @@ class AvatarDeleteView(LoginRequiredMixin, View):
         user = request.user
         if not user.avatar:
             messages.info(request, "No tienes una fotografía de perfil registrada.")
-            return redirect("accounts:profile")
+            return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
 
         user.delete_avatar()
         user.save(update_fields=["avatar", "avatar_provider"])
         messages.success(request, "Fotografía de perfil eliminada.")
-        return redirect("accounts:profile")
+        return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
 
 
 class PermissionCodeRequiredMixin(LoginRequiredMixin):

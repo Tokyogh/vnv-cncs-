@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "apps.help_center.apps.HelpCenterConfig",
     "apps.quality.apps.QualityConfig",
     "apps.post_sales.apps.PostSalesConfig",
+    "apps.portal.apps.PortalConfig",
 ]
 
 MIDDLEWARE = [

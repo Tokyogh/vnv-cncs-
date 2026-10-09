@@ -1,0 +1,30 @@
+{% extends 'portal/base.html' %}
+{% block portal_title %}Resumen{% endblock %}
+{% block portal_heading %}Hola, {{ portal_customer.first_name|default:portal_customer.display_name }}{% endblock %}
+{% block portal_lead %}Consulta tu garaje y administra los datos de tu cuenta desde un solo lugar.{% endblock %}
+{% block portal_content %}
+<section class="portal-metrics" aria-label="Resumen de la cuenta">
+  <article class="portal-metric-card"><span>Vehículos vinculados</span><strong>{{ vehicle_count }}</strong><small>Solo vínculos activos de tu expediente.</small></article>
+  <article class="portal-metric-card"><span>Estado de cuenta</span><strong>Activa</strong><small>{{ request.user.email }}</small></article>
+  <article class="portal-metric-card"><span>Contacto preferido</span><strong>{{ portal_customer.get_preferred_contact_method_display }}</strong><small>{{ portal_customer.primary_contact }}</small></article>
+</section>
+
+<section class="portal-grid">
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Mi garaje</h2><p>Tus vehículos vinculados recientemente.</p></div><a class="btn btn-secondary" href="{% url 'vehicles:redeem' %}">Agregar con código VNV</a></div>
+    <div class="portal-vehicle-list">
+      {% for link in recent_vehicles %}
+        <div class="portal-vehicle-row"><div><strong>{{ link.vehicle }}</strong><span>{{ link.vehicle.year }} · {{ link.vehicle.branch.name|default:'Vinova' }}</span></div><span class="state state-ok">Vinculado</span></div>
+      {% empty %}
+        <div class="empty-state"><h3>Aún no hay vehículos</h3><p>Usa el código privado entregado por la concesionaria para agregar tu primera unidad.</p></div>
+      {% endfor %}
+    </div>
+  </article>
+  <aside class="panel-card portal-quick-actions">
+    <h2>Acciones rápidas</h2>
+    <a href="{% url 'portal:profile' %}">Actualizar datos de contacto</a>
+    <a href="{% url 'portal:settings' %}">Revisar seguridad y sesiones</a>
+    <a href="{% url 'vehicles:catalog' %}">Explorar catálogo público</a>
+  </aside>
+</section>
+{% endblock %}

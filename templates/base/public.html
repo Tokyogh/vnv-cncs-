@@ -44,7 +44,7 @@
           <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         </button>
         {% if request.user.is_authenticated %}
-          <a class="public-nav-link public-nav-account" href="{% url 'accounts:profile' %}">{% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-sm' %}<span>Mi perfil</span></a>
+          <a class="public-nav-link public-nav-account" href="{% if request.user.can_access_portal %}{% url 'portal:dashboard' %}{% else %}{% url 'accounts:profile' %}{% endif %}">{% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-sm' %}<span>{% if request.user.can_access_portal %}Mi cuenta{% else %}Mi perfil{% endif %}</span></a>
           {% if request.user.can_access_internal_panel %}<a class="btn btn-primary btn-small nav-staff" href="{% url 'dashboard:staff_home' %}">Panel interno</a>{% endif %}
           <form action="{% url 'accounts:logout' %}" method="post" class="public-logout-form">{% csrf_token %}<button type="submit">Salir</button></form>
         {% else %}

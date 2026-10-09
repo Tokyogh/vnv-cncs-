@@ -1,0 +1,21 @@
+{% extends 'base/public.html' %}
+{% block title %}{% block portal_title %}Mi cuenta{% endblock %} | Vinova Pro{% endblock %}
+{% block main_class %}portal-shell{% endblock %}
+{% block content %}
+<header class="portal-heading">
+  <div>
+    <span class="eyebrow">Portal privado</span>
+    <h1>{% block portal_heading %}Mi cuenta{% endblock %}</h1>
+    <p>{% block portal_lead %}Información personal vinculada a tu expediente de cliente.{% endblock %}</p>
+  </div>
+  {% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-profile' avatar_alt='Fotografía de perfil' %}
+</header>
+<nav class="portal-nav" aria-label="Secciones de mi cuenta">
+  <a href="{% url 'portal:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Resumen</a>
+  <a href="{% url 'portal:profile' %}"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% endif %}>Perfil</a>
+  <a href="{% url 'portal:settings' %}"{% if request.resolver_match.url_name == 'settings' %} aria-current="page"{% endif %}>Configuración</a>
+</nav>
+<div class="portal-content">
+  {% block portal_content %}{% endblock %}
+</div>
+{% endblock %}

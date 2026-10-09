@@ -40,7 +40,7 @@
     <section class="login-form-panel">
       <div class="login-form-inner">
         <h2>Iniciar sesión</h2>
-        <p class="login-form-sub">Accede al panel interno de VINOVA con las credenciales asignadas por tu administrador.</p>
+        <p class="login-form-sub">Accede de forma segura al portal de clientes o al panel interno, según los permisos de tu cuenta.</p>
         {% if messages %}{% for message in messages %}<div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}{% endif %}
         <form method="post" class="form-stack" novalidate>
           {% csrf_token %}

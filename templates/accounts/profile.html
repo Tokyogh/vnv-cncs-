@@ -1,29 +1,5 @@
 {% extends 'base/public.html' %}
-{% block title %}Mi perfil | Vinova Pro
-<section class="detail-grid two-columns public-profile-grid">
-  <article class="panel-card">
-    <h2>Seguridad de la cuenta</h2>
-    <p class="muted">Protege tu acceso con una contraseña actualizada, autenticación en dos pasos y control de sesiones.</p>
-    <div class="module-actions">
-      <a class="btn btn-primary" href="{% url 'security_center:password_change' %}">Cambiar contraseña</a>
-      {% if request.user.security_profile.two_factor_enabled %}
-        <a class="btn btn-light" href="{% url 'security_center:two_factor_disable' %}">Administrar 2FA</a>
-      {% else %}
-        <a class="btn btn-secondary" href="{% url 'security_center:two_factor_setup' %}">Activar 2FA</a>
-      {% endif %}
-      <a class="btn btn-light" href="{% url 'security_center:my_sessions' %}">Ver sesiones</a>
-    </div>
-  </article>
-  <article class="panel-card">
-    <h2>Estado de protección</h2>
-    <dl class="detail-list">
-      <div><span>Segundo factor</span><strong>{% if request.user.security_profile.two_factor_enabled %}Activo{% else %}No configurado{% endif %}</strong></div>
-      <div><span>Último cambio de contraseña</span><strong>{{ request.user.last_password_change_at|date:'d/m/Y H:i'|default:'No registrado' }}</strong></div>
-      <div><span>Último acceso</span><strong>{{ request.user.last_login|date:'d/m/Y H:i'|default:'No registrado' }}</strong></div>
-    </dl>
-  </article>
-</section>
-{% endblock %}
+{% block title %}Mi perfil | Vinova Pro{% endblock %}
 {% block content %}
 <section class="profile-public-hero">
   <div>
