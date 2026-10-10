@@ -25,6 +25,7 @@ SCENARIOS = {
     "security": ("tests/e2e/test_08_security.py", "Privacidad, seguridad y continuidad"),
     "roles": ("tests/e2e/test_09_roles.py", "Roles y permisos"),
     "accessibility": ("tests/e2e/test_10_accessibility.py", "Responsive y accesibilidad"),
+    "portal": ("tests/e2e/test_11_portal.py", "Portal del cliente"),
 }
 
 LEGACY_ALIASES = {
@@ -38,9 +39,11 @@ LEGACY_ALIASES = {
     "test_08": "security",
     "test_09": "roles",
     "test_10": "accessibility",
+    "test_11": "portal",
 }
 
 MODULE_BY_TEST_PREFIX = {
+    "test_portal": SCENARIOS["portal"][1],
     "test_01": SCENARIOS["public"][1],
     "test_02": SCENARIOS["auth"][1],
     "test_03": SCENARIOS["vehicles"][1],

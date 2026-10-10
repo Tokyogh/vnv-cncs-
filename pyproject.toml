@@ -13,6 +13,8 @@ norecursedirs = [
   "private",
   "run",
   "staticfiles",
+  "tmp",
+  "web_carros",
 ]
 
 [tool.ruff]
@@ -25,6 +27,8 @@ extend-exclude = [
   "private",
   "run",
   "staticfiles",
+  "tmp",
+  "web_carros",
 ]
 
 [tool.ruff.lint]

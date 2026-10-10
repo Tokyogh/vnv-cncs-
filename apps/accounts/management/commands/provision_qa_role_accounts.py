@@ -17,6 +17,7 @@ from apps.accounts.models import Role, UserRole
 from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
 from apps.companies.models import Company
+from apps.customers.models import Customer
 
 User = get_user_model()
 
@@ -34,7 +35,7 @@ AUTHORIZATION_PROBES = {
     "marketing": ("/dashboard/marketing/", "/dashboard/seller/"),
     "soporte_cliente": ("/dashboard/support/", "/dashboard/seller/"),
     "auditor": ("/dashboard/auditor/", "/dashboard/admin/"),
-    "cliente": ("/accounts/profile/", "/dashboard/admin/"),
+    "cliente": ("/mi-cuenta/", "/dashboard/admin/"),
 }
 
 BRANCH_SCOPE_PROBES = {
@@ -114,6 +115,9 @@ class Command(BaseCommand):
             assignment.expires_at = None
             assignment.assigned_by = None
             assignment.save(update_fields=["is_active", "starts_at", "expires_at", "assigned_by", "updated_at"])
+
+            if role.code == "cliente":
+                self._ensure_client_profile(user=user, branch=branch)
 
             allowed_path, denied_path = AUTHORIZATION_PROBES[role.code]
             self._validate_account(
@@ -214,6 +218,38 @@ class Command(BaseCommand):
             is_superuser=False,
             must_change_password=False,
         )
+
+    @staticmethod
+    def _ensure_client_profile(*, user: User, branch: Branch | None) -> Customer:
+        customer = Customer.objects.filter(account=user).first()
+        if customer is None:
+            customer = Customer.objects.create(
+                first_name="QA",
+                last_name="Cliente",
+                email=user.email,
+                status=Customer.Status.ACTIVE,
+                assigned_branch=branch,
+                account=user,
+            )
+        elif customer.email != user.email or customer.first_name != "QA":
+            raise CommandError("La cuenta QA cliente ya está vinculada a un expediente no sintético.")
+        else:
+            customer.last_name = "Cliente"
+            customer.status = Customer.Status.ACTIVE
+            customer.assigned_branch = branch
+            customer.is_deleted = False
+            customer.deleted_at = None
+            customer.save(
+                update_fields=[
+                    "last_name",
+                    "status",
+                    "assigned_branch",
+                    "is_deleted",
+                    "deleted_at",
+                    "updated_at",
+                ]
+            )
+        return customer
 
     @staticmethod
     def _validate_account(

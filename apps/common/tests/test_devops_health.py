@@ -70,8 +70,10 @@ def test_celery_heartbeat_makes_pipeline_ready(client, tmp_path):
         VINOVA_CELERY_HEALTH_KEY=key,
         VINOVA_CELERY_HEARTBEAT_MAX_AGE=60,
     ):
+        started_at = time.time()
         payload = system_heartbeat()
-        assert payload["timestamp"] <= time.time()
+        finished_at = time.time()
+        assert started_at - 0.01 <= payload["timestamp"] <= finished_at + 0.01
         response = client.get("/health/ready/")
     assert response.status_code == 200
 

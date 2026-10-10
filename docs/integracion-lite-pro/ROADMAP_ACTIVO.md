@@ -2,16 +2,16 @@
 
 ## Estado
 
-Fase actual: B11 — cierre integral.
-Último bloque validado: B9.
-Siguiente acción: cerrar paridad secundaria, seguridad horizontal, accesibilidad, rendimiento, suite integral y documentación operativa.
-Bloqueos: ninguno.
-Verificaciones externas pendientes: ciclo Cloudinary y storage privado en staging con credenciales.
+Fase actual: integración obligatoria cerrada (B0-B9 y B11).
+Último bloque validado: B11.
+Siguiente acción: ejecutar los gates externos de staging antes del despliegue productivo.
+Bloqueos de código: ninguno.
+Verificaciones externas pendientes: concurrencia focal en PostgreSQL cuando Docker esté disponible, ciclos reales Cloudinary/S3-compatible en staging y smoke/revisión humana del despliegue candidato.
 
 ## Pendientes
 
 - **B10 — Importación histórica LITE.** **OMITIDO POR DECISIÓN PENDIENTE.** No importar datos sin autorización adicional; continuar con B11.
-- **B11 — Cierre.** Paridad secundaria, suite integral, seguridad horizontal, accesibilidad, rendimiento y documentación operativa. Aceptación: cero fugas horizontales, checks/migraciones limpios y pendientes externos claramente separados.
+- Ningún bloque obligatorio de implementación pendiente.
 
 ## Completados
 
@@ -24,4 +24,5 @@ Verificaciones externas pendientes: ciclo Cloudinary y storage privado en stagin
 - **B6:** listado y detalle privado de comprobantes, PDF determinista enlazado a `PrivateDocument`, descarga Staff/cliente auditada e idempotencia concurrente; 33 pruebas locales y 30 PostgreSQL superadas, sin integrar SRI ni requerir migraciones.
 - **B7:** bandeja privada con contador, lectura, archivo y preferencias; eventos de factura, documento y servicio reutilizan `NotificationMessage`/`NotificationRecipient` con claves idempotentes y aislamiento por `Customer`; migración `notifications.0004` aplicada y concurrencia real validada en PostgreSQL.
 - **B8:** dashboard transversal con actividad reciente en una consulta, filtros y paginación persistentes, breadcrumbs, estados vacíos, navegación condicional y presupuesto frío de 32 consultas; 34 pruebas portal locales, 7 focales PostgreSQL y 1 recorrido Chromium en móvil/tablet/escritorio superados, incluido contraste AA y gate directo de postventa OFF.
-- **B9:** Cloudinary fijado para avatares y S3-compatible privado conectado con URLs firmadas, cifrado, timeouts y fallback local; readiness consulta proveedores reales, los fallos quedan controlados y existe smoke `check_storage_integrations --live`; 70 pruebas locales relevantes, 39 PostgreSQL y release strict superados, sin migraciones. Los ciclos con credenciales reales quedan explícitamente pendientes en staging.
+- **B9:** Cloudinary fijado para avatares y S3-compatible privado conectado con URLs firmadas, cifrado, timeouts y fallback local; readiness consulta proveedores reales, los fallos quedan controlados y existe smoke `check_storage_integrations --live`; 70 pruebas locales relevantes, 39 pruebas focales adicionales y release strict superados, sin migraciones. Los ciclos con credenciales reales quedan explícitamente pendientes en staging.
+- **B11:** cierre integral completado; 2.407 pruebas Django aprobadas y 37 omitidas, con el archivo de tres casos de concurrencia que requiere PostgreSQL excluido de esa ejecución; 32/32 E2E Chromium aprobadas sobre once escenarios, Ruff/check/migraciones limpios y restore drill aislado verificado. Informe y gates externos en `06-cierre-integral.md`.

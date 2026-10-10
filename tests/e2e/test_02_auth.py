@@ -99,7 +99,9 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
                 self.page.set_viewport_size({"width": width, "height": height})
                 self.page.reload(wait_until="load")
                 if width <= 900:
-                    self.page.locator('[data-drawer-open="staff-sidebar"]').click()
+                    drawer_trigger = self.page.locator('[data-drawer-open="staff-sidebar"]')
+                    drawer_trigger.click()
+                    self.page.locator("#staff-sidebar.is-open").wait_for(state="visible")
 
                 brand = self.page.locator("#staff-sidebar .sidebar-brand-link")
                 mark = brand.locator(".brand-mark")

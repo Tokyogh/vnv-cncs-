@@ -12,7 +12,7 @@ BROWSER="chromium"
 REBUILD=0
 FAIL_FAST="auto"
 SCENARIOS=()
-ALLOWED=" public auth vehicles customers inventory sales documents security roles accessibility all "
+ALLOWED=" public auth vehicles customers inventory sales documents security roles accessibility portal all "
 
 after_failure() {
   local phase="$1" message="$2" code="${3:-1}"
@@ -45,6 +45,7 @@ while (($#)); do
     test_08) SCENARIOS+=(security) ;;
     test_09) SCENARIOS+=(roles) ;;
     test_10) SCENARIOS+=(accessibility) ;;
+    test_11) SCENARIOS+=(portal) ;;
     *)
       if [[ "$ALLOWED" != *" $1 "* ]]; then
         after_failure argument-validation "Escenario E2E no permitido: $1" 2

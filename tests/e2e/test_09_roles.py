@@ -8,6 +8,7 @@ from django.urls import reverse
 from apps.accounts.management.commands.seed_roles import ROLE_DEFINITIONS, PERMISSIONS
 from apps.accounts.models import PermissionCode, Role, User, UserRole
 from apps.branches.models import Branch
+from apps.customers.models import Customer
 from apps.vehicles.models import Vehicle
 from tests.e2e.helpers.base import VinovaE2EBase
 
@@ -95,6 +96,15 @@ class TestRoleAndPermissionBoundaries(VinovaE2EBase):
             )
             assignment_branch = None if role_code in {"superadmin", "admin_general"} else self.branch
             UserRole.objects.create(user=user, role=role, branch=assignment_branch)
+            if role_code == "cliente":
+                Customer.objects.create(
+                    account=user,
+                    first_name="Cliente",
+                    last_name="Matriz E2E",
+                    email=user.email,
+                    assigned_branch=self.branch,
+                    status=Customer.Status.ACTIVE,
+                )
             self.page.context.clear_cookies()
 
             if role_code == "cliente":
@@ -103,7 +113,7 @@ class TestRoleAndPermissionBoundaries(VinovaE2EBase):
                 self.page.locator("input[name='password']").fill(self.password)
                 self.page.get_by_role("button", name="Ingresar").click()
                 self.page.wait_for_load_state("networkidle")
-                assert "/accounts/profile/" in self.page.url
+                assert "/mi-cuenta/" in self.page.url
             else:
                 self.login(user)
                 page_response = self.page.goto(f"{self.live_server_url}/dashboard/")

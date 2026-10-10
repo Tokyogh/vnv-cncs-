@@ -92,7 +92,7 @@ class PrivateMediaStorage(Storage):
 
     def __init__(self, location=None, base_url=None):
         # Los parámetros se conservan por compatibilidad con migraciones previas.
-        self.location = location
+        self.location = location or settings.PRIVATE_STORAGE_ROOT
         self.base_url = base_url
         self._backend = None
         self._signature = None

@@ -1,5 +1,9 @@
+from datetime import timedelta
+
 import pytest
+from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
@@ -75,6 +79,39 @@ def test_portal_returns_not_found_when_customer_link_is_missing(
     UserRole.objects.create(user=user, role=portal_permission)
     client.force_login(user)
     assert client.get(reverse("portal:dashboard")).status_code == 404
+
+
+@pytest.mark.django_db
+def test_expired_client_role_revokes_portal_access(client, portal_context):
+    user, _ = portal_context
+    assignment = user.user_roles.get(role__code="cliente")
+    assignment.expires_at = timezone.now() - timedelta(seconds=1)
+    assignment.save(update_fields=["expires_at", "updated_at"])
+    client.force_login(user)
+
+    assert client.get(reverse("portal:dashboard")).status_code == 403
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "route_name",
+    (
+        "portal:profile",
+        "portal:settings",
+        "portal:vehicle_redeem",
+        "portal:notification_read_all",
+        "accounts:avatar_update",
+        "accounts:avatar_delete",
+    ),
+)
+def test_portal_mutations_require_csrf(portal_context, route_name):
+    user, _ = portal_context
+    csrf_client = Client(enforce_csrf_checks=True)
+    csrf_client.force_login(user)
+
+    response = csrf_client.post(reverse(route_name), {})
+
+    assert response.status_code == 403
 
 
 @pytest.mark.django_db

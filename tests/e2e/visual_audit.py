@@ -70,7 +70,7 @@ DASHBOARD_BY_ROLE = {
     "marketing": "/dashboard/marketing/",
     "soporte_cliente": "/dashboard/support/",
     "auditor": "/dashboard/auditor/",
-    "cliente": "/accounts/profile/",
+    "cliente": "/mi-cuenta/",
 }
 
 MAX_EXTRA_ROUTES = 5
@@ -139,6 +139,15 @@ class TestVisualAudit(VinovaE2EBase):
             role = Role.objects.get(code=role_code)
             assignment_branch = None if role_code in {"superadmin", "admin_general"} else self.branch
             UserRole.objects.create(user=user, role=role, branch=assignment_branch)
+            if role_code == "cliente":
+                Customer.objects.create(
+                    account=user,
+                    first_name="Cliente",
+                    last_name="Auditoría visual",
+                    email=user.email,
+                    assigned_branch=self.branch,
+                    status=Customer.Status.ACTIVE,
+                )
             self.page.context.clear_cookies()
 
             if role_code == "cliente":

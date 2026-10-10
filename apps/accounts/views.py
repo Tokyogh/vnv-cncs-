@@ -53,9 +53,19 @@ from apps.accounts.services import (
 from apps.accounts.storage import resolved_avatar_provider
 from apps.common.http import safe_next_url
 from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
+from apps.customers.models import Customer
 from apps.enterprise.selectors import get_primary_company, get_public_settings
 
 logger = logging.getLogger(__name__)
+
+
+def _profile_route_for(user):
+    if user.has_perm_code("portal.access") and Customer.objects.filter(
+        account=user,
+        is_deleted=False,
+    ).exists():
+        return "portal:profile"
+    return "accounts:profile"
 
 
 class VinovaLoginView(LoginView):
@@ -200,7 +210,7 @@ class UserProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and request.user.has_perm_code("portal.access"):
+        if request.user.is_authenticated and _profile_route_for(request.user) == "portal:profile":
             return redirect("portal:profile")
         return super().dispatch(request, *args, **kwargs)
 
@@ -219,7 +229,7 @@ class AvatarUpdateView(LoginRequiredMixin, View):
         if not form.is_valid():
             errors = " ".join(error for field_errors in form.errors.values() for error in field_errors)
             messages.error(request, f"No se pudo actualizar la fotografía. {errors}".strip())
-            return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
+            return redirect(_profile_route_for(request.user))
 
         user = request.user
         old_name = user.avatar.name if user.avatar else None
@@ -234,7 +244,7 @@ class AvatarUpdateView(LoginRequiredMixin, View):
             logger.warning("Falló la actualización del avatar (%s).", exc.__class__.__name__)
             user.refresh_from_db(fields=["avatar", "avatar_provider"])
             messages.error(request, "No se pudo guardar la fotografía. Inténtalo nuevamente más tarde.")
-            return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
+            return redirect(_profile_route_for(request.user))
 
         if old_name and old_name != user.avatar.name:
             try:
@@ -243,7 +253,7 @@ class AvatarUpdateView(LoginRequiredMixin, View):
                 logger.warning("No se pudo limpiar el avatar anterior (%s).", exc.__class__.__name__)
 
         messages.success(request, "Fotografía de perfil actualizada.")
-        return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
+        return redirect(_profile_route_for(request.user))
 
 
 class AvatarDeleteView(LoginRequiredMixin, View):
@@ -251,7 +261,7 @@ class AvatarDeleteView(LoginRequiredMixin, View):
         user = request.user
         if not user.avatar:
             messages.info(request, "No tienes una fotografía de perfil registrada.")
-            return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
+            return redirect(_profile_route_for(request.user))
 
         try:
             with transaction.atomic():
@@ -261,9 +271,9 @@ class AvatarDeleteView(LoginRequiredMixin, View):
             logger.warning("Falló la eliminación del avatar (%s).", exc.__class__.__name__)
             user.refresh_from_db(fields=["avatar", "avatar_provider"])
             messages.error(request, "No se pudo eliminar la fotografía. Inténtalo nuevamente más tarde.")
-            return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
+            return redirect(_profile_route_for(request.user))
         messages.success(request, "Fotografía de perfil eliminada.")
-        return redirect("portal:profile" if request.user.has_perm_code("portal.access") else "accounts:profile")
+        return redirect(_profile_route_for(request.user))
 
 
 class PermissionCodeRequiredMixin(LoginRequiredMixin):

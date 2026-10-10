@@ -31,3 +31,4 @@
 
 - [Changelog](CHANGELOG.md)
 - [Roadmap cerrado de v2.0.0](ROADMAP.md)
+- [Integración VINOVA LITE → PRO: cierre integral](integracion-lite-pro/06-cierre-integral.md)

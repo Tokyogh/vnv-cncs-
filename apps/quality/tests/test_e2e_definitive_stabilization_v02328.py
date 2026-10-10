@@ -44,7 +44,7 @@ def test_accessibility_e2e_reports_exact_unlabeled_controls():
 def test_targeted_e2e_runner_has_closed_named_scenarios():
     source = _read("scripts/run_e2e.py")
 
-    for scenario in ("public", "inventory", "accessibility"):
+    for scenario in ("public", "inventory", "accessibility", "portal"):
         assert f'"{scenario}": (' in source
     assert 'parser.add_argument("scenarios", nargs="*"' in source
     assert 'parser.add_argument("--fail-fast"' in source
