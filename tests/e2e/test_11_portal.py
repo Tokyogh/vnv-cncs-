@@ -50,6 +50,21 @@ class TestClientPortal(VinovaE2EBase):
         )
 
     def test_portal_responsive_keyboard_accessibility_and_module_gate(self):
+        console_errors = []
+        page_errors = []
+        unexpected_http_errors = []
+        expected_missing_route = f"{self.live_server_url}/mi-cuenta/servicios/"
+        self.page.on(
+            "console",
+            lambda message: console_errors.append(message.text) if message.type == "error" else None,
+        )
+        self.page.on("pageerror", lambda error: page_errors.append(str(error)))
+        self.page.on(
+            "response",
+            lambda response: unexpected_http_errors.append((response.status, response.url))
+            if response.status >= 400 and response.url != expected_missing_route
+            else None,
+        )
         self.page.goto(f"{self.live_server_url}/accounts/login/")
         self.page.locator("input[name='username']").fill(self.portal_user.username)
         self.page.locator("input[name='password']").fill(self.password)
@@ -128,9 +143,13 @@ class TestClientPortal(VinovaE2EBase):
             path=str(self.artifact_root / "portal-desktop.png"),
             full_page=True,
         )
+        assert not console_errors, f"Errores de consola en portal: {console_errors}"
+        assert not page_errors, f"Errores JavaScript en portal: {page_errors}"
+        assert not unexpected_http_errors, f"Errores HTTP inesperados en portal: {unexpected_http_errors}"
 
         response = self.page.goto(f"{self.live_server_url}/mi-cuenta/servicios/", wait_until="load")
         assert response is not None and response.status == 404
+        console_errors.clear()  # Chromium registra el 404 contractual como error de recurso.
 
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="networkidle")
@@ -138,3 +157,6 @@ class TestClientPortal(VinovaE2EBase):
             path=str(self.artifact_root / "portal-mobile.png"),
             full_page=True,
         )
+        assert not console_errors, f"Errores de consola en portal: {console_errors}"
+        assert not page_errors, f"Errores JavaScript en portal: {page_errors}"
+        assert not unexpected_http_errors, f"Errores HTTP inesperados en portal: {unexpected_http_errors}"
