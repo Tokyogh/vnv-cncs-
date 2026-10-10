@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
@@ -38,10 +40,10 @@ class InventoryItemSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
 
-    def get_total_stock(self, obj):
-        return getattr(obj, "total_stock_amount", None) or 0
+    def get_total_stock(self, obj: InventoryItem) -> Decimal:
+        return getattr(obj, "total_stock_amount", None) or Decimal("0")
 
-    def get_has_low_stock(self, obj):
+    def get_has_low_stock(self, obj: InventoryItem) -> bool:
         return bool(getattr(obj, "has_low_stock_scoped", False))
 
 
