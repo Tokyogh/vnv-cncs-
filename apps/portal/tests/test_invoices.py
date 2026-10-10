@@ -204,6 +204,36 @@ def test_missing_invoice_pdf_returns_404_without_false_download_audit(client, in
 
 
 @pytest.mark.django_db
+def test_invoice_pdf_failure_rolls_back_database_and_storage(
+    invoice_portal_context,
+    settings,
+    tmp_path,
+    monkeypatch,
+):
+    _, customer, _, _, staff, company, branch = invoice_portal_context
+    settings.PRIVATE_STORAGE_ROOT = tmp_path / "private-invoice-failure"
+    invoice = _invoice(
+        number="FAC-PORTAL-ROLLBACK",
+        customer=customer,
+        company=company,
+        branch=branch,
+        status=InvoiceRecord.Status.ISSUED,
+    )
+
+    def fail_audit(**kwargs):
+        raise RuntimeError("audit unavailable")
+
+    monkeypatch.setattr("apps.invoices.services.audit_log", fail_audit)
+    with pytest.raises(RuntimeError, match="audit unavailable"):
+        ensure_invoice_pdf(actor=staff, invoice=invoice)
+
+    invoice.refresh_from_db()
+    assert invoice.linked_document_id is None
+    assert not PrivateDocument.objects.filter(title__contains=invoice.number).exists()
+    assert not [path for path in settings.PRIVATE_STORAGE_ROOT.rglob("*") if path.is_file()]
+
+
+@pytest.mark.django_db
 def test_invoice_never_moves_to_another_customer(client, invoice_portal_context):
     user, customer, other_user, other_customer, staff, company, branch = invoice_portal_context
     invoice = _invoice(number="FAC-PORTAL-PERSONAL", customer=customer, company=company, branch=branch)

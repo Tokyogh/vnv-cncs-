@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from decimal import Decimal
 
@@ -15,8 +16,25 @@ from apps.audit.services import audit_log
 from apps.documents.models import PrivateDocument
 from apps.invoices.pdf import render_invoice_pdf
 from apps.invoices.selectors import INVOICE_ISSUE_PERMISSIONS, INVOICE_SCOPE_PERMISSIONS, INVOICE_VOID_PERMISSIONS
-from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceRecord, InvoiceSequence, InvoiceStatusHistory
+from apps.invoices.models import (
+    InvoiceLine,
+    InvoicePaymentApplication,
+    InvoiceRecord,
+    InvoiceSequence,
+    InvoiceStatusHistory,
+)
 from apps.sales.models import SalePayment, SaleRecord
+
+logger = logging.getLogger(__name__)
+
+
+def _delete_generated_pdf(storage, name: str) -> None:
+    if not name:
+        return
+    try:
+        storage.delete(name)
+    except Exception as exc:  # noqa: BLE001 - cleanup must not mask the original failure
+        logger.warning("No se pudo limpiar un PDF de factura incompleto (%s).", exc.__class__.__name__)
 
 
 def _money(value) -> Decimal:
@@ -75,7 +93,9 @@ def next_invoice_number(*, branch, invoice_type=InvoiceRecord.InvoiceType.INVOIC
         InvoiceRecord.InvoiceType.RECEIPT: "REC",
         InvoiceRecord.InvoiceType.CREDIT_NOTE: "NC",
     }.get(invoice_type, "FAC")
-    sequence, _ = InvoiceSequence.objects.select_for_update().get_or_create(branch=branch, prefix=prefix, defaults={"next_number": 1, "padding": 6})
+    sequence, _ = InvoiceSequence.objects.select_for_update().get_or_create(
+        branch=branch, prefix=prefix, defaults={"next_number": 1, "padding": 6}
+    )
     number = sequence.build_number()
     sequence.next_number += 1
     sequence.save(update_fields=["next_number", "updated_at"])
@@ -99,7 +119,9 @@ def recalculate_invoice_totals(invoice: InvoiceRecord) -> InvoiceRecord:
     invoice.discount_total = _money(discount_total)
     invoice.tax_total = _money(line_tax)
     invoice.total = _money(line_total)
-    invoice.amount_paid = _money(invoice.payment_applications.aggregate(total=Sum("amount"))["total"] or Decimal("0.00"))
+    invoice.amount_paid = _money(
+        invoice.payment_applications.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    )
     invoice.balance_due = max(_money(invoice.total) - _money(invoice.amount_paid), Decimal("0.00"))
     if invoice.status in {InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID}:
         if invoice.balance_due == 0 and invoice.total > 0:
@@ -108,12 +130,25 @@ def recalculate_invoice_totals(invoice: InvoiceRecord) -> InvoiceRecord:
             invoice.status = InvoiceRecord.Status.PARTIAL
         else:
             invoice.status = InvoiceRecord.Status.ISSUED
-    invoice.save(update_fields=["subtotal", "discount_total", "tax_total", "total", "amount_paid", "balance_due", "status", "updated_at"])
+    invoice.save(
+        update_fields=[
+            "subtotal",
+            "discount_total",
+            "tax_total",
+            "total",
+            "amount_paid",
+            "balance_due",
+            "status",
+            "updated_at",
+        ]
+    )
     return invoice
 
 
 @transaction.atomic
-def create_invoice_from_sale(*, actor, sale: SaleRecord, invoice_type: str, issue_date, due_date=None, notes="", internal_notes="") -> InvoiceRecord:
+def create_invoice_from_sale(
+    *, actor, sale: SaleRecord, invoice_type: str, issue_date, due_date=None, notes="", internal_notes=""
+) -> InvoiceRecord:
     _require_invoice_branch_access(actor=actor, branch=sale.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if sale.status not in {SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED}:
         raise ValidationError("Solo se puede facturar una operación aprobada, reservada o vendida.")
@@ -140,7 +175,8 @@ def create_invoice_from_sale(*, actor, sale: SaleRecord, invoice_type: str, issu
     if sale.vehicle:
         InvoiceLine.objects.create(
             invoice=invoice,
-            description=f"Vehículo {sale.vehicle.brand.name} {sale.vehicle.model.name} {sale.vehicle.year} · Código {sale.vehicle.internal_code}" + (f" · VIN {sale.vehicle.vin}" if sale.vehicle.vin else ""),
+            description=f"Vehículo {sale.vehicle.brand.name} {sale.vehicle.model.name} {sale.vehicle.year} · Código {sale.vehicle.internal_code}"
+            + (f" · VIN {sale.vehicle.vin}" if sale.vehicle.vin else ""),
             quantity=Decimal("1.00"),
             unit_price=sale.vehicle_price,
             discount_amount=sale.vehicle_discount,
@@ -156,7 +192,9 @@ def create_invoice_from_sale(*, actor, sale: SaleRecord, invoice_type: str, issu
             tax_rate=sale.tax_rate,
             source_sale_line=sale_line,
         )
-    create_status_history(invoice=invoice, new=invoice.status, actor=actor, note="Factura creada desde operación comercial")
+    create_status_history(
+        invoice=invoice, new=invoice.status, actor=actor, note="Factura creada desde operación comercial"
+    )
     recalculate_invoice_totals(invoice)
     audit_log(user=actor, action="invoices.create_from_sale", target=invoice, after=_invoice_snapshot(invoice))
     return invoice
@@ -173,7 +211,12 @@ def add_invoice_line(*, actor, invoice: InvoiceRecord, form) -> InvoiceLine:
     line.full_clean()
     line.save()
     recalculate_invoice_totals(invoice)
-    audit_log(user=actor, action="invoices.line_add", target=invoice, after={"description": line.description, "line_total": str(line.line_total)})
+    audit_log(
+        user=actor,
+        action="invoices.line_add",
+        target=invoice,
+        after={"description": line.description, "line_total": str(line.line_total)},
+    )
     return line
 
 
@@ -189,7 +232,9 @@ def issue_invoice(*, actor, invoice: InvoiceRecord, note="") -> InvoiceRecord:
     invoice.issued_at = timezone.now()
     invoice.full_clean()
     invoice.save(update_fields=["status", "issued_by", "issued_at", "updated_at"])
-    create_status_history(invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=note or "Factura emitida")
+    create_status_history(
+        invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=note or "Factura emitida"
+    )
     audit_log(user=actor, action="invoices.issue", target=invoice, before=before, after=_invoice_snapshot(invoice))
     apply_confirmed_sale_payments(actor=actor, invoice=invoice, note="Aplicación automática al emitir")
     document = ensure_invoice_pdf(actor=actor, invoice=invoice)
@@ -215,8 +260,9 @@ def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> Priva
     """Create the single private PDF artifact for an invoice and reuse it thereafter."""
     InvoiceRecord.objects.select_for_update().only("pk").get(pk=invoice.pk)
     locked = (
-        InvoiceRecord.objects
-        .select_related("company", "branch", "customer", "sale", "sale__vehicle", "linked_document")
+        InvoiceRecord.objects.select_related(
+            "company", "branch", "customer", "sale", "sale__vehicle", "linked_document"
+        )
         .prefetch_related("lines")
         .get(pk=invoice.pk)
     )
@@ -258,18 +304,23 @@ def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> Priva
         extension=".pdf",
         uploaded_by=actor if getattr(actor, "is_authenticated", False) else None,
     )
-    document.file.save(filename, ContentFile(payload), save=False)
-    document.save()
-    locked.linked_document = document
-    locked.save(update_fields=["linked_document", "updated_at"])
+    try:
+        document.file.save(filename, ContentFile(payload), save=False)
+        document.save()
+        locked.linked_document = document
+        locked.save(update_fields=["linked_document", "updated_at"])
+        audit_log(
+            user=actor,
+            action="invoices.pdf.create",
+            target=locked,
+            customer=locked.customer,
+            metadata={"document_id": document.pk, "file_hash": digest, "size_bytes": len(payload)},
+        )
+    except Exception:
+        _delete_generated_pdf(document.file.storage, document.file.name)
+        invoice.linked_document = None
+        raise
     invoice.linked_document = document
-    audit_log(
-        user=actor,
-        action="invoices.pdf.create",
-        target=locked,
-        customer=locked.customer,
-        metadata={"document_id": document.pk, "file_hash": digest, "size_bytes": len(payload)},
-    )
     return document
 
 
@@ -293,8 +344,15 @@ def apply_payment(*, actor, invoice: InvoiceRecord, amount, sale_payment=None, n
     previous = invoice.status
     recalculate_invoice_totals(invoice)
     if invoice.status != previous:
-        create_status_history(invoice=invoice, previous=previous, new=invoice.status, actor=actor, note="Estado actualizado por pago")
-    audit_log(user=actor, action="invoices.payment_apply", target=invoice, after={"amount": str(amount), "balance_due": str(invoice.balance_due)})
+        create_status_history(
+            invoice=invoice, previous=previous, new=invoice.status, actor=actor, note="Estado actualizado por pago"
+        )
+    audit_log(
+        user=actor,
+        action="invoices.payment_apply",
+        target=invoice,
+        after={"amount": str(amount), "balance_due": str(invoice.balance_due)},
+    )
     return app
 
 
@@ -304,13 +362,25 @@ def apply_confirmed_sale_payments(*, actor, invoice: InvoiceRecord, note=""):
     if not invoice.sale_id:
         return []
     created = []
-    applied_payment_ids = set(invoice.payment_applications.exclude(sale_payment__isnull=True).values_list("sale_payment_id", flat=True))
-    for payment in invoice.sale.payments.filter(status=SalePayment.Status.CONFIRMED).exclude(id__in=applied_payment_ids):
+    applied_payment_ids = set(
+        invoice.payment_applications.exclude(sale_payment__isnull=True).values_list("sale_payment_id", flat=True)
+    )
+    for payment in invoice.sale.payments.filter(status=SalePayment.Status.CONFIRMED).exclude(
+        id__in=applied_payment_ids
+    ):
         invoice.refresh_from_db()
         if invoice.balance_due <= 0:
             break
         amount = min(_money(payment.amount), _money(invoice.balance_due))
-        created.append(apply_payment(actor=actor, invoice=invoice, amount=amount, sale_payment=payment, notes=note or "Pago comercial confirmado"))
+        created.append(
+            apply_payment(
+                actor=actor,
+                invoice=invoice,
+                amount=amount,
+                sale_payment=payment,
+                notes=note or "Pago comercial confirmado",
+            )
+        )
     return created
 
 

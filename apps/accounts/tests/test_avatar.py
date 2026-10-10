@@ -106,7 +106,12 @@ def test_upload_saves_local_file_and_provider(client, django_user_model, media_r
 
 
 @pytest.mark.django_db
-def test_replacement_removes_previous_file(client, django_user_model, media_root):
+def test_replacement_removes_previous_file(
+    client,
+    django_user_model,
+    media_root,
+    django_capture_on_commit_callbacks,
+):
     user = django_user_model.objects.create_user(username="ana", email="ana@example.com", password="VinovaTest2026*")
     client.force_login(user)
 
@@ -114,7 +119,8 @@ def test_replacement_removes_previous_file(client, django_user_model, media_root
     user.refresh_from_db()
     first_name = user.avatar.name
 
-    client.post(reverse("accounts:avatar_update"), {"avatar": png_upload(content=png_bytes(color=(9, 9, 9)))})
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post(reverse("accounts:avatar_update"), {"avatar": png_upload(content=png_bytes(color=(9, 9, 9)))})
     user.refresh_from_db()
 
     assert user.avatar.name != first_name
@@ -145,7 +151,12 @@ def test_avatar_requires_authentication(client):
 
 
 @pytest.mark.django_db
-def test_delete_avatar_removes_file(client, django_user_model, media_root):
+def test_delete_avatar_removes_file(
+    client,
+    django_user_model,
+    media_root,
+    django_capture_on_commit_callbacks,
+):
     user = django_user_model.objects.create_user(username="ana", email="ana@example.com", password="VinovaTest2026*")
     client.force_login(user)
     client.post(reverse("accounts:avatar_update"), {"avatar": png_upload()})
@@ -153,13 +164,62 @@ def test_delete_avatar_removes_file(client, django_user_model, media_root):
     stored = avatar_storage
     name = user.avatar.name
 
-    response = client.post(reverse("accounts:avatar_delete"))
+    with django_capture_on_commit_callbacks(execute=True):
+        response = client.post(reverse("accounts:avatar_delete"))
 
     assert response.status_code == 302
     user.refresh_from_db()
     assert not user.avatar
     assert user.avatar_provider == "local"
     assert not stored.exists(name)
+
+
+@pytest.mark.django_db
+def test_failed_avatar_update_cleans_new_storage_object(client, django_user_model, media_root, monkeypatch):
+    user = django_user_model.objects.create_user(username="avatar-fail", email="avatar-fail@example.com", password="x")
+    client.force_login(user)
+    original_save = django_user_model.save
+
+    def fail_after_file_save(instance, *args, **kwargs):
+        if "avatar" in (kwargs.get("update_fields") or ()):
+            if instance.avatar and not instance.avatar._committed:
+                instance.avatar.save(instance.avatar.name, instance.avatar.file, save=False)
+            raise RuntimeError("database unavailable")
+        return original_save(instance, *args, **kwargs)
+
+    monkeypatch.setattr(django_user_model, "save", fail_after_file_save)
+    response = client.post(reverse("accounts:avatar_update"), {"avatar": png_upload()})
+
+    assert response.status_code == 302
+    user.refresh_from_db()
+    assert not user.avatar
+    assert not [path for path in media_root.rglob("*") if path.is_file()]
+
+
+@pytest.mark.django_db
+def test_failed_avatar_delete_keeps_database_reference_and_file(client, django_user_model, media_root, monkeypatch):
+    user = django_user_model.objects.create_user(
+        username="avatar-delete-fail", email="avatar-delete-fail@example.com", password="x"
+    )
+    client.force_login(user)
+    client.post(reverse("accounts:avatar_update"), {"avatar": png_upload()})
+    user.refresh_from_db()
+    old_name = user.avatar.name
+    storage = user.avatar.storage
+    original_save = django_user_model.save
+
+    def fail_avatar_save(instance, *args, **kwargs):
+        if "avatar" in (kwargs.get("update_fields") or ()):
+            raise RuntimeError("database unavailable")
+        return original_save(instance, *args, **kwargs)
+
+    monkeypatch.setattr(django_user_model, "save", fail_avatar_save)
+    response = client.post(reverse("accounts:avatar_delete"))
+
+    assert response.status_code == 302
+    user.refresh_from_db()
+    assert user.avatar.name == old_name
+    assert storage.exists(old_name)
 
 
 @pytest.mark.django_db
@@ -193,7 +253,9 @@ def test_profile_renders_avatar_image_and_fallback(client, django_user_model, me
 
 @pytest.mark.django_db
 def test_avatar_rendered_in_staff_and_public_navbars(client, django_user_model, media_root):
-    user = django_user_model.objects.create_superuser(username="root", email="root@example.com", password="VinovaTest2026*")
+    user = django_user_model.objects.create_superuser(
+        username="root", email="root@example.com", password="VinovaTest2026*"
+    )
     client.force_login(user)
     client.post(reverse("accounts:avatar_update"), {"avatar": png_upload()})
     user.refresh_from_db()
@@ -323,7 +385,13 @@ def test_cloudinary_backend_used_when_sdk_and_credentials_present(settings, monk
         backend.delete(name)
         assert not backend.exists(name)
     finally:
-        for module in ("cloudinary", "cloudinary.uploader", "cloudinary.utils", "cloudinary.exceptions", "cloudinary.api"):
+        for module in (
+            "cloudinary",
+            "cloudinary.uploader",
+            "cloudinary.utils",
+            "cloudinary.exceptions",
+            "cloudinary.api",
+        ):
             sys.modules.pop(module, None)
 
 
@@ -369,7 +437,9 @@ def test_cloudinary_failure_is_controlled_and_keeps_previous_avatar(
     uploader.upload.failure = True
     avatar_storage.reset()
 
-    response = client.post(reverse("accounts:avatar_update"), {"avatar": png_upload(content=png_bytes(color=(3, 4, 5)))})
+    response = client.post(
+        reverse("accounts:avatar_update"), {"avatar": png_upload(content=png_bytes(color=(3, 4, 5)))}
+    )
 
     assert response.status_code == 302
     user.refresh_from_db()

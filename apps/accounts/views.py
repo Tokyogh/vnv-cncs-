@@ -41,7 +41,13 @@ from apps.accounts.forms import (
     VinovaLoginForm,
 )
 from apps.accounts.models import ClientInvitation, User, UserRole
-from apps.accounts.selectors import active_user_roles_for, manageable_users_queryset, user_detail_queryset, user_list_queryset, visible_user_roles_for
+from apps.accounts.selectors import (
+    active_user_roles_for,
+    manageable_users_queryset,
+    user_detail_queryset,
+    user_list_queryset,
+    visible_user_roles_for,
+)
 from apps.accounts.services import (
     assign_role_to_user,
     create_internal_user,
@@ -59,11 +65,23 @@ from apps.enterprise.selectors import get_primary_company, get_public_settings
 logger = logging.getLogger(__name__)
 
 
+def _delete_avatar_file(storage, name: str, *, context: str) -> None:
+    if not name:
+        return
+    try:
+        storage.delete(name)
+    except Exception as exc:  # noqa: BLE001 - cleanup is best effort
+        logger.warning("No se pudo limpiar el avatar %s (%s).", context, exc.__class__.__name__)
+
+
 def _profile_route_for(user):
-    if user.has_perm_code("portal.access") and Customer.objects.filter(
-        account=user,
-        is_deleted=False,
-    ).exists():
+    if (
+        user.has_perm_code("portal.access")
+        and Customer.objects.filter(
+            account=user,
+            is_deleted=False,
+        ).exists()
+    ):
         return "portal:profile"
     return "accounts:profile"
 
@@ -204,8 +222,6 @@ class VinovaPasswordResetCompleteView(PasswordResetCompleteView):
     template_name = "accounts/password_reset_complete.html"
 
 
-
-
 class UserProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile.html"
 
@@ -241,16 +257,17 @@ class AvatarUpdateView(LoginRequiredMixin, View):
             with transaction.atomic():
                 user.save(update_fields=["avatar", "avatar_provider"])
         except Exception as exc:  # noqa: BLE001 - proveedor externo no debe romper la vista
+            failed_name = user.avatar.name if user.avatar else None
+            failed_storage = user.avatar.storage if user.avatar else None
+            if failed_storage and failed_name and failed_name != old_name:
+                _delete_avatar_file(failed_storage, failed_name, context="nuevo")
             logger.warning("Falló la actualización del avatar (%s).", exc.__class__.__name__)
             user.refresh_from_db(fields=["avatar", "avatar_provider"])
             messages.error(request, "No se pudo guardar la fotografía. Inténtalo nuevamente más tarde.")
             return redirect(_profile_route_for(request.user))
 
         if old_name and old_name != user.avatar.name:
-            try:
-                old_storage.delete(old_name)
-            except Exception as exc:  # noqa: BLE001 - la foto nueva ya quedó persistida
-                logger.warning("No se pudo limpiar el avatar anterior (%s).", exc.__class__.__name__)
+            transaction.on_commit(lambda: _delete_avatar_file(old_storage, old_name, context="anterior"))
 
         messages.success(request, "Fotografía de perfil actualizada.")
         return redirect(_profile_route_for(request.user))
@@ -263,15 +280,19 @@ class AvatarDeleteView(LoginRequiredMixin, View):
             messages.info(request, "No tienes una fotografía de perfil registrada.")
             return redirect(_profile_route_for(request.user))
 
+        old_name = user.avatar.name
+        old_storage = user.avatar.storage
         try:
             with transaction.atomic():
-                user.delete_avatar()
+                user.avatar = ""
+                user.avatar_provider = user.AvatarProvider.LOCAL
                 user.save(update_fields=["avatar", "avatar_provider"])
         except Exception as exc:  # noqa: BLE001 - proveedor externo no debe romper la vista
             logger.warning("Falló la eliminación del avatar (%s).", exc.__class__.__name__)
             user.refresh_from_db(fields=["avatar", "avatar_provider"])
             messages.error(request, "No se pudo eliminar la fotografía. Inténtalo nuevamente más tarde.")
             return redirect(_profile_route_for(request.user))
+        transaction.on_commit(lambda: _delete_avatar_file(old_storage, old_name, context="eliminado"))
         messages.success(request, "Fotografía de perfil eliminada.")
         return redirect(_profile_route_for(request.user))
 

@@ -11,19 +11,26 @@ from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
 from apps.documents.selectors import allowed_document_branch_ids, private_documents_queryset
-from apps.documents.services import archive_private_document, create_private_document, create_reusable_asset, register_document_download
+from apps.documents.services import (
+    archive_private_document,
+    create_private_document,
+    create_reusable_asset,
+    register_document_download,
+    update_private_document,
+    update_reusable_asset,
+)
 
 TRAVERSAL_ATTEMPT = "../../../../etc/secret.pdf"
 
 
 def _context(django_user_model):
     company = Company.objects.create(legal_name="Docs S.A.", commercial_name="Docs", ruc="1799999999002")
-    branches = [
-        Branch.objects.create(company=company, name=f"Sede {i}", code=f"DOC-{i}", city="Quito") for i in (1, 2)
-    ]
+    branches = [Branch.objects.create(company=company, name=f"Sede {i}", code=f"DOC-{i}", city="Quito") for i in (1, 2)]
     perm_view = PermissionCode.objects.create(module="documents", code="documents.view", name="Ver docs")
     perm_manage = PermissionCode.objects.create(module="documents", code="documents.manage", name="Gestionar docs")
-    perm_download = PermissionCode.objects.create(module="documents", code="documents.download_private", name="Descargar docs")
+    perm_download = PermissionCode.objects.create(
+        module="documents", code="documents.download_private", name="Descargar docs"
+    )
     return company, branches, perm_view, perm_manage, perm_download
 
 
@@ -63,12 +70,39 @@ def _private_document(*, branch, user, filename="contrato.pdf", category=None, t
     return create_private_document(actor=user, form=form)
 
 
+def _private_document_update_form(*, document, user, filename):
+    from apps.documents.forms import PrivateDocumentForm
+
+    form = PrivateDocumentForm(
+        data={
+            "title": document.title,
+            "document_type": document.document_type,
+            "category": document.category_id or "",
+            "branch": document.branch_id or "",
+            "status": document.status,
+            "customer": document.customer_id or "",
+            "vehicle": document.vehicle_id or "",
+            "sale": document.sale_id or "",
+            "expires_at": document.expires_at or "",
+            "is_confidential": document.is_confidential,
+            "notes": document.notes,
+        },
+        files={"file": SimpleUploadedFile(filename, b"%PDF-1.4 replacement", content_type="application/pdf")},
+        instance=document,
+        user=user,
+    )
+    assert form.is_valid(), form.errors
+    return form
+
+
 @pytest.mark.django_db
 def test_extension_allowlist_blocks_dangerous_upload(django_user_model):
     company, branches, *_ = _context(django_user_model)
     category = _category()
     for bad in ("malware.exe", "shell.php", "x.html", "evil.js", "payload.svg"):
-        doc = PrivateDocument(title="P", document_type=PrivateDocument.DocumentType.CONTRACT, branch=branches[0], category=category)
+        doc = PrivateDocument(
+            title="P", document_type=PrivateDocument.DocumentType.CONTRACT, branch=branches[0], category=category
+        )
         with pytest.raises(ValidationError):
             doc.file = SimpleUploadedFile(bad, b"x")
             doc.full_clean()
@@ -77,7 +111,9 @@ def test_extension_allowlist_blocks_dangerous_upload(django_user_model):
 @pytest.mark.django_db
 def test_upload_size_limit_enforced(django_user_model, settings):
     company, branches, *_ = _context(django_user_model)
-    doc = PrivateDocument(title="P", document_type=PrivateDocument.DocumentType.CONTRACT, branch=branches[0], category=_category())
+    doc = PrivateDocument(
+        title="P", document_type=PrivateDocument.DocumentType.CONTRACT, branch=branches[0], category=_category()
+    )
     oversized = SimpleUploadedFile("grande.pdf", b"x" * (settings.VINOVA_MAX_UPLOAD_MB * 1024 * 1024 + 1))
     with pytest.raises(ValidationError):
         doc.file = oversized
@@ -177,6 +213,129 @@ def test_reusable_asset_upload_validation(django_user_model):
     asset = create_reusable_asset(actor=manager, form=form)
     assert ".." not in str(asset.file.name)
     assert asset.file_hash == "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6"
+
+
+@pytest.mark.django_db
+def test_reusable_asset_replacement_removes_old_file_after_commit(
+    django_user_model,
+    django_capture_on_commit_callbacks,
+):
+    from apps.documents.forms import ReusableAssetForm
+
+    _, branches, perm_manage, *_ = _context(django_user_model)
+    manager = _branch_user(django_user_model, branch=branches[0], perms=[perm_manage])
+    create_form = ReusableAssetForm(
+        data={
+            "title": "Logo",
+            "asset_type": ReusableAsset.AssetType.BRAND_LOGO,
+            "visibility": ReusableAsset.Visibility.INTERNAL,
+            "branch": branches[0].pk,
+            "is_active": True,
+        },
+        files={"file": SimpleUploadedFile("logo.png", b"\x89PNG\r\n\x1a\n", content_type="image/png")},
+        user=manager,
+    )
+    assert create_form.is_valid(), create_form.errors
+    asset = create_reusable_asset(actor=manager, form=create_form)
+    old_name = asset.file.name
+    storage = asset.file.storage
+    update_form = ReusableAssetForm(
+        data={
+            "title": "Logo actualizado",
+            "asset_type": asset.asset_type,
+            "visibility": asset.visibility,
+            "branch": asset.branch_id,
+            "is_active": True,
+        },
+        files={"file": SimpleUploadedFile("logo-new.png", b"\x89PNG\r\n\x1a\nnew", content_type="image/png")},
+        instance=asset,
+        user=manager,
+    )
+    assert update_form.is_valid(), update_form.errors
+
+    with django_capture_on_commit_callbacks(execute=True):
+        updated = update_reusable_asset(actor=manager, asset=asset, form=update_form)
+
+    assert updated.file.name != old_name
+    assert storage.exists(updated.file.name)
+    assert not storage.exists(old_name)
+
+
+@pytest.mark.django_db
+def test_private_document_create_cleans_file_when_audit_fails(django_user_model, monkeypatch):
+    _, branches, perm_manage, *_ = _context(django_user_model)
+    manager = _branch_user(django_user_model, branch=branches[0], perms=[perm_manage])
+
+    from apps.documents.forms import PrivateDocumentForm
+
+    form = PrivateDocumentForm(
+        data={
+            "title": "Contrato fallido",
+            "document_type": PrivateDocument.DocumentType.CONTRACT,
+            "branch": branches[0].pk,
+            "status": PrivateDocument.Status.ACTIVE,
+            "is_confidential": True,
+        },
+        files={"file": SimpleUploadedFile("fallido.pdf", b"%PDF-1.4 failed", content_type="application/pdf")},
+        user=manager,
+    )
+    assert form.is_valid(), form.errors
+
+    def fail_audit(**kwargs):
+        raise RuntimeError("audit unavailable")
+
+    monkeypatch.setattr("apps.documents.services.audit_log", fail_audit)
+    with pytest.raises(RuntimeError, match="audit unavailable"):
+        create_private_document(actor=manager, form=form)
+
+    assert not form.instance.file.storage.exists(form.instance.file.name)
+    assert not PrivateDocument.objects.filter(title="Contrato fallido").exists()
+
+
+@pytest.mark.django_db
+def test_private_document_replacement_removes_old_file_after_commit(
+    django_user_model,
+    django_capture_on_commit_callbacks,
+):
+    _, branches, perm_manage, *_ = _context(django_user_model)
+    manager = _branch_user(django_user_model, branch=branches[0], perms=[perm_manage])
+    document = _private_document(branch=branches[0], user=manager, filename="original.pdf")
+    old_name = document.file.name
+    storage = document.file.storage
+    form = _private_document_update_form(document=document, user=manager, filename="nuevo.pdf")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        updated = update_private_document(actor=manager, document=document, form=form)
+
+    assert updated.file.name != old_name
+    assert storage.exists(updated.file.name)
+    assert not storage.exists(old_name)
+
+
+@pytest.mark.django_db
+def test_private_document_replacement_failure_keeps_old_and_cleans_new(
+    django_user_model,
+    monkeypatch,
+):
+    _, branches, perm_manage, *_ = _context(django_user_model)
+    manager = _branch_user(django_user_model, branch=branches[0], perms=[perm_manage])
+    document = _private_document(branch=branches[0], user=manager, filename="original-failure.pdf")
+    old_name = document.file.name
+    storage = document.file.storage
+    form = _private_document_update_form(document=document, user=manager, filename="fallo-reemplazo.pdf")
+
+    def fail_audit(**kwargs):
+        raise RuntimeError("audit unavailable")
+
+    monkeypatch.setattr("apps.documents.services.audit_log", fail_audit)
+    with pytest.raises(RuntimeError, match="audit unavailable"):
+        update_private_document(actor=manager, document=document, form=form)
+    failed_name = document.file.name
+
+    document.refresh_from_db()
+    assert document.file.name == old_name
+    assert storage.exists(old_name)
+    assert not storage.exists(failed_name)
 
 
 @pytest.mark.django_db

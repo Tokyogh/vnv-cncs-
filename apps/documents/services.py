@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from pathlib import Path
 
 from django.db import transaction
@@ -8,6 +9,23 @@ from django.utils import timezone
 
 from apps.audit.services import audit_log
 from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
+
+logger = logging.getLogger(__name__)
+
+
+def _delete_storage_object(storage, name: str, *, context: str) -> None:
+    """Best-effort cleanup without exposing provider details or credentials."""
+    if not name:
+        return
+    try:
+        storage.delete(name)
+    except Exception as exc:  # noqa: BLE001 - cleanup must not mask the original operation
+        logger.warning("No se pudo limpiar un archivo de %s (%s).", context, exc.__class__.__name__)
+
+
+def _cleanup_replaced_file(*, storage, old_name: str, new_name: str, context: str) -> None:
+    if old_name and old_name != new_name:
+        transaction.on_commit(lambda: _delete_storage_object(storage, old_name, context=context))
 
 
 def _uploaded_file_metadata(uploaded_file):
@@ -71,21 +89,43 @@ def create_reusable_asset(*, actor, form) -> ReusableAsset:
     for key, value in metadata.items():
         setattr(asset, key, value)
     asset.uploaded_by = actor if getattr(actor, "is_authenticated", False) else None
-    asset.save()
-    audit_log(user=actor, action="documents.asset.create", target=asset, after=_asset_snapshot(asset))
+    try:
+        asset.save()
+        audit_log(user=actor, action="documents.asset.create", target=asset, after=_asset_snapshot(asset))
+    except Exception:
+        _delete_storage_object(asset.file.storage, asset.file.name, context="recurso nuevo")
+        raise
     return asset
 
 
 @transaction.atomic
 def update_reusable_asset(*, actor, asset: ReusableAsset, form) -> ReusableAsset:
-    before = _asset_snapshot(asset)
+    persisted = ReusableAsset.objects.select_for_update().get(pk=asset.pk)
+    before = _asset_snapshot(persisted)
+    old_name = persisted.file.name
+    old_storage = persisted.file.storage
     asset = form.save(commit=False)
-    if form.cleaned_data.get("file"):
+    replacement = form.cleaned_data.get("file") if "file" in form.changed_data else None
+    if replacement:
         metadata = _uploaded_file_metadata(form.cleaned_data.get("file"))
         for key, value in metadata.items():
             setattr(asset, key, value)
-    asset.save()
-    audit_log(user=actor, action="documents.asset.update", target=asset, before=before, after=_asset_snapshot(asset))
+    try:
+        asset.save()
+        audit_log(
+            user=actor, action="documents.asset.update", target=asset, before=before, after=_asset_snapshot(asset)
+        )
+    except Exception:
+        if replacement and asset.file.name != old_name:
+            _delete_storage_object(asset.file.storage, asset.file.name, context="recurso reemplazado")
+        raise
+    if replacement:
+        _cleanup_replaced_file(
+            storage=old_storage,
+            old_name=old_name,
+            new_name=asset.file.name,
+            context="recurso anterior",
+        )
     return asset
 
 
@@ -94,7 +134,13 @@ def archive_reusable_asset(*, actor, asset: ReusableAsset) -> ReusableAsset:
     before = _asset_snapshot(asset)
     asset.is_active = False
     asset.soft_delete()
-    audit_log(user=actor, action="documents.asset.archive", target=asset, before=before, after={"is_deleted": True, "is_active": False})
+    audit_log(
+        user=actor,
+        action="documents.asset.archive",
+        target=asset,
+        before=before,
+        after={"is_deleted": True, "is_active": False},
+    )
     return asset
 
 
@@ -105,36 +151,66 @@ def create_private_document(*, actor, form) -> PrivateDocument:
     for key, value in metadata.items():
         setattr(document, key, value)
     document.uploaded_by = actor if getattr(actor, "is_authenticated", False) else None
-    document.save()
-    audit_log(user=actor, action="documents.private.create", target=document, after=_document_snapshot(document))
+    try:
+        document.save()
+        audit_log(user=actor, action="documents.private.create", target=document, after=_document_snapshot(document))
+    except Exception:
+        _delete_storage_object(document.file.storage, document.file.name, context="documento nuevo")
+        raise
     if document.customer_id and document.document_type != PrivateDocument.DocumentType.INVOICE:
         from apps.notifications.services import schedule_customer_event_notification
 
-        schedule_customer_event_notification(
-            customer=document.customer,
-            title=f"Nuevo documento: {document.title}",
-            body="Se publicó un nuevo documento privado en tu expediente.",
-            message_type="document",
-            dedup_key=f"document:{document.pk}:published",
-            actor=actor,
-            branch=document.branch,
-            related_vehicle=document.vehicle,
-            related_sale=document.sale,
-            related_document=document,
-        )
+        try:
+            schedule_customer_event_notification(
+                customer=document.customer,
+                title=f"Nuevo documento: {document.title}",
+                body="Se publicó un nuevo documento privado en tu expediente.",
+                message_type="document",
+                dedup_key=f"document:{document.pk}:published",
+                actor=actor,
+                branch=document.branch,
+                related_vehicle=document.vehicle,
+                related_sale=document.sale,
+                related_document=document,
+            )
+        except Exception:
+            _delete_storage_object(document.file.storage, document.file.name, context="documento nuevo")
+            raise
     return document
 
 
 @transaction.atomic
 def update_private_document(*, actor, document: PrivateDocument, form) -> PrivateDocument:
-    before = _document_snapshot(document)
+    persisted = PrivateDocument.objects.select_for_update().get(pk=document.pk)
+    before = _document_snapshot(persisted)
+    old_name = persisted.file.name
+    old_storage = persisted.file.storage
     document = form.save(commit=False)
-    if form.cleaned_data.get("file"):
+    replacement = form.cleaned_data.get("file") if "file" in form.changed_data else None
+    if replacement:
         metadata = _uploaded_file_metadata(form.cleaned_data.get("file"))
         for key, value in metadata.items():
             setattr(document, key, value)
-    document.save()
-    audit_log(user=actor, action="documents.private.update", target=document, before=before, after=_document_snapshot(document))
+    try:
+        document.save()
+        audit_log(
+            user=actor,
+            action="documents.private.update",
+            target=document,
+            before=before,
+            after=_document_snapshot(document),
+        )
+    except Exception:
+        if replacement and document.file.name != old_name:
+            _delete_storage_object(document.file.storage, document.file.name, context="documento reemplazado")
+        raise
+    if replacement:
+        _cleanup_replaced_file(
+            storage=old_storage,
+            old_name=old_name,
+            new_name=document.file.name,
+            context="documento anterior",
+        )
     return document
 
 
@@ -145,7 +221,13 @@ def archive_private_document(*, actor, document: PrivateDocument) -> PrivateDocu
     document.is_deleted = True
     document.deleted_at = timezone.now()
     document.save(update_fields=["status", "is_deleted", "deleted_at", "updated_at"])
-    audit_log(user=actor, action="documents.private.archive", target=document, before=before, after={"status": document.status, "is_deleted": True})
+    audit_log(
+        user=actor,
+        action="documents.private.archive",
+        target=document,
+        before=before,
+        after={"status": document.status, "is_deleted": True},
+    )
     return document
 
 
@@ -178,5 +260,10 @@ def register_asset_download(*, actor, asset: ReusableAsset, customer=None) -> Re
 @transaction.atomic
 def create_document_category(*, actor, form) -> DocumentCategory:
     category = form.save()
-    audit_log(user=actor, action="documents.category.create", target=category, after={"name": category.name, "scope": category.scope})
+    audit_log(
+        user=actor,
+        action="documents.category.create",
+        target=category,
+        after={"name": category.name, "scope": category.scope},
+    )
     return category
