@@ -16,6 +16,12 @@ from apps.sales.models import SaleRecord
 
 
 @pytest.fixture
+def postgresql_only():
+    if connections["default"].vendor != "postgresql":
+        pytest.skip("La prueba de concurrencia requiere locks reales de PostgreSQL.")
+
+
+@pytest.fixture
 def conversion_context(django_user_model):
     company = Company.objects.create(
         legal_name="Conversión Concurrente S.A.",
@@ -57,7 +63,7 @@ def _run_concurrently(*, actor_id, lead_ids, operation):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_same_lead_creates_one_quote_and_one_conversion(conversion_context):
+def test_same_lead_creates_one_quote_and_one_conversion(conversion_context, postgresql_only):
     actor, branch = conversion_context
     lead = Lead.objects.create(
         full_name="Cliente idempotente",
@@ -81,7 +87,7 @@ def test_same_lead_creates_one_quote_and_one_conversion(conversion_context):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_leads_with_same_identity_reuse_customer(conversion_context):
+def test_concurrent_leads_with_same_identity_reuse_customer(conversion_context, postgresql_only):
     actor, branch = conversion_context
     first = Lead.objects.create(
         full_name="Identidad compartida A",
@@ -110,7 +116,7 @@ def test_concurrent_leads_with_same_identity_reuse_customer(conversion_context):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_quotes_receive_distinct_numbers(conversion_context):
+def test_concurrent_quotes_receive_distinct_numbers(conversion_context, postgresql_only):
     actor, branch = conversion_context
     first = Lead.objects.create(full_name="Cotización A", email="quote-a@example.com", branch=branch)
     second = Lead.objects.create(full_name="Cotización B", email="quote-b@example.com", branch=branch)
