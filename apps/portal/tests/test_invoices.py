@@ -185,6 +185,25 @@ def test_client_and_staff_download_same_private_artifact_with_audit(client, invo
 
 
 @pytest.mark.django_db
+def test_missing_invoice_pdf_returns_404_without_false_download_audit(client, invoice_portal_context):
+    user, customer, _, _, staff, company, branch = invoice_portal_context
+    invoice = _invoice(number="FAC-PORTAL-MISSING", customer=customer, company=company, branch=branch)
+    issue_invoice(actor=staff, invoice=invoice)
+    invoice.refresh_from_db()
+    document = invoice.linked_document
+    document.file.storage.delete(document.file.name)
+
+    client.force_login(user)
+    assert client.get(reverse("portal:invoice_download", kwargs={"pk": invoice.pk})).status_code == 404
+    client.force_login(staff)
+    assert client.get(reverse("invoices_internal:pdf_download", kwargs={"pk": invoice.pk})).status_code == 404
+    assert not AuditLog.objects.filter(
+        action="documents.private.download",
+        object_id=str(document.pk),
+    ).exists()
+
+
+@pytest.mark.django_db
 def test_invoice_never_moves_to_another_customer(client, invoice_portal_context):
     user, customer, other_user, other_customer, staff, company, branch = invoice_portal_context
     invoice = _invoice(number="FAC-PORTAL-PERSONAL", customer=customer, company=company, branch=branch)

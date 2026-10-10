@@ -10,6 +10,7 @@ from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from apps.accounts.forms import AvatarUploadForm
 from apps.common.modules import OptionalModuleRequiredMixin
+from apps.documents.downloads import open_private_file_or_404
 from apps.documents.services import register_asset_download, register_document_download
 from apps.invoices.services import ensure_invoice_pdf
 from apps.portal.forms import (
@@ -244,9 +245,10 @@ class PortalPrivateDocumentDownloadView(PortalCustomerRequiredMixin, View):
         document = portal_private_document_detail(customer=self.customer, document_pk=pk)
         if not document.file:
             raise Http404("El documento no tiene archivo asociado.")
+        handle = open_private_file_or_404(document.file, context="documento privado del portal")
         register_document_download(actor=request.user, document=document, customer=self.customer)
         filename = document.original_name or Path(document.file.name).name
-        response = FileResponse(document.file.open("rb"), as_attachment=True, filename=filename)
+        response = FileResponse(handle, as_attachment=True, filename=filename)
         if document.mime_type:
             response["Content-Type"] = document.mime_type
         response["Cache-Control"] = "private, no-store"
@@ -259,9 +261,10 @@ class PortalManualDownloadView(PortalCustomerRequiredMixin, View):
         manual = portal_manual_detail(customer=self.customer, asset_pk=pk)
         if not manual.file:
             raise Http404("El manual no tiene archivo asociado.")
+        handle = open_private_file_or_404(manual.file, context="manual privado del portal")
         register_asset_download(actor=request.user, asset=manual, customer=self.customer)
         filename = manual.original_name or Path(manual.file.name).name
-        response = FileResponse(manual.file.open("rb"), as_attachment=True, filename=filename)
+        response = FileResponse(handle, as_attachment=True, filename=filename)
         if manual.mime_type:
             response["Content-Type"] = manual.mime_type
         response["Cache-Control"] = "private, no-store"
@@ -301,9 +304,10 @@ class PortalInvoiceDownloadView(PortalCustomerRequiredMixin, View):
     def get(self, request, pk):
         invoice = portal_invoice_detail(customer=self.customer, invoice_pk=pk)
         document = ensure_invoice_pdf(actor=request.user, invoice=invoice, customer=self.customer)
+        handle = open_private_file_or_404(document.file, context="PDF de factura del portal")
         register_document_download(actor=request.user, document=document, customer=self.customer)
         filename = document.original_name or Path(document.file.name).name
-        response = FileResponse(document.file.open("rb"), as_attachment=True, filename=filename)
+        response = FileResponse(handle, as_attachment=True, filename=filename)
         response["Content-Type"] = "application/pdf"
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"

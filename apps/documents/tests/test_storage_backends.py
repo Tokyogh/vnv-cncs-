@@ -3,6 +3,8 @@ from __future__ import annotations
 import sys
 import types
 
+import pytest
+from django.core.exceptions import SuspiciousFileOperation
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage, Storage
 
@@ -82,6 +84,17 @@ def test_private_local_storage_save_open_delete(settings, tmp_path):
         assert handle.read() == b"private"
     storage.delete(name)
     assert not storage.exists(name)
+
+
+def test_private_local_storage_rejects_path_traversal(settings, tmp_path):
+    settings.PRIVATE_STORAGE_BACKEND = "local"
+    settings.PRIVATE_STORAGE_ROOT = tmp_path / "private"
+    storage = PrivateMediaStorage()
+
+    with pytest.raises(SuspiciousFileOperation):
+        storage.save("../escape.txt", ContentFile(b"private"))
+
+    assert not (tmp_path / "escape.txt").exists()
 
 
 def test_s3_storage_is_private_signed_and_supports_lifecycle(settings, monkeypatch):

@@ -10,6 +10,7 @@ from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.documents.downloads import open_private_file_or_404
 from apps.documents.services import register_document_download
 from apps.invoices.forms import InvoiceActionForm, InvoiceFromSaleForm, InvoiceLineForm, InvoicePaymentApplicationForm, InvoiceSearchForm
 from apps.invoices.selectors import invoice_detail_queryset, invoice_list_queryset, invoice_metrics, invoice_payments_queryset, ready_sales_for_invoicing_queryset
@@ -200,9 +201,10 @@ class InvoicePdfDownloadView(InvoiceAccessMixin, View):
             document = ensure_invoice_pdf(actor=request.user, invoice=invoice)
         except ValidationError as exc:
             raise Http404(str(exc)) from exc
+        handle = open_private_file_or_404(document.file, context="PDF de factura interna")
         register_document_download(actor=request.user, document=document)
         filename = document.original_name or Path(document.file.name).name
-        response = FileResponse(document.file.open("rb"), as_attachment=True, filename=filename)
+        response = FileResponse(handle, as_attachment=True, filename=filename)
         response["Content-Type"] = "application/pdf"
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"

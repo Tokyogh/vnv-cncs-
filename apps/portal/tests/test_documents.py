@@ -213,3 +213,34 @@ def test_portal_downloads_are_protected_and_audited(client, document_portal_cont
     assert AuditLog.objects.filter(
         user=user, customer=customer, action="documents.asset.download", object_id=str(manual.pk)
     ).exists()
+
+
+@pytest.mark.django_db
+def test_missing_portal_files_return_404_without_false_download_audit(client, document_portal_context):
+    user, customer, _, branch, model, vehicle, _ = document_portal_context
+    document = PrivateDocument.objects.create(
+        title="Documento sin objeto",
+        document_type=PrivateDocument.DocumentType.VEHICLE_DOC,
+        vehicle=vehicle,
+        branch=branch,
+        file=_pdf("objeto-ausente.pdf"),
+    )
+    manual = ReusableAsset.objects.create(
+        title="Manual sin objeto",
+        asset_type=ReusableAsset.AssetType.MANUAL,
+        visibility=ReusableAsset.Visibility.PUBLIC,
+        vehicle_model=model,
+        vehicle_year=2026,
+        file=_pdf("manual-ausente.pdf"),
+    )
+    document.file.storage.delete(document.file.name)
+    manual.file.storage.delete(manual.file.name)
+    client.force_login(user)
+
+    assert client.get(reverse("portal:document_download", kwargs={"pk": document.pk})).status_code == 404
+    assert client.get(reverse("portal:manual_download", kwargs={"pk": manual.pk})).status_code == 404
+    assert not AuditLog.objects.filter(
+        user=user,
+        customer=customer,
+        action__in=("documents.private.download", "documents.asset.download"),
+    ).exists()
