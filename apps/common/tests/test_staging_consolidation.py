@@ -138,6 +138,20 @@ def test_staging_relaxes_only_nginx_login_rate_for_role_matrix():
     assert "configuracion Nginx contiene variables NGINX sin resolver" in entrypoint
 
 
+def test_nginx_validator_replaces_login_rate_placeholders():
+    from scripts.check_nginx_templates import render
+
+    root = Path(__file__).resolve().parents[3]
+    rendered = render(
+        root / "docker/nginx/templates/http.conf.template",
+        validator_version=(1, 30, 0),
+    )
+
+    assert "${NGINX_" not in rendered
+    assert "rate=10r/m" in rendered
+    assert "burst=10" in rendered
+
+
 def test_gunicorn_disables_control_socket_on_read_only_runtime():
     root = Path(__file__).resolve().parents[3]
     config = (root / "config/gunicorn.conf.py").read_text(encoding="utf-8")

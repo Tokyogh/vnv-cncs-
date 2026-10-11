@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 REPLACEMENTS = {
     "${NGINX_SERVER_NAME}": "qa.local",
     "${NGINX_CLIENT_MAX_BODY_SIZE}": "20m",
+    "${NGINX_LOGIN_RATE}": "10r/m",
+    "${NGINX_LOGIN_BURST}": "10",
     "${NGINX_PROXY_READ_TIMEOUT}": "60s",
     "${NGINX_FORWARDED_PROTO}": "http",
 }
