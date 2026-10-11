@@ -2,11 +2,11 @@
 
 ## Estado
 
-Fase actual: integración obligatoria cerrada (B0-B9 y B11).
-Último bloque validado: B11.
-Siguiente acción: ejecutar los gates externos de staging antes del despliegue productivo.
+Fase actual: integración obligatoria y certificación técnica cerradas (B0-B9 y B11).
+Último bloque validado: certificación final posterior a B11.
+Siguiente acción: completar Cloudinary/staging y aprobación visual humana antes de cualquier autorización productiva.
 Bloqueos de código: ninguno.
-Verificaciones externas pendientes: concurrencia focal en PostgreSQL cuando Docker esté disponible, ciclos reales Cloudinary/S3-compatible en staging y smoke/revisión humana del despliegue candidato.
+Verificaciones externas pendientes: ciclo Cloudinary real, configuración/smoke del despliegue candidato y aprobación visual humana. PostgreSQL, POSIX y Nginx quedaron validados en Docker aislado.
 
 ## Pendientes
 
@@ -26,3 +26,4 @@ Verificaciones externas pendientes: concurrencia focal en PostgreSQL cuando Dock
 - **B8:** dashboard transversal con actividad reciente en una consulta, filtros y paginación persistentes, breadcrumbs, estados vacíos, navegación condicional y presupuesto frío de 32 consultas; 34 pruebas portal locales, 7 focales PostgreSQL y 1 recorrido Chromium en móvil/tablet/escritorio superados, incluido contraste AA y gate directo de postventa OFF.
 - **B9:** Cloudinary fijado para avatares y S3-compatible privado conectado con URLs firmadas, cifrado, timeouts y fallback local; readiness consulta proveedores reales, los fallos quedan controlados y existe smoke `check_storage_integrations --live`; 70 pruebas locales relevantes, 39 pruebas focales adicionales y release strict superados, sin migraciones. Los ciclos con credenciales reales quedan explícitamente pendientes en staging.
 - **B11:** cierre integral completado; 2.407 pruebas Django aprobadas y 37 omitidas, con el archivo de tres casos de concurrencia que requiere PostgreSQL excluido de esa ejecución; 32/32 E2E Chromium aprobadas sobre once escenarios, Ruff/check/migraciones limpios y restore drill aislado verificado. Informe y gates externos en `06-cierre-integral.md`.
+- **Certificación final:** gates ejecutables cerrados; PostgreSQL limpio y seis carreras aprobadas, suite Django 2.418/40, E2E Chromium 32/32, continuidad y release verificados. El veredicto permanece **NO PRODUCTION READY** por pendientes externos. Informe en `07-certificacion-final.md`.
