@@ -5,8 +5,8 @@
 {% block portal_content %}
 <div class="portal-vehicle-tabs" data-portal-tabs role="tablist" aria-label="Detalle del vehículo">
   <button id="vehicle-tab-summary" type="button" role="tab" aria-selected="true" aria-controls="vehicle-panel-summary">Resumen</button>
-  <button id="vehicle-tab-history" type="button" role="tab" aria-selected="false" aria-controls="vehicle-panel-history" tabindex="-1">Historial</button>
-  <button id="vehicle-tab-maintenance" type="button" role="tab" aria-selected="false" aria-controls="vehicle-panel-maintenance" tabindex="-1">Mantenimiento</button>
+  {% if portal_modules.post_sales %}<button id="vehicle-tab-history" type="button" role="tab" aria-selected="false" aria-controls="vehicle-panel-history" tabindex="-1">Historial</button>
+  <button id="vehicle-tab-maintenance" type="button" role="tab" aria-selected="false" aria-controls="vehicle-panel-maintenance" tabindex="-1">Mantenimiento</button>{% endif %}
   <button id="vehicle-tab-documents" type="button" role="tab" aria-selected="false" aria-controls="vehicle-panel-documents" tabindex="-1">Documentación</button>
 </div>
 
@@ -39,7 +39,7 @@
   </section>
 </section>
 
-<section id="vehicle-panel-history" role="tabpanel" aria-labelledby="vehicle-tab-history" hidden>
+{% if portal_modules.post_sales %}<section id="vehicle-panel-history" role="tabpanel" aria-labelledby="vehicle-tab-history" hidden>
   <article class="panel-card"><div class="panel-header"><div><h2>Historial de servicios</h2><p>Atenciones finalizadas o canceladas para esta unidad.</p></div></div>
     <div class="portal-service-list">{% for order in vehicle_service_history %}<a class="portal-service-row" href="{% url 'portal:service_detail' order.pk %}"><div><strong>{{ order.number }} · {{ order.description|truncatechars:70 }}</strong><span>{% if order.completed_at %}{{ order.completed_at|date:'d/m/Y' }}{% elif order.cancelled_at %}{{ order.cancelled_at|date:'d/m/Y' }}{% endif %}</span></div><span class="state state-{{ order.status }}">{{ order.get_status_display }}</span></a>{% empty %}<div class="empty-state"><h3>Sin historial</h3><p>No hay servicios registrados para este vehículo.</p></div>{% endfor %}</div>
   </article>
@@ -50,6 +50,7 @@
     <div class="portal-service-list">{% for order in vehicle_upcoming_services %}<a class="portal-service-row" href="{% url 'portal:service_detail' order.pk %}"><div><strong>{{ order.description|truncatechars:70 }}</strong><span>{% if order.scheduled_at %}{{ order.scheduled_at|date:'d/m/Y H:i' }}{% else %}Fecha por confirmar{% endif %}{% if order.next_service_mileage %} · {{ order.next_service_mileage }} km{% endif %}</span></div><span class="state state-{{ order.status }}">{{ order.get_status_display }}</span></a>{% empty %}<div class="empty-state"><h3>Sin mantenimiento pendiente</h3><p>La unidad no tiene atenciones próximas registradas.</p></div>{% endfor %}</div>
   </article>
 </section>
+{% endif %}
 
 <section id="vehicle-panel-documents" role="tabpanel" aria-labelledby="vehicle-tab-documents" hidden>
   <div class="portal-document-grid">

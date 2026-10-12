@@ -8,7 +8,7 @@ Fecha: 2026-10-12. Estado: **paridad estructural validada; aprobación visual hu
 2. PRO se ejecutó en el contenedor local de revisión, sin tocar producción.
 3. `scripts/ui/portal_parity.py` autenticó cuentas QA desde variables de entorno; no escribe ni imprime credenciales.
 4. Se capturaron las diez áreas de ambos productos en `1440×900`, `768×1024` y `390×844`: **60 capturas**, más geometría DOM, overlays y mapas de diferencia.
-5. Los artefactos regenerables están en `run/portal-parity/final-v2/` y permanecen fuera de Git.
+5. Los artefactos regenerables certificados están en `run/portal-parity/certified/` y permanecen fuera de Git.
 
 El navegador integrado de revisión no estaba disponible en la sesión. La validación visual se realizó con Chromium mediante Playwright local; esto no cambia las páginas ni los datos examinados.
 
@@ -54,6 +54,7 @@ Los criterios útiles —geometría del shell, orden de áreas, jerarquía de ta
 - Se añadió el detalle progresivo del vehículo con Resumen, Historial, Mantenimiento y Documentación.
 - Se alineó el patrón responsive de LITE: sidebar de ancho completo antes del contenido en tablet/móvil.
 - Se corrigió el único falso positivo de overflow: el arnés apuntaba a una URL de canje inexistente y capturaba el 404 de depuración.
+- Chromium detectó contraste 4,01:1 en el texto auxiliar de métricas; el token se elevó a 4,5:1 o más y el E2E completo volvió a pasar.
 
 ## Desviaciones intencionales
 

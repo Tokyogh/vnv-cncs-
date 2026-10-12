@@ -8,7 +8,7 @@
 .portal-metric-card > div { display: grid; min-width: 0; }
 .portal-metric-card > div > span { color: var(--text-2); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .045em; }
 .portal-metric-card strong { margin-top: 3px; overflow: hidden; font-size: clamp(19px, 1.7vw, 27px); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
-.portal-metric-card small { margin-top: 5px; overflow: hidden; color: var(--text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.portal-metric-card small { margin-top: 5px; overflow: hidden; color: var(--text-2); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 
 .portal-home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .portal-body .portal-home-panel { min-height: 326px; padding: 23px; }

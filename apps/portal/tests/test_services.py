@@ -51,12 +51,15 @@ def service_portal_context(db, django_user_model):
 
 @pytest.mark.django_db
 def test_post_sales_module_off_hides_navigation_and_blocks_direct_url(client, service_portal_context):
-    user, _, _, _, _ = service_portal_context
+    user, _, _, _, link = service_portal_context
     client.force_login(user)
     dashboard = client.get(reverse("portal:dashboard"))
     assert dashboard.status_code == 200
     assert reverse("portal:service_list") not in dashboard.content.decode()
     assert client.get(reverse("portal:service_list")).status_code == 404
+    vehicle_detail = client.get(reverse("portal:vehicle_detail", kwargs={"pk": link.pk})).content.decode()
+    assert "vehicle-tab-history" not in vehicle_detail
+    assert "vehicle-tab-maintenance" not in vehicle_detail
 
 
 @pytest.mark.django_db

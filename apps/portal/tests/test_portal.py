@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-from django.test import Client
+from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -289,6 +289,7 @@ def test_dashboard_activity_and_breadcrumbs_are_private_and_accessible(client, p
 
 
 @pytest.mark.django_db
+@override_settings(VINOVA_MODULE_POST_SALES_ENABLED=True)
 def test_portal_shell_preserves_lite_navigation_and_progressive_vehicle_modal(client, portal_context):
     user, customer = portal_context
     brand = VehicleBrand.objects.create(name="Modal Brand")

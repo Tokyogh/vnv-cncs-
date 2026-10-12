@@ -4,36 +4,36 @@ Fecha de inicio: 2026-10-12
 
 ## Estado
 
-- Etapa actual: D/E — Auditoría bidireccional y certificación.
-- Bloque en ejecución: E1 — Suite completa, seguridad y gates de entrega.
+- Etapa actual: F — Cierre documentado.
+- Bloque en ejecución: F1 — Commit final y push autorizado.
 - Rama: `integration/lite-pro`.
 - Base confirmada: `569b979` (`fix: restore legacy client portal access`).
 - Remoto: sincronizado con `origin/integration/lite-pro` al iniciar.
 
 ## Tarea pendiente exacta
 
-Ejecutar la auditoría bidireccional final y todos los checks disponibles; documentar con precisión cualquier gate externo o diferencia deliberada antes del cierre.
+Crear el commit final de certificación y publicar únicamente `integration/lite-pro`, preservando los cambios locales ajenos y sin merge ni despliegue.
 
 ## Bloques futuros
 
-- D: auditoría independiente bidireccional LITE ↔ PRO.
-- E: checks, migraciones, Ruff, pruebas Django/E2E/seguridad/concurrencia/responsive/accesibilidad.
-- F: informe `11-auditoria-final-paridad.md`, commits y push autorizado.
+- F: commit final y push autorizado.
 
 ## Pruebas pendientes
 
-- Suite completa y E2E Chromium del runner QA dedicado.
-- Gates finales definidos en la solicitud.
+- Commit/push del cierre.
 
 ## Bloqueos
 
-- Ninguno confirmado al iniciar.
-- Gates externos previos (Cloudinary real, staging y aprobación visual humana) continúan sin presumirse cerrados.
+- Ninguno para el cierre local.
+- Gates externos documentados: Trivy no disponible, proveedores reales, staging y aprobación visual humana.
 
 ## Commits validados
 
 - `569b979`: corrección de compatibilidad de cuentas cliente existentes; confirmado como HEAD inicial.
+- `5299cb6`: auditoría funcional de 68 reglas.
+- `35e353b`: restauración de la experiencia del portal LITE sobre PRO.
+- `0f39bf3`: arnés e informe de paridad visual reproducible.
 
 ## Última acción completada
 
-Etapas B/C completadas: 60 capturas finales, 30 overlays/diffs, geometría sin overflow en 30 pantallas, informe `10-paridad-visual.md` y paridad estructural confirmada. Check Django limpio; 31 pruebas focales y 51 pruebas de portal pasan (2 gates omitidos). La imagen general no incluye Chromium; la comparación visual reproducible usa Playwright del host.
+Etapas D/E completadas: 2432 pruebas pasan, E2E Chromium 32/32, production check seguro limpio, PostgreSQL confirmado, 60 capturas certificadas sin overflow y auditoría bidireccional cerrada. Estado: certificación local aprobada; production readiness retenido por gates externos enumerados en `11-auditoria-final-paridad.md`.

@@ -9,7 +9,7 @@ from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from apps.accounts.forms import AvatarUploadForm
-from apps.common.modules import OptionalModuleRequiredMixin
+from apps.common.modules import OptionalModuleRequiredMixin, is_module_enabled
 from apps.documents.downloads import open_private_file_or_404
 from apps.documents.services import register_asset_download, register_document_download
 from apps.invoices.services import ensure_invoice_pdf
@@ -168,17 +168,21 @@ class PortalVehicleDetailView(PortalCustomerRequiredMixin, DetailView):
             None,
         )
         context["masked_vin"] = f"••••••{vehicle.vin[-6:]}" if vehicle.vin else "No registrado"
-        vehicle_services = portal_service_orders_queryset(self.customer).filter(vehicle=vehicle)
-        context["vehicle_service_history"] = list(
-            vehicle_services.filter(
-                status__in=(ServiceOrder.Status.COMPLETED, ServiceOrder.Status.CANCELLED),
-            )[:12]
-        )
-        context["vehicle_upcoming_services"] = list(
-            vehicle_services.filter(
-                status__in=(ServiceOrder.Status.SCHEDULED, ServiceOrder.Status.IN_PROGRESS),
-            )[:12]
-        )
+        if is_module_enabled("post_sales"):
+            vehicle_services = portal_service_orders_queryset(self.customer).filter(vehicle=vehicle)
+            context["vehicle_service_history"] = list(
+                vehicle_services.filter(
+                    status__in=(ServiceOrder.Status.COMPLETED, ServiceOrder.Status.CANCELLED),
+                )[:12]
+            )
+            context["vehicle_upcoming_services"] = list(
+                vehicle_services.filter(
+                    status__in=(ServiceOrder.Status.SCHEDULED, ServiceOrder.Status.IN_PROGRESS),
+                )[:12]
+            )
+        else:
+            context["vehicle_service_history"] = []
+            context["vehicle_upcoming_services"] = []
         context["vehicle_documents"] = list(
             portal_private_documents_queryset(self.customer).filter(vehicle=vehicle)[:12]
         )
