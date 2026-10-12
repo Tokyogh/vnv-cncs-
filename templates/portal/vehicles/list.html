@@ -25,7 +25,7 @@
         <h2>{{ link.vehicle.model.name }}{% if link.vehicle.version %} {{ link.vehicle.version }}{% endif %}</h2>
         <p>{{ link.vehicle.year }}{% if link.vehicle.color %} · {{ link.vehicle.color }}{% endif %}{% if link.vehicle.plate %} · {{ link.vehicle.plate }}{% endif %}</p>
         <small>Vinculado el {{ link.linked_at|date:'d/m/Y' }} · {{ link.get_role_type_display }}</small>
-        <a class="btn btn-light full" href="{% url 'portal:vehicle_detail' link.pk %}">Ver detalle privado</a>
+        <a class="btn btn-light full" href="{% url 'portal:vehicle_detail' link.pk %}" data-portal-modal>Ver detalle privado</a>
       </div>
     </article>
   {% empty %}

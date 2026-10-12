@@ -4,6 +4,7 @@
 Credentials are accepted only through environment variables. Generated evidence
 is written below ``run/portal-parity`` (ignored by git).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -173,9 +174,7 @@ def main() -> int:
                     context.close()
         browser.close()
 
-    (root / "measurements.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    (root / "measurements.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     failures = [key for key, value in report.items() if "error" in value]
     print(f"captured={len(report) - len(failures)} failures={len(failures)} out={root}")
     for failure in failures:

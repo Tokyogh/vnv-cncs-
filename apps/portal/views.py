@@ -41,6 +41,7 @@ from apps.portal.selectors import (
     portal_service_orders_queryset,
 )
 from apps.portal.services import update_portal_customer_profile
+from apps.post_sales.models import ServiceOrder
 from apps.notifications.models import CustomerNotificationPreference, NotificationRecipient
 from apps.notifications.services import (
     archive_recipient,
@@ -115,7 +116,9 @@ class PortalSettingsView(PortalCustomerRequiredMixin, FormView):
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        kwargs["instance"] = CustomerNotificationPreference.objects.filter(customer=self.customer).first() or CustomerNotificationPreference(customer=self.customer)
+        kwargs["instance"] = CustomerNotificationPreference.objects.filter(
+            customer=self.customer
+        ).first() or CustomerNotificationPreference(customer=self.customer)
         return kwargs
 
     def form_valid(self, form):
@@ -165,6 +168,24 @@ class PortalVehicleDetailView(PortalCustomerRequiredMixin, DetailView):
             None,
         )
         context["masked_vin"] = f"••••••{vehicle.vin[-6:]}" if vehicle.vin else "No registrado"
+        vehicle_services = portal_service_orders_queryset(self.customer).filter(vehicle=vehicle)
+        context["vehicle_service_history"] = list(
+            vehicle_services.filter(
+                status__in=(ServiceOrder.Status.COMPLETED, ServiceOrder.Status.CANCELLED),
+            )[:12]
+        )
+        context["vehicle_upcoming_services"] = list(
+            vehicle_services.filter(
+                status__in=(ServiceOrder.Status.SCHEDULED, ServiceOrder.Status.IN_PROGRESS),
+            )[:12]
+        )
+        context["vehicle_documents"] = list(
+            portal_private_documents_queryset(self.customer).filter(vehicle=vehicle)[:12]
+        )
+        context["vehicle_manuals"] = list(
+            portal_manuals_queryset(self.customer).filter(vehicle_model_id=vehicle.model_id)[:12]
+        )
+        context["vehicle_invoices"] = list(portal_invoices_queryset(self.customer).filter(sale__vehicle=vehicle)[:12])
         return context
 
 
@@ -199,15 +220,26 @@ class PortalServiceListView(PortalPostSalesRequiredMixin, ListView):
     def get_queryset(self):
         self.filter_form = PortalServiceFilterForm(self.request.GET)
         filters = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
-        return portal_service_orders_queryset(
+        queryset = portal_service_orders_queryset(
             self.customer,
             query=filters.get("q", ""),
             status=filters.get("status", ""),
         )
+        self.portal_service_view = self.request.GET.get("view", "")
+        if self.portal_service_view == "history" and not filters.get("status"):
+            queryset = queryset.filter(
+                status__in=(ServiceOrder.Status.COMPLETED, ServiceOrder.Status.CANCELLED),
+            )
+        elif self.portal_service_view == "upcoming" and not filters.get("status"):
+            queryset = queryset.filter(
+                status__in=(ServiceOrder.Status.SCHEDULED, ServiceOrder.Status.IN_PROGRESS),
+            ).order_by("scheduled_at", "created_at")
+        return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["filter_form"] = self.filter_form
+        context["service_view"] = self.portal_service_view
         return context
 
 

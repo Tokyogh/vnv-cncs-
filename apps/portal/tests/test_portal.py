@@ -89,12 +89,8 @@ def test_portal_does_not_grant_staff_implicit_client_access(client, django_user_
 
 
 @pytest.mark.django_db
-def test_portal_shows_controlled_page_when_customer_link_is_missing(
-    client, django_user_model, portal_permission
-):
-    user = django_user_model.objects.create_user(
-        username="orphan-client", email="orphan@example.com", password="x"
-    )
+def test_portal_shows_controlled_page_when_customer_link_is_missing(client, django_user_model, portal_permission):
+    user = django_user_model.objects.create_user(username="orphan-client", email="orphan@example.com", password="x")
     UserRole.objects.create(user=user, role=portal_permission)
     client.force_login(user)
     response = client.get(reverse("portal:dashboard"))
@@ -108,9 +104,7 @@ def test_portal_shows_controlled_page_when_customer_link_is_missing(
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("status", (Customer.Status.INACTIVE, Customer.Status.ARCHIVED))
-def test_portal_shows_controlled_page_for_ineligible_customer_status(
-    client, portal_context, status
-):
+def test_portal_shows_controlled_page_for_ineligible_customer_status(client, portal_context, status):
     user, customer = portal_context
     customer.status = status
     customer.save(update_fields=["status", "updated_at"])
@@ -190,9 +184,7 @@ def test_client_login_lands_on_portal_dashboard(client, portal_context):
 @pytest.mark.django_db
 def test_dashboard_only_lists_active_vehicles_owned_by_customer(client, portal_context):
     user, customer = portal_context
-    other_user = type(user).objects.create_user(
-        username="other-client", email="other-client@example.com", password="x"
-    )
+    other_user = type(user).objects.create_user(username="other-client", email="other-client@example.com", password="x")
     other_customer = Customer.objects.create(first_name="Otro", email=other_user.email, account=other_user)
     company = Company.objects.create(
         legal_name="Portal Vehicles S.A.", commercial_name="Portal Vehicles", ruc="1790000000088"
@@ -297,6 +289,38 @@ def test_dashboard_activity_and_breadcrumbs_are_private_and_accessible(client, p
 
 
 @pytest.mark.django_db
+def test_portal_shell_preserves_lite_navigation_and_progressive_vehicle_modal(client, portal_context):
+    user, customer = portal_context
+    brand = VehicleBrand.objects.create(name="Modal Brand")
+    model = VehicleModel.objects.create(brand=brand, name="Modal Model")
+    vehicle = Vehicle.objects.create(brand=brand, model=model, year=2026, public_slug="modal-vehicle")
+    link = CustomerVehicle.objects.create(customer=customer, vehicle=vehicle)
+    client.force_login(user)
+
+    dashboard = client.get(reverse("portal:dashboard"))
+    detail = client.get(reverse("portal:vehicle_detail", kwargs={"pk": link.pk}))
+    dashboard_html = dashboard.content.decode()
+    detail_html = detail.content.decode()
+
+    assert 'class="portal-sidebar"' in dashboard_html
+    for label in (
+        "Inicio",
+        "Mis vehículos",
+        "Agregar vehículo",
+        "Manuales",
+        "Facturas",
+        "Perfil",
+        "Notificaciones",
+        "Configuración",
+    ):
+        assert label in dashboard_html
+    assert "data-portal-modal" in dashboard_html
+    for label in ("Resumen", "Historial", "Mantenimiento", "Documentación"):
+        assert label in detail_html
+    assert detail_html.count('role="tabpanel"') == 4
+
+
+@pytest.mark.django_db
 def test_legacy_profile_title_contains_no_markup(client, django_user_model):
     user = django_user_model.objects.create_user(username="profile-user", email="profile@example.com", password="x")
     get_security_profile(user)
@@ -316,8 +340,12 @@ def test_private_garage_list_and_search_only_show_active_owned_links(client, por
     brand_b = VehicleBrand.objects.create(name="Honda Portal")
     model_a = VehicleModel.objects.create(brand=brand_a, name="Corolla")
     model_b = VehicleModel.objects.create(brand=brand_b, name="Civic")
-    visible = Vehicle.objects.create(brand=brand_a, model=model_a, year=2025, plate="PBA1234", public_slug="portal-visible")
-    inactive = Vehicle.objects.create(brand=brand_b, model=model_b, year=2024, plate="PBB1234", public_slug="portal-inactive")
+    visible = Vehicle.objects.create(
+        brand=brand_a, model=model_a, year=2025, plate="PBA1234", public_slug="portal-visible"
+    )
+    inactive = Vehicle.objects.create(
+        brand=brand_b, model=model_b, year=2024, plate="PBB1234", public_slug="portal-inactive"
+    )
     CustomerVehicle.objects.create(customer=customer, vehicle=visible)
     CustomerVehicle.objects.create(customer=customer, vehicle=inactive, is_active=False)
     client.force_login(user)
@@ -331,9 +359,7 @@ def test_private_garage_list_and_search_only_show_active_owned_links(client, por
 
 
 @pytest.mark.django_db
-def test_private_vehicle_detail_hides_foreign_inactive_and_non_public_media(
-    client, portal_context
-):
+def test_private_vehicle_detail_hides_foreign_inactive_and_non_public_media(client, portal_context):
     user, customer = portal_context
     brand = VehicleBrand.objects.create(name="Detalle Portal")
     model = VehicleModel.objects.create(brand=brand, name="Seguro")
@@ -349,7 +375,9 @@ def test_private_vehicle_detail_hides_foreign_inactive_and_non_public_media(
         title="Foto autorizada", resource_type=VehicleResource.ResourceType.IMAGE, file="vehicles/resources/public.jpg"
     )
     private_resource = VehicleResource.objects.create(
-        title="Foto interna secreta", resource_type=VehicleResource.ResourceType.IMAGE, file="vehicles/resources/private.jpg"
+        title="Foto interna secreta",
+        resource_type=VehicleResource.ResourceType.IMAGE,
+        file="vehicles/resources/private.jpg",
     )
     VehicleMedia.objects.create(
         vehicle=vehicle,

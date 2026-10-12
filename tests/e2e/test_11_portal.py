@@ -34,6 +34,7 @@ class TestClientPortal(VinovaE2EBase):
             email=self.portal_user.email,
             account=self.portal_user,
             assigned_branch=self.branch,
+            status=Customer.Status.ACTIVE,
         )
         CustomerVehicle.objects.create(customer=self.portal_customer, vehicle=self.vehicle)
         notification = NotificationMessage.objects.create(
@@ -91,7 +92,7 @@ class TestClientPortal(VinovaE2EBase):
                 response = self.page.goto(f"{self.live_server_url}{route}", wait_until="load")
                 assert response is not None and response.status == 200
                 assert self.page.locator("#main-content").is_visible()
-                assert self.page.locator('.portal-nav a[aria-current="page"]').count() == 1
+                assert self.page.locator('.portal-sidebar-nav a[aria-current="page"]').count() == 1
                 assert_no_document_overflow(self.page, route, viewport)
                 assert_controls_are_labeled(self.page, route)
 
@@ -121,9 +122,9 @@ class TestClientPortal(VinovaE2EBase):
                 return 'rgb(255, 255, 255)';
               };
               return [
-                '.portal-nav a[aria-current="page"]',
+                '.portal-sidebar-nav a[aria-current="page"]',
                 '.portal-metric-card small',
-                '.portal-quick-actions a',
+                '.portal-home-panel a',
               ].map(selector => {
                 const element = document.querySelector(selector);
                 const foreground = luminance(parse(getComputedStyle(element).color));

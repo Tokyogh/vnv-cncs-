@@ -5,14 +5,14 @@ Fecha de inicio: 2026-10-12
 ## Estado
 
 - Etapa actual: B — Restauración visual y funcional del portal.
-- Bloque en ejecución: B1 — Shell, navegación y dashboard equivalentes.
+- Bloque en ejecución: B2 — Áreas secundarias, modal y responsive.
 - Rama: `integration/lite-pro`.
 - Base confirmada: `569b979` (`fix: restore legacy client portal access`).
 - Remoto: sincronizado con `origin/integration/lite-pro` al iniciar.
 
 ## Tarea pendiente exacta
 
-Restaurar en PRO el shell lateral de 260 px, topbar, jerarquía de diez áreas, tarjetas y cuadrículas del portal LITE usando únicamente tokens cromáticos PRO y conservando selectors/servicios de ownership.
+Afinar las áreas secundarias y validar el modal progresivo de vehículo, sus cuatro pestañas, los estados vacíos y el comportamiento responsive contra la ejecución aislada de LITE.
 
 ## Bloques futuros
 
@@ -24,7 +24,7 @@ Restaurar en PRO el shell lateral de 260 px, topbar, jerarquía de diez áreas, 
 
 ## Pruebas pendientes
 
-- Baseline posterior a la restauración.
+- Captura visual final posterior al ajuste responsive.
 - Pruebas focales de cada brecha corregida.
 - Suite completa y gates finales definidos en la solicitud.
 
@@ -39,4 +39,4 @@ Restaurar en PRO el shell lateral de 260 px, topbar, jerarquía de diez áreas, 
 
 ## Última acción completada
 
-Etapa A completada: 68 reglas contrastadas, diez áreas auditadas, baseline de 60 capturas/medidas generado y matriz `09-paridad-funcional.md` creada. Brecha P0 confirmada en la estructura visual del portal PRO.
+Bloque B1 completado: shell lateral de 260 px, topbar, diez áreas por capacidad, dashboard 4+4, serie de seis meses, modal progresivo y pestañas de vehículo. Check Django limpio; 31 pruebas focales y 51 pruebas de portal pasan (2 gates omitidos). La imagen general no incluye Chromium; la comparación visual reproducible usa Playwright del host.

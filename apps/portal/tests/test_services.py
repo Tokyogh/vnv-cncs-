@@ -44,9 +44,7 @@ def service_portal_context(db, django_user_model):
     )
     brand = VehicleBrand.objects.create(name="Servicio Brand")
     model = VehicleModel.objects.create(brand=brand, name="Servicio Model")
-    vehicle = Vehicle.objects.create(
-        brand=brand, model=model, branch=branch, year=2026, public_slug="servicio-portal"
-    )
+    vehicle = Vehicle.objects.create(brand=brand, model=model, branch=branch, year=2026, public_slug="servicio-portal")
     link = CustomerVehicle.objects.create(customer=customer, vehicle=vehicle)
     return user, customer, branch, vehicle, link
 
@@ -63,9 +61,7 @@ def test_post_sales_module_off_hides_navigation_and_blocks_direct_url(client, se
 
 @pytest.mark.django_db
 @override_settings(VINOVA_MODULE_POST_SALES_ENABLED=True)
-def test_portal_services_show_only_non_draft_orders_for_active_owned_vehicle(
-    client, service_portal_context
-):
+def test_portal_services_show_only_non_draft_orders_for_active_owned_vehicle(client, service_portal_context):
     user, customer, branch, vehicle, _ = service_portal_context
     visible = ServiceOrder.objects.create(
         number="PORTAL-SERVICE-1",
@@ -114,6 +110,39 @@ def test_portal_services_show_only_non_draft_orders_for_active_owned_vehicle(
     ).content.decode()
     assert "PORTAL-SERVICE-1" in filtered
     assert "PORTAL-DRAFT" not in filtered
+
+
+@pytest.mark.django_db
+@override_settings(VINOVA_MODULE_POST_SALES_ENABLED=True)
+def test_lite_equivalent_history_and_upcoming_views_are_separated(client, service_portal_context):
+    user, customer, branch, vehicle, _ = service_portal_context
+    ServiceOrder.objects.create(
+        number="PORTAL-HISTORY",
+        branch=branch,
+        customer=customer,
+        vehicle=vehicle,
+        status=ServiceOrder.Status.COMPLETED,
+        description="Servicio terminado",
+    )
+    ServiceOrder.objects.create(
+        number="PORTAL-UPCOMING",
+        branch=branch,
+        customer=customer,
+        vehicle=vehicle,
+        status=ServiceOrder.Status.SCHEDULED,
+        description="Servicio programado",
+    )
+    client.force_login(user)
+
+    history = client.get(reverse("portal:service_list"), {"view": "history"})
+    upcoming = client.get(reverse("portal:service_list"), {"view": "upcoming"})
+
+    assert "PORTAL-HISTORY" in history.content.decode()
+    assert "PORTAL-UPCOMING" not in history.content.decode()
+    assert "PORTAL-UPCOMING" in upcoming.content.decode()
+    assert "PORTAL-HISTORY" not in upcoming.content.decode()
+    assert history.context["service_view"] == "history"
+    assert upcoming.context["service_view"] == "upcoming"
 
 
 @pytest.mark.django_db
@@ -172,9 +201,7 @@ def test_operational_details_validate_mileage_and_cancellation_reason(
     django_capture_on_commit_callbacks,
 ):
     _, customer, branch, vehicle, _ = service_portal_context
-    manage = PermissionCode.objects.create(
-        module="post_sales", code="post_sales.manage", name="Gestionar postventa"
-    )
+    manage = PermissionCode.objects.create(module="post_sales", code="post_sales.manage", name="Gestionar postventa")
     role = Role.objects.create(code="service-manager", name="Service manager")
     role.permissions.add(manage)
     actor = django_user_model.objects.create_user(

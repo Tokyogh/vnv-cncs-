@@ -4,6 +4,8 @@ from django.db.models import CharField, Count, F, IntegerField, OuterRef, Prefet
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
+from django.db.models.functions import TruncMonth
 
 from apps.common.search import clean_search_query
 from apps.common.modules import is_module_enabled
@@ -68,16 +70,16 @@ def portal_customer_for_user(user) -> Customer:
     )
     if customer is None:
         raise PortalCustomerUnavailable
-    customer.portal_unread_count = (
-        customer.portal_customer_unread_count + customer.portal_user_unread_count
-    )
+    customer.portal_unread_count = customer.portal_customer_unread_count + customer.portal_user_unread_count
     return customer
 
 
 def portal_dashboard_data(customer: Customer) -> dict:
+    public_media = VehicleMedia.objects.filter(is_public=True).select_related("resource").order_by("order", "id")
     active_links = (
         CustomerVehicle.objects.filter(customer=customer, is_active=True)
         .select_related("vehicle", "vehicle__brand", "vehicle__model", "vehicle__branch")
+        .prefetch_related(Prefetch("vehicle__media", queryset=public_media))
         .order_by("-created_at", "-id")
     )
     data = {
@@ -94,10 +96,60 @@ def portal_dashboard_data(customer: Customer) -> dict:
         data["open_service_count"] = service_orders.filter(
             status__in=(ServiceOrder.Status.SCHEDULED, ServiceOrder.Status.IN_PROGRESS)
         ).count()
-        data["next_service_order"] = service_orders.filter(
-            status=ServiceOrder.Status.SCHEDULED, scheduled_at__isnull=False
-        ).order_by("scheduled_at").first()
+        data["next_service_order"] = (
+            service_orders.filter(status=ServiceOrder.Status.SCHEDULED, scheduled_at__isnull=False)
+            .order_by("scheduled_at")
+            .first()
+        )
+        data["last_service_order"] = (
+            service_orders.filter(
+                status=ServiceOrder.Status.COMPLETED,
+            )
+            .order_by("-completed_at", "-updated_at")
+            .first()
+        )
+        data["recent_service_orders"] = list(service_orders.filter(status=ServiceOrder.Status.COMPLETED)[:4])
+        data["upcoming_service_orders"] = list(
+            service_orders.filter(
+                status__in=(ServiceOrder.Status.SCHEDULED, ServiceOrder.Status.IN_PROGRESS),
+            ).order_by("scheduled_at", "created_at")[:4]
+        )
+        data["service_chart"] = _portal_service_chart(service_orders)
     return data
+
+
+def _portal_service_chart(service_orders) -> list[dict]:
+    """Return the same six-month completed-service series shown by LITE."""
+    today = timezone.localdate()
+    months: list[tuple[int, int]] = []
+    year, month = today.year, today.month
+    for offset in range(5, -1, -1):
+        absolute_month = year * 12 + month - 1 - offset
+        months.append((absolute_month // 12, absolute_month % 12 + 1))
+
+    first_year, first_month = months[0]
+    counts = {
+        (row["month"].year, row["month"].month): row["total"]
+        for row in service_orders.filter(
+            status=ServiceOrder.Status.COMPLETED,
+            completed_at__date__gte=timezone.datetime(first_year, first_month, 1).date(),
+        )
+        .annotate(month=TruncMonth("completed_at"))
+        .values("month")
+        .annotate(total=Count("pk"))
+        .order_by("month")
+        if row["month"] is not None
+    }
+    labels = ("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
+    maximum = max([*counts.values(), 1])
+    return [
+        {
+            "label": labels[item_month - 1],
+            "value": counts.get((item_year, item_month), 0),
+            "height": round((counts.get((item_year, item_month), 0) / maximum) * 100),
+        }
+        for item_year, item_month in months
+    ]
 
 
 def portal_vehicle_links_queryset(customer: Customer, *, query: str = ""):
@@ -225,9 +277,7 @@ def portal_manuals_queryset(customer: Customer):
     model_scope = Q(pk__in=[])
     for link in active_links:
         vehicle = link.vehicle
-        match = Q(vehicle_model_id=vehicle.model_id) & (
-            Q(vehicle_year__isnull=True) | Q(vehicle_year=vehicle.year)
-        )
+        match = Q(vehicle_model_id=vehicle.model_id) & (Q(vehicle_year__isnull=True) | Q(vehicle_year=vehicle.year))
         if vehicle.branch_id:
             match &= Q(branch__isnull=True) | Q(branch_id=vehicle.branch_id)
         else:
@@ -254,9 +304,7 @@ def portal_invoices_queryset(customer: Customer, *, query="", status=""):
     queryset = (
         InvoiceRecord.objects.filter(customer=customer, is_deleted=False)
         .exclude(status=InvoiceRecord.Status.DRAFT)
-        .select_related(
-            "company", "branch", "customer", "sale", "sale__vehicle", "linked_document"
-        )
+        .select_related("company", "branch", "customer", "sale", "sale__vehicle", "linked_document")
         .prefetch_related("lines", "payment_applications")
         .order_by("-issue_date", "-created_at")
     )
@@ -304,9 +352,7 @@ def portal_notifications_queryset(
         queryset = queryset.exclude(status=NotificationRecipient.DeliveryStatus.ARCHIVED)
     text = clean_search_query(query)
     if text:
-        queryset = queryset.filter(
-            Q(notification__title__icontains=text) | Q(notification__body__icontains=text)
-        )
+        queryset = queryset.filter(Q(notification__title__icontains=text) | Q(notification__body__icontains=text))
     if message_type:
         queryset = queryset.filter(notification__message_type=message_type)
     if delivery_status:

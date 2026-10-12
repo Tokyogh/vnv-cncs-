@@ -1,14 +1,15 @@
 {% extends 'portal/base.html' %}
-{% block portal_title %}Servicios{% endblock %}
-{% block portal_heading %}Servicios y mantenimientos{% endblock %}
-{% block portal_lead %}Consulta citas, trabajos en curso e historial registrado para tus vehículos actuales.{% endblock %}
+{% block portal_title %}{% if service_view == 'upcoming' %}Próximos servicios{% else %}Historial{% endif %}{% endblock %}
+{% block portal_heading %}{% if service_view == 'upcoming' %}Próximos servicios{% else %}Historial de servicios{% endif %}{% endblock %}
+{% block portal_lead %}{% if service_view == 'upcoming' %}Consulta citas y trabajos en curso para tus vehículos.{% else %}Revisa los mantenimientos y atenciones registrados para tus vehículos actuales.{% endif %}{% endblock %}
 {% block portal_content %}
 <form method="get" class="portal-filter-form" role="search" aria-label="Filtrar servicios">
+  {% if service_view %}<input type="hidden" name="view" value="{{ service_view }}">{% endif %}
   {% for field in filter_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}
   <div class="filter-actions"><button class="btn btn-secondary" type="submit">Filtrar</button>{% if request.GET.q or request.GET.status %}<a class="btn btn-light" href="{% url 'portal:service_list' %}">Limpiar</a>{% endif %}</div>
 </form>
 <section class="panel-card">
-  <div class="panel-header"><div><h2>Mis atenciones</h2><p>Citas, trabajos en curso y servicios finalizados o cancelados.</p></div></div>
+  <div class="panel-header"><div><h2>{% if service_view == 'upcoming' %}Atenciones programadas{% else %}Mis atenciones{% endif %}</h2><p>{% if service_view == 'upcoming' %}Próximas citas y servicios actualmente en proceso.{% else %}Servicios finalizados o cancelados de tu expediente.{% endif %}</p></div></div>
   <div class="portal-service-list">
     {% for order in orders %}
       <a class="portal-service-row" href="{% url 'portal:service_detail' order.pk %}">
