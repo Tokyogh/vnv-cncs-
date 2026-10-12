@@ -4,23 +4,23 @@ Fecha de inicio: 2026-10-12
 
 ## Estado
 
-- Etapa actual: F — Cierre documentado.
-- Bloque en ejecución: F1 — Commit final y push autorizado.
+- Etapa actual: F — Completada.
+- Bloque en ejecución: ninguno.
 - Rama: `integration/lite-pro`.
 - Base confirmada: `569b979` (`fix: restore legacy client portal access`).
 - Remoto: sincronizado con `origin/integration/lite-pro` al iniciar.
 
 ## Tarea pendiente exacta
 
-Crear el commit final de certificación y publicar únicamente `integration/lite-pro`, preservando los cambios locales ajenos y sin merge ni despliegue.
+No queda trabajo local autorizado pendiente. Los gates externos se gestionan en staging/producción según `11-auditoria-final-paridad.md`.
 
 ## Bloques futuros
 
-- F: commit final y push autorizado.
+- Ninguno dentro del alcance local de esta integración.
 
 ## Pruebas pendientes
 
-- Commit/push del cierre.
+- Solo gates externos; no se presumen aprobados.
 
 ## Bloqueos
 
@@ -33,7 +33,8 @@ Crear el commit final de certificación y publicar únicamente `integration/lite
 - `5299cb6`: auditoría funcional de 68 reglas.
 - `35e353b`: restauración de la experiencia del portal LITE sobre PRO.
 - `0f39bf3`: arnés e informe de paridad visual reproducible.
+- `405ae16`: certificación final, accesibilidad y gate `post_sales` del modal.
 
 ## Última acción completada
 
-Etapas D/E completadas: 2432 pruebas pasan, E2E Chromium 32/32, production check seguro limpio, PostgreSQL confirmado, 60 capturas certificadas sin overflow y auditoría bidireccional cerrada. Estado: certificación local aprobada; production readiness retenido por gates externos enumerados en `11-auditoria-final-paridad.md`.
+Rama publicada sin force push hasta `405ae16` en `origin/integration/lite-pro`; no hubo merge ni despliegue. Certificación local aprobada; production readiness retenido por gates externos enumerados en `11-auditoria-final-paridad.md`.
