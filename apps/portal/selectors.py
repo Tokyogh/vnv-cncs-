@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from django.db.models import CharField, Count, F, IntegerField, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce
-from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 
@@ -14,6 +13,10 @@ from apps.invoices.models import InvoiceRecord
 from apps.notifications.models import NotificationMessage, NotificationRecipient
 from apps.post_sales.models import ServiceOrder
 from apps.vehicles.models import CustomerVehicle, VehicleMedia, VehiclePartSpecification
+
+
+class PortalCustomerUnavailable(Exception):
+    """The authenticated account has no Customer eligible for private portal access."""
 
 
 def portal_customer_for_user(user) -> Customer:
@@ -45,7 +48,11 @@ def portal_customer_for_user(user) -> Customer:
         .values("total")
     )
     customer = (
-        Customer.objects.filter(account=user, is_deleted=False)
+        Customer.objects.filter(
+            account=user,
+            is_deleted=False,
+            status__in=(Customer.Status.ACTIVE, Customer.Status.VIP),
+        )
         .annotate(
             portal_customer_unread_count=Coalesce(
                 Subquery(customer_unread, output_field=IntegerField()),
@@ -60,7 +67,7 @@ def portal_customer_for_user(user) -> Customer:
         .first()
     )
     if customer is None:
-        raise Http404("La cuenta no tiene un expediente de cliente activo vinculado.")
+        raise PortalCustomerUnavailable
     customer.portal_unread_count = (
         customer.portal_customer_unread_count + customer.portal_user_unread_count
     )

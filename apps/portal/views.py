@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse, Http404
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
@@ -24,6 +24,7 @@ from apps.portal.forms import (
     PortalVehicleSearchForm,
 )
 from apps.portal.selectors import (
+    PortalCustomerUnavailable,
     portal_customer_for_user,
     portal_dashboard_data,
     portal_invoice_detail,
@@ -60,7 +61,14 @@ class PortalCustomerRequiredMixin(LoginRequiredMixin):
             return self.handle_no_permission()
         if not request.user.has_perm_code("portal.access"):
             raise PermissionDenied("No tienes acceso al portal de clientes.")
-        self.customer = portal_customer_for_user(request.user)
+        try:
+            self.customer = portal_customer_for_user(request.user)
+        except PortalCustomerUnavailable:
+            return render(
+                request,
+                "portal/customer_unavailable.html",
+                status=409,
+            )
         request.portal_customer = self.customer
         return super().dispatch(request, *args, **kwargs)
 

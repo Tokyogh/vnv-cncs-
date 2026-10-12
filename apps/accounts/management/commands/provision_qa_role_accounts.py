@@ -14,6 +14,7 @@ from django.test import Client
 
 from apps.accounts.forms import BRANCH_REQUIRED_ROLE_CODES
 from apps.accounts.models import Role, UserRole
+from apps.accounts.qa_safety import assert_non_production_database
 from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
 from apps.companies.models import Company
@@ -78,18 +79,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def _assert_development_target() -> None:
-        environment = os.getenv("VINOVA_ENVIRONMENT", "").strip().lower()
-        if environment in {"prod", "production"}:
-            raise CommandError("Este comando está prohibido en producción.")
-        local_environments = {"local", "development", "dev", "demo", "test"}
-        allowed_environments = local_environments | {"staging"}
-        host = (settings.DATABASES["default"].get("HOST") or "").strip().lower()
-        local_host = host in {"", "localhost", "127.0.0.1", "::1", "db", "postgres"}
-        environment_is_unset_local = not environment and settings.DEBUG and local_host
-        if environment not in allowed_environments and not environment_is_unset_local:
-            raise CommandError("Define VINOVA_ENVIRONMENT como local/development/staging/test antes de provisionar QA.")
-        if environment != "staging" and not local_host:
-            raise CommandError("La base de datos no parece local; se cancela para proteger datos reales.")
+        assert_non_production_database()
 
     @transaction.atomic
     def _provision(self, roles: list[Role]) -> str:

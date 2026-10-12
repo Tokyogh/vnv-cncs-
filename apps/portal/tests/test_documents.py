@@ -31,7 +31,12 @@ def document_portal_context(db, django_user_model):
     )
     UserRole.objects.create(user=user, role=role)
     customer = Customer.objects.create(
-        first_name="Cliente", last_name="Documentos", email=user.email, account=user, assigned_branch=branch
+        first_name="Cliente",
+        last_name="Documentos",
+        email=user.email,
+        account=user,
+        assigned_branch=branch,
+        status=Customer.Status.ACTIVE,
     )
     brand = VehicleBrand.objects.create(name="Document Brand")
     model = VehicleModel.objects.create(brand=brand, name="Document Model")
@@ -165,7 +170,12 @@ def test_transfer_does_not_move_customer_documents_and_revokes_generic_vehicle_a
         username="new-document-client", email="new-document-client@example.com", password="x"
     )
     UserRole.objects.create(user=new_user, role=role)
-    new_customer = Customer.objects.create(first_name="Nuevo", email=new_user.email, account=new_user)
+    new_customer = Customer.objects.create(
+        first_name="Nuevo",
+        email=new_user.email,
+        account=new_user,
+        status=Customer.Status.ACTIVE,
+    )
     CustomerVehicle.objects.create(customer=new_customer, vehicle=vehicle)
 
     assert set(portal_private_documents_queryset(customer).values_list("pk", flat=True)) == {personal.pk}

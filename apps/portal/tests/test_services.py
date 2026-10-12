@@ -40,6 +40,7 @@ def service_portal_context(db, django_user_model):
         email=user.email,
         assigned_branch=branch,
         account=user,
+        status=Customer.Status.ACTIVE,
     )
     brand = VehicleBrand.objects.create(name="Servicio Brand")
     model = VehicleModel.objects.create(brand=brand, name="Servicio Model")

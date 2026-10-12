@@ -54,9 +54,19 @@ def invoice_portal_context(db, django_user_model):
     UserRole.objects.create(user=user, role=client_role)
     UserRole.objects.create(user=other_user, role=client_role)
     UserRole.objects.create(user=staff, role=staff_role)
-    customer = Customer.objects.create(first_name="Cliente", email=user.email, account=user, assigned_branch=branch)
+    customer = Customer.objects.create(
+        first_name="Cliente",
+        email=user.email,
+        account=user,
+        assigned_branch=branch,
+        status=Customer.Status.ACTIVE,
+    )
     other_customer = Customer.objects.create(
-        first_name="Otro", email=other_user.email, account=other_user, assigned_branch=branch
+        first_name="Otro",
+        email=other_user.email,
+        account=other_user,
+        assigned_branch=branch,
+        status=Customer.Status.ACTIVE,
     )
     return user, customer, other_user, other_customer, staff, company, branch
 

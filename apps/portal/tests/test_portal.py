@@ -70,7 +70,26 @@ def test_portal_rejects_user_without_permission(client, django_user_model):
 
 
 @pytest.mark.django_db
-def test_portal_returns_not_found_when_customer_link_is_missing(
+def test_portal_does_not_grant_staff_implicit_client_access(client, django_user_model):
+    staff = django_user_model.objects.create_user(
+        username="staff-without-client-role",
+        email="staff-without-client-role@example.com",
+        password="x",
+        is_staff=True,
+    )
+    Customer.objects.create(
+        first_name="Staff",
+        email=staff.email,
+        account=staff,
+        status=Customer.Status.ACTIVE,
+    )
+    client.force_login(staff)
+
+    assert client.get(reverse("portal:dashboard")).status_code == 403
+
+
+@pytest.mark.django_db
+def test_portal_shows_controlled_page_when_customer_link_is_missing(
     client, django_user_model, portal_permission
 ):
     user = django_user_model.objects.create_user(
@@ -78,7 +97,50 @@ def test_portal_returns_not_found_when_customer_link_is_missing(
     )
     UserRole.objects.create(user=user, role=portal_permission)
     client.force_login(user)
-    assert client.get(reverse("portal:dashboard")).status_code == 404
+    response = client.get(reverse("portal:dashboard"))
+
+    assert response.status_code == 409
+    content = response.content.decode()
+    assert "necesita vinculación o activación" in content
+    assert "no intentamos asociar expedientes automáticamente" in content
+    assert "PortalDashboardView" not in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", (Customer.Status.INACTIVE, Customer.Status.ARCHIVED))
+def test_portal_shows_controlled_page_for_ineligible_customer_status(
+    client, portal_context, status
+):
+    user, customer = portal_context
+    customer.status = status
+    customer.save(update_fields=["status", "updated_at"])
+    client.force_login(user)
+
+    response = client.get(reverse("portal:dashboard"))
+
+    assert response.status_code == 409
+    assert "necesita vinculación o activación" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_portal_shows_controlled_page_for_soft_deleted_customer(client, portal_context):
+    user, customer = portal_context
+    customer.is_deleted = True
+    customer.deleted_at = timezone.now()
+    customer.save(update_fields=["is_deleted", "deleted_at", "updated_at"])
+    client.force_login(user)
+
+    assert client.get(reverse("portal:dashboard")).status_code == 409
+
+
+@pytest.mark.django_db
+def test_vip_customer_remains_eligible_for_portal(client, portal_context):
+    user, customer = portal_context
+    customer.status = Customer.Status.VIP
+    customer.save(update_fields=["status", "updated_at"])
+    client.force_login(user)
+
+    assert client.get(reverse("portal:dashboard")).status_code == 200
 
 
 @pytest.mark.django_db
