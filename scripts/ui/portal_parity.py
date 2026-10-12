@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 
+from PIL import Image, ImageChops, ImageEnhance, ImageStat
 from playwright.sync_api import Page, sync_playwright
 
 
@@ -37,9 +38,9 @@ LITE_SECTIONS = (
 PRO_PATHS = {
     "inicio": "/mi-cuenta/",
     "vehiculos": "/mi-cuenta/vehiculos/",
-    "agregar": "/mi-cuenta/vehiculos/canjear/",
-    "historial": "/mi-cuenta/servicios/",
-    "servicios": "/mi-cuenta/servicios/",
+    "agregar": "/mi-cuenta/vehiculos/agregar/",
+    "historial": "/mi-cuenta/servicios/?view=history",
+    "servicios": "/mi-cuenta/servicios/?view=upcoming",
     "manuales": "/mi-cuenta/documentos/",
     "facturas": "/mi-cuenta/facturas/",
     "perfil": "/mi-cuenta/perfil/",
@@ -138,6 +139,37 @@ def capture(page: Page, destination: Path, key: str) -> dict:
     return measurement
 
 
+def create_visual_comparisons(root: Path) -> dict[str, dict]:
+    """Create review-only overlays/diffs; palette differences are intentional."""
+    comparison_root = root / "comparisons"
+    comparison_root.mkdir(exist_ok=True)
+    report: dict[str, dict] = {}
+    for viewport_name in VIEWPORTS:
+        for section in PRO_PATHS:
+            lite_path = root / f"lite-{viewport_name}-{section}.png"
+            pro_path = root / f"pro-{viewport_name}-{section}.png"
+            if not lite_path.exists() or not pro_path.exists():
+                continue
+            with Image.open(lite_path).convert("RGB") as lite_source, Image.open(pro_path).convert("RGB") as pro_source:
+                width = min(lite_source.width, pro_source.width)
+                height = min(lite_source.height, pro_source.height)
+                lite = lite_source.crop((0, 0, width, height))
+                pro = pro_source.crop((0, 0, width, height))
+                key = f"{viewport_name}-{section}"
+                Image.blend(lite, pro, 0.5).save(comparison_root / f"overlay-{key}.png")
+                raw_diff = ImageChops.difference(lite, pro)
+                ImageEnhance.Contrast(raw_diff).enhance(2.5).save(comparison_root / f"diff-{key}.png")
+                mean = ImageStat.Stat(raw_diff).mean
+                report[key] = {
+                    "compared_width": width,
+                    "compared_height": height,
+                    "mean_absolute_rgb_percent": round(sum(mean) / (3 * 255) * 100, 2),
+                    "lite_full_height": lite_source.height,
+                    "pro_full_height": pro_source.height,
+                }
+    return report
+
+
 def main() -> int:
     args = args_parser()
     root = Path(args.out) / args.label
@@ -174,6 +206,7 @@ def main() -> int:
                     context.close()
         browser.close()
 
+    report["_comparisons"] = create_visual_comparisons(root)
     (root / "measurements.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     failures = [key for key, value in report.items() if "error" in value]
     print(f"captured={len(report) - len(failures)} failures={len(failures)} out={root}")
