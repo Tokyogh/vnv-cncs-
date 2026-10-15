@@ -1,3 +1,5 @@
+"""Regression coverage for bootstrap staging admin in the accounts domain."""
+
 from __future__ import annotations
 
 import io

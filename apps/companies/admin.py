@@ -1,3 +1,5 @@
+"""Django admin registrations for the companies domain."""
+
 from django.contrib import admin
 from apps.companies.models import Company
 

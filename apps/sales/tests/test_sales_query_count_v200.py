@@ -1,3 +1,5 @@
+"""Regression coverage for sales query count v200 in the sales domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal

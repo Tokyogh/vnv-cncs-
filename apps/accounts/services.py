@@ -1,3 +1,5 @@
+"""Transactional business services for the accounts domain."""
+
 from __future__ import annotations
 
 from django.contrib.auth import get_user_model

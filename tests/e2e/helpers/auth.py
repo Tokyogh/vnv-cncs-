@@ -1,3 +1,5 @@
+"""Regression coverage for auth in the e2e helpers domain."""
+
 from __future__ import annotations
 
 from playwright.sync_api import Page

@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the sri integration domain."""
+
 from __future__ import annotations
 
 from django.db import models

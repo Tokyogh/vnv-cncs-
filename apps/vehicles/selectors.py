@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the vehicles domain."""
+
 from __future__ import annotations
 
 from django.db.models import Prefetch, Q

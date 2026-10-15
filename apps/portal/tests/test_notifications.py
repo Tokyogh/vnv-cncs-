@@ -1,3 +1,5 @@
+"""Regression coverage for notifications in the portal domain."""
+
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 

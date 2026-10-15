@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the customers domain."""
+
 from __future__ import annotations
 
 from django.db.models import Count, Q
@@ -72,6 +74,8 @@ def customer_list_queryset(
     plate: str = "",
     vin: str = "",
 ):
+    """Return the accessible customer list with normalized business filters."""
+
     qs = (
         accessible_customer_queryset(user)
         .select_related("assigned_branch", "assigned_branch__company", "assigned_advisor", "created_by")

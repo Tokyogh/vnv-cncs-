@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the security center domain."""
+
 from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branch_ids, accessible_users_queryset
 from apps.security_center.models import ActiveSession, UserSecurityProfile

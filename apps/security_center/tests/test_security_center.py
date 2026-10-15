@@ -1,3 +1,5 @@
+"""Regression coverage for security center in the security_center domain."""
+
 from __future__ import annotations
 
 from django.contrib.auth.password_validation import validate_password

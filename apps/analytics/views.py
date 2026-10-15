@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the analytics domain."""
+
 from __future__ import annotations
 
 from io import BytesIO
@@ -40,6 +42,8 @@ class CommercialAnalyticsView(AnalyticsAccessMixin, TemplateView):
 
 
 class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
+    """Export commercial analytics after enforcing module and permission gates."""
+
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()

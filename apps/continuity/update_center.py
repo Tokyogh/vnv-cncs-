@@ -1,3 +1,5 @@
+"""Update center support for the continuity domain."""
+
 from __future__ import annotations
 
 import json

@@ -1,3 +1,5 @@
+"""Django management command for check seed idempotency."""
+
 from __future__ import annotations
 
 import os

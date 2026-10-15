@@ -1,3 +1,5 @@
+"""Django application configuration for the invoices domain."""
+
 from django.apps import AppConfig
 
 class InvoicesConfig(AppConfig):

@@ -1,3 +1,5 @@
+"""Regression coverage for assist in the common domain."""
+
 from types import SimpleNamespace
 
 import pytest

@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the inventory domain."""
+
 from __future__ import annotations
 
 from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Sum

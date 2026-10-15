@@ -1,3 +1,5 @@
+"""Regression coverage for base in the e2e helpers domain."""
+
 from __future__ import annotations
 
 import os

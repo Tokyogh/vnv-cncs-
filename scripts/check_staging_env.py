@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Operational script for check staging env."""
+
 from __future__ import annotations
 
 import argparse

@@ -1,3 +1,5 @@
+"""Regression coverage for logging security v170 in the common domain."""
+
 import logging
 
 from apps.common.logging import JsonFormatter, SensitiveDataFilter, redact_sensitive

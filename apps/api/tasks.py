@@ -1,3 +1,5 @@
+"""Asynchronous task entry points for the api domain."""
+
 from __future__ import annotations
 
 import time
@@ -28,6 +30,8 @@ def _webhook_opener():
 
 @shared_task(bind=True, max_retries=10, default_retry_delay=30)
 def deliver_webhook_task(self, delivery_id: int):
+    """Deliver one persisted webhook with retry and endpoint safety controls."""
+
     delivery = WebhookDelivery.objects.select_related("endpoint", "event", "event__branch").get(pk=delivery_id)
     endpoint = delivery.endpoint
     event = delivery.event

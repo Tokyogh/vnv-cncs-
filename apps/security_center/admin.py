@@ -1,3 +1,5 @@
+"""Django admin registrations for the security center domain."""
+
 from django.contrib import admin
 from apps.security_center.models import ActiveSession, PasswordHistory, SecurityPolicy, UserSecurityProfile
 

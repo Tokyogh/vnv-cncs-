@@ -1,3 +1,5 @@
+"""Regression coverage for uploads security in the documents domain."""
+
 from __future__ import annotations
 
 from pathlib import Path

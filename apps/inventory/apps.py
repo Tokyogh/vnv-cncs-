@@ -1,3 +1,5 @@
+"""Django application configuration for the inventory domain."""
+
 from django.apps import AppConfig
 
 class InventoryConfig(AppConfig):

@@ -1,3 +1,5 @@
+"""Django management command for prepare vinova restore."""
+
 import tarfile
 from pathlib import Path
 

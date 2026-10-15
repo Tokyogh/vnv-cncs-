@@ -1,3 +1,5 @@
+"""URL routing for the continuity domain."""
+
 from django.urls import path
 
 from apps.continuity.views import (

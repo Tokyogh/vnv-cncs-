@@ -1,3 +1,5 @@
+"""Transactional business services for the sales domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -286,6 +288,8 @@ def _vehicle_conflict(*, sale: SaleRecord, vehicle: Vehicle):
 
 @transaction.atomic
 def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = "") -> SaleRecord:
+    """Reserve an eligible sale under a row lock and authorized branch scope."""
+
     sale = _locked_sale(sale)
     if actor is not None and not actor.has_perm_code("sales.reserve", branch=sale.branch):
         raise ValidationError("No tienes permiso para reservar en esta sucursal.")

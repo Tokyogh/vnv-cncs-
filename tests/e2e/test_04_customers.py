@@ -1,3 +1,5 @@
+"""Regression coverage for 04 customers in the e2e domain."""
+
 from __future__ import annotations
 
 import re

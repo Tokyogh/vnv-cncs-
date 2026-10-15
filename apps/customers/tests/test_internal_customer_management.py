@@ -1,3 +1,5 @@
+"""Regression coverage for internal customer management in the customers domain."""
+
 import pytest
 from django.utils import timezone
 

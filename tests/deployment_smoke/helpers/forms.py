@@ -1,3 +1,5 @@
+"""Regression coverage for forms in the deployment_smoke helpers domain."""
+
 from __future__ import annotations
 
 import re

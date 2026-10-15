@@ -1,3 +1,5 @@
+"""Django admin registrations for the continuity domain."""
+
 from django.contrib import admin
 
 from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill

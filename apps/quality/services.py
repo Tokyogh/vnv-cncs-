@@ -1,3 +1,5 @@
+"""Transactional business services for the quality domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal

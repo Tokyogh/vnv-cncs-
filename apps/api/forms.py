@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the api domain."""
+
 from django import forms
 
 from apps.accounts.scopes import users_in_branches_queryset

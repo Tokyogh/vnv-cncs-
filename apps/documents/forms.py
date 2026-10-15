@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the documents domain."""
+
 from __future__ import annotations
 
 from django import forms

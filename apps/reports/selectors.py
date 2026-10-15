@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the reports domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal

@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the invoices domain."""
+
 from __future__ import annotations
 
 from pathlib import Path

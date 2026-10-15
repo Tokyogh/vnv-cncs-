@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the sales domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal

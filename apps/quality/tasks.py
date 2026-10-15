@@ -1,3 +1,5 @@
+"""Asynchronous task entry points for the quality domain."""
+
 from __future__ import annotations
 
 import logging

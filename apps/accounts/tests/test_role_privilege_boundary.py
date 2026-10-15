@@ -1,3 +1,5 @@
+"""Regression coverage for role privilege boundary in the accounts domain."""
+
 from __future__ import annotations
 
 import pytest

@@ -1,3 +1,5 @@
+"""Regression coverage for bi scope v150 in the analytics domain."""
+
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model

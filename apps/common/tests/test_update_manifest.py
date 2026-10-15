@@ -1,3 +1,5 @@
+"""Regression coverage for update manifest in the common domain."""
+
 import base64
 import hashlib
 from types import SimpleNamespace

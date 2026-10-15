@@ -1,3 +1,5 @@
+"""Regression coverage for garage in the vehicles domain."""
+
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 

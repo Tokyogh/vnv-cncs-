@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the notifications domain."""
+
 from __future__ import annotations
 
 from django import forms
@@ -49,6 +51,8 @@ class NotificationInboxSearchForm(forms.Form):
 
 
 class NotificationMessageForm(forms.ModelForm):
+    """Validate internal/customer recipients and message delivery options."""
+
     recipient_users = forms.ModelMultipleChoiceField(
         label="Usuarios internos destinatarios",
         required=False,

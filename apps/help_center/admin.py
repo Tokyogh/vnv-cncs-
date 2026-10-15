@@ -1,3 +1,5 @@
+"""Django admin registrations for the help center domain."""
+
 from django.contrib import admin
 
 from apps.help_center.models import (

@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the inventory domain."""
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action

@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the analytics domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -87,6 +89,8 @@ def _period_filters(cleaned):
 
 
 def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.view",)):
+    """Assemble branch-scoped commercial metrics for the requested period."""
+
     cleaned = _period_filters(cleaned)
     leads = filtered_commercial_leads(user, cleaned, permission_codes=permission_codes)
     interactions = filtered_interactions(user, cleaned, permission_codes=permission_codes)

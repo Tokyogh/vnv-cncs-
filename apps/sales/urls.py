@@ -1,3 +1,5 @@
+"""URL routing for the sales domain."""
+
 from django.urls import path
 
 from apps.sales.views import (

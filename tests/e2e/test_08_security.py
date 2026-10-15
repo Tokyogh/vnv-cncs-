@@ -1,3 +1,5 @@
+"""Regression coverage for 08 security in the e2e domain."""
+
 from __future__ import annotations
 
 import pytest

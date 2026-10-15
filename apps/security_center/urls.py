@@ -1,3 +1,5 @@
+"""URL routing for the security center domain."""
+
 from django.urls import path
 
 from apps.security_center.views import AdminResetTwoFactorView, BackupCodesView, MySessionsView, RevokeSessionView, SecurePasswordChangeView, SecurityDashboardView, SecurityPolicyUpdateView, TwoFactorChallengeView, TwoFactorDisableView, TwoFactorSetupView

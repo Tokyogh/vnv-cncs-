@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the help center domain."""
+
 from django import forms
 
 

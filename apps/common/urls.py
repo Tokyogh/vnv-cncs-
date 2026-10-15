@@ -1,3 +1,5 @@
+"""URL routing for the common domain."""
+
 from django.urls import path
 
 from apps.common.lookups import InternalLookupView

@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the security center domain."""
+
 from rest_framework import viewsets
 from rest_framework.permissions import BasePermission
 

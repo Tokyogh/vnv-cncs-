@@ -1,4 +1,5 @@
 #!/bin/sh
+# Initializes writable directories and starts the selected application process.
 set -eu
 
 # Los archivos privados conservan una umask restrictiva. Los directorios

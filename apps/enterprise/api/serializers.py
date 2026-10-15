@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the enterprise domain."""
+
 from rest_framework import serializers
 
 from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings

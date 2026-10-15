@@ -1,3 +1,5 @@
+"""Django management command for seed privacy policies."""
+
 from django.core.management.base import BaseCommand
 
 from apps.privacy.models import RetentionPolicy

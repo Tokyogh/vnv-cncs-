@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the invoices domain."""
+
 from __future__ import annotations
 
 from django import forms

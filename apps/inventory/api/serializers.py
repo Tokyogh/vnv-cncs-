@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the inventory domain."""
+
 from decimal import Decimal
 
 from rest_framework import serializers

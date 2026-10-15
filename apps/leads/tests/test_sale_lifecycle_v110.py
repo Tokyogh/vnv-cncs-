@@ -1,3 +1,5 @@
+"""Regression coverage for sale lifecycle v110 in the leads domain."""
+
 from datetime import timedelta
 
 import pytest

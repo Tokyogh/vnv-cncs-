@@ -1,3 +1,5 @@
+"""Django management command for bootstrap staging admin."""
+
 from __future__ import annotations
 
 import os

@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the vehicles domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation

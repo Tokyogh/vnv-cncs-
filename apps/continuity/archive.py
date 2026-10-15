@@ -1,3 +1,5 @@
+"""Archive integrity validation for the continuity domain."""
+
 from __future__ import annotations
 
 import hashlib

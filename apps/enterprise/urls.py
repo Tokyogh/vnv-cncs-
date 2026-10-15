@@ -1,3 +1,5 @@
+"""URL routing for the enterprise domain."""
+
 from django.urls import path
 
 from apps.enterprise.views import (

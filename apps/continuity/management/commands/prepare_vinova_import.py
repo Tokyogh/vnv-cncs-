@@ -1,3 +1,5 @@
+"""Django management command for prepare vinova import."""
+
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError

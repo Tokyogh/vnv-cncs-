@@ -1,3 +1,5 @@
+"""Regression coverage for public rate limit v170 in the common domain."""
+
 import pytest
 from django.core.cache import cache
 from django.test import override_settings

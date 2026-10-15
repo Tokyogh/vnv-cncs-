@@ -1,3 +1,5 @@
+"""Django admin registrations for the branches domain."""
+
 from django.contrib import admin
 from apps.branches.models import Branch
 

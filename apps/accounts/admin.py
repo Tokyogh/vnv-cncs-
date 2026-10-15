@@ -1,3 +1,5 @@
+"""Django admin registrations for the accounts domain."""
+
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 

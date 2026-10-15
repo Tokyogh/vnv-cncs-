@@ -1,3 +1,5 @@
+"""Django signal handlers for the security center domain."""
+
 from __future__ import annotations
 
 from django.contrib.auth import get_user_model

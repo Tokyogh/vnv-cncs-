@@ -1,3 +1,5 @@
+"""Regression coverage for staging consolidation in the common domain."""
+
 from __future__ import annotations
 
 import os

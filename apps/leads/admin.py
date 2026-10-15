@@ -1,3 +1,5 @@
+"""Django admin registrations for the leads domain."""
+
 from django.contrib import admin
 
 from apps.leads.models import Lead, LeadActivity, TestDrive

@@ -1,3 +1,5 @@
+{# VINOVA template: renders vehicle detail for vehicles/internal; authorization remains server-side. #}
+
 {% extends 'base/base.html' %}
 {% block title %}{{ vehicle }} | Vinova Pro{% endblock %}
 {% block page_title %}{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}{% endblock %}

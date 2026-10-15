@@ -1,3 +1,5 @@
+"""Regression coverage for conversion concurrency v110 in the leads domain."""
+
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 

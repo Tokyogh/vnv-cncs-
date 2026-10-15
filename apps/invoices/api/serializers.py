@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the invoices domain."""
+
 from rest_framework import serializers
 
 from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceRecord, InvoiceSequence, InvoiceStatusHistory

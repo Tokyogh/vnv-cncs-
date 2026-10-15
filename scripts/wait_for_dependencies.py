@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+"""Operational script for wait for dependencies."""
+
 from __future__ import annotations
 
 import os

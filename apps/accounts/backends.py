@@ -1,3 +1,5 @@
+"""Authentication backend integration for the accounts domain."""
+
 from __future__ import annotations
 
 from django.conf import settings

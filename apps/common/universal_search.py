@@ -1,3 +1,5 @@
+"""Universal search support for the common domain."""
+
 from __future__ import annotations
 
 from collections.abc import Callable

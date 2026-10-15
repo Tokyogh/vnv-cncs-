@@ -1,3 +1,5 @@
+"""Regression coverage for d5 authorization matrix in the security domain."""
+
 from __future__ import annotations
 
 from datetime import timedelta

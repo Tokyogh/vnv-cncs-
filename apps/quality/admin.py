@@ -1,3 +1,5 @@
+"""Django admin registrations for the quality domain."""
+
 from django.contrib import admin
 
 from apps.quality.models import QualityCheckResult, QualityRun

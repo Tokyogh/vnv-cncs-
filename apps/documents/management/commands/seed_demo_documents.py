@@ -1,3 +1,5 @@
+"""Django management command for seed demo documents."""
+
 from __future__ import annotations
 
 from django.core.files.base import ContentFile

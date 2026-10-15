@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the sales domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal

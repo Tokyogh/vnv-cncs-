@@ -1,3 +1,5 @@
+"""Django application configuration for the privacy domain."""
+
 from django.apps import AppConfig
 
 

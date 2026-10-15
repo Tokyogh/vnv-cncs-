@@ -1,3 +1,5 @@
+"""Vinova runtime configuration for local."""
+
 from .base import *  # noqa: F403
 
 DEBUG = True

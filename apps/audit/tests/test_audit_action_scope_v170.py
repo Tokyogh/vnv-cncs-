@@ -1,3 +1,5 @@
+"""Regression coverage for audit action scope v170 in the audit domain."""
+
 from __future__ import annotations
 
 import pytest

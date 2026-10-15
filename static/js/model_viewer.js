@@ -1,3 +1,5 @@
+/* VINOVA browser behavior for model viewer; backend authorization remains authoritative. */
+
 (function () {
   'use strict';
 

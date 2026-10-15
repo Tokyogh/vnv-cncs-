@@ -1,3 +1,5 @@
+"""URL routing for the portal domain."""
+
 from django.urls import path
 
 from apps.portal.views import (

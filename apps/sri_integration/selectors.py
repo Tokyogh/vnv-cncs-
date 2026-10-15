@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the sri integration domain."""
+
 from __future__ import annotations
 
 from apps.sri_integration.models import SriConfiguration, SriEstablishment, SriSequence

@@ -1,3 +1,5 @@
+"""Cryptographic helpers for the security center domain."""
+
 from __future__ import annotations
 
 import base64

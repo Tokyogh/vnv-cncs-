@@ -1,3 +1,5 @@
+"""Regression coverage for lifecycle in the common domain."""
+
 import json
 from io import StringIO
 

@@ -1,3 +1,5 @@
+"""Django management command for check storage integrations."""
+
 from __future__ import annotations
 
 import base64

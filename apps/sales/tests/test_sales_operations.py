@@ -1,3 +1,5 @@
+"""Regression coverage for sales operations in the sales domain."""
+
 from __future__ import annotations
 
 from datetime import timedelta

@@ -1,3 +1,5 @@
+"""Django management command for seed roles."""
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from apps.accounts.models import PermissionCode, Role

@@ -1,3 +1,5 @@
+"""Regression coverage for global configuration scope v170 in the common domain."""
+
 from __future__ import annotations
 
 import pytest

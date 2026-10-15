@@ -1,3 +1,5 @@
+"""Regression coverage for http security v170 in the common domain."""
+
 import pytest
 from django.test import RequestFactory
 from django.urls import reverse

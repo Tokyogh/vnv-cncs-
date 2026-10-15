@@ -1,3 +1,5 @@
+"""Template context providers for the common domain."""
+
 from django.conf import settings
 from django.db.models import Q
 

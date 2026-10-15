@@ -1,3 +1,5 @@
+"""Regression coverage for document scope in the security_center domain."""
+
 from __future__ import annotations
 
 import pytest

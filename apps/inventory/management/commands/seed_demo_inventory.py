@@ -1,3 +1,5 @@
+"""Django management command for seed demo inventory."""
+
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand

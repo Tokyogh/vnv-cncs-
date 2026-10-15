@@ -1,3 +1,5 @@
+"""Regression coverage for e2e automation v0232 in the quality domain."""
+
 from __future__ import annotations
 
 import importlib.util

@@ -1,3 +1,5 @@
+"""Schema urls support for the api domain."""
+
 from django.urls import include, path
 
 urlpatterns = [

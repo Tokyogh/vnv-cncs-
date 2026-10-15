@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the security center domain."""
+
 from django import forms
 from django.contrib.auth import password_validation
 

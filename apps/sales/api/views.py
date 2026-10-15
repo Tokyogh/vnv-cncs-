@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the sales domain."""
+
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_datetime
 from rest_framework import status, viewsets

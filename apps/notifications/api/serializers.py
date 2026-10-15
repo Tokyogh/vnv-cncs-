@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the notifications domain."""
+
 from rest_framework import serializers
 
 from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate

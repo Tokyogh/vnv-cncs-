@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the continuity domain."""
+
 from apps.continuity.models import BackupRecord, RestoreDrill
 
 

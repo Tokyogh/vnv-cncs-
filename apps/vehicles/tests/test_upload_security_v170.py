@@ -1,3 +1,5 @@
+"""Regression coverage for upload security v170 in the vehicles domain."""
+
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 

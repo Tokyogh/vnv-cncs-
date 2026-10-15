@@ -1,3 +1,5 @@
+"""URL routing for the notifications domain."""
+
 from django.urls import path
 
 from apps.notifications import views

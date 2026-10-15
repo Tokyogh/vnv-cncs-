@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the branches domain."""
+
 from rest_framework import serializers
 from apps.branches.models import Branch
 

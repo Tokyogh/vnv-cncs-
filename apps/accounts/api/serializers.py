@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the accounts domain."""
+
 from __future__ import annotations
 
 from rest_framework import serializers

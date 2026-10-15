@@ -1,3 +1,5 @@
+"""Authorization helpers for the imports domain."""
+
 from rest_framework.permissions import BasePermission
 
 

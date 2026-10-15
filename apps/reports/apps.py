@@ -1,3 +1,5 @@
+"""Django application configuration for the reports domain."""
+
 from django.apps import AppConfig
 
 class ReportsConfig(AppConfig):

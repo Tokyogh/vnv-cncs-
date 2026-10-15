@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Operational script for run e2e."""
+
 from __future__ import annotations
 
 import argparse
@@ -219,6 +221,8 @@ def build_parser() -> SafeArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run E2E tests with controlled output, timeout and failure reporting."""
+
     root = Path(__file__).resolve().parent.parent
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     output = output_from_raw_args(root, raw_argv)

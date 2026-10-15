@@ -1,3 +1,5 @@
+"""Django admin registrations for the sales domain."""
+
 from django.contrib import admin
 
 from apps.sales.models import SaleLine, SalePayment, SaleRecord, SaleStatusHistory

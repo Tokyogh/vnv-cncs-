@@ -1,3 +1,5 @@
+"""Regression coverage for commercial integrity v110 in the sales domain."""
+
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO

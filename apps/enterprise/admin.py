@@ -1,3 +1,5 @@
+"""Django admin registrations for the enterprise domain."""
+
 from django.contrib import admin
 
 from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings

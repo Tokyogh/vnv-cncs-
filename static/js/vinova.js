@@ -1,3 +1,5 @@
+/* VINOVA browser behavior for vinova; backend authorization remains authoritative. */
+
 (function () {
   'use strict';
 

@@ -1,3 +1,5 @@
+"""Transactional business services for the leads domain."""
+
 from __future__ import annotations
 
 from datetime import timedelta

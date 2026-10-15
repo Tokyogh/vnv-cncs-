@@ -1,3 +1,5 @@
+"""Template context providers for the help center domain."""
+
 from __future__ import annotations
 
 from apps.help_center.selectors import contextual_article_for_user, training_mode_for_user

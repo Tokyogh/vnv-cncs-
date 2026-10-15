@@ -1,3 +1,5 @@
+"""Regression coverage for internal vehicle management in the vehicles domain."""
+
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, UserRole

@@ -1,3 +1,5 @@
+"""Asynchronous task entry points for the common domain."""
+
 from __future__ import annotations
 
 import socket

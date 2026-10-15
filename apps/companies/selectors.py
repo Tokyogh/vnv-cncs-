@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the companies domain."""
+
 from django.db.models import Q, Count
 from apps.companies.models import Company
 

@@ -1,3 +1,5 @@
+"""Qa safety support for the accounts domain."""
+
 from __future__ import annotations
 
 import os

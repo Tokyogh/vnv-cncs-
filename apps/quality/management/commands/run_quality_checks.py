@@ -1,3 +1,5 @@
+"""Django management command for run quality checks."""
+
 from __future__ import annotations
 
 from django.conf import settings

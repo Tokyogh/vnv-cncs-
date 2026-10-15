@@ -1,3 +1,5 @@
+"""Django management command for show vinova lifecycle."""
+
 import json
 
 from django.core.management.base import BaseCommand

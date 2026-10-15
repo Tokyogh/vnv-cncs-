@@ -1,3 +1,5 @@
+"""Django application configuration for the portal domain."""
+
 from django.apps import AppConfig
 
 

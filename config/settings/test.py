@@ -1,3 +1,5 @@
+"""Vinova runtime configuration for test."""
+
 from pathlib import Path
 from tempfile import gettempdir
 

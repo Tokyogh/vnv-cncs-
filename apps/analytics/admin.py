@@ -1,3 +1,5 @@
+"""Django admin registrations for the analytics domain."""
+
 from django.contrib import admin
 
 from apps.analytics.models import VehicleInteraction

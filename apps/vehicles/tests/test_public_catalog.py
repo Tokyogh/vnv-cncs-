@@ -1,3 +1,5 @@
+"""Regression coverage for public catalog in the vehicles domain."""
+
 import pytest
 from django.utils import timezone
 

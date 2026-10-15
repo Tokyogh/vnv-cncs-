@@ -1,3 +1,5 @@
+"""Django application configuration for the sri integration domain."""
+
 from django.apps import AppConfig
 
 

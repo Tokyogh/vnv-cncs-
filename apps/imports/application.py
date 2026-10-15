@@ -1,3 +1,5 @@
+"""Application support for the imports domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -40,6 +42,8 @@ def create_import_batch(*, actor, import_type: str, uploaded_file, notes: str = 
 
 @transaction.atomic
 def validate_import_batch(*, batch: ImportBatch, actor=None) -> ImportBatch:
+    """Parse and validate every row while recording an auditable batch result."""
+
     rows = read_import_rows(batch)
     batch.rows.all().delete()
     normalizer = NORMALIZERS[batch.import_type]

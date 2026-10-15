@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the documents domain."""
+
 from __future__ import annotations
 
 from pathlib import Path

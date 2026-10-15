@@ -1,3 +1,5 @@
+"""Django admin registrations for the inventory domain."""
+
 from django.contrib import admin
 
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement

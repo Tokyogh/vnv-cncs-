@@ -1,3 +1,5 @@
+"""URL routing for the quality domain."""
+
 from django.urls import path
 
 from apps.quality.api.views import QualityRunCreateAPIView, QualityRunDetailAPIView, QualityRunListAPIView

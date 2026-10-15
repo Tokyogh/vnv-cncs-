@@ -1,3 +1,5 @@
+"""Django management command for seed demo vehicles."""
+
 from __future__ import annotations
 
 from decimal import Decimal

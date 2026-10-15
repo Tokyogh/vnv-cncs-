@@ -1,3 +1,5 @@
+"""Parsing support for the imports domain."""
+
 from __future__ import annotations
 
 import csv

@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the api domain."""
+
 from __future__ import annotations
 
 from collections.abc import Iterable

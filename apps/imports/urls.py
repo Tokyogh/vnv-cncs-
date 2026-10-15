@@ -1,3 +1,5 @@
+"""URL routing for the imports domain."""
+
 from django.urls import path
 
 from apps.imports.views import ImportConfirmView, ImportCreateView, ImportDetailView, ImportHomeView, ImportRevalidateView, ImportTemplateDownloadView

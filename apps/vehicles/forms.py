@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the vehicles domain."""
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,3 +1,5 @@
+"""Regression coverage for sri base in the sri_integration domain."""
+
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, UserRole

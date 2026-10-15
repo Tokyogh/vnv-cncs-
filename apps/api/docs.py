@@ -1,3 +1,5 @@
+"""Docs support for the api domain."""
+
 from django.conf import settings
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny, IsAdminUser

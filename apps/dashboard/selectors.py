@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the dashboard domain."""
+
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta

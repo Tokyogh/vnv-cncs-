@@ -1,3 +1,5 @@
+"""Regression coverage for upload content validation in the common domain."""
+
 import io
 import zipfile
 from datetime import UTC, datetime, timedelta

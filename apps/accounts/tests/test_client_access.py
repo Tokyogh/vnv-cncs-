@@ -1,3 +1,5 @@
+"""Regression coverage for client access in the accounts domain."""
+
 import hashlib
 import re
 from datetime import timedelta

@@ -1,3 +1,5 @@
+"""Sale lifecycle support for the leads domain."""
+
 from __future__ import annotations
 
 from django.utils import timezone

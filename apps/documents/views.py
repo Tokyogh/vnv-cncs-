@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the documents domain."""
+
 from __future__ import annotations
 
 import logging

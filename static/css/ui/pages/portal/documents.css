@@ -1,3 +1,5 @@
+/* VINOVA UI: layout and responsive states for documents. */
+
 .portal-document-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

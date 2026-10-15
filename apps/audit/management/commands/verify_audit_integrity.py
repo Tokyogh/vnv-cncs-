@@ -1,3 +1,5 @@
+"""Django management command for verify audit integrity."""
+
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.audit.services import verify_audit_chain

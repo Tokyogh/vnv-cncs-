@@ -1,3 +1,5 @@
+"""Django management command for seed api scopes."""
+
 from django.core.management.base import BaseCommand
 
 from apps.api.models import APIScope

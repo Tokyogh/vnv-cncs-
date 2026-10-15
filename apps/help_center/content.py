@@ -1,3 +1,5 @@
+"""Content support for the help center domain."""
+
 from __future__ import annotations
 
 

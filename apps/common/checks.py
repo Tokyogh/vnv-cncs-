@@ -1,3 +1,5 @@
+"""Django system checks for the common domain."""
+
 from __future__ import annotations
 
 from pathlib import Path

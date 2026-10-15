@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the analytics domain."""
+
 from rest_framework import serializers
 
 from apps.analytics.models import VehicleInteraction

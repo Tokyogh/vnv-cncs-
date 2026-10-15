@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the branches domain."""
+
 from django.db.models import Q, Count
 from apps.branches.models import Branch
 

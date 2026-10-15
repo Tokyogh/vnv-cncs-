@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the sales domain."""
+
 from __future__ import annotations
 
 from django.contrib import messages
@@ -186,6 +188,8 @@ class InternalSalePaymentVoidView(PermissionCodeRequiredMixin, View):
 
 
 class InternalSaleActionView(View):
+    """Dispatch sale lifecycle mutations to permission-aware domain services."""
+
     def post(self, request, pk, action):
         sale = get_object_or_404(sale_detail_queryset(request.user), pk=pk)
         if action == "reserve":

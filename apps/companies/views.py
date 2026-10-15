@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the companies domain."""
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect

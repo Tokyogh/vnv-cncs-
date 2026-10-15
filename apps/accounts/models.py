@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the accounts domain."""
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
@@ -46,6 +48,8 @@ class Role(TimeStampedModel):
 
 
 class User(AbstractUser):
+    """Represent an authenticated account and resolve its effective RBAC scope."""
+
     class AvatarProvider(models.TextChoices):
         LOCAL = "local", "Local"
         CLOUDINARY = "cloudinary", "Cloudinary"

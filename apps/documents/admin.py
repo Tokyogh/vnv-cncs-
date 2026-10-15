@@ -1,3 +1,5 @@
+"""Django admin registrations for the documents domain."""
+
 from django.contrib import admin
 
 from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset

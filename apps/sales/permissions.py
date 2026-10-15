@@ -1,3 +1,5 @@
+"""Authorization helpers for the sales domain."""
+
 def can_view_sales(user):
     return user.is_authenticated and (user.has_perm_code("sales.quote") or user.has_perm_code("sales.reserve") or user.has_perm_code("sales.sell"))
 

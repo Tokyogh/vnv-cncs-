@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the quality domain."""
+
 from __future__ import annotations
 
 from django.conf import settings

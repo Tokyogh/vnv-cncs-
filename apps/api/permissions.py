@@ -1,3 +1,5 @@
+"""Authorization helpers for the api domain."""
+
 from rest_framework.permissions import BasePermission
 
 

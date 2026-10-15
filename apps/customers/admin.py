@@ -1,3 +1,5 @@
+"""Django admin registrations for the customers domain."""
+
 from django.contrib import admin
 
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest

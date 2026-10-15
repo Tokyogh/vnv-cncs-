@@ -1,3 +1,5 @@
+"""Regression coverage for public institutions in the branches domain."""
+
 from decimal import Decimal
 
 import pytest

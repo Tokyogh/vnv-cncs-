@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the security center domain."""
+
 import hashlib
 
 from rest_framework import serializers

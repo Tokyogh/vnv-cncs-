@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the customers domain."""
+
 from django.db import models
 from django.db.models import Q
 
@@ -6,6 +8,8 @@ from apps.common.normalization import normalize_email, normalize_phone
 
 
 class Customer(TimeStampedModel, SoftDeleteModel):
+    """Store the customer dossier optionally linked to one portal account."""
+
     class CustomerType(models.TextChoices):
         NATURAL = "natural", "Persona natural"
         COMPANY = "company", "Empresa"

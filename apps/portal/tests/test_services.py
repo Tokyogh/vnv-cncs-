@@ -1,3 +1,5 @@
+"""Regression coverage for services in the portal domain."""
+
 from datetime import date
 
 import pytest

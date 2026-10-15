@@ -1,3 +1,5 @@
+"""Regression coverage for html management scope v200 in the accounts domain."""
+
 from __future__ import annotations
 
 import pytest

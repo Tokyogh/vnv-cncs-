@@ -1,3 +1,5 @@
+"""Regression coverage for check celery command in the common domain."""
+
 from __future__ import annotations
 
 from contextlib import nullcontext

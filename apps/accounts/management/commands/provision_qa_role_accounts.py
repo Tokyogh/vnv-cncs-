@@ -1,3 +1,5 @@
+"""Django management command for provision qa role accounts."""
+
 from __future__ import annotations
 
 import hashlib
@@ -59,6 +61,8 @@ GLOBAL_SCOPE_PROBES = {
 
 
 class Command(BaseCommand):
+    """Provision repeatable non-production accounts for the active role matrix."""
+
     help = "Crea una cuenta QA con alcance real por cada rol activo y guarda las claves en private/qa_credentials.txt."
 
     def handle(self, *args, **options):

@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the continuity domain."""
+
 from rest_framework import serializers
 
 from apps.continuity.models import BackupPolicy, BackupRecord, RestoreDrill

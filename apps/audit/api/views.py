@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the audit domain."""
+
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.viewsets import ReadOnlyModelViewSet
 

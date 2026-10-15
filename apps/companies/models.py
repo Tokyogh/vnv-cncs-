@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the companies domain."""
+
 from django.db import models
 
 from apps.common.models import TimeStampedModel

@@ -1,3 +1,5 @@
+"""Vinova runtime configuration for gunicorn.conf."""
+
 from __future__ import annotations
 
 import multiprocessing

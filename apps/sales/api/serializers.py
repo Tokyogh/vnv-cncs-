@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the sales domain."""
+
 from rest_framework import serializers
 
 from apps.sales.models import SaleLine, SalePayment, SaleRecord, SaleStatusHistory

@@ -1,3 +1,4 @@
+# Local stack with published DB/cache/mail and optional object storage.
 services:
   db:
     image: postgres:16-alpine

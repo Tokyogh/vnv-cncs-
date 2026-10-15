@@ -1,3 +1,5 @@
+"""Regression coverage for quality automation v0231 in the quality domain."""
+
 from __future__ import annotations
 
 from pathlib import Path

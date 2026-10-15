@@ -1,3 +1,5 @@
+"""Shared pytest fixtures for the e2e test suite."""
+
 from __future__ import annotations
 
 import os

@@ -1,3 +1,5 @@
+"""Django admin registrations for the vehicles domain."""
+
 from django.contrib import admin
 from apps.vehicles.models import (
     CustomerVehicle,

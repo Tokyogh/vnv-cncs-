@@ -1,3 +1,5 @@
+"""Regression coverage for devops health in the common domain."""
+
 from __future__ import annotations
 
 import time

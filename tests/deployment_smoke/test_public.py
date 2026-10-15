@@ -1,3 +1,5 @@
+"""Regression coverage for public in the deployment_smoke domain."""
+
 from __future__ import annotations
 
 from tests.deployment_smoke.helpers.http import absolute, request

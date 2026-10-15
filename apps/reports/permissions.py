@@ -1,3 +1,5 @@
+"""Authorization helpers for the reports domain."""
+
 from rest_framework.permissions import BasePermission
 
 

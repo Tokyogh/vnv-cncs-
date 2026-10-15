@@ -1,3 +1,5 @@
+"""Django application configuration for the documents domain."""
+
 from django.apps import AppConfig
 
 class DocumentsConfig(AppConfig):

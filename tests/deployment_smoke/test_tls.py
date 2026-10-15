@@ -1,3 +1,5 @@
+"""Regression coverage for tls in the deployment_smoke domain."""
+
 from __future__ import annotations
 
 from urllib.parse import urlparse

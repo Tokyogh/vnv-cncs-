@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the portal domain."""
+
 from django import forms
 
 from apps.customers.models import Customer

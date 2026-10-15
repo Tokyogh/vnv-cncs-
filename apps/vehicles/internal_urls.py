@@ -1,3 +1,5 @@
+"""Internal urls support for the vehicles domain."""
+
 from django.urls import path
 
 from apps.vehicles.views import (

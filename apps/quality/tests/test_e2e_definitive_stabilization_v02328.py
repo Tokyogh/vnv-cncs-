@@ -1,3 +1,5 @@
+"""Regression coverage for e2e definitive stabilization v02328 in the quality domain."""
+
 from __future__ import annotations
 
 import json

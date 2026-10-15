@@ -1,3 +1,5 @@
+"""Transactional business services for the enterprise domain."""
+
 from __future__ import annotations
 
 from django.db import transaction

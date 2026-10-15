@@ -1,3 +1,5 @@
+"""Authorization helpers for the help center domain."""
+
 from django.core.exceptions import PermissionDenied
 
 

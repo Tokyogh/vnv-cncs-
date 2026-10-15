@@ -1,3 +1,5 @@
+"""Regression coverage for search helpers in the common domain."""
+
 from apps.common.search import (
     clean_identification_query,
     clean_name_query,

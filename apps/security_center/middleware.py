@@ -1,3 +1,5 @@
+"""Request and response middleware for the security center domain."""
+
 from __future__ import annotations
 
 from django.contrib import messages

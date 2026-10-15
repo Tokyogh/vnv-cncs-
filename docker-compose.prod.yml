@@ -1,3 +1,4 @@
+# Production topology: internal application services behind the Nginx edge.
 x-app: &app
   build:
     context: .

@@ -1,3 +1,5 @@
+"""Downloads support for the documents domain."""
+
 from __future__ import annotations
 
 import logging

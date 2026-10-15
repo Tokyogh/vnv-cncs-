@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the portal domain."""
+
 from __future__ import annotations
 
 from django.db.models import CharField, Count, F, IntegerField, OuterRef, Prefetch, Q, Subquery, Value

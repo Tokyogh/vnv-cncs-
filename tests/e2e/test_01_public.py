@@ -1,3 +1,5 @@
+"""Regression coverage for 01 public in the e2e domain."""
+
 from __future__ import annotations
 
 import re

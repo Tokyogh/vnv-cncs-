@@ -1,3 +1,5 @@
+"""Rate limiting helpers for the common domain."""
+
 import hashlib
 import logging
 

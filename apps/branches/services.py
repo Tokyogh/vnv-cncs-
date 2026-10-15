@@ -1,3 +1,5 @@
+"""Transactional business services for the branches domain."""
+
 from django.db import transaction
 from apps.audit.services import audit_log
 from apps.branches.models import Branch

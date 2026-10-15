@@ -1,3 +1,5 @@
+"""Transactional business services for the vehicles domain."""
+
 from __future__ import annotations
 
 import re

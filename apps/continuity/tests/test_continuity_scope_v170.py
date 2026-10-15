@@ -1,3 +1,5 @@
+"""Regression coverage for continuity scope v170 in the continuity domain."""
+
 from __future__ import annotations
 
 import pytest

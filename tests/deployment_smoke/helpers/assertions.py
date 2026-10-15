@@ -1,3 +1,5 @@
+"""Regression coverage for assertions in the deployment_smoke helpers domain."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

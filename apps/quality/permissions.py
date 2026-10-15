@@ -1,3 +1,5 @@
+"""Authorization helpers for the quality domain."""
+
 from rest_framework.permissions import BasePermission
 
 from apps.accounts.scopes import has_global_permission

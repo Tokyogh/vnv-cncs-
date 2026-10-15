@@ -1,3 +1,5 @@
+"""Regression coverage for forms in the e2e helpers domain."""
+
 from __future__ import annotations
 
 import time

@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the continuity domain."""
+
 from rest_framework.permissions import BasePermission
 from rest_framework.viewsets import ReadOnlyModelViewSet
 

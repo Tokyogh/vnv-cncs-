@@ -1,3 +1,5 @@
+"""Regression coverage for deployment smoke inventory regression in the project domain."""
+
 from pathlib import Path
 
 

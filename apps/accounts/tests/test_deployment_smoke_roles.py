@@ -1,3 +1,5 @@
+"""Regression coverage for deployment smoke roles in the accounts domain."""
+
 from __future__ import annotations
 
 import json

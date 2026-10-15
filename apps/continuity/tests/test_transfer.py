@@ -1,3 +1,5 @@
+"""Regression coverage for transfer in the continuity domain."""
+
 import io
 import json
 import tarfile

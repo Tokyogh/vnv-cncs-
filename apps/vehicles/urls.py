@@ -1,3 +1,5 @@
+"""URL routing for the vehicles domain."""
+
 from django.urls import path
 
 from apps.vehicles.views import VehicleCatalogView, VehicleDetailModalView, VehiclePublicDetailView, VehicleRedeemCodeView

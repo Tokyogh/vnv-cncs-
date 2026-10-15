@@ -1,3 +1,5 @@
+"""URL routing for the documents domain."""
+
 from django.urls import path
 
 from apps.documents.views import (

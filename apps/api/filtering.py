@@ -1,3 +1,5 @@
+"""Filtering support for the api domain."""
+
 from django.db.models import Q
 from rest_framework.filters import BaseFilterBackend
 

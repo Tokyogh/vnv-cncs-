@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the reports domain."""
+
 from rest_framework import serializers
 
 from apps.accounts.models import User

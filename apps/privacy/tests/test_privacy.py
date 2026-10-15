@@ -1,3 +1,5 @@
+"""Regression coverage for privacy in the privacy domain."""
+
 import json
 
 import pytest

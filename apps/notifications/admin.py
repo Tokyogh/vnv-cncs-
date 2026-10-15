@@ -1,3 +1,5 @@
+"""Django admin registrations for the notifications domain."""
+
 from django.contrib import admin
 
 from apps.notifications.models import (

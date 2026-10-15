@@ -1,3 +1,5 @@
+"""Regression coverage for e2e final stabilization v02326 in the quality domain."""
+
 from pathlib import Path
 
 import pytest

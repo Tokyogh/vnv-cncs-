@@ -1,3 +1,5 @@
+"""Modules support for the common domain."""
+
 from __future__ import annotations
 
 from django.conf import settings

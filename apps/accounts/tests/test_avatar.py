@@ -1,3 +1,5 @@
+"""Regression coverage for avatar in the accounts domain."""
+
 import io
 import sys
 import types

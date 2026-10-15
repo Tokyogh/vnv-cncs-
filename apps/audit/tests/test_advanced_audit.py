@@ -1,3 +1,5 @@
+"""Regression coverage for advanced audit in the audit domain."""
+
 from io import BytesIO
 
 from django.contrib.auth import get_user_model

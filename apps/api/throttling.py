@@ -1,3 +1,5 @@
+"""Request throttling controls for the api domain."""
+
 from django.conf import settings
 from rest_framework.throttling import SimpleRateThrottle
 

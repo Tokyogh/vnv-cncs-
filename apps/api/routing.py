@@ -1,3 +1,5 @@
+"""Routing support for the api domain."""
+
 from rest_framework.routers import DefaultRouter
 
 from apps.accounts.api.views import RoleViewSet, UserViewSet

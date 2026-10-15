@@ -1,3 +1,5 @@
+"""Django application configuration for the companies domain."""
+
 from django.apps import AppConfig
 
 class CompaniesConfig(AppConfig):

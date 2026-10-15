@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the analytics domain."""
+
 from django import forms
 from django.utils import timezone
 

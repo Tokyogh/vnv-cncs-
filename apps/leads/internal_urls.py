@@ -1,3 +1,5 @@
+"""Internal urls support for the leads domain."""
+
 from django.urls import path
 
 from apps.leads.views import (

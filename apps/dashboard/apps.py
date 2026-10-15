@@ -1,3 +1,5 @@
+"""Django application configuration for the dashboard domain."""
+
 from django.apps import AppConfig
 
 class DashboardConfig(AppConfig):

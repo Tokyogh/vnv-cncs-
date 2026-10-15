@@ -1,3 +1,5 @@
+"""Regression coverage for factories in the e2e helpers domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal

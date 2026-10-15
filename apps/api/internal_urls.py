@@ -1,3 +1,5 @@
+"""Internal urls support for the api domain."""
+
 from django.urls import path
 
 from apps.api.internal_views import APIClientCreateView, APIClientRotateView, IntegrationDashboardView, WebhookCreateView, WebhookTestView

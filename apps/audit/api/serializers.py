@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the audit domain."""
+
 from rest_framework import serializers
 
 from apps.audit.models import AuditLog, SecurityAlert

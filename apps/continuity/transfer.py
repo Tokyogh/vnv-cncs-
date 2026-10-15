@@ -1,3 +1,5 @@
+"""Transfer support for the continuity domain."""
+
 from __future__ import annotations
 
 import json
@@ -171,6 +173,8 @@ def validate_installation_transfer(
     allow_forward_migration: bool = False,
     destination_root: Path | None = None,
 ) -> dict:
+    """Validate a signed installation package without applying its contents."""
+
     package = package.resolve()
     if package.suffix.lower() != ".vinova" or not package.is_file():
         raise TransferValidationError("El paquete .vinova no existe o tiene una extensión inválida.")

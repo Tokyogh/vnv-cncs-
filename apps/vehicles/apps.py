@@ -1,3 +1,5 @@
+"""Django application configuration for the vehicles domain."""
+
 from django.apps import AppConfig
 
 class VehiclesConfig(AppConfig):

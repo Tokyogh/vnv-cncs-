@@ -1,3 +1,5 @@
+"""Capabilities support for the common domain."""
+
 from __future__ import annotations
 
 

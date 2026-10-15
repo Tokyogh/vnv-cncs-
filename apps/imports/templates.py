@@ -1,3 +1,5 @@
+"""Templates support for the imports domain."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -77,6 +79,8 @@ def template_valid_values(import_type: str) -> dict[str, list[str]]:
 
 
 def build_template_workbook(import_type: str) -> Workbook:
+    """Generate the typed import workbook, examples and validation guidance."""
+
     headers, example_rows = sample_template_rows(import_type)
     workbook = Workbook()
     workbook.properties.title = f"Plantilla Vinova Pro - {dict(ImportBatch.ImportType.choices).get(import_type, import_type)}"

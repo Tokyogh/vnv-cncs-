@@ -1,3 +1,5 @@
+"""Request and response middleware for the api domain."""
+
 from __future__ import annotations
 
 import logging

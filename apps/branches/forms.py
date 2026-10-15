@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the branches domain."""
+
 from django import forms
 from apps.branches.models import Branch
 

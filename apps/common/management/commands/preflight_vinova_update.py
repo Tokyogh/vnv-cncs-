@@ -1,3 +1,5 @@
+"""Django management command for preflight vinova update."""
+
 import json
 from pathlib import Path
 

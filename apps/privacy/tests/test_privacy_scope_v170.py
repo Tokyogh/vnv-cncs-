@@ -1,3 +1,5 @@
+"""Regression coverage for privacy scope v170 in the privacy domain."""
+
 from __future__ import annotations
 
 import pytest

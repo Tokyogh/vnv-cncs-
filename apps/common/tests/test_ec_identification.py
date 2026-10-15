@@ -1,3 +1,5 @@
+"""Regression coverage for ec identification in the common domain."""
+
 import pytest
 from django.core.exceptions import ValidationError
 

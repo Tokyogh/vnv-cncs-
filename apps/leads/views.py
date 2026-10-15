@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the leads domain."""
+
 from __future__ import annotations
 
 import csv

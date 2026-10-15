@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the common domain."""
+
 from django.db import models
 from django.utils import timezone
 

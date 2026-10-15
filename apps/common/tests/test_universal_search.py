@@ -1,3 +1,5 @@
+"""Regression coverage for universal search in the common domain."""
+
 from decimal import Decimal
 
 import pytest

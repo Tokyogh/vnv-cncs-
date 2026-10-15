@@ -1,3 +1,5 @@
+"""Runner support for the quality domain."""
+
 from __future__ import annotations
 
 import html
@@ -104,6 +106,8 @@ def _runtime_root(root: Path) -> Path:
 
 
 def quality_steps(root: Path) -> tuple[QualityStep, ...]:
+    """Declare the deterministic commands that make up the quality pipeline."""
+
     python = sys.executable
     runtime_root = _runtime_root(root)
     schema_output = str(runtime_root / "openapi.yaml")
@@ -553,6 +557,8 @@ def run_quality_profile(
     run_id: str | None = None,
     require_postgres: bool | None = None,
 ) -> dict:
+    """Run a named quality profile and persist its machine-readable report."""
+
     root = root.resolve()
     report_dir = report_dir.resolve()
     runtime_root = _runtime_root(root)

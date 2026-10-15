@@ -1,3 +1,5 @@
+"""Regression coverage for post sales v140 in the post_sales domain."""
+
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model

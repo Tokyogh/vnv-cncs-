@@ -1,3 +1,5 @@
+{# VINOVA template: renders invoice rows for dashboard/snippets; authorization remains server-side. #}
+
 <div class="compact-row-list">
   {% for invoice in invoices %}
     <a class="compact-row" href="{% url 'invoices_internal:detail' invoice.pk %}">

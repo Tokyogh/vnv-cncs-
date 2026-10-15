@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the privacy domain."""
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction

@@ -1,3 +1,5 @@
+"""Regression coverage for help center v022 in the help_center domain."""
+
 from __future__ import annotations
 
 import pytest

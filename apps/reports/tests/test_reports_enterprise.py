@@ -1,3 +1,5 @@
+"""Regression coverage for reports enterprise in the reports domain."""
+
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model

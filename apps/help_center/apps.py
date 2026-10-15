@@ -1,3 +1,5 @@
+"""Django application configuration for the help center domain."""
+
 from django.apps import AppConfig
 
 

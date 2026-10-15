@@ -1,3 +1,5 @@
+"""Regression coverage for internal vehicle code in the vehicles domain."""
+
 from django.test import TestCase
 
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel

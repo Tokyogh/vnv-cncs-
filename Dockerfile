@@ -1,3 +1,4 @@
+# Multi-stage production image: builds wheels, then runs as an unprivileged user.
 FROM python:3.12-slim-bookworm AS builder
 
 ARG REQUIREMENTS_FILE=production.txt

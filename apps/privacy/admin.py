@@ -1,3 +1,5 @@
+"""Django admin registrations for the privacy domain."""
+
 from django.contrib import admin
 
 from apps.privacy.models import AnonymizationRecord, ConsentRecord, DataExportJob, DataSubjectRequest, RetentionPolicy

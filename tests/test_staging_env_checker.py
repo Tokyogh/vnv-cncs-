@@ -1,3 +1,5 @@
+"""Regression coverage for staging env checker in the project domain."""
+
 from __future__ import annotations
 
 from pathlib import Path

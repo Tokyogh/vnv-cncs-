@@ -1,3 +1,5 @@
+"""Regression coverage for e2e expectation stabilization v02325 in the quality domain."""
+
 from decimal import Decimal
 from pathlib import Path
 

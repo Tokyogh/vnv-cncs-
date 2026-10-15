@@ -1,3 +1,5 @@
+"""Regression coverage for invoice branch scope in the invoices domain."""
+
 from __future__ import annotations
 
 from decimal import Decimal

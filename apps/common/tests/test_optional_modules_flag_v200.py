@@ -1,3 +1,5 @@
+"""Regression coverage for optional modules flag v200 in the common domain."""
+
 from __future__ import annotations
 
 from django.contrib.auth import get_user_model

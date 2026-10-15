@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the quality domain."""
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 

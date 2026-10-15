@@ -1,3 +1,5 @@
+"""Regression coverage for invoices in the portal domain."""
+
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier

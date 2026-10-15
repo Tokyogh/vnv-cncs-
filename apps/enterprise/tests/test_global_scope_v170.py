@@ -1,3 +1,5 @@
+"""Regression coverage for global scope v170 in the enterprise domain."""
+
 from __future__ import annotations
 
 import pytest

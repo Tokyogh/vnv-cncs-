@@ -1,3 +1,5 @@
+"""Regression coverage for notifications search ux in the notifications domain."""
+
 from __future__ import annotations
 
 import pytest

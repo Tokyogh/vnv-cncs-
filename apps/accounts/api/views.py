@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the accounts domain."""
+
 from __future__ import annotations
 
 from django.db.models import Prefetch

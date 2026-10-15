@@ -1,3 +1,5 @@
+"""Regression coverage for deployment smoke runner in the project domain."""
+
 from __future__ import annotations
 
 import json

@@ -1,3 +1,5 @@
+"""Transactional business services for the notifications domain."""
+
 from __future__ import annotations
 
 import re
@@ -45,6 +47,8 @@ def _customer_display_name(customer):
 
 @transaction.atomic
 def create_notification_message(*, actor, form, dedup_key="") -> NotificationMessage:
+    """Persist one message and its authorized recipients atomically."""
+
     users = list(form.cleaned_data.get("recipient_users") or [])
     customers = list(form.cleaned_data.get("recipient_customers") or [])
     if not users and not customers:

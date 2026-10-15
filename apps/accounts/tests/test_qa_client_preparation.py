@@ -1,3 +1,5 @@
+"""Regression coverage for qa client preparation in the accounts domain."""
+
 from __future__ import annotations
 
 import pytest

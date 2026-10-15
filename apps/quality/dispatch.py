@@ -1,3 +1,5 @@
+"""Dispatch support for the quality domain."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

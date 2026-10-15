@@ -1,3 +1,5 @@
+"""URL routing for the reports domain."""
+
 from django.urls import path
 
 from apps.reports.views import DynamicReportDetailView, ReportExportView, ReportPrintView, ReportsHomeView

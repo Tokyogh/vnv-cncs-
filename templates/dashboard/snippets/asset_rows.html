@@ -1,3 +1,5 @@
+{# VINOVA template: renders asset rows for dashboard/snippets; authorization remains server-side. #}
+
 <div class="compact-row-list">
   {% for asset in assets %}
     <a class="compact-row" href="{% url 'documents_internal:asset_detail' asset.pk %}">

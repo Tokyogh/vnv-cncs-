@@ -1,3 +1,5 @@
+"""Regression coverage for identification management in the customers domain."""
+
 import pytest
 from django.urls import reverse
 

@@ -1,3 +1,5 @@
+{# VINOVA template: renders document rows for dashboard/snippets; authorization remains server-side. #}
+
 <div class="compact-row-list">
   {% for document in documents %}
     <a class="compact-row" href="{% url 'documents_internal:detail' document.pk %}">

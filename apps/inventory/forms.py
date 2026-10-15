@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the inventory domain."""
+
 from __future__ import annotations
 
 from django import forms

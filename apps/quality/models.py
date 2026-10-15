@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the quality domain."""
+
 from __future__ import annotations
 
 import uuid

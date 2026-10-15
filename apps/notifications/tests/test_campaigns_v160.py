@@ -1,3 +1,5 @@
+"""Regression coverage for campaigns v160 in the notifications domain."""
+
 from __future__ import annotations
 
 import pytest

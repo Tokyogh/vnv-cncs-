@@ -1,3 +1,4 @@
+# QA-only image with browsers and database clients; never a production runtime.
 FROM python:3.12-slim-bookworm AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1

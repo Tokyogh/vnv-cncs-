@@ -1,3 +1,5 @@
+"""Django admin registrations for the api domain."""
+
 from django.contrib import admin
 
 from apps.api.models import APIClient, APIScope, IdempotencyRecord, IntegrationLog, WebhookDelivery, WebhookEndpoint, WebhookEvent

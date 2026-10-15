@@ -1,3 +1,5 @@
+"""Regression coverage for filter ui in the common domain."""
+
 from types import SimpleNamespace
 
 import pytest

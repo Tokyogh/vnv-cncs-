@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the privacy domain."""
+
 from rest_framework import serializers
 
 from apps.privacy.models import ConsentRecord, DataExportJob, DataSubjectRequest, RetentionPolicy

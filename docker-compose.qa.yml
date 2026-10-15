@@ -1,3 +1,4 @@
+# Isolated QA profile with ephemeral PostgreSQL/Redis and restricted runners.
 services:
   web:
     volumes:

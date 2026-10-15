@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the customers domain."""
+
 from __future__ import annotations
 
 from django.contrib import messages

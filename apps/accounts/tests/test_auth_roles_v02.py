@@ -1,3 +1,5 @@
+"""Regression coverage for auth roles v02 in the accounts domain."""
+
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, UserRole

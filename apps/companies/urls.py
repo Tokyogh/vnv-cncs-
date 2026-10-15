@@ -1,3 +1,5 @@
+"""URL routing for the companies domain."""
+
 from django.urls import path
 from apps.companies.views import CompanyCreateView, CompanyDetailView, CompanyListView, CompanyUpdateView
 

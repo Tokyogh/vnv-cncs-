@@ -1,3 +1,5 @@
+"""Django admin registrations for the imports domain."""
+
 from django.contrib import admin
 
 from apps.imports.models import ImportBatch, ImportRow

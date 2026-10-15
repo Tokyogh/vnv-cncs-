@@ -1,3 +1,5 @@
+"""Regression coverage for release stabilization v023 in the common domain."""
+
 from __future__ import annotations
 
 from io import StringIO

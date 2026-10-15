@@ -1,3 +1,5 @@
+{# VINOVA template: renders  nav for imports/internal; authorization remains server-side. #}
+
 <nav class="enterprise-tabs imports-tabs" aria-label="Navegación de importaciones">
   {% for label, url in imports_nav %}<a href="{{ url }}">{{ label }}</a>{% endfor %}
 </nav>

@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the quality domain."""
+
 from django.urls import reverse
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status

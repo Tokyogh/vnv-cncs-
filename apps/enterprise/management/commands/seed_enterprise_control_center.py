@@ -1,3 +1,5 @@
+"""Django management command for seed enterprise control center."""
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
 

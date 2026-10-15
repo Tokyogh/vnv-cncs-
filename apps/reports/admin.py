@@ -1,3 +1,5 @@
+"""Django admin registrations for the reports domain."""
+
 from django.contrib import admin
 
 from apps.reports.models import ReportExportJob

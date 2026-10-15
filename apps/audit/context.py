@@ -1,3 +1,5 @@
+"""Context support for the audit domain."""
+
 from __future__ import annotations
 
 from contextvars import ContextVar

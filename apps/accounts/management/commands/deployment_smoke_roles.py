@@ -1,3 +1,5 @@
+"""Django management command for deployment smoke roles."""
+
 from __future__ import annotations
 
 import hashlib
@@ -25,6 +27,8 @@ ALLOWED_ENVIRONMENTS = {"local", "staging", "demo", "test"}
 
 
 class Command(BaseCommand):
+    """Manage isolated temporary role accounts for deployment smoke tests."""
+
     help = "Crea, inspecciona o desactiva cuentas temporales para la matriz de roles del Deployment Smoke Bot."
 
     def add_arguments(self, parser):

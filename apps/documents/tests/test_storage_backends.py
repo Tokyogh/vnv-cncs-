@@ -1,3 +1,5 @@
+"""Regression coverage for storage backends in the documents domain."""
+
 from __future__ import annotations
 
 import sys

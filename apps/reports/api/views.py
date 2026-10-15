@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the reports domain."""
+
 from __future__ import annotations
 
 from django.utils import timezone

@@ -1,3 +1,5 @@
+"""Django application configuration for the analytics domain."""
+
 from django.apps import AppConfig
 
 

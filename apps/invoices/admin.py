@@ -1,3 +1,5 @@
+"""Django admin registrations for the invoices domain."""
+
 from django.contrib import admin
 
 from apps.invoices.models import InvoiceLine, InvoicePaymentApplication, InvoiceRecord, InvoiceSequence, InvoiceStatusHistory

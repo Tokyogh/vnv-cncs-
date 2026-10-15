@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the leads domain."""
+
 from __future__ import annotations
 
 import uuid
@@ -11,6 +13,8 @@ from apps.common.normalization import normalize_email, normalize_phone
 
 
 class Lead(TimeStampedModel, SoftDeleteModel):
+    """Track a commercial opportunity through its validated lifecycle."""
+
     class RequestType(models.TextChoices):
         INFORMATION = "information", "Solicitar información"
         QUOTE = "quote", "Solicitar cotización"

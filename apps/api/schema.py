@@ -1,3 +1,5 @@
+"""Schema support for the api domain."""
+
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 
 

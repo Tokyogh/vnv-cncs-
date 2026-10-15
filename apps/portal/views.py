@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the portal domain."""
+
 from pathlib import Path
 
 from django.contrib import messages

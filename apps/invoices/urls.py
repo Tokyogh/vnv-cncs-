@@ -1,3 +1,5 @@
+"""URL routing for the invoices domain."""
+
 from django.urls import path
 
 from apps.invoices.views import InvoiceActionView, InvoiceCreateFromSaleView, InvoiceDetailView, InvoiceLineCreateView, InvoiceListView, InvoicePaymentApplyView, InvoicePdfDownloadView, InvoicePrintView

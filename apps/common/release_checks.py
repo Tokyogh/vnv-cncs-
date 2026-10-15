@@ -1,3 +1,5 @@
+"""Release checks support for the common domain."""
+
 from __future__ import annotations
 
 import re
@@ -285,6 +287,8 @@ def _load_yaml(path: Path) -> dict:
 
 
 def check_docker_configuration() -> list[ReleaseCheckResult]:
+    """Check local, QA and production Compose contracts for release safety."""
+
     root = Path(settings.BASE_DIR)
     failures: list[str] = []
     local = _load_yaml(root / "docker-compose.yml")

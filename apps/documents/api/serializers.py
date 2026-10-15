@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the documents domain."""
+
 from rest_framework import serializers
 
 from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset

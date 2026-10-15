@@ -1,3 +1,5 @@
+"""Django application configuration for the imports domain."""
+
 from django.apps import AppConfig
 
 

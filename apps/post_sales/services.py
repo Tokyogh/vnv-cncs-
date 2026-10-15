@@ -1,3 +1,5 @@
+"""Transactional business services for the post sales domain."""
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Sum

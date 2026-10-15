@@ -1,3 +1,5 @@
+"""Regression coverage for enterprise control center in the enterprise domain."""
+
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, UserRole

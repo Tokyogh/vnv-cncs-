@@ -1,3 +1,5 @@
+"""Regression coverage for playwright runtime hotfix v02324 in the quality domain."""
+
 from __future__ import annotations
 
 import importlib.util

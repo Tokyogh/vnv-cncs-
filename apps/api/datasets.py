@@ -1,3 +1,5 @@
+"""Datasets support for the api domain."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -111,6 +113,8 @@ def _apply_updated_since(queryset, window: DatasetWindow):
 
 
 def dataset_rows(name: str, request):
+    """Build an authorized dataset using the request window and branch scope."""
+
     window = _window(request)
     branch_id = _branch_id(request)
 

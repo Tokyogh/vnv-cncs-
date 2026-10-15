@@ -1,3 +1,5 @@
+/* VINOVA browser behavior for institutions; backend authorization remains authoritative. */
+
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.querySelector("[data-institutions-root]");
   if (!root) return;

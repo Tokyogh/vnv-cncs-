@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the audit domain."""
+
 from __future__ import annotations
 
 from datetime import datetime, time
@@ -19,6 +21,8 @@ def scoped_audit_queryset(user, *, permission_code="audit.view"):
 
 
 def filtered_audit_queryset(user, cleaned_data, *, permission_code="audit.view"):
+    """Apply validated search filters to the actor's scoped audit queryset."""
+
     qs = scoped_audit_queryset(user, permission_code=permission_code)
     q = cleaned_data.get("q")
     if q:

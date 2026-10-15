@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the vehicles domain."""
+
 import re
 import secrets
 import unicodedata
@@ -76,6 +78,8 @@ class VehicleResource(TimeStampedModel):
 
 
 class Vehicle(TimeStampedModel, SoftDeleteModel):
+    """Represent an inventory vehicle and its commercial availability state."""
+
     class Status(models.TextChoices):
         AVAILABLE = "available", "Disponible"
         RESERVED = "reserved", "Reservado"

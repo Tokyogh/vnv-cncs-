@@ -1,3 +1,5 @@
+"""Regression coverage for security scope v170 in the security_center domain."""
+
 from __future__ import annotations
 
 import pytest

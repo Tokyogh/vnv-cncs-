@@ -1,3 +1,5 @@
+"""Django application configuration for the notifications domain."""
+
 from django.apps import AppConfig
 
 class NotificationsConfig(AppConfig):

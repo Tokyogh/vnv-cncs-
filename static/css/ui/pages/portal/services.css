@@ -1,3 +1,5 @@
+/* VINOVA UI: layout and responsive states for services. */
+
 .portal-service-list { display: grid; }
 
 .portal-service-row {

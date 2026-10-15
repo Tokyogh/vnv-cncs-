@@ -1,3 +1,5 @@
+"""Regression coverage for vehicle models in the vehicles domain."""
+
 import pytest
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 @pytest.mark.django_db

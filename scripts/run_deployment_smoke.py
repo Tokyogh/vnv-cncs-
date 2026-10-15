@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Operational script for run deployment smoke."""
+
 from __future__ import annotations
 
 import argparse
@@ -169,6 +171,8 @@ def normalize_scenarios(raw: list[str], mode: str) -> list[str]:
 
 
 def validate_config(args: argparse.Namespace) -> SmokeConfig:
+    """Normalize CLI input and reject unsafe deployment-smoke targets."""
+
     base_url = validate_target_url(args.base_url, allow_http_local=args.allow_http_local)
     scenarios = normalize_scenarios(args.scenario, args.mode)
     if args.timeout < 1 or args.timeout > 600:
@@ -275,6 +279,8 @@ def scenario_runner(name: str, state: RunState, session: BrowserSession | None) 
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Execute the requested deployment smoke scenarios and summarize results."""
+
     raw = sys.argv[1:] if argv is None else argv
     try:
         args = build_parser().parse_args(raw)

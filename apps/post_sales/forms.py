@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the post sales domain."""
+
 from django import forms
 
 from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches

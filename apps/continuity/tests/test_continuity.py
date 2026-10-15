@@ -1,3 +1,5 @@
+"""Regression coverage for continuity in the continuity domain."""
+
 import json
 
 import pytest

@@ -1,3 +1,5 @@
+"""Scopes support for the accounts domain."""
+
 from __future__ import annotations
 
 from collections.abc import Iterable

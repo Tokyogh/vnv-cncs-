@@ -1,3 +1,5 @@
+/* VINOVA browser behavior for theme; backend authorization remains authoritative. */
+
 (function () {
   'use strict';
 

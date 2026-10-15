@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the invoices domain."""
+
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response

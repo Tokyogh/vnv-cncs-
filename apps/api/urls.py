@@ -1,3 +1,5 @@
+"""URL routing for the api domain."""
+
 from django.urls import include, path
 
 from apps.analytics.api.views import CommercialAnalyticsSummaryAPIView, CommercialLeadDatasetAPIView

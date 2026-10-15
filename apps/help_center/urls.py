@@ -1,3 +1,5 @@
+"""URL routing for the help center domain."""
+
 from django.urls import path
 
 from apps.help_center.views import (

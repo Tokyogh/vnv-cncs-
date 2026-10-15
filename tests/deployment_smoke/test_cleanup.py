@@ -1,3 +1,5 @@
+"""Regression coverage for cleanup in the deployment_smoke domain."""
+
 from __future__ import annotations
 
 from tests.deployment_smoke.helpers.cleanup import cleanup_resources

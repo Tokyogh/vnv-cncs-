@@ -1,3 +1,5 @@
+"""Vinova runtime configuration for production."""
+
 from __future__ import annotations
 
 from .base import *  # noqa: F403

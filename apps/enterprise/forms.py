@@ -1,3 +1,5 @@
+"""Server-side forms and input validation for the enterprise domain."""
+
 from django import forms
 
 from apps.companies.models import Company

@@ -1,3 +1,5 @@
+"""Asynchronous task entry points for the sales domain."""
+
 from celery import shared_task
 from django.core.exceptions import ValidationError
 from django.db.models import Q

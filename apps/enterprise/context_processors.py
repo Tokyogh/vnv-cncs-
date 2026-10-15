@@ -1,3 +1,5 @@
+"""Template context providers for the enterprise domain."""
+
 from __future__ import annotations
 
 from apps.enterprise.selectors import get_primary_company

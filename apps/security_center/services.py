@@ -1,3 +1,5 @@
+"""Transactional business services for the security center domain."""
+
 from __future__ import annotations
 
 import hashlib

@@ -1,3 +1,5 @@
+"""Vinova runtime configuration for base."""
+
 from __future__ import annotations
 
 from pathlib import Path

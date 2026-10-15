@@ -1,3 +1,5 @@
+"""URL routing for the accounts domain."""
+
 from django.urls import path
 
 from apps.accounts.views import (

@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the analytics domain."""
+
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response

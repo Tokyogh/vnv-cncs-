@@ -1,3 +1,5 @@
+"""Public urls support for the privacy domain."""
+
 from django.urls import path
 
 from apps.privacy.views import PublicDataSubjectRequestView, PublicDataSubjectThanksView

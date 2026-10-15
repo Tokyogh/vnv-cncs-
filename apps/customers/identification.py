@@ -1,3 +1,5 @@
+"""Identification support for the customers domain."""
+
 from __future__ import annotations
 
 from difflib import SequenceMatcher

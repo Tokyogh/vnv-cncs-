@@ -1,3 +1,5 @@
+"""REST serializers and API validation for the companies domain."""
+
 from rest_framework import serializers
 from apps.companies.models import Company
 

@@ -1,3 +1,5 @@
+"""Regression coverage for portal in the portal domain."""
+
 from datetime import timedelta
 
 import pytest

@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the post sales domain."""
+
 from django.db.models import Count, Q, Sum
 
 from apps.accounts.scopes import scope_queryset_to_user_branches

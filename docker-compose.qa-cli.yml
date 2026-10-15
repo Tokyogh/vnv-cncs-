@@ -1,3 +1,4 @@
+# Standalone QA stack; intentionally excludes enterprise environment files.
 services:
   qa_db:
     image: postgres:16-alpine

@@ -1,3 +1,5 @@
+"""Django management command for seed help center."""
+
 from __future__ import annotations
 
 from django.core.management.base import BaseCommand

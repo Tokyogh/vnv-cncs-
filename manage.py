@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+"""Command-line entry point for local Django administration tasks."""
+
 import os
 import sys
 

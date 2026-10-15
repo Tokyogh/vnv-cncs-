@@ -1,3 +1,5 @@
+"""Django signal handlers for the api domain."""
+
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 

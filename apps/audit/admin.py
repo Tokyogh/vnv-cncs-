@@ -1,3 +1,5 @@
+"""Django admin registrations for the audit domain."""
+
 from django.contrib import admin
 
 from apps.audit.models import AuditLog, SecurityAlert

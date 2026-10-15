@@ -1,3 +1,5 @@
+"""Regression coverage for vehicle scope integrity v120 in the vehicles domain."""
+
 from decimal import Decimal
 
 import pytest

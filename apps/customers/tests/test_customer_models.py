@@ -1,3 +1,5 @@
+"""Regression coverage for customer models in the customers domain."""
+
 import pytest
 
 from apps.customers.models import Customer

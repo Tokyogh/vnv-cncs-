@@ -1,3 +1,5 @@
+"""Django management command for prepare qa client account."""
+
 from __future__ import annotations
 
 from django.core.exceptions import ValidationError

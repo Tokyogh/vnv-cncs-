@@ -1,3 +1,5 @@
+"""Context-specific validators for the common domain."""
+
 import zipfile
 from pathlib import Path
 

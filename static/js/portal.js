@@ -1,3 +1,5 @@
+/* VINOVA browser behavior for portal; backend authorization remains authoritative. */
+
 (() => {
   const body = document.body;
   if (!body.classList.contains("portal-body")) return;

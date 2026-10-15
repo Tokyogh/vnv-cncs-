@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the customers domain."""
+
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied

@@ -1,3 +1,5 @@
+{# VINOVA template: renders customer rows for dashboard/snippets; authorization remains server-side. #}
+
 <div class="compact-row-list">
   {% for customer in customers %}
     <a class="compact-row" href="{% url 'customers_internal:detail' customer.pk %}">

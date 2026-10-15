@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the branches domain."""
+
 import re
 
 from django.core.validators import MaxValueValidator, MinValueValidator

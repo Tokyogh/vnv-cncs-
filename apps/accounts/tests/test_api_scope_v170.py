@@ -1,3 +1,5 @@
+"""Regression coverage for api scope v170 in the accounts domain."""
+
 from __future__ import annotations
 
 import pytest

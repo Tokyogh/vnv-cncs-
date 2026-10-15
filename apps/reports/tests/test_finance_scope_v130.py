@@ -1,3 +1,5 @@
+"""Regression coverage for finance scope v130 in the reports domain."""
+
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model

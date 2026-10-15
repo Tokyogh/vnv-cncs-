@@ -1,3 +1,4 @@
+# Native-TLS edge template with security headers, limits and reverse proxying.
 log_format vinova_json escape=json '{"time":"$time_iso8601","remote":"$remote_addr","request_id":"$request_id","method":"$request_method","uri":"$uri","status":$status,"bytes":$body_bytes_sent,"duration":$request_time,"upstream":"$upstream_addr","upstream_time":"$upstream_response_time"}';
 access_log /var/log/nginx/access.log vinova_json;
 proxy_headers_hash_max_size 1024;

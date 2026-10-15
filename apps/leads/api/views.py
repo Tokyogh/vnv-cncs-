@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the leads domain."""
+
 from rest_framework import mixins
 from rest_framework.permissions import BasePermission
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet

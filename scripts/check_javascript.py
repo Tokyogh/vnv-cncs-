@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Operational script for check javascript."""
+
 from __future__ import annotations
 
 import shutil

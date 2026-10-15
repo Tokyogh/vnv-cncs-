@@ -1,3 +1,5 @@
+"""Django system checks for the security center domain."""
+
 import os
 
 from django.conf import settings
@@ -6,6 +8,8 @@ from django.core.checks import Error, Warning, register
 
 @register("security")
 def vinova_security_checks(app_configs, **kwargs):
+    """Report unsafe runtime settings through Django's system-check framework."""
+
     issues = []
     settings_module = os.environ.get("DJANGO_SETTINGS_MODULE", "")
     production_mode = settings_module.endswith(".production")

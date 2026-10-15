@@ -1,3 +1,5 @@
+"""Regression coverage for staff search in the vehicles domain."""
+
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext

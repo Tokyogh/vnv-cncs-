@@ -1,3 +1,5 @@
+"""Persistent domain models and database constraints for the imports domain."""
+
 from __future__ import annotations
 
 from django.conf import settings

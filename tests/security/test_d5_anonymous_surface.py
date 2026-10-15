@@ -1,3 +1,5 @@
+"""Regression coverage for d5 anonymous surface in the security domain."""
+
 from __future__ import annotations
 
 import re

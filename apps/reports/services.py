@@ -1,3 +1,5 @@
+"""Transactional business services for the reports domain."""
+
 from __future__ import annotations
 
 import csv

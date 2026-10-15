@@ -1,3 +1,5 @@
+"""Django admin registrations for the sri integration domain."""
+
 from django.contrib import admin
 
 from apps.sri_integration.models import SriConfiguration, SriEstablishment, SriSequence

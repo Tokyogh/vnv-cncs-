@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the privacy domain."""
+
 from django.db.models import Q
 from django.utils import timezone
 

@@ -1,3 +1,5 @@
+"""Regression coverage for tests in the dashboard domain."""
+
 import json
 import re
 

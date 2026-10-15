@@ -1,3 +1,5 @@
+{# VINOVA template: renders  nav for enterprise/internal; authorization remains server-side. #}
+
 <nav class="enterprise-tabs" aria-label="Centro empresarial">
   {% for label,url in enterprise_nav %}<a href="{{ url }}">{{ label }}</a>{% endfor %}
 </nav>

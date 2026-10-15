@@ -1,3 +1,5 @@
+"""Django management command for verify vinova backup."""
+
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.continuity.models import BackupRecord

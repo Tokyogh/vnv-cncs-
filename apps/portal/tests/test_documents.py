@@ -1,3 +1,5 @@
+"""Regression coverage for documents in the portal domain."""
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse

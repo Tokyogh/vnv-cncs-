@@ -1,3 +1,5 @@
+"""Regression coverage for 10 accessibility in the e2e domain."""
+
 from __future__ import annotations
 
 import pytest

@@ -1,3 +1,5 @@
+"""URL routing for the audit domain."""
+
 from django.urls import path
 
 from apps.audit.views import (

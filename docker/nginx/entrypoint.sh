@@ -1,4 +1,5 @@
 #!/bin/sh
+# Renders the selected HTTP/HTTPS Nginx template from explicit environment values.
 set -eu
 
 

@@ -1,3 +1,5 @@
+"""Regression coverage for qa writable runtime hotfix v02323 in the quality domain."""
+
 from __future__ import annotations
 
 from pathlib import Path

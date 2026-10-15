@@ -1,3 +1,5 @@
+"""Shared role and route contract for deployment smoke tests."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

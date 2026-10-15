@@ -1,3 +1,5 @@
+"""Django management command for seed demo organization."""
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -9,6 +11,8 @@ from apps.sri_integration.models import SriEstablishment, SriSequence
 
 
 class Command(BaseCommand):
+    """Seed an idempotent organization fixture for local demonstration only."""
+
     help = "Crea una empresa y sucursales demo para probar Vinova Pro localmente."
 
     @transaction.atomic

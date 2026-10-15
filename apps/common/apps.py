@@ -1,3 +1,5 @@
+"""Django application configuration for the common domain."""
+
 from django.apps import AppConfig
 
 

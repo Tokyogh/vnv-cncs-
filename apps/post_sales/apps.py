@@ -1,3 +1,5 @@
+"""Django application configuration for the post sales domain."""
+
 from django.apps import AppConfig
 
 

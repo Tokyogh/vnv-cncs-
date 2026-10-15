@@ -1,3 +1,5 @@
+"""Regression coverage for deployment checks v170 in the security_center domain."""
+
 import os
 from unittest.mock import patch
 

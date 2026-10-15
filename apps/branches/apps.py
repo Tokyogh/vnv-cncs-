@@ -1,3 +1,5 @@
+"""Django application configuration for the branches domain."""
+
 from django.apps import AppConfig
 
 class BranchesConfig(AppConfig):

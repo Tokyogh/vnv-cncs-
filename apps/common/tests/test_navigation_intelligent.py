@@ -1,3 +1,5 @@
+"""Regression coverage for navigation intelligent in the common domain."""
+
 from types import SimpleNamespace
 
 import pytest

@@ -1,3 +1,5 @@
+"""Django admin registrations for the post sales domain."""
+
 from django.contrib import admin
 
 from apps.common.modules import is_module_enabled

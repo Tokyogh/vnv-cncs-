@@ -1,3 +1,5 @@
+"""Regression coverage for ui assets in the common domain."""
+
 from pathlib import Path
 
 from apps.common.templatetags.ui_assets import FINAL_ASSETS, ui_final_asset, ui_final_srcset

@@ -1,3 +1,5 @@
+"""HTTP views and request orchestration for the continuity domain."""
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse

@@ -1,3 +1,5 @@
+"""Read queries and authorization-aware selectors for the documents domain."""
+
 from __future__ import annotations
 
 from django.db.models import Q, Sum

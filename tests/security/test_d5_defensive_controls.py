@@ -1,3 +1,5 @@
+"""Regression coverage for d5 defensive controls in the security domain."""
+
 from __future__ import annotations
 
 

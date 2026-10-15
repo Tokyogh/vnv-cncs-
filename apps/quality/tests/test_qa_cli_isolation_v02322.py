@@ -1,3 +1,5 @@
+"""Regression coverage for qa cli isolation v02322 in the quality domain."""
+
 from pathlib import Path
 
 import yaml

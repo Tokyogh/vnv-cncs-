@@ -1,3 +1,5 @@
+"""URL routing for the inventory domain."""
+
 from django.urls import path
 
 from apps.inventory.views import (

@@ -70,6 +70,8 @@ def top_color(p: np.ndarray, y0: int, y1: int, x0: int, x1: int) -> tuple[int, i
 
 
 def main() -> int:
+    """Convert measured reference panels into reviewable UI specifications."""
+
     meta = json.loads((ROOT / "docs" / "ui" / "reference-panels.json").read_text(encoding="utf-8"))
     res: list[str] = ["# Reference spec (CSS px, design width 1440)\n"]
     dump: dict[str, dict] = {}

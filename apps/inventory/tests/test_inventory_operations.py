@@ -1,3 +1,5 @@
+"""Regression coverage for inventory operations in the inventory domain."""
+
 from decimal import Decimal
 
 import pytest

@@ -1,3 +1,5 @@
+"""Regression coverage for assets in the deployment_smoke domain."""
+
 from __future__ import annotations
 
 from tests.deployment_smoke.helpers.runtime import run_check
