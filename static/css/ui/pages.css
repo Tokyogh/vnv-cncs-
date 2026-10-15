@@ -562,6 +562,9 @@ html { scroll-behavior:smooth }
 .inventory-summary-card p { color:var(--muted);line-height:1.65 }
 .inventory-detail-meta em { font-style:normal;display:inline-flex;width:max-content }
 .inventory-inline-form { margin-top:6px }
+.inventory-stock-settings-form { min-width:320px;align-items:flex-end }
+.inventory-stock-settings-form .form-field { min-width:100px;max-width:140px }
+.inventory-stock-settings-form .form-field span { font-size:var(--fs-11) }
 .inventory-form-grid .span-2 { grid-column:1/-1 }
 .recent-movements-panel { margin-top:18px }
 .sales-attention-card { margin-bottom:18px }

@@ -9,7 +9,14 @@ from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.common.http import safe_next_url
-from apps.inventory.forms import InventoryCategoryForm, InventoryItemForm, InventoryItemSearchForm, StockMovementForm, StockTransferForm
+from apps.inventory.forms import (
+    BranchStockSettingsForm,
+    InventoryCategoryForm,
+    InventoryItemForm,
+    InventoryItemSearchForm,
+    StockMovementForm,
+    StockTransferForm,
+)
 from apps.inventory.models import InventoryItem, StockMovement
 from apps.inventory.selectors import (
     active_categories_queryset,
@@ -27,6 +34,7 @@ from apps.inventory.services import (
     create_inventory_item,
     record_stock_movement,
     transfer_stock,
+    update_minimum_stock,
     update_inventory_item,
 )
 
@@ -205,6 +213,39 @@ class InternalItemStockMovementCreateView(PermissionCodeRequiredMixin, View):
                 messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         else:
             messages.error(request, "No se pudo registrar el movimiento. Revisa los datos.")
+        return redirect("inventory_internal:detail", pk=item.pk)
+
+
+class InternalBranchStockSettingsView(PermissionCodeRequiredMixin, View):
+    """Update replenishment settings for one stock row within the actor's branch scope."""
+
+    permission_code = "inventory.manage_stock"
+
+    def post(self, request, pk, stock_pk):
+        item = get_object_or_404(inventory_item_detail_queryset(request.user), pk=pk)
+        stock = get_object_or_404(
+            stock_by_branch_queryset(
+                user=request.user,
+                item=item,
+                permission_codes=(self.permission_code,),
+            ),
+            pk=stock_pk,
+        )
+        form = BranchStockSettingsForm(request.POST, instance=stock)
+        if form.is_valid():
+            try:
+                update_minimum_stock(
+                    actor=request.user,
+                    stock=stock,
+                    minimum_stock=form.cleaned_data["minimum_stock"],
+                    location_code=form.cleaned_data.get("location_code", ""),
+                )
+            except ValidationError as exc:
+                messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+            else:
+                messages.success(request, "Reglas de reposición actualizadas correctamente.")
+        else:
+            messages.error(request, "No se actualizaron las reglas de reposición. Revisa los valores.")
         return redirect("inventory_internal:detail", pk=item.pk)
 
 

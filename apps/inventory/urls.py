@@ -6,6 +6,7 @@ from apps.inventory.views import (
     InternalInventoryListView,
     InternalInventoryStatusView,
     InternalInventoryUpdateView,
+    InternalBranchStockSettingsView,
     InternalItemStockMovementCreateView,
     InternalLowStockView,
     InternalStockMovementCreateView,
@@ -29,5 +30,6 @@ urlpatterns = [
     path("<int:pk>/", InternalInventoryDetailView.as_view(), name="detail"),
     path("<int:pk>/edit/", InternalInventoryUpdateView.as_view(), name="update"),
     path("<int:pk>/stock/new/", InternalItemStockMovementCreateView.as_view(), name="stock_movement_create"),
+    path("<int:pk>/stock/<int:stock_pk>/settings/", InternalBranchStockSettingsView.as_view(), name="stock_settings"),
     path("<int:pk>/<str:action>/", InternalInventoryStatusView.as_view(), name="status_action"),
 ]

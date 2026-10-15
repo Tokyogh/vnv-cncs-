@@ -128,6 +128,22 @@ def test_inventory_mutations_require_permission_on_every_affected_branch(client,
 
 
 @pytest.mark.django_db
+def test_stock_settings_route_cannot_update_another_branch(client, django_user_model):
+    user, _, _, item, _, other_stock = inventory_scope_context(django_user_model)
+    client.force_login(user)
+
+    response = client.post(
+        f"/dashboard/inventory/{item.pk}/stock/{other_stock.pk}/settings/",
+        {"minimum_stock": "25.00", "location_code": "AJENA-01"},
+    )
+
+    assert response.status_code == 404
+    other_stock.refresh_from_db()
+    assert other_stock.minimum_stock == Decimal("0.00")
+    assert other_stock.location_code == ""
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("operation", ["out", "adjust", "transfer"])
 def test_manual_stock_operations_cannot_consume_commercial_reservations(
     django_user_model,

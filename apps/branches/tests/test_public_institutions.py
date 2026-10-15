@@ -4,6 +4,8 @@ import pytest
 from django.test import override_settings
 from django.urls import reverse
 
+from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.audit.models import AuditLog
 from apps.branches.forms import BranchForm
 from apps.branches.models import Branch
 from apps.branches.api.serializers import BranchSerializer
@@ -39,6 +41,43 @@ def make_branch(company, *, code, name, branch_type, **overrides):
     }
     values.update(overrides)
     return Branch.objects.create(**values)
+
+
+@pytest.fixture
+def global_branch_manager(django_user_model):
+    permission = PermissionCode.objects.create(
+        module="branches",
+        code="branches.manage",
+        name="Gestionar sucursales",
+    )
+    role = Role.objects.create(code="branch_manager_test", name="Gestor global de sucursales", level=10)
+    role.permissions.add(permission)
+    user = django_user_model.objects.create_user(username="branch-manager", password="test-pass-123")
+    UserRole.objects.create(user=user, role=role, branch=None)
+    return user
+
+
+def branch_payload(company, **overrides):
+    values = {
+        "company": company.pk,
+        "name": "Institución E2E Quito",
+        "code": "INST-E2E",
+        "branch_type": Branch.BranchType.AFFILIATED_INSTITUTION,
+        "city": "Quito",
+        "province": "Pichincha",
+        "address": "Dirección sintética E2E, Quito",
+        "phone": "+593 2 000 0000",
+        "email": "institucion-e2e@example.com",
+        "description": "Sede sintética para verificar el flujo de publicación.",
+        "opening_hours": "Lunes a viernes: 09h00 - 17h00",
+        "latitude": "-0.180653",
+        "longitude": "-78.467834",
+        "services_text": "Información de convenios\nAsesoría",
+        "is_public": "on",
+        "is_active": "on",
+    }
+    values.update(overrides)
+    return values
 
 
 def test_public_directory_exposes_only_active_public_supported_records(client, institution_company):
@@ -184,3 +223,73 @@ def test_branch_api_rejects_non_list_services(institution_company):
 
     assert serializer.is_valid() is False
     assert "services" in serializer.errors
+
+
+def test_authorized_branch_management_publishes_updates_and_deactivates_audited_institution(
+    client,
+    institution_company,
+    global_branch_manager,
+):
+    client.force_login(global_branch_manager)
+
+    create_form = client.get(reverse("branches:create"))
+    assert create_form.status_code == 200
+    assert b'name="latitude"' in create_form.content
+    assert b'name="services_text"' in create_form.content
+
+    created = client.post(reverse("branches:create"), branch_payload(institution_company))
+    branch = Branch.objects.get(code="INST-E2E")
+    assert created.status_code == 302
+    assert created.url == reverse("branches:detail", kwargs={"pk": branch.pk})
+    assert branch.services == ["Información de convenios", "Asesoría"]
+    creation_log = AuditLog.objects.get(action="branches.branch.create", object_id=str(branch.pk))
+    assert creation_log.after["latitude"] == "-0.180653"
+    assert creation_log.after["is_public"] is True
+
+    published = client.get(reverse("institutions:list"))
+    assert published.status_code == 200
+    assert b"Instituci\xc3\xb3n E2E Quito" in published.content
+    assert b'data-lat="-0.180653"' in published.content
+
+    update_values = branch_payload(
+        institution_company,
+        address="Dirección sintética E2E actualizada, Quito",
+        latitude="-0.181000",
+        longitude="-78.468000",
+        services_text="Asesoría\nBeneficios afiliados",
+    )
+    updated = client.post(reverse("branches:update", kwargs={"pk": branch.pk}), update_values)
+    assert updated.status_code == 302
+    branch.refresh_from_db()
+    assert str(branch.latitude) == "-0.181000"
+    assert branch.services == ["Asesoría", "Beneficios afiliados"]
+    update_log = AuditLog.objects.filter(action="branches.branch.update", object_id=str(branch.pk)).latest("occurred_at")
+    assert update_log.before["latitude"] == "-0.180653"
+    assert update_log.after["latitude"] == "-0.181000"
+
+    republished = client.get(reverse("institutions:list"))
+    assert b"Direcci\xc3\xb3n sint\xc3\xa9tica E2E actualizada" in republished.content
+    assert b'data-lat="-0.181000"' in republished.content
+
+    deactivated_values = branch_payload(institution_company)
+    deactivated_values.pop("is_active")
+    deactivated = client.post(
+        reverse("branches:update", kwargs={"pk": branch.pk}),
+        deactivated_values,
+    )
+    assert deactivated.status_code == 302
+    branch.refresh_from_db()
+    assert branch.is_active is False
+    hidden = client.get(reverse("institutions:list"))
+    assert b"Instituci\xc3\xb3n E2E Quito" not in hidden.content
+
+
+def test_branch_management_rejects_authenticated_user_without_global_permission(
+    client,
+    django_user_model,
+):
+    user = django_user_model.objects.create_user(username="branch-denied", password="test-pass-123")
+    client.force_login(user)
+
+    assert client.get(reverse("branches:list")).status_code == 403
+    assert client.get(reverse("branches:create")).status_code == 403

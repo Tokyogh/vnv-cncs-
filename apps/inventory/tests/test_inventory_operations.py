@@ -4,6 +4,7 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.audit.models import AuditLog
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
@@ -120,6 +121,39 @@ def test_inventory_manager_can_create_item_and_add_stock(client, inventory_manag
     )
     assert stock_response.status_code == 302
     assert BranchStock.objects.get(item=item, branch=branch).quantity == Decimal("15.00")
+
+
+@pytest.mark.django_db
+def test_inventory_manager_can_update_stock_replenishment_settings_from_item_detail(
+    client,
+    inventory_manager,
+    inventory_item,
+    branches,
+):
+    branch, _ = branches
+    record_stock_movement(
+        actor=inventory_manager,
+        item=inventory_item,
+        branch=branch,
+        movement_type=StockMovement.MovementType.IN,
+        quantity=Decimal("15"),
+    )
+    stock = BranchStock.objects.get(item=inventory_item, branch=branch)
+    client.force_login(inventory_manager)
+
+    response = client.post(
+        f"/dashboard/inventory/{inventory_item.pk}/stock/{stock.pk}/settings/",
+        {"minimum_stock": "8.50", "location_code": "PAS-A-04"},
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == f"/dashboard/inventory/{inventory_item.pk}/"
+    stock.refresh_from_db()
+    assert stock.minimum_stock == Decimal("8.50")
+    assert stock.location_code == "PAS-A-04"
+    audit = AuditLog.objects.get(action="inventory.stock_settings_update", object_id=str(inventory_item.pk))
+    assert audit.before == {"minimum_stock": "0.00", "location_code": ""}
+    assert audit.after["minimum_stock"] == "8.50"
 
 
 @pytest.mark.django_db

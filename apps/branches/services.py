@@ -1,5 +1,6 @@
 from django.db import transaction
 from apps.audit.services import audit_log
+from apps.branches.models import Branch
 
 
 def _branch_audit_snapshot(branch):
@@ -37,7 +38,10 @@ def create_branch(*, actor, form):
 
 @transaction.atomic
 def update_branch(*, actor, branch, form):
-    before = _branch_audit_snapshot(branch)
+    # ModelForm.full_clean() mutates form.instance before this service runs. Read
+    # and lock the persisted row so the audit "before" snapshot remains truthful.
+    persisted = Branch.objects.select_for_update().get(pk=branch.pk)
+    before = _branch_audit_snapshot(persisted)
     branch = form.save()
     after = _branch_audit_snapshot(branch)
     audit_log(user=actor, action="branches.branch.update", target=branch, before=before, after=after)
