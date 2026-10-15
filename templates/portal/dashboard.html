@@ -17,7 +17,7 @@
     <div><span>Último servicio</span><strong>{% if last_service_order.completed_at %}{{ last_service_order.completed_at|date:'d/m/Y' }}{% else %}—{% endif %}</strong><small>{% if last_service_order %}{{ last_service_order.description|truncatechars:34 }}{% else %}Aún no registrado{% endif %}</small></div>
   </article>
   <article class="portal-metric-card portal-metric-orange">
-    <span class="portal-metric-icon" aria-hidden="true">♢</span>
+    <span class="portal-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span>
     <div><span>Alertas</span><strong>{{ unread_notification_count }}</strong><small>Notificaciones sin leer</small></div>
   </article>
 </section>

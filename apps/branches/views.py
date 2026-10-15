@@ -1,13 +1,14 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.conf import settings
+from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.branches.forms import BranchForm, BranchSearchForm
 from apps.branches.models import Branch
-from apps.branches.selectors import branch_detail_queryset, branch_list_queryset
+from apps.branches.selectors import branch_detail_queryset, branch_list_queryset, public_institution_queryset
 from apps.branches.services import create_branch, update_branch
 
 
@@ -18,6 +19,30 @@ class GlobalBranchAccessMixin(PermissionCodeRequiredMixin):
         if request.user.is_authenticated and not has_global_permission(request.user, self.permission_code):
             raise PermissionDenied("La configuración de sucursales requiere un permiso global.")
         return super().dispatch(request, *args, **kwargs)
+
+
+class PublicInstitutionListView(TemplateView):
+    template_name = "branches/public_institutions.html"
+    valid_types = {"institution", "dealership", "service_center"}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        institutions = list(public_institution_queryset())
+        active_type = self.request.GET.get("tipo", "").strip()
+        if active_type not in self.valid_types:
+            active_type = ""
+        counts = {type_code: 0 for type_code in self.valid_types}
+        for institution in institutions:
+            category = institution.public_category
+            if category in counts:
+                counts[category] += 1
+        context.update(
+            institutions=institutions,
+            institution_counts=counts,
+            active_type=active_type,
+            maptiler_public_key=settings.MAPTILER_PUBLIC_KEY,
+        )
+        return context
 
 
 class BranchListView(GlobalBranchAccessMixin, ListView):

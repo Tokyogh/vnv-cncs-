@@ -17,24 +17,42 @@ class BranchSearchForm(forms.Form):
 
 
 class BranchForm(forms.ModelForm):
+    services_text = forms.CharField(
+        required=False,
+        label="Servicios públicos",
+        help_text="Un servicio por línea o separados por comas. Se muestran hasta seis.",
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+    )
+
     class Meta:
         model = Branch
-        fields = ["company", "name", "code", "branch_type", "city", "address", "phone", "email", "is_public", "is_active"]
+        fields = [
+            "company", "name", "code", "branch_type", "city", "province", "address",
+            "phone", "email", "description", "opening_hours", "latitude", "longitude",
+            "is_public", "is_active",
+        ]
         labels = {
             "company": "Empresa",
             "name": "Nombre",
             "code": "Código interno",
             "branch_type": "Tipo de sede",
             "city": "Ciudad",
+            "province": "Provincia",
             "address": "Dirección",
             "phone": "Teléfono",
             "email": "Correo",
+            "description": "Descripción pública",
+            "opening_hours": "Horario de atención",
+            "latitude": "Latitud",
+            "longitude": "Longitud",
             "is_public": "Visible públicamente",
             "is_active": "Sucursal activa",
         }
         help_texts = {
             "code": "Usa un código corto y estable, por ejemplo QUITO-NORTE o GYE-CENTRO.",
             "is_public": "Solo las sedes públicas deberían mostrarse en páginas comerciales o catálogos externos.",
+            "latitude": "Coordenada entre -90 y 90. Déjala vacía si aún no fue verificada.",
+            "longitude": "Coordenada entre -180 y 180. Déjala vacía si aún no fue verificada.",
         }
         widgets = {
             "company": forms.Select(attrs={"class": "form-control"}),
@@ -42,7 +60,35 @@ class BranchForm(forms.ModelForm):
             "code": forms.TextInput(attrs={"class": "form-control"}),
             "branch_type": forms.Select(attrs={"class": "form-control"}),
             "city": forms.TextInput(attrs={"class": "form-control"}),
+            "province": forms.TextInput(attrs={"class": "form-control"}),
             "address": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
             "phone": forms.TextInput(attrs={"class": "form-control"}),
             "email": forms.EmailInput(attrs={"class": "form-control"}),
+            "description": forms.Textarea(attrs={"class": "form-control", "rows": 4}),
+            "opening_hours": forms.TextInput(attrs={"class": "form-control"}),
+            "latitude": forms.NumberInput(attrs={"class": "form-control", "step": "0.000001"}),
+            "longitude": forms.NumberInput(attrs={"class": "form-control", "step": "0.000001"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            values = self.instance.services if isinstance(self.instance.services, list) else []
+            self.fields["services_text"].initial = "\n".join(str(value) for value in values)
+
+    def clean_services_text(self):
+        raw = self.cleaned_data.get("services_text", "")
+        values = []
+        for item in raw.replace(";", "\n").replace(",", "\n").splitlines():
+            value = item.strip()
+            if value and value not in values:
+                values.append(value[:80])
+        return values[:12]
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.services = self.cleaned_data.get("services_text", [])
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance

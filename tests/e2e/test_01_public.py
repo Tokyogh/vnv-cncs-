@@ -4,6 +4,7 @@ import re
 
 import pytest
 
+from apps.branches.models import Branch
 from apps.leads.models import Lead
 from tests.e2e.helpers.assertions import assert_controls_are_labeled, assert_no_document_overflow
 from tests.e2e.helpers.base import VinovaE2EBase
@@ -20,6 +21,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             "detail": f"/vehicles/{self.vehicle.public_slug}/",
             "services": "/servicios/#servicios",
             "about": "/nosotros/#nosotros",
+            "institutions": "/instituciones/",
             "contact": "/leads/request/",
             "login": "/accounts/login/",
         }
@@ -29,6 +31,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             "detail": "Vehículos",
             "services": "Servicios",
             "about": "Nosotros",
+            "institutions": "Instituciones",
             "contact": "Contacto",
             "login": None,
         }
@@ -101,6 +104,9 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                         assert hero.locator('[data-asset-slot="hero-home"] img').evaluate(
                             "image => image.complete && image.naturalWidth > 0"
                         )
+                        assert hero.locator('[data-asset-slot="hero-home"] img').evaluate(
+                            "image => getComputedStyle(image).objectFit"
+                        ) == "contain"
                         if width > 900:
                             assert abs(media_box["x"] - hero_box["x"]) <= 1
                             assert abs(media_box["y"] - hero_box["y"]) <= 1
@@ -144,6 +150,46 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         assert brand.evaluate("element => document.activeElement === element")
         brand.press("Enter")
         self.page.wait_for_url(f"{self.live_server_url}/")
+
+    def test_00_public_institutions_filters_details_and_responsive_layout(self):
+        self.branch.address = "Av. Matriz QA"
+        self.branch.province = "Pichincha"
+        self.branch.opening_hours = "Lunes a viernes"
+        self.branch.services = ["Venta de vehículos", "Financiamiento"]
+        self.branch.latitude = "-0.180653"
+        self.branch.longitude = "-78.467834"
+        self.branch.save()
+        Branch.objects.create(
+            company=self.company,
+            name="Institución QA",
+            code="QA-INST",
+            branch_type=Branch.BranchType.AFFILIATED_INSTITUTION,
+            city="Cuenca",
+            province="Azuay",
+            address="Centro QA",
+            is_public=True,
+            is_active=True,
+        )
+
+        self.page.goto(f"{self.live_server_url}/instituciones/", wait_until="load")
+        assert self.page.locator('.public-nav a[aria-current="page"]').inner_text().strip() == "Instituciones"
+        assert self.page.locator("[data-establishment-card]").count() == 2
+        assert self.page.locator("[data-establishment-detail]:not(.is-hidden)").count() == 1
+        self.page.locator("#institutionSearch").fill("Cuenca")
+        assert self.page.locator("[data-establishment-card]:visible").count() == 1
+        self.page.locator("[data-establishment-card]:visible").press("Enter")
+        assert self.page.locator("[data-establishment-detail]:not(.is-hidden) h2").inner_text() == "Institución QA"
+        self.page.locator("#institutionSearch").fill("sin coincidencias qa")
+        assert self.page.locator("[data-filter-empty]").is_visible()
+        self.page.locator("#institutionSearch").fill("")
+        self.page.locator("#institutionTypeSelect").select_option("dealership")
+        assert self.page.locator("[data-establishment-card]:visible").count() == 1
+        assert "tipo=dealership" in self.page.url
+
+        for viewport in ({"width": 1440, "height": 900}, {"width": 768, "height": 1024}, {"width": 390, "height": 844}):
+            self.page.set_viewport_size(viewport)
+            assert_no_document_overflow(self.page, "/instituciones/", viewport)
+            assert_controls_are_labeled(self.page, "/instituciones/")
 
     def _assert_theme_toggle(self, theme, next_theme):
         toggle = self.page.locator("[data-theme-toggle]").first

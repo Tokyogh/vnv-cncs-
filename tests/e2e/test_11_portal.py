@@ -93,6 +93,9 @@ class TestClientPortal(VinovaE2EBase):
                 assert response is not None and response.status == 200
                 assert self.page.locator("#main-content").is_visible()
                 assert self.page.locator('.portal-sidebar-nav a[aria-current="page"]').count() == 1
+                assert self.page.locator(".portal-sidebar-brand > a").get_attribute("href") == "/"
+                assert self.page.locator(".portal-bell svg").count() == 1
+                assert self.page.locator(".portal-notification-icon svg").count() == 1
                 assert_no_document_overflow(self.page, route, viewport)
                 assert_controls_are_labeled(self.page, route)
 
@@ -153,6 +156,11 @@ class TestClientPortal(VinovaE2EBase):
         console_errors.clear()  # Chromium registra el 404 contractual como error de recurso.
 
         self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="networkidle")
+        self.page.locator(".portal-sidebar-brand > a").focus()
+        self.page.locator(".portal-sidebar-brand > a").press("Enter")
+        self.page.wait_for_url(f"{self.live_server_url}/")
+        assert self.page.locator(".public-hero").is_visible()
         self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="networkidle")
         self.page.screenshot(
             path=str(self.artifact_root / "portal-mobile.png"),

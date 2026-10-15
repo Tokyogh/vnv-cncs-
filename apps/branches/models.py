@@ -1,3 +1,6 @@
+import re
+
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.common.models import TimeStampedModel
@@ -5,6 +8,7 @@ from apps.common.models import TimeStampedModel
 
 class Branch(TimeStampedModel):
     class BranchType(models.TextChoices):
+        AFFILIATED_INSTITUTION = "institution", "Institución afiliada"
         DEALERSHIP = "dealership", "Concesionaria"
         SERVICE_CENTER = "service_center", "Centro de atención"
         WAREHOUSE = "warehouse", "Bodega"
@@ -15,9 +19,27 @@ class Branch(TimeStampedModel):
     code = models.SlugField(max_length=60, db_index=True)
     branch_type = models.CharField(max_length=40, choices=BranchType.choices, default=BranchType.DEALERSHIP, db_index=True)
     city = models.CharField(max_length=80, db_index=True)
+    province = models.CharField(max_length=80, blank=True)
     address = models.TextField(blank=True)
     phone = models.CharField(max_length=40, blank=True)
     email = models.EmailField(blank=True)
+    description = models.TextField(blank=True)
+    opening_hours = models.CharField(max_length=180, blank=True)
+    services = models.JSONField(default=list, blank=True)
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+    )
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-180), MaxValueValidator(180)],
+    )
     is_public = models.BooleanField(default=True, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
 
@@ -29,3 +51,33 @@ class Branch(TimeStampedModel):
 
     def __str__(self):
         return f"{self.name} - {self.city}"
+
+    @property
+    def public_category(self):
+        return {
+            self.BranchType.AFFILIATED_INSTITUTION: "institution",
+            self.BranchType.OFFICE: "institution",
+            self.BranchType.DEALERSHIP: "dealership",
+            self.BranchType.SERVICE_CENTER: "service_center",
+        }.get(self.branch_type, "")
+
+    @property
+    def public_category_label(self):
+        return {
+            "institution": "Institución afiliada",
+            "dealership": "Concesionario",
+            "service_center": "Centro de atención",
+        }.get(self.public_category, "Establecimiento")
+
+    @property
+    def public_services(self):
+        values = self.services if isinstance(self.services, list) else []
+        return [str(value).strip()[:80] for value in values if str(value).strip()][:6]
+
+    @property
+    def phone_uri(self):
+        return re.sub(r"[^+\d]", "", self.phone or "")
+
+    @property
+    def has_map_coordinates(self):
+        return self.latitude is not None and self.longitude is not None

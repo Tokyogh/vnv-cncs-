@@ -26,10 +26,10 @@ class SecurityHeadersMiddleware:
                 [
                     "default-src 'self'",
                     "script-src 'self' https://unpkg.com",
-                    "style-src 'self' 'unsafe-inline'",
-                    "img-src 'self' data: blob:",
+                    "style-src 'self' 'unsafe-inline' https://unpkg.com",
+                    "img-src 'self' data: blob: https://api.maptiler.com",
                     "font-src 'self'",
-                    "connect-src 'self'",
+                    "connect-src 'self' https://api.maptiler.com",
                     "media-src 'self' blob:",
                     "worker-src 'self' blob:",
                     "object-src 'none'",

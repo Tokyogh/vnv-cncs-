@@ -10,6 +10,7 @@
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
   {% if vinova_company %}<style>:root{--brand-primary:{{ vinova_company.primary_color|default:'#006BC7' }};--brand-secondary:{{ vinova_company.secondary_color|default:'#0057A8' }};}</style>{% endif %}
   <script defer src="{% static 'js/model_viewer.js' %}?v={{ vinova_product_version }}"></script>
+  {% block extra_head %}{% endblock %}
 </head>
 <body class="public-body">
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
@@ -33,6 +34,7 @@
         <a href="{% url 'vehicles:catalog' %}"{% if request.resolver_match.namespace == 'vehicles' %} aria-current="page"{% endif %}>Vehículos</a>
         <a href="{% url 'dashboard:services' %}#servicios"{% if request.resolver_match.view_name == 'dashboard:services' %} aria-current="page"{% endif %}>Servicios</a>
         <a href="{% url 'dashboard:about' %}#nosotros"{% if request.resolver_match.view_name == 'dashboard:about' %} aria-current="page"{% endif %}>Nosotros</a>
+        <a href="{% url 'institutions:list' %}"{% if request.resolver_match.namespace == 'institutions' %} aria-current="page"{% endif %}>Instituciones</a>
         <a href="{% url 'leads:public_request' %}"{% if request.resolver_match.namespace == 'leads' %} aria-current="page"{% endif %}>Contacto</a>
       </nav>
       <div class="public-nav-actions">
@@ -76,5 +78,6 @@
     </div>
   </footer>
   <div id="modal-root" aria-live="polite"></div>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

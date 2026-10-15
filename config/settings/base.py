@@ -18,6 +18,7 @@ env = environ.Env(
     DATABASE_URL=(str, "postgres://vinova:vinova@db:5432/vinova_pro"),
     REDIS_URL=(str, "redis://redis:6379/0"),
     EMAIL_PORT=(int, 1025),
+    MAPTILER_PUBLIC_KEY=(str, ""),
 )
 if not env.bool("VINOVA_QA_IGNORE_PROJECT_ENV", default=False) and (BASE_DIR / ".env").exists():
     environ.Env.read_env(BASE_DIR / ".env")
@@ -145,6 +146,7 @@ CLOUDINARY_CLOUD_NAME = env("CLOUDINARY_CLOUD_NAME", default="")
 CLOUDINARY_API_KEY = env("CLOUDINARY_API_KEY", default="")
 CLOUDINARY_API_SECRET = env("CLOUDINARY_API_SECRET", default="")
 CLOUDINARY_HTTP_TIMEOUT_SECONDS = env.int("CLOUDINARY_HTTP_TIMEOUT_SECONDS", default=15)
+MAPTILER_PUBLIC_KEY = env("MAPTILER_PUBLIC_KEY")
 
 # Documentos privados. El backend S3-compatible solo se activa con todos los
 # datos requeridos; el adaptador conserva fallback local para recuperación.

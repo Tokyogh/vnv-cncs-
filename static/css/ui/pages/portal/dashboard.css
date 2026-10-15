@@ -1,6 +1,7 @@
 .portal-body .portal-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .portal-body .portal-metric-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 116px; padding: 20px; border: 1px solid var(--border-soft); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .portal-metric-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; font-size: 21px; }
+.portal-metric-icon svg { width: 21px; height: 21px; }
 .portal-metric-blue .portal-metric-icon { color: var(--primary); background: var(--primary-soft); }
 .portal-metric-green .portal-metric-icon { color: var(--success); background: var(--success-bg); }
 .portal-metric-violet .portal-metric-icon { color: var(--accent); background: var(--accent-soft); }

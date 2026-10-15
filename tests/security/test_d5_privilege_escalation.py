@@ -38,6 +38,7 @@ AUTHENTICATED_ALLOWLIST = {
     "/privacy/request/",
     "/privacy/request/thanks/",
     "/vehicles/",
+    "/instituciones/",
     "/servicios/",
     "/nosotros/",
     "/accounts/recuperar/",

@@ -75,6 +75,7 @@
   max-width: none;
   margin: 0;
   transform: none;
+  background: linear-gradient(115deg, transparent 0 34%, var(--primary-soft) 100%);
 }
 
 .hero-image.asset-slot {
@@ -121,8 +122,8 @@
   display: block;
   max-width: none;
   z-index: 0;
-  object-fit: cover;
-  object-position: 62% 58%;
+  object-fit: contain;
+  object-position: right center;
 }
 
 [data-theme="dark"] .hero-image img { filter: brightness(.78) saturate(.88) contrast(.97); }

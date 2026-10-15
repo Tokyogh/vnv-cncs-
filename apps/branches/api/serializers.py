@@ -17,9 +17,15 @@ class BranchSerializer(serializers.ModelSerializer):
             "code",
             "branch_type",
             "city",
+            "province",
             "address",
             "phone",
             "email",
+            "description",
+            "opening_hours",
+            "services",
+            "latitude",
+            "longitude",
             "is_public",
             "is_active",
             "user_count",
@@ -28,3 +34,13 @@ class BranchSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate_services(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Los servicios deben enviarse como una lista.")
+        normalized = []
+        for item in value:
+            service = str(item).strip()
+            if service and service not in normalized:
+                normalized.append(service[:80])
+        return normalized[:12]

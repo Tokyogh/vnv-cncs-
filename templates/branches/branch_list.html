@@ -2,7 +2,7 @@
 {% block title %}Sucursales | Vinova Pro{% endblock %}
 {% block page_title %}Sucursales, concesionarias y centros{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Sedes operativas para ventas, facturación, atención y stock.</p>{% endblock %}
-{% block topbar_actions %}<a class="btn btn-primary" href="{% url 'branches:create' %}">Nueva sucursal</a>{% endblock %}
+{% block topbar_actions %}<a class="btn btn-light" href="{% url 'institutions:list' %}" target="_blank" rel="noopener">Directorio público</a><a class="btn btn-primary" href="{% url 'branches:create' %}">Nueva sucursal</a>{% endblock %}
 {% block content %}
 <section class="toolbar panel-card compact">
   <form method="get" class="search-form">

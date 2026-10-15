@@ -16,7 +16,7 @@
   <div class="portal-app-shell">
     <aside class="portal-sidebar" id="portal-sidebar" aria-label="Navegación de mi cuenta">
       <div class="portal-sidebar-brand">
-        <a href="{% url 'portal:dashboard' %}" aria-label="Inicio de Mi Vinova">
+        <a href="{% url 'dashboard:home' %}" aria-label="Ir al inicio público de Vinova Pro">
           {% ui_final_asset "brand-logo" as brand_logo %}
           <span class="portal-brand-mark">{% if brand_logo %}<img src="{{ brand_logo }}" alt="" aria-hidden="true">{% else %}V{% endif %}</span>
           <span><strong>Mi Vinova</strong><small>Portal del cliente</small></span>
@@ -42,7 +42,7 @@
 
         <span class="portal-nav-label">Cuenta</span>
         <a href="{% url 'portal:profile' %}"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% endif %}><span aria-hidden="true">♙</span>Perfil</a>
-        <a href="{% url 'portal:notification_list' %}"{% if 'notification' in request.resolver_match.url_name %} aria-current="page"{% endif %}><span aria-hidden="true">♢</span>Notificaciones{% if portal_unread_notifications %}<b class="portal-sidebar-count">{{ portal_unread_notifications }}</b>{% endif %}</a>
+        <a href="{% url 'portal:notification_list' %}" class="portal-notification-link{% if portal_unread_notifications %} is-unread{% endif %}"{% if 'notification' in request.resolver_match.url_name %} aria-current="page"{% endif %}><span class="portal-notification-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span>Notificaciones{% if portal_unread_notifications %}<b class="portal-sidebar-count">{{ portal_unread_notifications }}</b>{% endif %}</a>
         <a href="{% url 'portal:settings' %}"{% if request.resolver_match.url_name == 'settings' %} aria-current="page"{% endif %}><span aria-hidden="true">⚙</span>Configuración</a>
       </nav>
 
@@ -68,7 +68,7 @@
         </form>
         <div class="portal-topbar-actions">
           <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema">◐</button>
-          <a class="portal-bell" href="{% url 'portal:notification_list' %}" aria-label="Notificaciones{% if portal_unread_notifications %}: {{ portal_unread_notifications }} sin leer{% endif %}">♢{% if portal_unread_notifications %}<span>{{ portal_unread_notifications }}</span>{% endif %}</a>
+          <a class="portal-bell{% if portal_unread_notifications %} is-unread{% endif %}" href="{% url 'portal:notification_list' %}" aria-label="Notificaciones{% if portal_unread_notifications %}: {{ portal_unread_notifications }} sin leer{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>{% if portal_unread_notifications %}<span>{{ portal_unread_notifications }}</span>{% endif %}</a>
           <a class="portal-avatar-link" href="{% url 'portal:profile' %}" aria-label="Abrir mi perfil">{% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-sm' avatar_alt='Fotografía de perfil' %}</a>
         </div>
       </header>
