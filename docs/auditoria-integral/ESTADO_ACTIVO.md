@@ -6,13 +6,12 @@ Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Estado
 
-- Bloque actual: **B4 — Auditoría de roles y permisos**.
-- Último bloque validado: **B3 — flujos empresariales de extremo a extremo**.
-- Siguiente acción exacta: generar la matriz canónica rol×permiso×operación×módulo×recurso×sucursal y ampliar la suite reutilizable para vigencia, revocación, métodos y acceso directo.
+- Bloque actual: **B5 — Auditoría de ciberseguridad**.
+- Último bloque validado: **B4 — roles y permisos**.
+- Siguiente acción exacta: inventariar las entradas externas y controles activos, reproducir los dos fallos ambientales de configuración de producción y ejecutar las suites D5 de seguridad.
 
 ## Pendientes
 
-- B4 matriz y suite reutilizable de RBAC.
 - B5 auditoría de ciberseguridad.
 - B6 inventario documental.
 - B7 regeneración documental.
@@ -41,6 +40,7 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - `8ed1843`: inventario funcional B1.
 - `0a742f3`: comparación LITE→PRO B2.
 - `e7bd0ed`: correcciones funcionales B3 para auditoría de Branch y reposición de stock.
+- `ad8ac38`: evidencia documental de flujos B3.
 
 ## Historial compacto
 
@@ -48,3 +48,4 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - B1: 27 apps, 85 modelos propios y 1.289 patrones URL inventariados; `check`/drift limpios; suite aislada 2.439 passed, 41 skipped y 2 fallos ambientales trazados a B5; brechas en fotografía de sede, mínimos de stock, helper huérfano y documentación obsoleta registradas.
 - B2: 68 reglas LITE recontrastadas; portal e instituciones cerrados salvo imagen/website por sede; catálogo público de repuestos ausente; reactivación de códigos reemplazada justificadamente por emisión nueva; exclusiones preservadas.
 - B3: flujo de Branch publicado y ocho recorridos intermodulares comprobados; snapshot before/after de sucursal corregido; UI scoped para mínimos/ubicación de stock añadida; 154 passed, 3 skipped.
+- B4: matriz de 13 roles × 63 permisos consolidada; cuenta inactiva cerrada también en servicios de dominio; contrato focal 26 passed y Chromium de roles 2 passed con aislamiento, denegaciones y módulo OFF.
