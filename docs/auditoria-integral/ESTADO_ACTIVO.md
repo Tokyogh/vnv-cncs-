@@ -6,13 +6,12 @@ Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Estado
 
-- Bloque actual: **B6 — Inventario documental**.
-- Último bloque validado: **B5 — auditoría de ciberseguridad**.
-- Siguiente acción exacta: inventariar Markdown, TXT, reportes, logs, capturas, artefactos temporales e históricos; clasificar referencias y sustitución sin borrar archivos dudosos.
+- Bloque actual: **B7 — Regeneración de documentación**.
+- Último bloque validado: **B6 — inventario documental**.
+- Siguiente acción exacta: actualizar README e índice, consolidar arquitectura, funcionalidades, RBAC, seguridad, base de datos, APIs, despliegue, testing, operación, paridad y estado real sin borrar aún fuentes históricas.
 
 ## Pendientes
 
-- B6 inventario documental.
 - B7 regeneración documental.
 - B8 documentación interna del código por grupos compatibles.
 - B9 presentación profesional.
@@ -43,6 +42,7 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - `678c35a`: cierre de permisos para cuentas inactivas y contrato RBAC B4.
 - `3e769e9`: matriz canónica documentada B4.
 - `bebebb5`: dependencias, settings aislados y observabilidad de auditoría B5.
+- `d5199fe`: informe de ciberseguridad B5.
 
 ## Historial compacto
 
@@ -52,3 +52,4 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - B3: flujo de Branch publicado y ocho recorridos intermodulares comprobados; snapshot before/after de sucursal corregido; UI scoped para mínimos/ubicación de stock añadida; 154 passed, 3 skipped.
 - B4: matriz de 13 roles × 63 permisos consolidada; cuenta inactiva cerrada también en servicios de dominio; contrato focal 26 passed y Chromium de roles 2 passed con aislamiento, denegaciones y módulo OFF.
 - B5: 1.872 pruebas de seguridad aprobadas; dependencias vulnerables actualizadas y auditadas a cero hallazgos conocidos; probe de producción aislado y fallo del sink de auditoría observable; riesgos residuales documentados.
+- B6: 93 archivos bajo `docs/` y 14 artefactos `tmp/` versionados clasificados; históricos, privados y cambio ajeno protegidos; candidatos de limpieza aplazados a B10.
