@@ -96,6 +96,8 @@ def test_directory_counts_types_and_keeps_all_records_for_client_filters(client,
     assert response.context["institution_counts"] == {"institution": 1, "dealership": 1, "service_center": 1}
     assert len(response.context["institutions"]) == 3
     assert b'data-initial-type="dealership"' in response.content
+    assert b"data-clear-institution-filters" in response.content
+    assert b"Limpiar filtros" in response.content
 
 
 def test_directory_rejects_unknown_filter_without_query_expansion(client, institution_company):
@@ -111,7 +113,8 @@ def test_directory_rejects_unknown_filter_without_query_expansion(client, instit
 def test_directory_map_provider_is_optional_and_public_key_is_never_required(client, institution_company):
     make_branch(institution_company, code="MAP", name="Mapa", branch_type=Branch.BranchType.DEALERSHIP)
 
-    without_key = client.get(reverse("institutions:list"))
+    with override_settings(MAPTILER_PUBLIC_KEY=""):
+        without_key = client.get(reverse("institutions:list"))
     assert without_key.status_code == 200
     assert b"maplibre-gl.js" not in without_key.content
     assert b"MAPTILER_PUBLIC_KEY" not in without_key.content

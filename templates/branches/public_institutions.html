@@ -7,17 +7,17 @@
 {% block main_class %}institutions-page{% endblock %}
 {% block content %}
 <section class="institution-selector" aria-label="Tipos de establecimientos Vinova">
-  <a href="{% url 'institutions:list' %}?tipo=institution" class="institution-type-card type-institution{% if active_type == 'institution' %} active{% endif %}" data-institution-filter="institution">
+  <a href="{% url 'institutions:list' %}?tipo=institution" class="institution-type-card type-institution{% if active_type == 'institution' %} active{% endif %}" data-institution-filter="institution"{% if active_type == 'institution' %} aria-current="true"{% endif %}>
     <span class="institution-type-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-5 9 5"/><path d="M5 10h14M6 10v8m4-8v8m4-8v8m4-8v8M4 18h16M3 21h18"/></svg></span>
     <span class="institution-type-content"><strong>Instituciones afiliadas</strong><p>Conoce nuestras alianzas estratégicas con instituciones y organizaciones.</p><span>Ver instituciones <b aria-hidden="true">→</b></span></span>
     <em>{{ institution_counts.institution|default:0 }}</em>
   </a>
-  <a href="{% url 'institutions:list' %}?tipo=dealership" class="institution-type-card type-dealer{% if active_type == 'dealership' %} active{% endif %}" data-institution-filter="dealership">
+  <a href="{% url 'institutions:list' %}?tipo=dealership" class="institution-type-card type-dealer{% if active_type == 'dealership' %} active{% endif %}" data-institution-filter="dealership"{% if active_type == 'dealership' %} aria-current="true"{% endif %}>
     <span class="institution-type-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14M16 10h3a1 1 0 0 1 1 1v10M8 9h4M8 13h4M7 21v-4h6v4M3 21h18"/></svg></span>
     <span class="institution-type-content"><strong>Concesionarios</strong><p>Encuentra concesionarios oficiales cerca de ti con modelos y servicios disponibles.</p><span>Explorar concesionarios <b aria-hidden="true">→</b></span></span>
     <em>{{ institution_counts.dealership|default:0 }}</em>
   </a>
-  <a href="{% url 'institutions:list' %}?tipo=service_center" class="institution-type-card type-care{% if active_type == 'service_center' %} active{% endif %}" data-institution-filter="service_center">
+  <a href="{% url 'institutions:list' %}?tipo=service_center" class="institution-type-card type-care{% if active_type == 'service_center' %} active{% endif %}" data-institution-filter="service_center"{% if active_type == 'service_center' %} aria-current="true"{% endif %}>
     <span class="institution-type-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2M21 14v3a3 3 0 0 1-3 3h-1M3 14v3a3 3 0 0 0 3 3h1M7 14v5m10-5v5"/></svg></span>
     <span class="institution-type-content"><strong>Centros de atención</strong><p>Ubica sedes de información, soporte y atención postventa de la red Vinova.</p><span>Buscar centros <b aria-hidden="true">→</b></span></span>
     <em>{{ institution_counts.service_center|default:0 }}</em>
@@ -42,6 +42,7 @@
       <option value="dealership"{% if active_type == 'dealership' %} selected{% endif %}>Concesionarios</option>
       <option value="service_center"{% if active_type == 'service_center' %} selected{% endif %}>Centros de atención</option>
     </select>
+    <button type="button" class="btn btn-light institutions-clear-filters" data-clear-institution-filters{% if not active_type %} hidden{% endif %}>Limpiar filtros</button>
   </div>
 
   <div class="institutions-grid">

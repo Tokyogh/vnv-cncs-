@@ -185,6 +185,21 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.locator("#institutionTypeSelect").select_option("dealership")
         assert self.page.locator("[data-establishment-card]:visible").count() == 1
         assert "tipo=dealership" in self.page.url
+        clear_filters = self.page.locator("[data-clear-institution-filters]")
+        assert clear_filters.is_visible()
+        clear_filters.click()
+        assert self.page.locator("[data-establishment-card]:visible").count() == 2
+        assert self.page.locator("#institutionTypeSelect").input_value() == ""
+        assert "tipo=" not in self.page.url
+        assert clear_filters.is_hidden()
+
+        dealership_card = self.page.locator('[data-institution-filter="dealership"]')
+        dealership_card.click()
+        assert self.page.locator("[data-establishment-card]:visible").count() == 1
+        assert dealership_card.get_attribute("aria-current") == "true"
+        dealership_card.click()
+        assert self.page.locator("[data-establishment-card]:visible").count() == 2
+        assert dealership_card.get_attribute("aria-current") is None
 
         for viewport in ({"width": 1440, "height": 900}, {"width": 768, "height": 1024}, {"width": 390, "height": 844}):
             self.page.set_viewport_size(viewport)

@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const typeSelect = root.querySelector("#institutionTypeSelect");
   const filterEmpty = root.querySelector("[data-filter-empty]");
   const typeCards = Array.from(document.querySelectorAll("[data-institution-filter]"));
+  const clearFiltersButton = root.querySelector("[data-clear-institution-filters]");
   const mapContainer = root.querySelector("#vinovaInstitutionsMap");
   const mapFallback = root.querySelector("#vinovaInstitutionsMapFallback");
   const markers = new Map();
@@ -128,7 +129,31 @@ document.addEventListener("DOMContentLoaded", () => {
         if (popup) { popup.remove(); popup = null; }
       }
     }
+    if (clearFiltersButton) clearFiltersButton.hidden = !query && !selectedType;
     fitVisibleMarkers();
+  }
+
+  function setTypeFilter(nextType) {
+    if (!typeSelect) return;
+    typeSelect.value = nextType;
+    const url = new URL(window.location.href);
+    if (nextType) url.searchParams.set("tipo", nextType);
+    else url.searchParams.delete("tipo");
+    window.history.replaceState({}, "", url);
+    const headings = {
+      "": "Instituciones y establecimientos",
+      institution: "Instituciones afiliadas",
+      dealership: "Concesionarios",
+      service_center: "Centros de atención",
+    };
+    root.querySelector(".institutions-heading h1").textContent = headings[nextType] || headings[""];
+    typeCards.forEach(card => {
+      const active = card.dataset.institutionFilter === nextType;
+      card.classList.toggle("active", active);
+      if (active) card.setAttribute("aria-current", "true");
+      else card.removeAttribute("aria-current");
+    });
+    applyFilters();
   }
 
   function showMapFallback(message) {
@@ -203,20 +228,18 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
   searchInput?.addEventListener("input", applyFilters);
-  typeSelect?.addEventListener("change", () => {
-    const url = new URL(window.location.href);
-    if (typeSelect.value) url.searchParams.set("tipo", typeSelect.value);
-    else url.searchParams.delete("tipo");
-    window.history.replaceState({}, "", url);
-    const headings = {
-      "": "Instituciones y establecimientos",
-      institution: "Instituciones afiliadas",
-      dealership: "Concesionarios",
-      service_center: "Centros de atención",
-    };
-    root.querySelector(".institutions-heading h1").textContent = headings[typeSelect.value] || headings[""];
-    typeCards.forEach(card => card.classList.toggle("active", card.dataset.institutionFilter === typeSelect.value));
-    applyFilters();
+  typeSelect?.addEventListener("change", () => setTypeFilter(typeSelect.value));
+  typeCards.forEach(card => {
+    card.addEventListener("click", event => {
+      event.preventDefault();
+      const cardType = card.dataset.institutionFilter || "";
+      setTypeFilter(typeSelect?.value === cardType ? "" : cardType);
+    });
+  });
+  clearFiltersButton?.addEventListener("click", () => {
+    if (searchInput) searchInput.value = "";
+    setTypeFilter("");
+    searchInput?.focus();
   });
 
   if (root.dataset.initialType && typeSelect) typeSelect.value = root.dataset.initialType;
