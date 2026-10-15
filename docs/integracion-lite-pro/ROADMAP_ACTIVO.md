@@ -2,8 +2,8 @@
 
 ## Estado
 
-Fase actual: integración obligatoria y certificación técnica cerradas (B0-B9 y B11).
-Último bloque validado: certificación final posterior a B11.
+Fase actual: integración obligatoria, certificación técnica y ajuste B12 cerrados (B0-B9, B11-B12).
+Último bloque validado: B12 — ajustes visuales finales e Instituciones LITE.
 Siguiente acción: completar Cloudinary/staging y aprobación visual humana antes de cualquier autorización productiva.
 Bloqueos de código: ninguno.
 Verificaciones externas pendientes: ciclo Cloudinary real, configuración/smoke del despliegue candidato y aprobación visual humana. PostgreSQL, POSIX y Nginx quedaron validados en Docker aislado.
@@ -27,3 +27,4 @@ Verificaciones externas pendientes: ciclo Cloudinary real, configuración/smoke 
 - **B9:** Cloudinary fijado para avatares y S3-compatible privado conectado con URLs firmadas, cifrado, timeouts y fallback local; readiness consulta proveedores reales, los fallos quedan controlados y existe smoke `check_storage_integrations --live`; 70 pruebas locales relevantes, 39 pruebas focales adicionales y release strict superados, sin migraciones. Los ciclos con credenciales reales quedan explícitamente pendientes en staging.
 - **B11:** cierre integral completado; 2.407 pruebas Django aprobadas y 37 omitidas, con el archivo de tres casos de concurrencia que requiere PostgreSQL excluido de esa ejecución; 32/32 E2E Chromium aprobadas sobre once escenarios, Ruff/check/migraciones limpios y restore drill aislado verificado. Informe y gates externos en `06-cierre-integral.md`.
 - **Certificación final:** gates ejecutables cerrados; PostgreSQL limpio y seis carreras aprobadas, suite Django 2.418/40, E2E Chromium 32/32, continuidad y release verificados. El veredicto permanece **NO PRODUCTION READY** por pendientes externos. Informe en `07-certificacion-final.md`.
+- **B12:** sidebar cliente aligerado, campana SVG, logo privado al hub, hero público sin deformación y directorio `/instituciones/` integrado sobre `Branch` con filtros, mapa MapLibre/MapTiler, fallback seguro y responsive. Informe en `12-ajustes-visuales-e-instituciones.md`; el veredicto permanece **NO PRODUCTION READY**.
