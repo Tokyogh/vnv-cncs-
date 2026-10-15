@@ -51,3 +51,31 @@ Los datasets BI son contratos de lectura versionados; no consultan una base para
 ## Ayuda y capacitación
 
 `apps/help_center/` mantiene separados los contenidos formativos de la lógica operativa. Los artículos y checklists se cargan mediante un seed idempotente, se filtran por permisos y roles y se asocian a nombres de URL reales para ayuda contextual. El progreso pertenece a cada usuario y los cambios relevantes se auditan. Las copias Markdown viven en `docs/manuals/`.
+
+## Capas y límites
+
+- `views.py`/`api/views.py`: frontera HTTP, método, autenticación y permiso;
+- `forms.py`/serializers: tipos, formatos, relaciones y choices autorizadas;
+- `selectors.py`: querysets con sucursal, ownership y estados visibles;
+- `services.py`: mutaciones, transacciones, locks, auditoría y efectos secundarios;
+- `models.py`: relaciones, constraints y estado persistente;
+- `tasks.py`: trabajo asíncrono idempotente y acotado.
+
+La UI nunca es una frontera de seguridad. Ocultar un botón no reemplaza el
+permiso en vista/servicio, y conocer un ID no evita el selector scoped.
+
+## Configuración modular
+
+Los módulos opcionales se resuelven en backend y navegación. Cuando postventa
+está OFF, GET, POST y URL directa responden 404. Los flags no deben dejar tareas,
+exports o APIs laterales activas.
+
+## Datos y archivos
+
+PostgreSQL 16 es el motor operativo. Redis soporta caché, throttling y Celery.
+Los documentos privados no están bajo el árbol público de media; las descargas
+pasan por autorización y auditoría. S3-compatible y Cloudinary son adaptadores
+opcionales con fallback controlado, no requisitos implícitos.
+
+Detalle: [base de datos](BASE_DATOS.md), [API](API.md) y
+[estado actual](ESTADO_ACTUAL.md).

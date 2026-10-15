@@ -60,3 +60,16 @@ SECURITY TESTS: when relevant test IDOR,branch isolation,roles/expiry,CSRF,API m
 DEFENSE DEPTH: Nginx→HTTPS/headers/limits→Django→auth→permissions→capabilities→branch scope→validation→services→transactions→DB constraints/RLS→audit.
 
 Assume attacker can forge HTTP,change IDs,replay/concurrently send requests,send HTML/JS/SQL/path payloads,use unexpected methods. Critical operation must remain safe without trusting frontend.
+
+## Estado comprobado
+
+Esta guía define el contrato de ingeniería. La implementación actual comprobada
+incluye CSRF, autoescape/CSP, cookies seguras de producción, scopes RBAC,
+ownership, throttling, validación de archivos, storage privado, rechazo de
+redirects webhooks, auditoría encadenada y redacción de secretos.
+
+No todos los controles son gates cerrados: quedan como riesgos residuales el
+DNS rebinding teórico de webhooks, antivirus/CDR externo, lockfile con hashes,
+`style-src 'unsafe-inline'` y proveedores/TLS reales. El detalle, severidad,
+correcciones y evidencia están en
+[`auditoria-integral/05-ciberseguridad.md`](auditoria-integral/05-ciberseguridad.md).

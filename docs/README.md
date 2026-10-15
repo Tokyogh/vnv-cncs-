@@ -1,34 +1,69 @@
-# Documentación oficial de Vinova Pro 2.0.0
+# Documentación de VINOVA PRO 2.0.0
 
-- [Master documentation y estado de auditoría](VINOVA_PRO_MASTER_DOCUMENTATION.md)
+Este es el índice canónico. `integracion-lite-pro/` y `vinova-redesign/`
+conservan evidencia histórica; el checkpoint actual está en
+`auditoria-integral/ESTADO_ACTIVO.md`.
 
-## Puesta en marcha
+## Producto y estado
 
-- [Instalación](INSTALACION.md)
-- [Despliegue y producción](PRODUCCION.md)
-- [Configuración](CONFIGURACION.md)
-- [Actualización y mantenimiento técnico](ACTUALIZACION.md)
+- [Estado actual, límites y gates](ESTADO_ACTUAL.md)
+- [Funcionalidades reales](FUNCIONALIDADES.md)
+- [Arquitectura](ARQUITECTURA.md)
+- [Base de datos](BASE_DATOS.md)
+- [Paridad VINOVA LITE → PRO](PARIDAD_LITE_PRO.md)
+- [Changelog](CHANGELOG.md)
 
-## Administración y operación
+## Identidad y seguridad
 
 - [Roles y permisos](ROLES_PERMISOS.md)
+- [Matriz RBAC auditada](auditoria-integral/04-matriz-rbac.md)
+- [Seguridad técnica](SECURITY.md)
+- [Auditoría de ciberseguridad](auditoria-integral/05-ciberseguridad.md)
 - [Módulos y feature flags](MODULOS.md)
-- [Operación diaria](OPERACION.md)
-- [Backups](BACKUPS.md)
-- [Recuperación de emergencia](EMERGENCY_RECOVERY.md)
-- [Manuales por función](manuals/README.md)
 
-## Seguridad e integraciones
+## Desarrollo, APIs y calidad
 
-- [Seguridad](SECURITY.md)
+- [Instalación](INSTALACION.md)
+- [Configuración](CONFIGURACION.md)
 - [API e integraciones](API.md)
 - [Power BI](POWER_BI.md)
-- [Arquitectura](ARQUITECTURA.md)
-- [Smoke de despliegue](DEPLOYMENT_SMOKE_BOT.md)
+- [Testing y calidad](TESTING.md)
+- [QA full](QA_FULL_V200.md)
+- [Dependencias frontend](DEPENDENCIAS_FRONTEND.md)
+
+## Operación y despliegue
+
+- [Producción](PRODUCCION.md)
+- [Operación diaria](OPERACION.md)
+- [Actualización](ACTUALIZACION.md)
+- [Lifecycle](LIFECYCLE.md)
+- [Backups](BACKUPS.md)
+- [Recuperación de emergencia](EMERGENCY_RECOVERY.md)
+- [Transfer de instalaciones](TRANSFER.md)
+- [Deployment Smoke Bot](DEPLOYMENT_SMOKE_BOT.md)
+- [Matriz smoke de roles](DEPLOYMENT_SMOKE_ROLE_MATRIX.md)
+- [CI/CD del smoke](CI_CD_DEPLOYMENT_SMOKE.md)
 - [Escaneo Trivy](SECURITY_SCANNING_TRIVY.md)
 
-## Producto
+## Manuales
 
-- [Changelog](CHANGELOG.md)
-- [Roadmap cerrado de v2.0.0](ROADMAP.md)
-- [Integración VINOVA LITE → PRO: cierre integral](integracion-lite-pro/06-cierre-integral.md)
+- [Índice de manuales](manuals/README.md)
+- [Primeros pasos](manuals/primeros-pasos-vinova-pro.md)
+
+## Evidencia vigente
+
+- [Checkpoint](auditoria-integral/ESTADO_ACTIVO.md)
+- [Inventario funcional](auditoria-integral/01-inventario-funcional.md)
+- [Comparación LITE/PRO](auditoria-integral/02-paridad-lite-pro.md)
+- [Flujos extremo a extremo](auditoria-integral/03-flujos-extremo-a-extremo.md)
+- [Matriz RBAC](auditoria-integral/04-matriz-rbac.md)
+- [Ciberseguridad](auditoria-integral/05-ciberseguridad.md)
+- [Inventario documental](auditoria-integral/06-inventario-documental.md)
+
+## Históricos necesarios
+
+- `integracion-lite-pro/`: integración, certificación y paridad previas.
+- `vinova-redesign/`: decisiones y reportes R00–R06.
+- `ui/`: geometría, specs y capturas visuales.
+- `VINOVA_PRO_MASTER_DOCUMENTATION.md`, `VINOVA_PRO_FINAL_REPORT.md` y
+  `VINOVA_NEXT_CLOSURE_REPORT.md`: cierres anteriores, no el estado actual.

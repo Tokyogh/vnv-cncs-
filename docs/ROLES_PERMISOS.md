@@ -1,5 +1,8 @@
 # Roles y permisos
 
+Fuente ejecutable: `apps/accounts/management/commands/seed_roles.py`. El corte
+actual contiene 13 roles y 63 `PermissionCode`.
+
 Vinova Pro combina usuario, uno o más roles, sucursal, vigencia temporal, ownership, estado y permisos por código. Un permiso visible en la interfaz no sustituye la autorización del backend.
 
 ## Administración
@@ -24,3 +27,15 @@ docker compose run --rm web python manage.py seed_roles
 ```
 
 El comando es idempotente. Revise periódicamente asignaciones vencidas, cuentas inactivas y roles globales. Los cambios críticos quedan registrados en auditoría.
+
+## Alcance efectivo
+
+Un permiso solo es efectivo si cuenta, rol y asignación están activos y la
+ventana `starts_at`/`expires_at` está vigente. Una asignación con sucursal solo
+cubre esa sede; `branch=NULL` es global. Recursos cliente agregan ownership por
+expediente. Cuentas inactivas no conservan bypass de dominio, incluso si tienen
+el flag Django de superusuario.
+
+La matriz exhaustiva rol × permiso × operación × módulo × recurso × sucursal,
+incluidas pruebas y ambigüedades conservadas, está en
+[`auditoria-integral/04-matriz-rbac.md`](auditoria-integral/04-matriz-rbac.md).
