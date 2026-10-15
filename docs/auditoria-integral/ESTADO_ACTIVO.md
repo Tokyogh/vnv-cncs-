@@ -6,13 +6,12 @@ Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Estado
 
-- Bloque actual: **B5 — Auditoría de ciberseguridad**.
-- Último bloque validado: **B4 — roles y permisos**.
-- Siguiente acción exacta: inventariar las entradas externas y controles activos, reproducir los dos fallos ambientales de configuración de producción y ejecutar las suites D5 de seguridad.
+- Bloque actual: **B6 — Inventario documental**.
+- Último bloque validado: **B5 — auditoría de ciberseguridad**.
+- Siguiente acción exacta: inventariar Markdown, TXT, reportes, logs, capturas, artefactos temporales e históricos; clasificar referencias y sustitución sin borrar archivos dudosos.
 
 ## Pendientes
 
-- B5 auditoría de ciberseguridad.
 - B6 inventario documental.
 - B7 regeneración documental.
 - B8 documentación interna del código por grupos compatibles.
@@ -41,6 +40,9 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - `0a742f3`: comparación LITE→PRO B2.
 - `e7bd0ed`: correcciones funcionales B3 para auditoría de Branch y reposición de stock.
 - `ad8ac38`: evidencia documental de flujos B3.
+- `678c35a`: cierre de permisos para cuentas inactivas y contrato RBAC B4.
+- `3e769e9`: matriz canónica documentada B4.
+- `bebebb5`: dependencias, settings aislados y observabilidad de auditoría B5.
 
 ## Historial compacto
 
@@ -49,3 +51,4 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - B2: 68 reglas LITE recontrastadas; portal e instituciones cerrados salvo imagen/website por sede; catálogo público de repuestos ausente; reactivación de códigos reemplazada justificadamente por emisión nueva; exclusiones preservadas.
 - B3: flujo de Branch publicado y ocho recorridos intermodulares comprobados; snapshot before/after de sucursal corregido; UI scoped para mínimos/ubicación de stock añadida; 154 passed, 3 skipped.
 - B4: matriz de 13 roles × 63 permisos consolidada; cuenta inactiva cerrada también en servicios de dominio; contrato focal 26 passed y Chromium de roles 2 passed con aislamiento, denegaciones y módulo OFF.
+- B5: 1.872 pruebas de seguridad aprobadas; dependencias vulnerables actualizadas y auditadas a cero hallazgos conocidos; probe de producción aislado y fallo del sink de auditoría observable; riesgos residuales documentados.
