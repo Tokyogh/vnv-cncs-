@@ -5,6 +5,8 @@ from django.conf import settings
 from django.test import RequestFactory
 from django.views import defaults
 
+from tests.security.production_settings_probe import production_security_settings
+
 API_DOC_PATHS = ["/api/schema/", "/api/docs/", "/api/v1/schema/", "/api/v1/docs/"]
 
 LEAK_MARKERS = ("Traceback", "Exception Type", "SECRET_KEY", "settings.PASSWORD", "django.db.utils")
@@ -29,11 +31,11 @@ def test_session_and_csrf_cookie_flags_are_hardened():
     assert settings.SECURE_REFERRER_POLICY == "strict-origin-when-cross-origin"
     assert settings.X_FRAME_OPTIONS == "DENY"
 
-    from config.settings import production as prod
+    production = production_security_settings()
 
-    assert prod.SESSION_COOKIE_SECURE is True
-    assert prod.CSRF_COOKIE_SECURE is True
-    assert prod.SESSION_COOKIE_HTTPONLY is True
+    assert production["session_secure"] is True
+    assert production["csrf_secure"] is True
+    assert production["session_httponly"] is True
 
 
 @pytest.mark.django_db

@@ -10,6 +10,7 @@ from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.security_center.models import SecurityPolicy
+from tests.security.production_settings_probe import production_security_settings
 
 SENSITIVE_URLS = [
     "/dashboard/vehicles/",
@@ -66,12 +67,12 @@ def test_session_and_csrf_cookie_flags(client, settings):
 
 
 def test_production_settings_hardcode_secure_cookies():
-    from config.settings import production as prod
+    production = production_security_settings()
 
-    assert prod.SESSION_COOKIE_SECURE is True
-    assert prod.CSRF_COOKIE_SECURE is True
-    assert prod.SECURE_CROSS_ORIGIN_OPENER_POLICY == "same-origin"
-    assert prod.SESSION_SAVE_EVERY_REQUEST is True
+    assert production["session_secure"] is True
+    assert production["csrf_secure"] is True
+    assert production["coop"] == "same-origin"
+    assert production["save_every_request"] is True
 
 
 @pytest.mark.django_db

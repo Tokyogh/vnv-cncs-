@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 import uuid
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 
 from apps.audit.context import reset_audit_context, set_audit_context
+
+logger = logging.getLogger(__name__)
 
 
 class AuditRequestMiddleware:
@@ -65,8 +68,10 @@ class AuditRequestMiddleware:
                         action="security.permission_denied",
                         after={"status_code": 403},
                     )
-                except Exception:
-                    pass
+                except Exception:  # noqa: BLE001 - never replace the original authorization response
+                    logger.exception(
+                        "No se pudo persistir el evento de auditoría para una autorización denegada."
+                    )
             raise
         except Exception as exc:
             if request.path.startswith(("/dashboard/", "/api/")):
@@ -78,8 +83,10 @@ class AuditRequestMiddleware:
                         action="security.server_error",
                         after={"exception_type": type(exc).__name__},
                     )
-                except Exception:
-                    pass
+                except Exception:  # noqa: BLE001 - never mask the original application exception
+                    logger.exception(
+                        "No se pudo persistir el evento de auditoría para un error de servidor."
+                    )
             raise
         finally:
             reset_audit_context(token)
