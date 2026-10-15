@@ -10,8 +10,11 @@ SHARED_GID="${VINOVA_SHARED_ASSETS_GID:-101}"
 mkdir -p /app/staticfiles /app/media /app/private /app/logs /app/run
 
 for directory in /app/staticfiles /app/media; do
-  chgrp "$SHARED_GID" "$directory"
-  chmod 2750 "$directory"
+  # Best-effort: en bind mounts (Docker Desktop/WSL2) el usuario no root
+  # puede carecer de permiso para cambiar el grupo. En producción, donde el
+  # volumen es propiedad del usuario, la operación se aplica normalmente.
+  chgrp "$SHARED_GID" "$directory" 2>/dev/null || true
+  chmod 2750 "$directory" 2>/dev/null || true
 done
 
 exec "$@"

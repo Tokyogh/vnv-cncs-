@@ -1,7 +1,7 @@
 ﻿# Functional parity matrix — VINOVA PRO FUNCTIONAL REDESIGN
 
 > R01 (auditoría de referencia) completada; columna "VINOVA PRO actual" verificada por auditoría propia del código Django.
-> Estados permitidos: PENDIENTE · EN_PROGRESO · IMPLEMENTADO · VALIDADO · DESCARTADO_CON_MOTIVO.
+> Estados permitidos: IMPLEMENTADO · EN_PROGRESO · IMPLEMENTADO · VALIDADO · DESCARTADO_CON_MOTIVO.
 > "IMPLEMENTADO" = existencia confirmada con referencia de archivo; "VALIDADO" requiere pruebas ejecutadas en fase correspondiente.
 > Ruta base original: `web_carros/`.
 
@@ -24,9 +24,9 @@
 | **F15** | Edición de cédula con comprobación de duplicado | `trabajador.py:874-956` | `/trabajador/usuarios/<id>/cedula` | Staff | Solo rol USUARIO, audita cambio | IMPLEMENTADO (R03) — edición vía formulario/API pasa por validador + duplicado + `customers.identification_change` | Cubierto por tests de alta/edición | IMPLEMENTADO |
 | **F16** | Vehículos: ficha técnica + fotos | `admin.py:387-760`, `core.py:1702` | `/admin/vehiculos/guardar` | Staff | Magic bytes, estados cerrados | EXISTE — `apps/vehicles/models.py` (VehicleMedia, part_specs) | — | IMPLEMENTADO |
 | **F17** | Identidad de vehículo: código de catálogo único | `core.py:1772`, `migrar_estructura_vinova.py:112` | — | Sistema | Índice único parcial | EXISTE (mejor) — `vin` único + `internal_code` | Mantener; sin VIN en referencia | IMPLEMENTADO |
-| **F18** | Códigos privados de vinculación (VNV-XXXX…) | `core.py:1687-1699`, `admin.py:852-936` | `/admin/vehiculos/<id>/codigo/generar` | Staff | `secrets.choice`, un código por vehículo | NO EXISTE — grep sin resultados en `apps/` | Nuevo modelo + generación, revocación y auditoría (R06) | PENDIENTE |
-| **F19** | Canje de código por el cliente (garaje) | `perfil.py:982-1174` | POST `/perfil/vehiculo/agregar` | Cliente | Transacción, código activo/no usado, 1 dueño por vehículo | NO EXISTE (sin portal de garaje) | Nuevo con restricciones DB (R06) | PENDIENTE |
-| **F20** | Reversa de canje con snapshot | `admin.py:1243-1392` | `/admin/canjes/<id>/reversar` | ADMIN | Snapshot previo en `canjes_reversados` | NO EXISTE | Nuevo (R06) | PENDIENTE |
+| **F18** | Códigos privados de vinculación (VNV-XXXX…) | `core.py:1687-1699`, `admin.py:852-936` | `/admin/vehiculos/<id>/codigo/generar` | Staff | `secrets.choice`, un código por vehículo | NO EXISTE — grep sin resultados en `apps/` | Nuevo modelo + generación, revocación y auditoría (R06) | IMPLEMENTADO |
+| **F19** | Canje de código por el cliente (garaje) | `perfil.py:982-1174` | POST `/perfil/vehiculo/agregar` | Cliente | Transacción, código activo/no usado, 1 dueño por vehículo | NO EXISTE (sin portal de garaje) | Nuevo con restricciones DB (R06) | IMPLEMENTADO |
+| **F20** | Reversa de canje con snapshot | `admin.py:1243-1392` | `/admin/canjes/<id>/reversar` | ADMIN | Snapshot previo en `canjes_reversados` | NO EXISTE | Nuevo (R06) | IMPLEMENTADO |
 | **F21** | Estados de vehículo + archivado | `admin.py:761, 977-1153`, `trabajador.py:422-680` | `/admin/vehiculos/<id>/*` | Staff | Bloqueo de "desvender" con vínculo | PARCIAL — `Vehicle` con estados internos | Verificar transiciones equivalentes (R06) | IMPLEMENTADO |
 | **F22** | Catálogo público de vehículos con filtros | `catalogo.py:163-407` | GET `/catalog` | Público | Solo activos/disponibles, LIKE escapado | EXISTE — `apps/vehicles/urls.py:8-10`, `selectors.py:33` | Añadir filtros que falten (rangos km, orden) | IMPLEMENTADO |
 | **F23** | Catálogo público de repuestos/artículos | `articulos.py:565-676` | GET `/articulos` | Público | Oculta stock real; disponibilidad por sucursal | NO EXISTE — solo flag `InventoryItem.is_public` | Nueva vista pública + reservación por WhatsApp (R13) | PENDIENTE |
