@@ -15,7 +15,7 @@ def active_role_assignments(user, *, permission_codes: Iterable[str] | None = No
 
 
 def accessible_branch_ids(user, *, permission_codes: Iterable[str]) -> tuple[int, ...] | None:
-    if not user or not getattr(user, "is_authenticated", False):
+    if not user or not getattr(user, "is_authenticated", False) or not getattr(user, "is_active", False):
         return ()
     if user.is_superuser:
         return None
@@ -49,6 +49,8 @@ def assignable_role_queryset_for(user):
     from apps.accounts.models import Role
 
     qs = Role.objects.filter(is_active=True)
+    if not getattr(user, "is_active", False):
+        return qs.none()
     if user.is_superuser:
         return qs
     strongest = _strongest_role_level(user)
@@ -65,7 +67,11 @@ def role_binding_in_authority(*, actor, role, branch) -> bool:
       scope (a global binding requires a global assign scope), and
     - the role is not strictly more privileged than the actor's strongest role.
     """
-    if actor is None or not getattr(actor, "is_authenticated", False):
+    if (
+        actor is None
+        or not getattr(actor, "is_authenticated", False)
+        or not getattr(actor, "is_active", False)
+    ):
         return False
     if actor.is_superuser:
         return True

@@ -97,6 +97,11 @@ class User(AbstractUser):
         self.avatar_provider = self.AvatarProvider.LOCAL
 
     def active_role_assignments(self):
+        # Authentication normally rejects inactive accounts before a view runs,
+        # but domain services also call this API directly. Keep the authorization
+        # boundary deny-by-default even outside the request authentication flow.
+        if not self.is_active:
+            return self.user_roles.none()
         now = timezone.now()
         return self.user_roles.filter(is_active=True, role__is_active=True).filter(
             models.Q(starts_at__isnull=True) | models.Q(starts_at__lte=now),
@@ -110,6 +115,8 @@ class User(AbstractUser):
         return code in self.role_codes()
 
     def has_perm_code(self, code, branch=None):
+        if not self.is_active:
+            return False
         if self.is_superuser:
             return True
         qs = self.active_role_assignments().filter(role__permissions__code=code)
