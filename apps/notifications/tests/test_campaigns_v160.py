@@ -139,6 +139,9 @@ def test_campaign_http_flow_does_not_confirm_on_read(client, campaign_data):
 
     response = client.get(reverse("notifications_internal:campaign_detail", kwargs={"pk": campaign.pk}))
     assert response.status_code == 200
+    html = response.content.decode("utf-8")
+    assert "Campañas" in html
+    assert not any(marker in html for marker in ("\u00c3", "\u00c2", "\ufffd"))
     campaign.refresh_from_db()
     assert campaign.status == Campaign.Status.READY
     assert NotificationMessage.objects.count() == 0

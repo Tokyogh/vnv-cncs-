@@ -17,6 +17,8 @@ EXPECTED_PHOTO_PATHS = {
     "auth-cover": "img/vinova/09_auth-cover.webp",
 }
 
+SUSPICIOUS_ENCODING_MARKERS = ("\u00c3", "\u00c2", "\ufffd", "\u01ed", "\u01e7")
+
 
 def test_final_asset_registry_uses_canonical_vinova_manifest():
     assert {slot: FINAL_ASSETS[slot] for slot in EXPECTED_PHOTO_PATHS} == EXPECTED_PHOTO_PATHS
@@ -54,3 +56,22 @@ def test_final_assets_decode_as_real_webp_with_responsive_variants():
     assert "02_hero-home-640.webp 640w" in srcset
     assert "02_hero-home-960.webp 960w" in srcset
     assert "02_hero-home.webp 1672w" in srcset
+
+
+def test_active_ui_sources_are_free_from_mojibake_and_demo_branding():
+    root = Path(__file__).resolve().parents[3]
+    paths = list((root / "templates").rglob("*.html"))
+    paths.extend(
+        path
+        for path in (root / "apps").rglob("*.py")
+        if "migrations" not in path.parts and "tests" not in path.parts
+    )
+    violations = []
+    for path in paths:
+        content = path.read_text(encoding="utf-8")
+        if any(marker in content for marker in SUSPICIOUS_ENCODING_MARKERS):
+            violations.append(f"encoding:{path.relative_to(root)}")
+        if path.suffix == ".html" and any(label in content.casefold() for label in ("vinova demo", "demo motors", "lorem ipsum")):
+            violations.append(f"demo:{path.relative_to(root)}")
+
+    assert violations == []

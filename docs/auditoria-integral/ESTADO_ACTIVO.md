@@ -6,13 +6,12 @@ Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Estado
 
-- Bloque actual: **B9 — Presentación profesional**.
-- Último bloque validado: **B8 — documentación interna del código**.
-- Siguiente acción exacta: localizar contenido demostrativo o provisional visible en interfaces activas y sustituir únicamente lo confirmado por datos configurados o textos neutrales.
+- Bloque actual: **B10 — Limpieza segura**.
+- Último bloque validado: **B9 — presentación profesional**.
+- Siguiente acción exacta: revalidar referencias de los candidatos TEMPORAL/REEMPLAZABLE de B6, eliminar únicamente los confirmados sin dependencias y comprobar rutas y herramientas.
 
 ## Pendientes
 
-- B9 presentación profesional.
 - B10 limpieza segura basada en inventario y referencias.
 - B11 guías de testeo beta.
 - B12 certificación y cierre.
@@ -43,6 +42,7 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - `d5199fe`: informe de ciberseguridad B5.
 - `bf9c32f`: inventario y clasificación documental B6.
 - `447c77f`: regeneración documental canónica B7.
+- `61d61d4`: documentación interna de fuentes B8.
 
 ## Historial compacto
 
@@ -55,3 +55,4 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - B6: 93 archivos bajo `docs/` y 14 artefactos `tmp/` versionados clasificados; históricos, privados y cambio ajeno protegidos; candidatos de limpieza aplazados a B10.
 - B7: README e índice regenerados; documentación modular de funciones, datos, testing, paridad y estado creada; arquitectura/RBAC/seguridad actualizados; 90 Markdown con 0 enlaces locales rotos.
 - B8: 556 módulos Python, 201 templates, 50 CSS, 5 JS propios y 12 archivos operativos Docker/Nginx documentados; AST, Ruff, Django, templates, JavaScript y Nginx verificados; 82 pruebas focales aprobadas y 2 omitidas sin cambios funcionales.
+- B9: mojibake eliminado de campañas y catálogo, fallbacks visibles neutralizados y etiquetas de modelo sincronizadas con migración declarativa; 0 marcadores sospechosos y 36 pruebas focales aprobadas.

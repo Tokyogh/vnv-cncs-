@@ -13,12 +13,12 @@
   <article class="panel-card vehicle-summary-card">
     <div class="vehicle-internal-visual">
       {% with hero=vehicle.hero_media %}
-        {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder large">Imagen principal pendiente</div>{% endif %}
+        {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder large">Sin imagen principal</div>{% endif %}
       {% endwith %}
     </div>
     <span class="eyebrow">{{ vehicle.brand.name }}</span>
     <h2>{{ vehicle.model.name }} {{ vehicle.version }}</h2>
-    <p>{{ vehicle.short_description|default:'Descripción comercial pendiente.' }}</p>
+    <p>{{ vehicle.short_description|default:'Sin descripción comercial.' }}</p>
     <div class="vehicle-detail-meta">
       <span><strong>Año</strong>{{ vehicle.year }}</span>
       <span><strong>Color</strong>{{ vehicle.color|default:'N/D' }}</span>
@@ -53,7 +53,7 @@
 <section class="detail-grid two-columns">
   <article class="panel-card">
     <h2>Descripción interna/comercial</h2>
-    <p>{{ vehicle.description|linebreaksbr|default:'Pendiente de descripción completa.' }}</p>
+    <p>{{ vehicle.description|linebreaksbr|default:'Sin descripción ampliada.' }}</p>
   </article>
   <article class="panel-card vehicle-media-upload-card">
     <div class="panel-header no-pad"><div><h2>Cargar multimedia</h2><p>Fotos, imagen principal, fallback, manuales y modelo 3D del vehículo.</p></div></div>

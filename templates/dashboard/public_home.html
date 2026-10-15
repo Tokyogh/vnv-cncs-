@@ -163,7 +163,7 @@
       <article class="panel-card branch-public-card">
         <span class="eyebrow">{{ branch.get_branch_type_display }}</span>
         <h3>{{ branch.name }}</h3>
-        <p>{{ branch.city|default:'Ciudad por definir' }}{% if branch.address %} · {{ branch.address }}{% endif %}</p>
+        <p>{{ branch.city|default:'Ubicación no especificada' }}{% if branch.address %} · {{ branch.address }}{% endif %}</p>
         <small>{{ branch.company.commercial_name }}</small>
       </article>
     {% empty %}

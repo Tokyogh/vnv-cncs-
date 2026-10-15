@@ -57,12 +57,12 @@ def create_notification_message(*, actor, form, dedup_key="") -> NotificationMes
     branch = form.cleaned_data.get("branch")
     if branch_ids is not None:
         if not branch or branch.pk not in branch_ids:
-            raise ValidationError("Selecciona una sucursal autorizada para enviar la notificaciÃ³n.")
+            raise ValidationError("Selecciona una sucursal autorizada para enviar la notificación.")
         if any(customer.assigned_branch_id != branch.pk for customer in customers):
             raise ValidationError("Los clientes destinatarios deben pertenecer a la sucursal seleccionada.")
         allowed_user_ids = set(accessible_users_queryset(actor, permission_codes=("notifications.send",)).values_list("pk", flat=True))
         if any(user.pk not in allowed_user_ids for user in users):
-            raise ValidationError("Uno o mÃ¡s usuarios destinatarios estÃ¡n fuera de tu alcance.")
+            raise ValidationError("Uno o más usuarios destinatarios están fuera de tu alcance.")
         related_branch_ids = [
             getattr(form.cleaned_data.get("related_customer"), "assigned_branch_id", None),
             getattr(form.cleaned_data.get("related_vehicle"), "branch_id", None),
@@ -76,7 +76,7 @@ def create_notification_message(*, actor, form, dedup_key="") -> NotificationMes
         existing = NotificationMessage.objects.select_for_update().filter(dedup_key=dedup_key).first()
         if existing:
             if branch_ids is not None and existing.branch_id not in branch_ids:
-                raise PermissionDenied("La notificaciÃ³n idempotente estÃ¡ fuera de tu alcance.")
+                raise PermissionDenied("La notificación idempotente está fuera de tu alcance.")
             return existing
     message = form.save(commit=False)
     message.sender = actor if getattr(actor, "is_authenticated", False) else None
@@ -93,7 +93,7 @@ def create_notification_message(*, actor, form, dedup_key="") -> NotificationMes
             existing = NotificationMessage.objects.filter(dedup_key=dedup_key).first()
             if existing:
                 if branch_ids is not None and existing.branch_id not in branch_ids:
-                    raise PermissionDenied("La notificaciÃ³n idempotente estÃ¡ fuera de tu alcance.")
+                    raise PermissionDenied("La notificación idempotente está fuera de tu alcance.")
                 return existing
         raise
     recipients = []
@@ -337,7 +337,7 @@ def _locked_campaign(*, actor, campaign, permission_code):
     locked = Campaign.objects.select_for_update().select_related("branch").get(pk=campaign.pk, is_deleted=False)
     branch_ids = accessible_branch_ids(actor, permission_codes=(permission_code,))
     if branch_ids is not None and locked.branch_id not in branch_ids:
-        raise PermissionDenied("La campaÃ±a estÃ¡ fuera de tu alcance de sucursal.")
+        raise PermissionDenied("La campaña está fuera de tu alcance de sucursal.")
     return locked
 
 
@@ -346,7 +346,7 @@ def create_campaign(*, actor, form):
     campaign = form.save(commit=False)
     branch_ids = accessible_branch_ids(actor, permission_codes=("campaigns.manage",))
     if branch_ids is not None and campaign.branch_id not in branch_ids:
-        raise PermissionDenied("La campaÃ±a estÃ¡ fuera de tu alcance de sucursal.")
+        raise PermissionDenied("La campaña está fuera de tu alcance de sucursal.")
     campaign.created_by = actor
     campaign.status = Campaign.Status.DRAFT
     campaign.save()
@@ -390,7 +390,7 @@ def _campaign_customers(campaign):
         customers = customers.filter(created_at__date__range=(campaign.customer_created_from, campaign.customer_created_to))
     elif campaign.segment_type == Campaign.SegmentType.SERVICE:
         if not is_module_enabled("post_sales"):
-            raise ValidationError("El segmento de postventa no estÃ¡ disponible porque el mÃ³dulo estÃ¡ desactivado.")
+            raise ValidationError("El segmento de postventa no está disponible porque el módulo está desactivado.")
         customers = customers.filter(service_orders__is_deleted=False)
     return customers.distinct().order_by("pk")
 
@@ -399,13 +399,13 @@ def _campaign_customers(campaign):
 def calculate_campaign_recipients(*, actor, campaign):
     campaign = _locked_campaign(actor=actor, campaign=campaign, permission_code="campaigns.manage")
     if campaign.status != Campaign.Status.DRAFT:
-        raise ValidationError("Solo una campaÃ±a en borrador puede calcular destinatarios.")
+        raise ValidationError("Solo una campaña en borrador puede calcular destinatarios.")
     customers = _campaign_customers(campaign)
     count = customers.count()
     if not count:
         raise ValidationError("El segmento no produjo destinatarios.")
     if count > MAX_CAMPAIGN_RECIPIENTS:
-        raise ValidationError(f"El segmento supera el lÃ­mite de {MAX_CAMPAIGN_RECIPIENTS} destinatarios.")
+        raise ValidationError(f"El segmento supera el límite de {MAX_CAMPAIGN_RECIPIENTS} destinatarios.")
     CampaignRecipient.objects.bulk_create(
         [
             CampaignRecipient(
@@ -430,7 +430,7 @@ def calculate_campaign_recipients(*, actor, campaign):
 def prepare_campaign_message(*, actor, campaign, form):
     campaign = _locked_campaign(actor=actor, campaign=campaign, permission_code="campaigns.manage")
     if campaign.status != Campaign.Status.REVIEW:
-        raise ValidationError("La campaÃ±a debe tener destinatarios calculados antes de preparar el mensaje.")
+        raise ValidationError("La campaña debe tener destinatarios calculados antes de preparar el mensaje.")
     template = form.cleaned_data.get("template")
     subject = (form.cleaned_data.get("subject") or (template.subject if template else "")).strip()
     body = (form.cleaned_data.get("body") or (template.body if template else "")).strip()
@@ -487,7 +487,7 @@ def confirm_campaign(*, actor, campaign):
     if campaign.status == Campaign.Status.SENT:
         return campaign
     if campaign.status != Campaign.Status.READY:
-        raise ValidationError("La campaÃ±a debe estar revisada y lista antes de confirmarla.")
+        raise ValidationError("La campaña debe estar revisada y lista antes de confirmarla.")
     recipient_qs = campaign.recipient_snapshots.select_related("customer")
     snapshot_customer_ids = recipient_qs.values_list("customer_id", flat=True)
     consented_customer_ids = _with_current_campaign_consent(
@@ -512,7 +512,7 @@ def confirm_campaign(*, actor, campaign):
     CampaignRecipient.objects.bulk_update(recipients, ["rendered_subject", "rendered_body", "updated_at"])
     handler = CAMPAIGN_CHANNEL_HANDLERS.get(campaign.channel)
     if not handler:
-        raise ValidationError("El canal seleccionado no estÃ¡ configurado.")
+        raise ValidationError("El canal seleccionado no está configurado.")
     message = handler(campaign=campaign, recipients=recipients, actor=actor)
     campaign.notification = message
     campaign.confirmed_by = actor

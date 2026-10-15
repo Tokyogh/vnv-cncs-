@@ -70,7 +70,7 @@ class NotificationRecipientViewSet(viewsets.ReadOnlyModelViewSet):
         if recipient.user_id != request.user.id:
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied("Solo el destinatario puede marcar la notificaciÃ³n como leÃ­da.")
+            raise PermissionDenied("Solo el destinatario puede marcar la notificación como leída.")
         mark_recipient_read(actor=request.user, recipient=recipient)
         return Response(self.get_serializer(recipient).data)
 

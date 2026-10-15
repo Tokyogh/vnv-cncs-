@@ -6,7 +6,7 @@
 {% block page_subtitle %}
   <p class="page-lead">Historial de mensajes enviados a usuarios internos y clientes, con destinatarios y lectura trazable.</p>
 {% endblock %}
-{% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Bandeja</a>{% if can_view_campaigns %}<a class="btn btn-light" href="{% url 'notifications_internal:campaign_list' %}">CampaÃ±as</a>{% endif %}
+{% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Bandeja</a>{% if can_view_campaigns %}<a class="btn btn-light" href="{% url 'notifications_internal:campaign_list' %}">Campañas</a>{% endif %}
   {% if request.user.can_send_notifications %}<a class="btn btn-primary" href="{% url 'notifications_internal:compose' %}">Enviar</a>{% endif %}
 {% endblock %}
 {% block content %}

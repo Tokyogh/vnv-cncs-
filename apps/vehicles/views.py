@@ -37,10 +37,10 @@ from apps.vehicles.services import archive_vehicle, create_brand, create_model, 
 
 
 class VehicleCatalogView(View):
-    """Catǭlogo pǧblico de veh��culos.
+    """Catálogo público de vehículos.
 
-    No requiere login y no muestra informaci��n de staff. La administraci��n de
-    veh��culos vive en /dashboard/vehicles/.
+    No requiere login y no muestra información de staff. La administración de
+    vehículos vive en /dashboard/vehicles/.
     """
 
     template_name = "vehicles/catalog.html"

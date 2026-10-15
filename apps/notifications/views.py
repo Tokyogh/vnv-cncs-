@@ -277,7 +277,7 @@ class CampaignCreateView(PermissionCodeRequiredMixin, CreateView):
 
     def form_valid(self, form):
         self.object = create_campaign(actor=self.request.user, form=form)
-        messages.success(self.request, "CampaÃ±a creada. Calcula y revisa los destinatarios antes de preparar el mensaje.")
+        messages.success(self.request, "Campaña creada. Calcula y revisa los destinatarios antes de preparar el mensaje.")
         return redirect("notifications_internal:campaign_detail", pk=self.object.pk)
 
 
@@ -313,7 +313,7 @@ class CampaignCalculateView(PermissionCodeRequiredMixin, View):
         except ValidationError as exc:
             messages.error(request, exc.message if hasattr(exc, "message") else exc)
         else:
-            messages.success(request, "Destinatarios calculados y congelados para revisiÃ³n.")
+            messages.success(request, "Destinatarios calculados y congelados para revisión.")
         return redirect("notifications_internal:campaign_detail", pk=pk)
 
 
@@ -332,7 +332,7 @@ class CampaignMessageView(PermissionCodeRequiredMixin, UpdateView):
         except ValidationError as exc:
             form.add_error(None, exc.message if hasattr(exc, "message") else exc)
             return self.form_invalid(form)
-        messages.success(self.request, "Mensaje preparado. Revisa la vista previa y confirma el envÃ­o.")
+        messages.success(self.request, "Mensaje preparado. Revisa la vista previa y confirma el envío.")
         return redirect("notifications_internal:campaign_detail", pk=self.object.pk)
 
 
@@ -347,7 +347,7 @@ class CampaignConfirmView(PermissionCodeRequiredMixin, View):
             messages.error(request, exc.message if hasattr(exc, "message") else exc)
         else:
             if campaign.status == Campaign.Status.CANCELLED:
-                messages.warning(request, "La campaÃ±a se cancelÃ³ porque ya no quedan destinatarios con consentimiento vigente.")
+                messages.warning(request, "La campaña se canceló porque ya no quedan destinatarios con consentimiento vigente.")
             else:
-                messages.success(request, "CampaÃ±a confirmada y registrada.")
+                messages.success(request, "Campaña confirmada y registrada.")
         return redirect("notifications_internal:campaign_detail", pk=pk)

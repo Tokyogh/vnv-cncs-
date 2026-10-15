@@ -183,7 +183,7 @@ class CustomerNotificationPreference(TimeStampedModel):
 class Campaign(TimeStampedModel, SoftDeleteModel):
     class Status(models.TextChoices):
         DRAFT = "draft", "Borrador"
-        REVIEW = "review", "En revisiÃ³n"
+        REVIEW = "review", "En revisión"
         READY = "ready", "Lista para confirmar"
         SENT = "sent", "Enviada"
         CANCELLED = "cancelled", "Cancelada"
@@ -193,13 +193,13 @@ class Campaign(TimeStampedModel, SoftDeleteModel):
         RECENT = "recent", "Actividad reciente"
         INACTIVE = "inactive", "Clientes inactivos"
         BUYERS = "buyers", "Compradores"
-        BRAND = "brand", "InterÃ©s o compra por marca"
-        MODEL = "model", "InterÃ©s o compra por modelo"
+        BRAND = "brand", "Interés o compra por marca"
+        MODEL = "model", "Interés o compra por modelo"
         CREATED_RANGE = "created_range", "Alta en rango de fechas"
         SERVICE = "service", "Clientes de postventa"
 
     class Channel(models.TextChoices):
-        IN_APP = "in_app", "NotificaciÃ³n registrada"
+        IN_APP = "in_app", "Notificación registrada"
 
     class ConsentPurpose(models.TextChoices):
         MARKETING = "marketing", "Marketing"
