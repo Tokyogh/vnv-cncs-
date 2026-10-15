@@ -6,13 +6,12 @@ Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Estado
 
-- Bloque actual: **B1 — Inventario total de VINOVA PRO**.
-- Último bloque validado: **B0 — checkpoint autónomo**.
-- Siguiente acción exacta: inventariar módulos instalados, rutas, modelos, servicios, permisos, configuraciones y pruebas; contrastar existencia con evidencia ejecutable.
+- Bloque actual: **B2 — Comparación completa LITE vs PRO**.
+- Último bloque validado: **B1 — inventario total de VINOVA PRO**.
+- Siguiente acción exacta: inventariar rutas y operaciones LITE, contrastarlas con PRO y clasificar cada equivalencia, mejora, ausencia, diferencia y exclusión.
 
 ## Pendientes
 
-- B1 inventario funcional completo.
 - B2 comparación LITE vs PRO.
 - B3 flujos empresariales E2E, con prioridad en sucursales e instituciones.
 - B4 matriz y suite reutilizable de RBAC.
@@ -32,7 +31,6 @@ Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Pruebas pendientes
 
-- Checks y migraciones.
 - Ruff y validadores documentales.
 - Suites unitarias, integración, RBAC, ownership, seguridad y concurrencia PostgreSQL.
 - E2E Chromium representativo.
@@ -41,7 +39,9 @@ Base recibida: `50697b3` (`copia de seguridad`)
 ## Commits
 
 - `50697b3`: base recibida; no forma parte de esta auditoría.
+- `823cfab`: inicio del checkpoint autónomo B0.
 
 ## Historial compacto
 
 - B0: rama, HEAD, remoto y estado Git verificados; `.gitignore` ya estaba modificado y queda preservado fuera del alcance.
+- B1: 27 apps, 85 modelos propios y 1.289 patrones URL inventariados; `check`/drift limpios; suite aislada 2.439 passed, 41 skipped y 2 fallos ambientales trazados a B5; brechas en fotografía de sede, mínimos de stock, helper huérfano y documentación obsoleta registradas.
