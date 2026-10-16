@@ -170,7 +170,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function initMap() {
     if (!mapContainer) return;
     const publicKey = mapContainer.dataset.maptilerKey || "";
-    if (!publicKey || !window.maplibregl) {
+    const externalMediaAllowed = window.VinovaConsent && window.VinovaConsent.allows("external_media");
+    if (!externalMediaAllowed || !publicKey || !window.maplibregl) {
       showMapFallback();
       return;
     }

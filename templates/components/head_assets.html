@@ -1,6 +1,8 @@
 {# VINOVA template: renders head assets for components; authorization remains server-side. #}
 
 {% load static %}
+<meta name="vinova-cookie-consent" data-decided="{% if vinova_cookie_preferences.decided %}1{% else %}0{% endif %}" data-preferences="{% if vinova_cookie_preferences.preferences %}1{% else %}0{% endif %}" data-analytics="{% if vinova_cookie_preferences.analytics %}1{% else %}0{% endif %}" data-external-media="{% if vinova_cookie_preferences.external_media %}1{% else %}0{% endif %}" data-version="{{ vinova_cookie_preferences.version }}">
+<script src="{% static 'js/consent.js' %}?v={{ vinova_product_version }}"></script>
 <script src="{% static 'js/theme.js' %}?v={{ vinova_product_version }}"></script>
 <link rel="stylesheet" href="{% static 'css/ui/core/tokens.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/core/reset.css' %}?v={{ vinova_product_version }}">
@@ -16,6 +18,7 @@
 <link rel="stylesheet" href="{% static 'css/ui/components/pagination.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/modal.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/theme-toggle.css' %}?v={{ vinova_product_version }}">
+<link rel="stylesheet" href="{% static 'css/ui/components/cookie-consent.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/brand.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/header.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/navigation.css' %}?v={{ vinova_product_version }}">

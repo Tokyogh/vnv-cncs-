@@ -37,6 +37,7 @@ AUTHENTICATED_ALLOWLIST = {
     "/dashboard/help/training-mode/",
     # Vistas públicas (también accesibles sin sesión).
     "/leads/request/",
+    "/privacy/cookies/",
     "/privacy/request/",
     "/privacy/request/thanks/",
     "/vehicles/",

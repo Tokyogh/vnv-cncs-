@@ -8,6 +8,31 @@ from apps.customers.models import Customer
 from apps.privacy.models import DataSubjectRequest, RetentionPolicy
 
 
+class CookiePreferencesForm(forms.Form):
+    """ES: Categorías opcionales sin casillas premarcadas. EN: Optional categories without preselection."""
+
+    preferences = forms.BooleanField(required=False, label="Preferencias de interfaz")
+    analytics = forms.BooleanField(required=False, label="Analítica de catálogo")
+    external_media = forms.BooleanField(required=False, label="Mapas y contenido externo")
+    action = forms.ChoiceField(
+        choices=(("save", "Guardar"), ("accept_all", "Aceptar opcionales"), ("reject_optional", "Rechazar opcionales")),
+        widget=forms.HiddenInput(),
+    )
+    next = forms.CharField(required=False, widget=forms.HiddenInput())
+
+    def selected_categories(self):
+        action = self.cleaned_data["action"]
+        if action == "accept_all":
+            return {"preferences": True, "analytics": True, "external_media": True}
+        if action == "reject_optional":
+            return {"preferences": False, "analytics": False, "external_media": False}
+        return {
+            "preferences": bool(self.cleaned_data.get("preferences")),
+            "analytics": bool(self.cleaned_data.get("analytics")),
+            "external_media": bool(self.cleaned_data.get("external_media")),
+        }
+
+
 class PublicDataSubjectRequestForm(forms.ModelForm):
     website = forms.CharField(required=False, widget=forms.HiddenInput())
     privacy_acknowledgement = forms.BooleanField(label="Confirmo que los datos son míos y acepto ser contactado para verificar mi identidad.")

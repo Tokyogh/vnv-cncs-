@@ -4,6 +4,7 @@ from decimal import Decimal
 from io import BytesIO
 
 import pytest
+from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
@@ -15,6 +16,7 @@ from apps.branches.forms import BranchForm
 from apps.branches.models import Branch
 from apps.branches.api.serializers import BranchSerializer
 from apps.companies.models import Company
+from apps.privacy.cookies import encode_cookie_preferences
 
 
 pytestmark = pytest.mark.django_db
@@ -173,6 +175,17 @@ def test_directory_map_provider_is_optional_and_public_key_is_never_required(cli
     assert b"MAPTILER_PUBLIC_KEY" not in without_key.content
     assert b"Mapa no disponible" in without_key.content
 
+    with override_settings(MAPTILER_PUBLIC_KEY="public-browser-key"):
+        without_consent = client.get(reverse("institutions:list"))
+    assert b"maplibre-gl@4.7.1" not in without_consent.content
+    assert b'public-browser-key' not in without_consent.content
+    assert b"Preferencias de cookies" in without_consent.content
+
+    client.cookies[settings.VINOVA_COOKIE_CONSENT_NAME] = encode_cookie_preferences(
+        preferences=False,
+        analytics=False,
+        external_media=True,
+    )
     with override_settings(MAPTILER_PUBLIC_KEY="public-browser-key"):
         with_key = client.get(reverse("institutions:list"))
     assert b"maplibre-gl@4.7.1" in with_key.content

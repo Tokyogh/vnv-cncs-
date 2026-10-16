@@ -3,9 +3,11 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.conf import settings
 from django.http import FileResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
@@ -14,7 +16,8 @@ from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.audit.services import audit_log
 from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
-from apps.privacy.forms import InternalDataSubjectRequestForm, PublicDataSubjectRequestForm, RequestStatusForm, RetentionPolicyForm
+from apps.privacy.cookies import encode_cookie_preferences, read_cookie_preferences
+from apps.privacy.forms import CookiePreferencesForm, InternalDataSubjectRequestForm, PublicDataSubjectRequestForm, RequestStatusForm, RetentionPolicyForm
 from apps.privacy.models import DataExportJob, DataSubjectRequest, RetentionPolicy
 from apps.privacy.selectors import (
     privacy_metrics,
@@ -24,6 +27,53 @@ from apps.privacy.selectors import (
     scoped_retention_policy_queryset,
 )
 from apps.privacy.services import anonymize_customer, create_subject_export, export_file_path, hash_text, update_request_status
+
+
+class CookiePreferencesView(TemplateView):
+    template_name = "privacy/public/cookie_preferences.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        current = read_cookie_preferences(self.request)
+        ctx["form"] = CookiePreferencesForm(
+            initial={
+                "preferences": current.preferences,
+                "analytics": current.analytics,
+                "external_media": current.external_media,
+                "action": "save",
+                "next": self.request.GET.get("next", ""),
+            }
+        )
+        ctx["current_preferences"] = current
+        return ctx
+
+
+class CookiePreferencesUpdateView(View):
+    template_name = "privacy/public/cookie_preferences.html"
+
+    def post(self, request):
+        form = CookiePreferencesForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form}, status=400)
+        selected = form.selected_categories()
+        response_target = form.cleaned_data.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            url=response_target,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            response_target = reverse_lazy("privacy_public:cookie_settings")
+        response = redirect(response_target)
+        response.set_cookie(
+            settings.VINOVA_COOKIE_CONSENT_NAME,
+            encode_cookie_preferences(**selected),
+            max_age=settings.VINOVA_COOKIE_CONSENT_AGE,
+            secure=settings.SESSION_COOKIE_SECURE,
+            httponly=True,
+            samesite="Lax",
+            path="/",
+        )
+        return response
 
 
 class PublicDataSubjectRequestView(CreateView):

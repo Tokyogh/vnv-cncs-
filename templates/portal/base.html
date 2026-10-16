@@ -50,6 +50,7 @@
 
       <div class="portal-sidebar-footer">
         <a href="{% url 'vehicles:catalog' %}">Explorar catálogo</a>
+        <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a>
         <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button type="submit">Cerrar sesión</button></form>
       </div>
     </aside>
@@ -112,5 +113,6 @@
     <button class="portal-dialog-close" type="button" data-portal-dialog-close aria-label="Cerrar detalle">×</button>
     <div class="portal-dialog-body" data-portal-dialog-body></div>
   </dialog>
+  {% include 'components/cookie_consent.html' %}
 </body>
 </html>

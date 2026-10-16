@@ -100,6 +100,7 @@ TEMPLATES = [
                 "apps.common.context_processors.optional_modules_context",
                 "apps.common.context_processors.staff_shell_context",
                 "apps.common.navigation.navigation_context",
+                "apps.privacy.context_processors.cookie_preferences_context",
             ]
         },
     }
@@ -118,6 +119,9 @@ VINOVA_LOGIN_MAX_ATTEMPTS = env.int("VINOVA_LOGIN_MAX_ATTEMPTS", default=5)
 VINOVA_LOGIN_LOCK_MINUTES = env.int("VINOVA_LOGIN_LOCK_MINUTES", default=15)
 VINOVA_PUBLIC_FORM_MAX_SUBMISSIONS = env.int("VINOVA_PUBLIC_FORM_MAX_SUBMISSIONS", default=8)
 VINOVA_PUBLIC_FORM_WINDOW_SECONDS = env.int("VINOVA_PUBLIC_FORM_WINDOW_SECONDS", default=3600)
+VINOVA_COOKIE_NOTICE_VERSION = env("VINOVA_COOKIE_NOTICE_VERSION", default="2026-10-16")
+VINOVA_COOKIE_CONSENT_NAME = env("VINOVA_COOKIE_CONSENT_NAME", default="vinova_cookie_preferences")
+VINOVA_COOKIE_CONSENT_AGE = env.int("VINOVA_COOKIE_CONSENT_AGE", default=15552000)
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "accounts:profile"
 LOGOUT_REDIRECT_URL = "accounts:login"

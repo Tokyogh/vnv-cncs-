@@ -57,9 +57,11 @@
           <span class="login-form-support">{% if vinova_public_settings.public_phone %}Soporte: {{ vinova_public_settings.public_phone }}{% else %}Soporte: contacta al administrador de tu sucursal{% endif %}</span>
           {% if vinova_public_settings.public_email %}<span>{{ vinova_public_settings.public_email }}</span>{% endif %}
           <a href="{% url 'vehicles:catalog' %}">Volver al catálogo público</a>
+          <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a>
         </div>
       </div>
     </section>
   </main>
+  {% include 'components/cookie_consent.html' %}
 </body>
 </html>

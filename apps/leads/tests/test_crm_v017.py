@@ -4,6 +4,7 @@ from datetime import timedelta
 from io import BytesIO
 
 import pytest
+from django.conf import settings
 from django.utils import timezone
 from openpyxl import load_workbook
 
@@ -14,6 +15,7 @@ from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer, CustomerVehicleInterest
 from apps.leads.models import Lead, LeadActivity, TestDrive as LeadTestDrive
+from apps.privacy.cookies import encode_cookie_preferences
 from apps.sales.models import SaleRecord
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
@@ -51,6 +53,11 @@ def crm_context(django_user_model):
 @pytest.mark.django_db
 def test_public_vehicle_request_creates_lead_and_privacy_safe_interactions(client, crm_context):
     vehicle = crm_context["vehicle"]
+    client.cookies[settings.VINOVA_COOKIE_CONSENT_NAME] = encode_cookie_preferences(
+        preferences=False,
+        analytics=True,
+        external_media=False,
+    )
     get_response = client.get(f"/leads/request/vehicle/{vehicle.pk}/")
     assert get_response.status_code == 200
     assert VehicleInteraction.objects.filter(event_type=VehicleInteraction.EventType.INFO_CLICK, vehicle=vehicle).count() == 1

@@ -5,15 +5,21 @@
 
   const THEME_KEY = 'vinova-theme';
 
+  function preferencesAllowed() {
+    return Boolean(window.VinovaConsent && window.VinovaConsent.allows('preferences'));
+  }
+
   function getSystemTheme() {
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 
   function getStoredTheme() {
+    if (!preferencesAllowed()) return null;
     try { return localStorage.getItem(THEME_KEY) || null; } catch (e) { return null; }
   }
 
   function setStoredTheme(theme) {
+    if (!preferencesAllowed()) return;
     try {
       if (theme === 'system') localStorage.removeItem(THEME_KEY);
       else localStorage.setItem(THEME_KEY, theme);

@@ -30,6 +30,7 @@ CRITICAL_ROUTES = {
     "security_center:dashboard": "/dashboard/security/",
     "vehicles:catalog": "/vehicles/",
     "leads:public_request": "/leads/request/",
+    "privacy_public:cookie_settings": "/privacy/cookies/",
     "privacy_public:request": "/privacy/request/",
     "vehicles_internal:list": "/dashboard/vehicles/",
     "customers_internal:list": "/dashboard/customers/",

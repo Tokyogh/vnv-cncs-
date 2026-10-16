@@ -42,6 +42,7 @@ print(json.dumps({
     "csrf_name": settings.CSRF_COOKIE_NAME,
     "csrf_path": settings.CSRF_COOKIE_PATH,
     "csrf_domain": settings.CSRF_COOKIE_DOMAIN,
+    "consent_name": settings.VINOVA_COOKIE_CONSENT_NAME,
     "expire_at_browser_close": settings.SESSION_EXPIRE_AT_BROWSER_CLOSE,
 }))
 """

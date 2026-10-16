@@ -7,6 +7,7 @@ import hashlib
 from django.conf import settings
 
 from apps.analytics.models import VehicleInteraction
+from apps.privacy.cookies import cookie_category_allowed
 
 
 def _hash(value: str) -> str:
@@ -29,6 +30,10 @@ def request_identity(request) -> dict[str, str]:
 
 
 def record_vehicle_interaction(*, request, event_type: str, vehicle=None, lead=None, city: str = "", province: str = "", metadata=None):
+    """ES: Registra analítica solo tras aceptación. EN: Records analytics only after opt-in."""
+
+    if not cookie_category_allowed(request, "analytics"):
+        return None
     identity = request_identity(request)
     return VehicleInteraction.objects.create(
         event_type=event_type,

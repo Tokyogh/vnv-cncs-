@@ -52,6 +52,13 @@ def vinova_security_checks(app_configs, **kwargs):
         and not getattr(settings, "CSRF_COOKIE_DOMAIN", None)
     ):
         issues.append(Error("La cookie CSRF debe cumplir el prefijo __Host-.", id="vinova_security.E014"))
+    if production_mode and not str(getattr(settings, "VINOVA_COOKIE_CONSENT_NAME", "")).startswith("__Host-"):
+        issues.append(
+            Error(
+                "La cookie de preferencias debe cumplir el prefijo __Host-.",
+                id="vinova_security.E015",
+            )
+        )
     if not getattr(settings, "SECURE_CONTENT_TYPE_NOSNIFF", False):
         issues.append(Warning("SECURE_CONTENT_TYPE_NOSNIFF no está activo.", id="vinova_security.W001"))
     return issues

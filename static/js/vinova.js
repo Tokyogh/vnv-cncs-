@@ -92,6 +92,7 @@
       const remove = savedRoot.querySelector('[data-saved-view-delete]');
       const key = `vinova:filter-views:${panel.dataset.filterUser || '0'}:${panel.dataset.filterNamespace}`;
       const read = () => {
+        if (!window.VinovaConsent || !window.VinovaConsent.allows('preferences')) return [];
         try {
           const value = JSON.parse(window.localStorage.getItem(key) || '[]');
           return Array.isArray(value) ? value.filter((view) => (
@@ -104,6 +105,7 @@
         }
       };
       const write = (views) => {
+        if (!window.VinovaConsent || !window.VinovaConsent.allows('preferences')) return;
         try { window.localStorage.setItem(key, JSON.stringify(views)); } catch (error) { /* Sin persistencia local. */ }
       };
       const render = () => {
@@ -383,8 +385,9 @@
       if (button.dataset.favoriteReady) return;
       button.dataset.favoriteReady = '1';
       const key = `vinova-favorite-${button.dataset.favoriteKey || button.closest('[data-vehicle]')?.dataset.vehicle || button.id}`;
+      const preferencesAllowed = window.VinovaConsent && window.VinovaConsent.allows('preferences');
       try {
-        if (window.localStorage.getItem(key) === '1') {
+        if (preferencesAllowed && window.localStorage.getItem(key) === '1') {
           button.setAttribute('aria-pressed', 'true');
         }
       } catch (error) {
@@ -393,6 +396,7 @@
       button.addEventListener('click', () => {
         const next = button.getAttribute('aria-pressed') !== 'true';
         button.setAttribute('aria-pressed', next ? 'true' : 'false');
+        if (!preferencesAllowed) return;
         try {
           if (next) window.localStorage.setItem(key, '1');
           else window.localStorage.removeItem(key);
@@ -505,6 +509,7 @@
   function navStore(userId, kind) {
     const key = `vinova:nav:${kind}:${userId}`;
     function read() {
+      if (!window.VinovaConsent || !window.VinovaConsent.allows('preferences')) return [];
       try {
         const raw = window.localStorage.getItem(key);
         const value = raw ? JSON.parse(raw) : null;
@@ -514,6 +519,7 @@
       }
     }
     function write(value) {
+      if (!window.VinovaConsent || !window.VinovaConsent.allows('preferences')) return;
       try {
         window.localStorage.setItem(key, JSON.stringify(value));
       } catch (error) {
