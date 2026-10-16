@@ -5,12 +5,23 @@ from __future__ import annotations
 import ipaddress
 import re
 import socket
+from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
 RATE_LIMIT_PATTERN = re.compile(r"^[1-9][0-9]*/(s|sec|second|m|min|minute|h|hour|d|day)s?$", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class ValidatedWebhookDestination:
+    """ES: Destino resuelto y aprobado. EN: Resolved and approved outbound destination."""
+
+    scheme: str
+    hostname: str
+    port: int
+    ip_address: str
 
 
 def validate_api_rate_limit(value: str) -> None:
@@ -20,7 +31,13 @@ def validate_api_rate_limit(value: str) -> None:
         )
 
 
-def validate_webhook_url(url: str) -> None:
+def validate_webhook_url(url: str) -> ValidatedWebhookDestination:
+    """ES: Valida y resuelve una vez para fijar la conexión saliente.
+
+    EN: Validates and resolves once so the outbound transport can pin the
+    approved address and avoid a second, attacker-controlled DNS lookup.
+    """
+
     parsed = urlparse(url)
     if parsed.scheme not in {"https", "http"} or not parsed.hostname:
         raise ValidationError("El webhook necesita una URL HTTP o HTTPS válida.")
@@ -28,12 +45,16 @@ def validate_webhook_url(url: str) -> None:
         raise ValidationError("No se permiten credenciales embebidas en la URL del webhook.")
     if parsed.scheme != "https" and not settings.DEBUG:
         raise ValidationError("En producción los webhooks deben utilizar HTTPS.")
-    if getattr(settings, "VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS", False):
-        return
+    allow_private = getattr(settings, "VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS", False)
 
     hostname = parsed.hostname.lower()
-    if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(".local"):
+    if not allow_private and (hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(".local")):
         raise ValidationError("No se permiten destinos webhook locales.")
+
+    try:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as exc:
+        raise ValidationError("El puerto del webhook no es válido.") from exc
 
     addresses: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = []
     try:
@@ -42,7 +63,7 @@ def validate_webhook_url(url: str) -> None:
         try:
             resolved = socket.getaddrinfo(
                 hostname,
-                parsed.port or (443 if parsed.scheme == "https" else 80),
+                port,
                 type=socket.SOCK_STREAM,
             )
             addresses.extend(ipaddress.ip_address(item[4][0]) for item in resolved)
@@ -51,13 +72,17 @@ def validate_webhook_url(url: str) -> None:
 
     if not addresses:
         raise ValidationError("No fue posible resolver el destino webhook.")
-    for address in addresses:
-        if (
-            address.is_private
-            or address.is_loopback
-            or address.is_link_local
-            or address.is_reserved
-            or address.is_multicast
-            or address.is_unspecified
-        ):
-            raise ValidationError("El destino webhook apunta a una red privada o reservada.")
+    unique_addresses = sorted(set(addresses), key=lambda address: (address.version, address.packed))
+    if not allow_private:
+        for address in unique_addresses:
+            if not address.is_global:
+                raise ValidationError("El destino webhook apunta a una red privada o reservada.")
+
+    if not unique_addresses:
+        raise ValidationError("No fue posible resolver el destino webhook.")
+    return ValidatedWebhookDestination(
+        scheme=parsed.scheme,
+        hostname=hostname,
+        port=port,
+        ip_address=str(unique_addresses[0]),
+    )

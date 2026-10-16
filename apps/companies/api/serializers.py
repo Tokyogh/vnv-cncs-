@@ -2,7 +2,12 @@
 
 from rest_framework import serializers
 from apps.companies.models import Company
-from apps.common.validators import validate_ec_ruc, validate_no_unsafe_control_characters, validate_phone_number
+from apps.common.validators import (
+    validate_ec_ruc,
+    validate_hex_color,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 
 
 class CompanySerializer(serializers.ModelSerializer):
@@ -32,4 +37,6 @@ class CompanySerializer(serializers.ModelSerializer):
             "ruc": {"validators": [validate_ec_ruc]},
             "phone": {"validators": [validate_phone_number]},
             "address": {"validators": [validate_no_unsafe_control_characters]},
+            "primary_color": {"validators": [validate_hex_color]},
+            "secondary_color": {"validators": [validate_hex_color]},
         }

@@ -35,4 +35,4 @@ class VinovaPasswordPolicyValidator:
             raise ValidationError(errors)
 
     def get_help_text(self):
-        return _("Usa una contraseña extensa con mayúsculas, minúsculas, números y símbolos.")
+        return _("Usa una frase de contraseña extensa, única y difícil de adivinar.")

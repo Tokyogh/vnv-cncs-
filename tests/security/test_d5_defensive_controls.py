@@ -90,6 +90,10 @@ def test_security_headers_are_hardened(client):
     assert "unsafe-eval" not in script_src[0]
     assert "frame-ancestors 'none'" in csp
     assert "object-src 'none'" in csp
+    style_src = next(part.strip() for part in csp.split(";") if part.strip().startswith("style-src "))
+    assert "unsafe-inline" not in style_src
+    assert "'nonce-" in style_src
+    assert "style-src-attr 'unsafe-inline'" in csp
 
     assert response.headers.get("X-Frame-Options") == "DENY"
     assert response.headers.get("X-Content-Type-Options") == "nosniff"

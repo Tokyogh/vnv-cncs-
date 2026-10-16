@@ -40,6 +40,7 @@ AUTHENTICATED_ALLOWLIST = {
     "/privacy/request/",
     "/privacy/request/thanks/",
     "/vehicles/",
+    "/repuestos/",
     "/instituciones/",
     "/servicios/",
     "/nosotros/",

@@ -18,12 +18,14 @@ from apps.api.serializers import ExternalLeadSerializer
 from apps.branches.api.serializers import BranchSerializer
 from apps.common.validators import (
     validate_human_name,
+    validate_hex_color,
     validate_no_unsafe_control_characters,
     validate_nonnegative_decimal,
     validate_phone_number,
     validate_vehicle_identifier,
     validate_vehicle_plate,
     validate_vehicle_year,
+    safe_hex_color,
 )
 from apps.inventory.api.serializers import InventoryItemSerializer
 from apps.leads.forms import PublicLeadForm
@@ -63,6 +65,21 @@ def test_control_character_validator_preserves_normal_multiline_text():
     validate_no_unsafe_control_characters("Av. 6 de Diciembre\nEdificio A\tLocal 2")
     with pytest.raises(ValidationError):
         validate_no_unsafe_control_characters("texto\x00oculto")
+
+
+@pytest.mark.parametrize("value", ["#006BC7", "#abcdef", "#ABCDEF"])
+def test_brand_color_accepts_only_complete_hex_rgb(value):
+    validate_hex_color(value)
+
+
+@pytest.mark.parametrize("value", ["red", "#123", "#123456;body{}", "#GGGGGG"])
+def test_brand_color_rejects_css_injection_and_malformed_values(value):
+    with pytest.raises(ValidationError):
+        validate_hex_color(value)
+
+
+def test_legacy_invalid_brand_color_falls_back_before_template_rendering():
+    assert safe_hex_color("#123456;body{display:none}", "#006BC7") == "#006BC7"
 
 
 def test_vehicle_validators_cover_plate_identifier_year_and_money():

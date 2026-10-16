@@ -27,6 +27,11 @@ from apps.security_center.forms import (
     TwoFactorSetupForm,
 )
 from apps.security_center.models import ActiveSession, SecurityPolicy
+from apps.security_center.rate_limit import (
+    clear_two_factor_failures,
+    is_two_factor_blocked,
+    register_two_factor_failure,
+)
 from apps.security_center.services import (
     disable_two_factor,
     enable_two_factor,
@@ -164,7 +169,20 @@ class TwoFactorChallengeView(LoginRequiredMixin, FormView):
     form_class = TwoFactorChallengeForm
 
     def form_valid(self, form):
+        if is_two_factor_blocked(self.request, self.request.user):
+            audit_log(
+                user=self.request.user,
+                action="security.2fa.rate_limited",
+                target=self.request.user,
+                result=AuditLog.Result.DENIED,
+            )
+            form.add_error("token", "Demasiados intentos. Espera antes de volver a intentar.")
+            response = self.form_invalid(form)
+            response.status_code = 429
+            response["Retry-After"] = str(max(60, SecurityPolicy.current().login_window_minutes * 60))
+            return response
         if not verify_two_factor(user=self.request.user, token=form.cleaned_data["token"]):
+            register_two_factor_failure(self.request, self.request.user)
             audit_log(
                 user=self.request.user,
                 action="security.2fa.failed",
@@ -173,6 +191,7 @@ class TwoFactorChallengeView(LoginRequiredMixin, FormView):
             )
             form.add_error("token", "Código incorrecto o vencido.")
             return self.form_invalid(form)
+        clear_two_factor_failures(self.request, self.request.user)
         self.request.session["vinova_2fa_verified"] = True
         tracked = ActiveSession.objects.filter(session_key=self.request.session.session_key).first()
         if tracked:

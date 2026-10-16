@@ -10,7 +10,7 @@
   <title>{% block title %}Vinova Pro{% endblock %}</title>
   {% include 'components/head_assets.html' %}
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
-  {% if vinova_company %}<style>:root{--brand-primary:{{ vinova_company.primary_color|default:'#006BC7' }};--brand-secondary:{{ vinova_company.secondary_color|default:'#0057A8' }};}</style>{% endif %}
+  {% if vinova_company %}<style nonce="{{ request.csp_nonce }}">:root{--brand-primary:{{ vinova_brand_primary }};--brand-secondary:{{ vinova_brand_secondary }};}</style>{% endif %}
   <script defer src="{% static 'js/model_viewer.js' %}?v={{ vinova_product_version }}"></script>
   {% block extra_head %}{% endblock %}
 </head>

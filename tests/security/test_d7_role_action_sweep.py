@@ -86,12 +86,12 @@ def test_staff_customer_create_and_edit_persists(context, client):
             "preferred_contact_method": "whatsapp",
             "status": Customer.Status.ACTIVE.value,
             "first_name": "Nuevo",
-            "last_name": "Cliente D7",
+            "last_name": "Cliente Seguro",
             "phone": "0987654321",
         },
     )
     assert created.status_code == 302, created.content[:500]
-    customer = Customer.objects.get(first_name="Nuevo", last_name="Cliente D7")
+    customer = Customer.objects.get(first_name="Nuevo", last_name="Cliente Seguro")
     assert customer.pk is not None
 
     edited = client.post(
@@ -101,13 +101,13 @@ def test_staff_customer_create_and_edit_persists(context, client):
             "preferred_contact_method": "email",
             "status": Customer.Status.ACTIVE.value,
             "first_name": "Nuevo",
-            "last_name": "Cliente D7 Editado",
+            "last_name": "Cliente Seguro Editado",
             "phone": "0987654321",
         },
     )
     assert edited.status_code == 302
     customer.refresh_from_db()
-    assert customer.last_name == "Cliente D7 Editado"
+    assert customer.last_name == "Cliente Seguro Editado"
 
 
 @pytest.mark.django_db
@@ -202,13 +202,13 @@ def test_staff_lead_flow_create_assign_status_convert(context, client):
             "status": Lead.Status.NEW.value,
             "priority": Lead.Priority.MEDIUM.value,
             "source": Lead.Source.WEBSITE.value,
-            "full_name": "Lead D7",
+            "full_name": "Lead Comercial",
             "email": "lead.d7@example.invalid",
             "phone": "0977777777",
         },
     )
     assert created.status_code == 302, created.content[:500]
-    lead = Lead.objects.get(full_name="Lead D7")
+    lead = Lead.objects.get(full_name="Lead Comercial")
 
     assigned = client.post(f"/dashboard/leads/{lead.pk}/assign/", {})
     assert assigned.status_code == 302

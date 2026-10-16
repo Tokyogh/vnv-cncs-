@@ -6,7 +6,7 @@
 <head>
   <meta charset="utf-8">
   <title>{{ report_title }} | Vinova Pro</title>
-  <style>
+  <style nonce="{{ request.csp_nonce }}">
     body{font-family:Arial,sans-serif;color:#1f2937;margin:28px;background:#fff}h1{margin:0 0 4px;color:#123b63}p{color:#64748b}table{width:100%;border-collapse:collapse;margin-top:18px;font-size:12px}th,td{border:1px solid #d9e2ec;padding:8px;text-align:left;vertical-align:top}th{background:#eef3f8;color:#123b63}.actions{margin:18px 0}@media print{.actions{display:none}body{margin:0}}
   </style>
   <script defer src="{% static 'js/vinova.js' %}?v={{ vinova_product_version }}"></script>

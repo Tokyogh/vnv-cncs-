@@ -86,4 +86,11 @@ class SecurityPolicyForm(forms.ModelForm):
             "require_2fa_for_admin_roles": "Exigir 2FA a roles administrativos",
             "admin_role_level_threshold": "Nivel máximo considerado administrativo",
         }
+        help_texts = {
+            "require_uppercase": "No se recomienda exigir composición salvo obligación empresarial documentada.",
+            "require_lowercase": "No se recomienda exigir composición salvo obligación empresarial documentada.",
+            "require_digit": "No se recomienda exigir composición salvo obligación empresarial documentada.",
+            "require_symbol": "No se recomienda exigir composición salvo obligación empresarial documentada.",
+            "password_max_age_days": "Usa 0 para no forzar cambios periódicos; cambia contraseñas ante compromiso.",
+        }
         widgets = {field: forms.NumberInput(attrs={"class": "form-control"}) for field in ["min_password_length", "password_max_age_days", "password_history_count", "session_idle_minutes", "max_active_sessions", "login_attempts_per_ip", "login_window_minutes", "admin_role_level_threshold"]}

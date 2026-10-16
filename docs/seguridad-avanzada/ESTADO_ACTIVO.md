@@ -1,28 +1,28 @@
 # Seguridad avanzada — estado activo
 
-Fecha: 2026-10-15
+Fecha: 2026-10-16
 Rama: `integration/lite-pro`
 Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F5 — validación contextual completada. Próxima fase: F6, hardening reproducible de aplicación.
+F6 — hardening reproducible de aplicación completado. Próxima fase: F7, cookies y sesiones.
 
 ## Último bloque completado
 
-- Se alinearon formularios HTML, serializers REST e importaciones para nombres, teléfonos, placas, VIN, años y valores no negativos.
-- Se configuró el patrón de placa por entorno y se preservaron Unicode legítimo y contraseñas sin reescritura.
-- Las importaciones rechazan números no finitos/fraccionarios incompatibles y ejecutan `full_clean()` antes de persistir.
+- Los webhooks conectan a la IP validada sin una segunda resolución DNS y conservan verificación TLS del hostname.
+- El reto 2FA limita intentos por IP y cuenta; la política inicial de contraseñas evita composición y rotación periódica arbitrarias.
+- CSP usa nonces para bloques de estilo y los colores empresariales se validan y renderizan con fallback seguro.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/05-validacion-contextual.md`.
-- `apps/common/tests/test_domain_input_validation.py`: 21 casos verdes.
-- Regresión de dominios: 202 pasaron, 4 skips declarados; importaciones: 17 verdes.
+- `docs/seguridad-avanzada/06-hardening-aplicacion.md`.
+- Regresión amplia F6: 1.921 pruebas aprobadas y 1 omisión declarada.
+- Django check, drift de migraciones, Ruff global, compileall y diff-check aprobados.
+- Migraciones F2/F6 aplicadas y verificadas en PostgreSQL local Docker.
 
 ## Pruebas pendientes
 
-- Aplicar la migración pendiente de F2 en la base local Docker antes de la validación integral.
 - Suite integral, E2E, PostgreSQL/concurrencia, RBAC, cookies, consentimiento y acceso Staff en F16.
 
 ## Bloqueos
@@ -39,11 +39,12 @@ F5 — validación contextual completada. Próxima fase: F6, hardening reproduci
 - `54a3942`: cierre de brechas funcionales F2.
 - `d5b3c68`: modelo de amenazas F3.
 - `d5c21db`: matriz ASVS F4.
-- F5: validación contextual (hash pendiente hasta crear el commit).
+- `4c724bd`: validación contextual F5.
+- F6: hardening de aplicación (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Reproducir y corregir brechas de hardening F6, priorizando SSRF/DNS rebinding, política de contraseñas/MFA, CSP y límites de uploads sin simular controles externos.
+Inventariar cookies, almacenamiento del navegador y ciclo de sesiones; corregir F7 sin adelantar consentimiento opcional de F9.
 
 ## Historial compacto
 
@@ -53,3 +54,4 @@ Reproducir y corregir brechas de hardening F6, priorizando SSRF/DNS rebinding, p
 - F3: modelo CIA/STRIDE documentado con 25 riesgos y acciones priorizadas.
 - F4: 253 requisitos ASVS L1/L2 trazados con estado inicial conservador.
 - F5: validación contextual alineada en HTML, REST e importaciones; 21 regresiones nuevas y suites afectadas verdes.
+- F6: DNS fijado para webhooks, límite 2FA, política de contraseñas alineada y CSP con nonces; proveedores externos permanecen como gates.

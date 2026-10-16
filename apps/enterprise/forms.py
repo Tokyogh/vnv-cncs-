@@ -5,6 +5,7 @@ from django import forms
 from apps.companies.models import Company
 from apps.common.validators import (
     validate_ec_ruc,
+    validate_hex_color,
     validate_no_unsafe_control_characters,
     validate_phone_number,
 )
@@ -58,6 +59,8 @@ class CompanyCoreForm(forms.ModelForm):
         self.fields["phone"].widget.attrs.setdefault("inputmode", "tel")
         for name in ("legal_name", "commercial_name", "address"):
             self.fields[name].validators.append(validate_no_unsafe_control_characters)
+        for name in ("primary_color", "secondary_color"):
+            self.fields[name].validators.append(validate_hex_color)
 
 
 class PublicContactForm(forms.ModelForm):

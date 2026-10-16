@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import secrets
+
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.shortcuts import redirect
@@ -16,6 +18,7 @@ class SecurityHeadersMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        request.csp_nonce = secrets.token_urlsafe(18)
         response = self.get_response(request)
         response.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
@@ -28,7 +31,8 @@ class SecurityHeadersMiddleware:
                 [
                     "default-src 'self'",
                     "script-src 'self' https://unpkg.com",
-                    "style-src 'self' 'unsafe-inline' https://unpkg.com",
+                    f"style-src 'self' https://unpkg.com 'nonce-{request.csp_nonce}'",
+                    "style-src-attr 'unsafe-inline'",
                     "img-src 'self' data: blob: https://api.maptiler.com",
                     "font-src 'self'",
                     "connect-src 'self' https://api.maptiler.com",

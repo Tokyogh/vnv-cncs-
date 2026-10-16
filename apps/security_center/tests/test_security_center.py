@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
@@ -10,7 +11,13 @@ import pytest
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.security_center.models import ActiveSession, SecurityPolicy
-from apps.security_center.services import enable_two_factor, get_security_profile, set_password_securely, verify_two_factor
+from apps.security_center.services import (
+    enable_two_factor,
+    get_security_profile,
+    password_is_expired,
+    set_password_securely,
+    verify_two_factor,
+)
 from apps.security_center.totp import code_for, generate_secret
 
 pytestmark = pytest.mark.django_db
@@ -73,7 +80,73 @@ def test_enabled_2fa_requires_challenge(client, django_user_model):
     assert session["vinova_2fa_verified"] is True
 
 
+def test_two_factor_challenge_is_rate_limited_per_user_and_ip(client, django_user_model):
+    cache.clear()
+    policy = SecurityPolicy.current()
+    policy.login_attempts_per_ip = 2
+    policy.login_window_minutes = 15
+    policy.save(update_fields=["login_attempts_per_ip", "login_window_minutes", "updated_at"])
+    user = django_user_model.objects.create_user(
+        username="challenge-limited",
+        email="challenge-limited@example.com",
+        password="brisa cobre horizonte jazmín",
+    )
+    secret = generate_secret()
+    enable_two_factor(user=user, secret=secret, token=code_for(secret))
+    client.force_login(user)
+
+    for _ in range(2):
+        response = client.post(reverse("security_center:two_factor_challenge"), {"token": "INVALID-CODE"})
+        assert response.status_code == 200
+    blocked = client.post(
+        reverse("security_center:two_factor_challenge"),
+        {"token": code_for(secret)},
+    )
+
+    assert blocked.status_code == 429
+    assert blocked["Retry-After"] == "900"
+
+
+def test_valid_two_factor_code_clears_failed_attempt_counter(client, django_user_model):
+    cache.clear()
+    user = django_user_model.objects.create_user(
+        username="challenge-cleared",
+        email="challenge-cleared@example.com",
+        password="brisa cobre horizonte jazmín",
+    )
+    secret = generate_secret()
+    enable_two_factor(user=user, secret=secret, token=code_for(secret))
+    client.force_login(user)
+    client.post(reverse("security_center:two_factor_challenge"), {"token": "INVALID-CODE"})
+
+    response = client.post(
+        reverse("security_center:two_factor_challenge"),
+        {"token": code_for(secret)},
+    )
+
+    assert response.status_code == 302
+
+
 def test_2fa_is_optional_by_default(django_user_model):
     policy = SecurityPolicy.current()
     assert policy.require_2fa_for_superusers is False
     assert policy.require_2fa_for_admin_roles is False
+
+
+def test_default_password_policy_favors_length_without_composition_or_rotation(django_user_model):
+    policy = SecurityPolicy.current()
+    assert policy.min_password_length >= 12
+    assert policy.require_uppercase is False
+    assert policy.require_lowercase is False
+    assert policy.require_digit is False
+    assert policy.require_symbol is False
+    assert policy.password_max_age_days == 0
+
+    validate_password("brisa cobre horizonte jazmín")
+    user = django_user_model.objects.create_user(
+        username="no-periodic-expiry",
+        email="no-periodic-expiry@example.com",
+        password="brisa cobre horizonte jazmín",
+    )
+    user.last_password_change_at = timezone.now() - timezone.timedelta(days=3650)
+    assert password_is_expired(user, policy) is False

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import time
 from datetime import timedelta
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import Request
 
 from celery import shared_task
 from django.core.exceptions import ValidationError
@@ -14,18 +15,12 @@ from django.utils import timezone
 from apps.api.models import IntegrationLog, WebhookDelivery
 from apps.api.services import canonical_json, log_integration, webhook_signature
 from apps.api.validators import validate_webhook_url
+from apps.api.webhook_transport import PinnedWebhookOpener
 from apps.common.logging import redact_sensitive
 
 
-class RejectRedirects(HTTPRedirectHandler):
-    """Do not follow redirects to avoid redirect-based SSRF bypasses."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ARG002
-        raise HTTPError(req.full_url, code, "Los webhooks no permiten redirecciones.", headers, fp)
-
-
-def _webhook_opener():
-    return build_opener(RejectRedirects())
+def _webhook_opener(destination):
+    return PinnedWebhookOpener(destination)
 
 
 @shared_task(bind=True, max_retries=10, default_retry_delay=30)
@@ -55,7 +50,7 @@ def deliver_webhook_task(self, delivery_id: int):
     timestamp = str(int(time.time()))
     started = time.monotonic()
     try:
-        validate_webhook_url(endpoint.url)
+        destination = validate_webhook_url(endpoint.url)
         signature = webhook_signature(endpoint, body, timestamp)
         request = Request(
             endpoint.url,
@@ -70,12 +65,12 @@ def deliver_webhook_task(self, delivery_id: int):
                 "X-Vinova-Signature": f"v1={signature}",
             },
         )
-        with _webhook_opener().open(
+        with _webhook_opener(destination).open(
             request,
             timeout=min(max(endpoint.timeout_seconds, 2), 30),
         ) as response:
             code = response.getcode()
-            excerpt = response.read(500).decode("utf-8", errors="replace")
+            excerpt = redact_sensitive(response.read(500).decode("utf-8", errors="replace"))
         if code < 200 or code >= 300:
             raise HTTPError(endpoint.url, code, "Respuesta no exitosa", hdrs=None, fp=None)
 
@@ -114,7 +109,7 @@ def deliver_webhook_task(self, delivery_id: int):
             },
         )
         return {"status": "succeeded", "code": code}
-    except (HTTPError, URLError, TimeoutError, ValidationError, OSError) as exc:
+    except (HTTPError, HTTPException, URLError, TimeoutError, ValidationError, OSError) as exc:
         code = getattr(exc, "code", None)
         endpoint.last_failure_at = timezone.now()
         endpoint.save(update_fields=["last_failure_at", "updated_at"])

@@ -3,7 +3,7 @@
 from django.db import models
 
 from apps.common.models import TimeStampedModel
-from apps.common.validators import validate_upload_extension, validate_upload_size
+from apps.common.validators import validate_hex_color, validate_upload_extension, validate_upload_size
 
 
 class Company(TimeStampedModel):
@@ -19,8 +19,8 @@ class Company(TimeStampedModel):
         null=True,
         validators=[validate_upload_extension, validate_upload_size],
     )
-    primary_color = models.CharField(max_length=20, default="#0f3b66")
-    secondary_color = models.CharField(max_length=20, default="#f2f5f8")
+    primary_color = models.CharField(max_length=20, default="#0f3b66", validators=[validate_hex_color])
+    secondary_color = models.CharField(max_length=20, default="#f2f5f8", validators=[validate_hex_color])
     is_active = models.BooleanField(default=True, db_index=True)
 
     class Meta:

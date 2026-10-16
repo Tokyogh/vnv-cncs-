@@ -570,3 +570,20 @@ def validate_nonnegative_decimal(value):
         raise ValidationError("Ingresa un valor decimal válido.") from exc
     if not numeric.is_finite() or numeric < 0:
         raise ValidationError("El valor no puede ser negativo.")
+
+
+def validate_hex_color(value):
+    """ES: Limita colores de marca a RGB hexadecimal. EN: Allows only hexadecimal RGB brand colors."""
+
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(value or "")):
+        raise ValidationError("Usa un color hexadecimal con formato #RRGGBB.")
+
+
+def safe_hex_color(value, default):
+    """ES: Protege estilos ante datos heredados. EN: Safely falls back for legacy style data."""
+
+    try:
+        validate_hex_color(value)
+    except ValidationError:
+        return default
+    return str(value)
