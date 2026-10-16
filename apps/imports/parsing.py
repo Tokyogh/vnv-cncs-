@@ -11,10 +11,20 @@ from pathlib import Path
 from typing import Any
 
 from django.core.exceptions import ValidationError
-from django.utils import timezone
+from django.core.validators import validate_email
 from openpyxl import load_workbook
 
 from apps.branches.models import Branch
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_nonnegative_decimal,
+    validate_phone_number,
+    validate_vehicle_identifier,
+    validate_vehicle_plate,
+    validate_vehicle_year,
+)
+from apps.customers.identification import validate_identification_value
 from apps.customers.models import Customer
 from apps.imports.models import ImportBatch
 from apps.inventory.models import InventoryItem
@@ -235,9 +245,12 @@ def to_decimal(value: Any, default: Decimal | None = None) -> Decimal | None:
     if raw == "":
         return default
     try:
-        return Decimal(raw)
-    except (InvalidOperation, ValueError):
+        numeric = Decimal(raw)
+    except (InvalidOperation, ValueError) as exc:
+        raise ValidationError(f"Valor decimal inválido: {value}") from exc
+    if not numeric.is_finite():
         raise ValidationError(f"Valor decimal inválido: {value}")
+    return numeric
 
 
 def to_int(value: Any, default: int | None = None) -> int | None:
@@ -245,9 +258,21 @@ def to_int(value: Any, default: int | None = None) -> int | None:
     if raw == "":
         return default
     try:
-        return int(float(raw))
-    except (TypeError, ValueError):
+        numeric = Decimal(raw)
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValidationError(f"Valor entero inválido: {value}") from exc
+    if not numeric.is_finite() or numeric != numeric.to_integral_value():
         raise ValidationError(f"Valor entero inválido: {value}")
+    return int(numeric)
+
+
+def _collect_validation(errors: list[str], validator, value) -> None:
+    """ES: Convierte errores Django en errores de fila. EN: Collects row-level validator errors."""
+
+    try:
+        validator(value)
+    except ValidationError as exc:
+        errors.extend(exc.messages)
 
 
 def to_bool(value: Any, default: bool = False) -> bool:
@@ -370,6 +395,10 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
         errors.append("La marca es obligatoria.")
     if not model:
         errors.append("El modelo es obligatorio.")
+    _collect_validation(errors, validate_no_unsafe_control_characters, brand)
+    _collect_validation(errors, validate_no_unsafe_control_characters, model)
+    _collect_validation(errors, validate_vehicle_identifier, vin)
+    _collect_validation(errors, validate_vehicle_plate, payload.get("plate", ""))
     if vin and len(vin) > 40:
         errors.append("El VIN no puede superar 40 caracteres.")
     elif vin and Vehicle.objects.filter(vin__iexact=vin, is_deleted=True).exists():
@@ -388,16 +417,13 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
         year = to_int(payload.get("year"))
         if not year:
             errors.append("El año es obligatorio.")
-        elif year < MIN_VEHICLE_YEAR or year > timezone.now().year + MAX_VEHICLE_YEAR_OFFSET:
-            errors.append(
-                f"El año debe estar entre {MIN_VEHICLE_YEAR} y {timezone.now().year + MAX_VEHICLE_YEAR_OFFSET}."
-            )
+        else:
+            _collect_validation(errors, validate_vehicle_year, year)
     except ValidationError as exc:
         errors.append(str(exc))
     try:
         price = to_decimal(payload.get("price"), None)
-        if price is not None and price < 0:
-            errors.append("El precio no puede ser negativo.")
+        _collect_validation(errors, validate_nonnegative_decimal, price)
     except ValidationError as exc:
         price = None
         errors.append(str(exc))
@@ -408,6 +434,25 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
     except ValidationError as exc:
         mileage = 0
         errors.append(str(exc))
+    for field_name in (
+        "version",
+        "color",
+        "short_description",
+        "description",
+        "engine",
+        "transmission",
+        "safety",
+        "interior",
+        "technology",
+        "suspension",
+        "exterior",
+        "cargo",
+        "capacity",
+        "warranty",
+        "consumption",
+        "tags",
+    ):
+        _collect_validation(errors, validate_no_unsafe_control_characters, payload.get(field_name, ""))
     default_branch = getattr(batch, "default_branch", None)
     branch = _find_branch(payload, default_branch=default_branch)
     branch_was_requested = bool(payload.get("branch") or payload.get("branch_code"))
@@ -479,6 +524,20 @@ def _normalize_customer(payload: dict[str, str], *, batch: ImportBatch | None = 
         errors.append("Para empresa se requiere razón social o identificación.")
     if customer_type == Customer.CustomerType.NATURAL and not (first_name or last_name or identification_number):
         errors.append("Para persona natural se requiere nombre/apellido o identificación.")
+    _collect_validation(errors, validate_human_name, first_name)
+    _collect_validation(errors, validate_human_name, last_name)
+    _collect_validation(errors, validate_phone_number, payload.get("phone", ""))
+    _collect_validation(errors, validate_phone_number, payload.get("whatsapp", ""))
+    _collect_validation(errors, validate_human_name, payload.get("city", ""))
+    _collect_validation(errors, validate_human_name, payload.get("province", ""))
+    for field_name in ("business_name", "address", "source"):
+        _collect_validation(errors, validate_no_unsafe_control_characters, payload.get(field_name, ""))
+    if payload.get("email"):
+        _collect_validation(errors, validate_email, payload["email"])
+    try:
+        validate_identification_value(identification_type, identification_number)
+    except ValidationError as exc:
+        errors.extend(exc.messages)
     normalized = {
         "customer_type": customer_type,
         "identification_type": identification_type,
@@ -506,9 +565,19 @@ def _normalize_inventory(payload: dict[str, str], *, batch: ImportBatch | None =
         errors.append("El SKU es obligatorio.")
     if not name:
         errors.append("El nombre del artículo es obligatorio.")
+    for field_name, value in (
+        ("sku", sku),
+        ("name", name),
+        ("category", payload.get("category", "")),
+        ("description", payload.get("description", "")),
+        ("unit", payload.get("unit", "unidad")),
+    ):
+        _collect_validation(errors, validate_no_unsafe_control_characters, value)
     try:
         price = to_decimal(payload.get("price"), Decimal("0.00")) or Decimal("0.00")
         cost = to_decimal(payload.get("cost"), None)
+        _collect_validation(errors, validate_nonnegative_decimal, price)
+        _collect_validation(errors, validate_nonnegative_decimal, cost)
     except ValidationError as exc:
         price, cost = Decimal("0.00"), None
         errors.append(str(exc))
@@ -549,6 +618,7 @@ def _normalize_stock(payload: dict[str, str], *, batch: ImportBatch | None = Non
         errors.append(str(exc))
     try:
         minimum_stock = to_decimal(payload.get("minimum_stock"), Decimal("0.00")) or Decimal("0.00")
+        _collect_validation(errors, validate_nonnegative_decimal, minimum_stock)
     except ValidationError as exc:
         minimum_stock = Decimal("0.00")
         errors.append(str(exc))
@@ -560,6 +630,8 @@ def _normalize_stock(payload: dict[str, str], *, batch: ImportBatch | None = Non
         "location_code": payload.get("location_code", ""),
         "reference": payload.get("reference", "Importación masiva"),
     }
+    _collect_validation(errors, validate_no_unsafe_control_characters, normalized["location_code"])
+    _collect_validation(errors, validate_no_unsafe_control_characters, normalized["reference"])
     return normalized, errors
 
 

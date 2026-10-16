@@ -17,6 +17,11 @@ from apps.customers.services import (
     create_customer_from_data,
     update_customer_from_data,
 )
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 
 
 CUSTOMER_MANAGE_PERMISSION_CODES = ("customers.manage",)
@@ -91,6 +96,16 @@ class CustomerSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["status", "created_at", "updated_at"]
+        extra_kwargs = {
+            "first_name": {"validators": [validate_human_name]},
+            "last_name": {"validators": [validate_human_name]},
+            "business_name": {"validators": [validate_no_unsafe_control_characters]},
+            "phone": {"validators": [validate_phone_number]},
+            "whatsapp": {"validators": [validate_phone_number]},
+            "city": {"validators": [validate_human_name]},
+            "province": {"validators": [validate_human_name]},
+            "source": {"validators": [validate_no_unsafe_control_characters]},
+        }
 
 
 class CustomerNoteSerializer(serializers.ModelSerializer):

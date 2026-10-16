@@ -8,6 +8,11 @@ from apps.accounts.scopes import users_in_branches_queryset
 from apps.api.models import APIClient, APIScope, IntegrationLog, WebhookDelivery, WebhookEndpoint, WebhookEvent
 from apps.api.selectors import integration_branch_ids
 from apps.api.validators import validate_webhook_url
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 from apps.leads.models import Lead
 
 
@@ -228,6 +233,14 @@ class ExternalLeadSerializer(serializers.ModelSerializer):
             "priority": {"required": False},
             "request_type": {"required": False},
             "branch": {"required": False},
+            "full_name": {"validators": [validate_human_name]},
+            "phone": {"validators": [validate_phone_number]},
+            "whatsapp": {"validators": [validate_phone_number]},
+            "city": {"validators": [validate_human_name]},
+            "province": {"validators": [validate_human_name]},
+            "message": {"validators": [validate_no_unsafe_control_characters]},
+            "budget_min": {"min_value": 0},
+            "budget_max": {"min_value": 0},
         }
 
     def validate(self, attrs):

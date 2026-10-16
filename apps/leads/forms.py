@@ -9,6 +9,11 @@ from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 from apps.customers.selectors import accessible_customer_queryset
 from apps.leads.models import Lead, LeadActivity, TestDrive
 from apps.leads.selectors import (
@@ -53,6 +58,15 @@ class PublicLeadForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.vehicle = kwargs.pop("vehicle", None)
         super().__init__(*args, **kwargs)
+        self.fields["full_name"].validators.append(validate_human_name)
+        for name in ("phone", "whatsapp"):
+            self.fields[name].validators.append(validate_phone_number)
+            self.fields[name].widget.attrs.setdefault("inputmode", "tel")
+        for name in ("city", "province"):
+            self.fields[name].validators.append(validate_human_name)
+        self.fields["message"].validators.append(validate_no_unsafe_control_characters)
+        for name in ("budget_min", "budget_max"):
+            self.fields[name].min_value = 0
         self.fields["preferred_contact_method"].widget = forms.Select(choices=[("whatsapp", "WhatsApp"), ("phone", "Teléfono"), ("email", "Correo")])
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
@@ -133,6 +147,16 @@ class InternalLeadForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
+        self.fields["full_name"].validators.append(validate_human_name)
+        for name in ("phone", "whatsapp"):
+            self.fields[name].validators.append(validate_phone_number)
+            self.fields[name].widget.attrs.setdefault("inputmode", "tel")
+        for name in ("city", "province"):
+            self.fields[name].validators.append(validate_human_name)
+        for name in ("message", "internal_notes", "lost_reason"):
+            self.fields[name].validators.append(validate_no_unsafe_control_characters)
+        for name in ("budget_min", "budget_max"):
+            self.fields[name].min_value = 0
         self.fields["preferred_contact_method"].widget = forms.Select(choices=[("whatsapp", "WhatsApp"), ("phone", "Teléfono"), ("email", "Correo")])
         self.fields["customer"].queryset = accessible_customer_queryset(
             user, permission_codes=LEAD_MANAGE_PERMISSION_CODES

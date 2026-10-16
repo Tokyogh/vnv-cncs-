@@ -1,6 +1,13 @@
-"""Context-specific validators for the common domain."""
+"""Validadores contextuales compartidos por los dominios de VINOVA PRO.
 
+Context-specific validators shared across VINOVA PRO domains.
+"""
+
+import re
+import unicodedata
 import zipfile
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from cryptography.hazmat.primitives.serialization import pkcs12
@@ -460,3 +467,106 @@ def validate_ec_cedula(value):
 def validate_ec_ruc(value):
     if not is_valid_ec_ruc(value):
         raise ValidationError("Ingresa un RUC ecuatoriano válido de 13 dígitos.")
+
+
+def validate_no_unsafe_control_characters(value):
+    """ES: Rechaza controles invisibles sin alterar puntuación legítima.
+
+    EN: Rejects invisible control characters without changing legitimate
+    punctuation. Newlines and tabs remain valid for multi-line text fields.
+    """
+
+    for character in str(value or ""):
+        if character in "\n\r\t":
+            continue
+        if unicodedata.category(character) in {"Cc", "Cf", "Cs"}:
+            raise ValidationError("El texto contiene caracteres de control no permitidos.")
+
+
+def validate_human_name(value):
+    """ES: Acepta nombres Unicode reales. EN: Accepts legitimate Unicode names."""
+
+    text = str(value or "").strip()
+    if not text:
+        return
+    validate_no_unsafe_control_characters(text)
+    allowed_punctuation = {" ", "-", "'", "’", "."}
+    if not any(unicodedata.category(character).startswith("L") for character in text):
+        raise ValidationError("Ingresa un nombre que contenga letras.")
+    for character in text:
+        category = unicodedata.category(character)
+        if category.startswith("L") or category.startswith("M") or character in allowed_punctuation:
+            continue
+        raise ValidationError("El nombre contiene caracteres no permitidos.")
+
+
+def validate_phone_number(value):
+    """ES: Valida teléfonos locales/internacionales sin destruir su formato.
+
+    EN: Validates local/international phone numbers without destructively
+    rewriting their presentation.
+    """
+
+    text = str(value or "").strip()
+    if not text:
+        return
+    validate_no_unsafe_control_characters(text)
+    if not re.fullmatch(r"\+?[0-9() .-]+", text):
+        raise ValidationError("Usa únicamente dígitos y los signos + ( ) espacio punto o guion.")
+    digits = re.sub(r"\D", "", text)
+    if not 7 <= len(digits) <= 15:
+        raise ValidationError("El teléfono debe contener entre 7 y 15 dígitos.")
+
+
+def validate_vehicle_plate(value):
+    """ES: Aplica el patrón de placa configurado. EN: Applies the configured plate pattern."""
+
+    text = str(value or "").strip().upper()
+    if not text:
+        return
+    validate_no_unsafe_control_characters(text)
+    pattern = getattr(settings, "VINOVA_VEHICLE_PLATE_PATTERN", r"^[A-Z]{2,3}[- ]?\d{3,4}$")
+    try:
+        matched = re.fullmatch(pattern, text)
+    except re.error as exc:
+        raise ValidationError("La configuración del formato de placa no es válida.") from exc
+    if not matched:
+        raise ValidationError("Ingresa una placa válida para la jurisdicción configurada.")
+
+
+def validate_vehicle_identifier(value):
+    """ES: Valida VIN/chasis flexible. EN: Validates a flexible VIN/chassis identifier."""
+
+    text = str(value or "").strip().upper()
+    if not text:
+        return
+    validate_no_unsafe_control_characters(text)
+    if not re.fullmatch(r"[A-Z0-9-]{6,40}", text):
+        raise ValidationError("El VIN/chasis debe contener entre 6 y 40 letras, números o guiones.")
+
+
+def validate_vehicle_year(value):
+    """ES: Acota años físicamente posibles. EN: Bounds physically plausible vehicle years."""
+
+    if value in (None, ""):
+        return
+    maximum = date.today().year + 2
+    try:
+        numeric_year = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError("Ingresa un año válido.") from exc
+    if not 1886 <= numeric_year <= maximum:
+        raise ValidationError(f"El año debe estar entre 1886 y {maximum}.")
+
+
+def validate_nonnegative_decimal(value):
+    """ES: Rechaza importes negativos. EN: Rejects negative monetary values."""
+
+    if value in (None, ""):
+        return
+    try:
+        numeric = Decimal(value)
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValidationError("Ingresa un valor decimal válido.") from exc
+    if not numeric.is_finite() or numeric < 0:
+        raise ValidationError("El valor no puede ser negativo.")

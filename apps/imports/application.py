@@ -261,6 +261,7 @@ def _apply_vehicle(row: ImportRow, actor) -> tuple[str, Vehicle]:
         )
         for field, value in defaults.items():
             setattr(vehicle, field, value)
+        vehicle.full_clean()
         vehicle.save()
         _sync_vehicle_catalog_details(vehicle, data)
         audit_log(
@@ -278,6 +279,7 @@ def _apply_vehicle(row: ImportRow, actor) -> tuple[str, Vehicle]:
         public_slug="pending",
         **defaults,
     )
+    vehicle.full_clean()
     vehicle.save()  # genera automáticamente internal_code cuando viene vacío
     vehicle.public_slug = _vehicle_slug(
         brand=brand,
@@ -310,9 +312,12 @@ def _apply_customer(row: ImportRow, actor) -> tuple[str, Customer]:
     if customer:
         for field, value in defaults.items():
             setattr(customer, field, value)
+        customer.full_clean()
         customer.save()
         return "updated", customer
-    customer = Customer.objects.create(created_by=actor if getattr(actor, "is_authenticated", False) else None, **defaults)
+    customer = Customer(created_by=actor if getattr(actor, "is_authenticated", False) else None, **defaults)
+    customer.full_clean()
+    customer.save()
     return "created", customer
 
 
@@ -337,9 +342,16 @@ def _apply_inventory(row: ImportRow, actor) -> tuple[str, InventoryItem]:
     if item:
         for field, value in defaults.items():
             setattr(item, field, value)
+        item.full_clean()
         item.save()
         return "updated", item
-    item = InventoryItem.objects.create(sku=data["sku"], created_by=actor if getattr(actor, "is_authenticated", False) else None, **defaults)
+    item = InventoryItem(
+        sku=data["sku"],
+        created_by=actor if getattr(actor, "is_authenticated", False) else None,
+        **defaults,
+    )
+    item.full_clean()
+    item.save()
     return "created", item
 
 

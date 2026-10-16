@@ -11,7 +11,7 @@ from apps.accounts.models import Role
 from apps.accounts.scopes import accessible_branches_queryset, assignable_role_queryset_for
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
-from apps.common.validators import validate_avatar_image
+from apps.common.validators import validate_avatar_image, validate_human_name, validate_phone_number
 
 User = get_user_model()
 
@@ -45,10 +45,10 @@ class VinovaLoginForm(AuthenticationForm):
 
 
 class ClientRegistrationForm(forms.Form):
-    first_name = forms.CharField(label="Nombres", max_length=100, widget=forms.TextInput(attrs={"class": "form-control"}))
-    last_name = forms.CharField(label="Apellidos", max_length=120, widget=forms.TextInput(attrs={"class": "form-control"}))
+    first_name = forms.CharField(label="Nombres", max_length=100, validators=[validate_human_name], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "given-name"}))
+    last_name = forms.CharField(label="Apellidos", max_length=120, validators=[validate_human_name], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "family-name"}))
     email = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}))
-    phone = forms.CharField(label="Teléfono", max_length=30, required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
+    phone = forms.CharField(label="Teléfono", max_length=30, required=False, validators=[validate_phone_number], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel", "inputmode": "tel"}))
     password1 = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
     password2 = forms.CharField(label="Confirmar contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
     accept_terms = forms.BooleanField(label="Acepto los términos y el tratamiento de mis datos")
@@ -142,9 +142,9 @@ class AvatarUploadForm(forms.Form):
 
 class InternalUserCreateForm(UserCreationForm):
     email = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs={"class": "form-control"}))
-    first_name = forms.CharField(label="Nombres", required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
-    last_name = forms.CharField(label="Apellidos", required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
-    phone = forms.CharField(label="Teléfono", required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
+    first_name = forms.CharField(label="Nombres", required=False, validators=[validate_human_name], widget=forms.TextInput(attrs={"class": "form-control"}))
+    last_name = forms.CharField(label="Apellidos", required=False, validators=[validate_human_name], widget=forms.TextInput(attrs={"class": "form-control"}))
+    phone = forms.CharField(label="Teléfono", required=False, validators=[validate_phone_number], widget=forms.TextInput(attrs={"class": "form-control", "inputmode": "tel"}))
     branch = forms.ModelChoiceField(
         label="Sucursal principal opcional",
         required=False,
@@ -205,6 +205,10 @@ class InternalUserUpdateForm(forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["first_name"].validators.append(validate_human_name)
+        self.fields["last_name"].validators.append(validate_human_name)
+        self.fields["phone"].validators.append(validate_phone_number)
+        self.fields["phone"].widget.attrs.setdefault("inputmode", "tel")
         if user is not None:
             self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=("accounts.manage_users",))
         make_searchable_select(self.fields["branch"], "Buscar sucursal principal...")

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.common.validators import validate_no_unsafe_control_characters, validate_nonnegative_decimal
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
 
 
@@ -41,6 +42,13 @@ class InventoryItemSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
+        extra_kwargs = {
+            "name": {"validators": [validate_no_unsafe_control_characters]},
+            "description": {"validators": [validate_no_unsafe_control_characters]},
+            "unit": {"validators": [validate_no_unsafe_control_characters]},
+            "price": {"validators": [validate_nonnegative_decimal], "min_value": Decimal("0")},
+            "cost": {"validators": [validate_nonnegative_decimal], "min_value": Decimal("0")},
+        }
 
     def get_total_stock(self, obj: InventoryItem) -> Decimal:
         return getattr(obj, "total_stock_amount", None) or Decimal("0")

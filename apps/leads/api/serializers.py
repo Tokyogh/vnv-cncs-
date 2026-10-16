@@ -5,6 +5,11 @@ from rest_framework import serializers
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.customers.selectors import accessible_customer_queryset
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 from apps.leads.models import Lead, LeadActivity, TestDrive
 from apps.leads.selectors import (
     accessible_lead_advisors_queryset,
@@ -86,6 +91,17 @@ class LeadSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        extra_kwargs = {
+            "full_name": {"validators": [validate_human_name]},
+            "phone": {"validators": [validate_phone_number]},
+            "whatsapp": {"validators": [validate_phone_number]},
+            "city": {"validators": [validate_human_name]},
+            "province": {"validators": [validate_human_name]},
+            "message": {"validators": [validate_no_unsafe_control_characters]},
+            "internal_notes": {"validators": [validate_no_unsafe_control_characters]},
+            "budget_min": {"min_value": 0},
+            "budget_max": {"min_value": 0},
+        }
 
 
 class LeadActivitySerializer(serializers.ModelSerializer):

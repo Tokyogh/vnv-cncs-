@@ -2,6 +2,12 @@
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
+from apps.common.validators import (
+    validate_nonnegative_decimal,
+    validate_vehicle_identifier,
+    validate_vehicle_plate,
+    validate_vehicle_year,
+)
 from apps.vehicles.models import Vehicle, VehicleMedia, VehiclePartSpecification
 from apps.vehicles.services import create_vehicle_from_data, update_vehicle_from_data
 
@@ -73,6 +79,13 @@ class VehicleSerializer(serializers.ModelSerializer):
             "part_specs",
         ]
         read_only_fields = ["internal_code", "public_slug", "media", "part_specs"]
+        extra_kwargs = {
+            "year": {"validators": [validate_vehicle_year]},
+            "vin": {"validators": [validate_vehicle_identifier]},
+            "plate": {"validators": [validate_vehicle_plate]},
+            "mileage": {"min_value": 0},
+            "price": {"validators": [validate_nonnegative_decimal], "min_value": 0},
+        }
 
     def validate(self, attrs):
         brand = attrs.get("brand", getattr(self.instance, "brand", None))

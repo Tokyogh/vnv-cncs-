@@ -5,6 +5,11 @@ Server-side forms and input validation for the branches domain.
 
 from django import forms
 from apps.branches.models import Branch
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 
 
 class BranchSearchForm(forms.Form):
@@ -90,6 +95,12 @@ class BranchForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in ("city", "province"):
+            self.fields[name].validators.append(validate_human_name)
+        self.fields["phone"].validators.append(validate_phone_number)
+        self.fields["phone"].widget.attrs.setdefault("inputmode", "tel")
+        for name in ("name", "address", "description", "opening_hours"):
+            self.fields[name].validators.append(validate_no_unsafe_control_characters)
         if self.instance and self.instance.pk:
             values = self.instance.services if isinstance(self.instance.services, list) else []
             self.fields["services_text"].initial = "\n".join(str(value) for value in values)

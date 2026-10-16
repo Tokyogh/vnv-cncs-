@@ -2,6 +2,7 @@
 
 from rest_framework import serializers
 
+from apps.common.validators import validate_no_unsafe_control_characters, validate_phone_number
 from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
 
 
@@ -30,6 +31,12 @@ class CompanyPublicSettingsSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["company", "company_name", "updated_at"]
+        extra_kwargs = {
+            "whatsapp": {"validators": [validate_phone_number]},
+            "public_phone": {"validators": [validate_phone_number]},
+            "public_address": {"validators": [validate_no_unsafe_control_characters]},
+            "opening_hours": {"validators": [validate_no_unsafe_control_characters]},
+        }
 
 
 class ApprovalPolicySerializer(serializers.ModelSerializer):

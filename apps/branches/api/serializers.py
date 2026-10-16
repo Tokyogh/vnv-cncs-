@@ -5,6 +5,11 @@ REST serializers and API validation for the branches domain.
 
 from rest_framework import serializers
 from apps.branches.models import Branch
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 
 
 class BranchSerializer(serializers.ModelSerializer):
@@ -41,6 +46,15 @@ class BranchSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
+        extra_kwargs = {
+            "name": {"validators": [validate_no_unsafe_control_characters]},
+            "city": {"validators": [validate_human_name]},
+            "province": {"validators": [validate_human_name]},
+            "address": {"validators": [validate_no_unsafe_control_characters]},
+            "phone": {"validators": [validate_phone_number]},
+            "description": {"validators": [validate_no_unsafe_control_characters]},
+            "opening_hours": {"validators": [validate_no_unsafe_control_characters]},
+        }
 
     def validate_services(self, value):
         if not isinstance(value, list):

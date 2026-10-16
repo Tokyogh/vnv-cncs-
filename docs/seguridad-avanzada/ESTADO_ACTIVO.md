@@ -6,24 +6,24 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F4 — matriz OWASP ASVS 5.0.0 completada. Próxima fase: F5, validación contextual exhaustiva.
+F5 — validación contextual completada. Próxima fase: F6, hardening reproducible de aplicación.
 
 ## Último bloque completado
 
-- Se importaron los 253 requisitos oficiales L1/L2 con versión y checksum fijados.
-- Resultado conservador: 39 verificados, 134 parciales, 9 no conformes, 59 no aplicables y 12 externos.
-- Se documentaron nueve incumplimientos reales sin declarar cumplimiento global.
+- Se alinearon formularios HTML, serializers REST e importaciones para nombres, teléfonos, placas, VIN, años y valores no negativos.
+- Se configuró el patrón de placa por entorno y se preservaron Unicode legítimo y contraseñas sin reescritura.
+- Las importaciones rechazan números no finitos/fraccionarios incompatibles y ejecutan `full_clean()` antes de persistir.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/04-matriz-asvs.md`.
-- `docs/seguridad-avanzada/04-matriz-asvs-5.0.0.csv`.
-- `scripts/generate_asvs_matrix.py` con tag/checksum oficial.
+- `docs/seguridad-avanzada/05-validacion-contextual.md`.
+- `apps/common/tests/test_domain_input_validation.py`: 21 casos verdes.
+- Regresión de dominios: 202 pasaron, 4 skips declarados; importaciones: 17 verdes.
 
 ## Pruebas pendientes
 
-- Aplicar la migración en la base local Docker antes de la validación integral.
-- Suite integral, E2E, PostgreSQL/concurrencia, RBAC, inputs, cookies, consentimiento y acceso Staff en F16.
+- Aplicar la migración pendiente de F2 en la base local Docker antes de la validación integral.
+- Suite integral, E2E, PostgreSQL/concurrencia, RBAC, cookies, consentimiento y acceso Staff en F16.
 
 ## Bloqueos
 
@@ -38,11 +38,12 @@ F4 — matriz OWASP ASVS 5.0.0 completada. Próxima fase: F5, validación contex
 - `c3de717`: auditoría incremental F1.
 - `54a3942`: cierre de brechas funcionales F2.
 - `d5b3c68`: modelo de amenazas F3.
-- F4: matriz ASVS (hash pendiente hasta crear el commit).
+- `d5c21db`: matriz ASVS F4.
+- F5: validación contextual (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Inventariar validadores y entradas por tipo, corregir brechas reproducibles de nombres, identificadores, teléfonos, placas, precios, kilometraje, coordenadas, URLs, archivos e imports, y añadir límites positivos/negativos.
+Reproducir y corregir brechas de hardening F6, priorizando SSRF/DNS rebinding, política de contraseñas/MFA, CSP y límites de uploads sin simular controles externos.
 
 ## Historial compacto
 
@@ -51,3 +52,4 @@ Inventariar validadores y entradas por tipo, corregir brechas reproducibles de n
 - F2: sedes enriquecidas y catálogo público seguro implementados con 30 regresiones verdes.
 - F3: modelo CIA/STRIDE documentado con 25 riesgos y acciones priorizadas.
 - F4: 253 requisitos ASVS L1/L2 trazados con estado inicial conservador.
+- F5: validación contextual alineada en HTML, REST e importaciones; 21 regresiones nuevas y suites afectadas verdes.

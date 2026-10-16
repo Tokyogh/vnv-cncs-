@@ -110,6 +110,60 @@ class MassiveImportsTests(TestCase):
         self.assertIn("Estado no reconocido", errors)
         self.assertIn("usa únicamente sí o no", errors)
 
+    def test_vehicle_import_rejects_contextually_invalid_values(self):
+        csv_data = (
+            "marca,modelo,año,vin,placa,precio,estado\n"
+            "Chevrolet,Onix,2025.5,VIN?,123-ABC,NaN,Disponible\n"
+        )
+        self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_data)
+
+        batch = ImportBatch.objects.get()
+        errors = " ".join(batch.rows.first().errors)
+        self.assertEqual(batch.status, ImportBatch.Status.FAILED)
+        self.assertIn("Valor entero inválido", errors)
+        self.assertIn("VIN/chasis", errors)
+        self.assertIn("placa válida", errors)
+        self.assertIn("Valor decimal inválido", errors)
+
+    def test_customer_import_rejects_invalid_identity_and_contact_fields(self):
+        csv_data = (
+            "tipo,identificacion_tipo,identificacion,nombres,email,telefono\n"
+            "natural,cedula,0102030405,Cliente 123,no-es-correo,ABC\n"
+        )
+        self.upload_csv(ImportBatch.ImportType.CUSTOMERS, csv_data)
+
+        batch = ImportBatch.objects.get()
+        errors = " ".join(batch.rows.first().errors)
+        self.assertEqual(batch.status, ImportBatch.Status.FAILED)
+        self.assertIn("nombre contiene caracteres", errors)
+        self.assertIn("correo electrónico válida", errors)
+        self.assertIn("Usa únicamente dígitos", errors)
+        self.assertIn("cédula ecuatoriana válida", errors)
+
+    def test_inventory_import_rejects_negative_or_non_finite_money(self):
+        csv_data = (
+            "sku,nombre,precio,costo\n"
+            "ITEM-NEGATIVO,Artículo de prueba,-1,Infinity\n"
+        )
+        self.upload_csv(ImportBatch.ImportType.INVENTORY, csv_data)
+
+        batch = ImportBatch.objects.get()
+        errors = " ".join(batch.rows.first().errors)
+        self.assertEqual(batch.status, ImportBatch.Status.FAILED)
+        self.assertIn("Valor decimal inválido", errors)
+
+    def test_stock_import_rejects_negative_minimum_stock(self):
+        InventoryItem.objects.create(sku="ITEM-STOCK", name="Artículo", price=0)
+        csv_data = (
+            "sku,sucursal_codigo,cantidad,stock_minimo\n"
+            "ITEM-STOCK,quito-norte,10,-1\n"
+        )
+        self.upload_csv(ImportBatch.ImportType.STOCK, csv_data)
+
+        batch = ImportBatch.objects.get()
+        self.assertEqual(batch.status, ImportBatch.Status.FAILED)
+        self.assertIn("no puede ser negativo", " ".join(batch.rows.first().errors))
+
     def test_empty_vehicle_file_cannot_be_confirmed(self):
         self.upload_csv(ImportBatch.ImportType.VEHICLES, "marca,modelo,año,vin\n")
         batch = ImportBatch.objects.get()
@@ -119,13 +173,13 @@ class MassiveImportsTests(TestCase):
         self.assertIn("no contiene filas", batch.errors[0]["errors"][0])
 
     def test_customer_import_does_not_require_branch(self):
-        csv_data = "tipo,identificacion_tipo,identificacion,nombres,apellidos,email,ciudad,provincia\nnatural,cedula,0102030405,Pepe,Mora,pepe@example.com,Guayaquil,Guayas\n"
+        csv_data = "tipo,identificacion_tipo,identificacion,nombres,apellidos,email,ciudad,provincia\nnatural,cedula,2458963176,Pepe,Mora,pepe@example.com,Guayaquil,Guayas\n"
         response = self.upload_csv(ImportBatch.ImportType.CUSTOMERS, csv_data)
         self.assertEqual(response.status_code, 302)
         batch = ImportBatch.objects.get()
         self.assertEqual(batch.valid_rows, 1)
         self.client.post(reverse("imports_internal:confirm", kwargs={"pk": batch.pk}))
-        customer = Customer.objects.get(identification_number="0102030405")
+        customer = Customer.objects.get(identification_number="2458963176")
         self.assertEqual(customer.city, "Guayaquil")
         self.assertIsNone(customer.assigned_branch)
 

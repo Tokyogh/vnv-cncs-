@@ -5,6 +5,7 @@ from __future__ import annotations
 from rest_framework import serializers
 
 from apps.accounts.models import Role, User, UserRole
+from apps.common.validators import validate_human_name, validate_phone_number
 
 ACTIVE_API_ROLES_ATTR = "_active_api_roles"
 
@@ -39,6 +40,11 @@ class UserSerializer(serializers.ModelSerializer):
             "is_active",
             "roles",
         ]
+        extra_kwargs = {
+            "first_name": {"validators": [validate_human_name]},
+            "last_name": {"validators": [validate_human_name]},
+            "phone": {"validators": [validate_phone_number]},
+        }
 
     def get_roles(self, obj: User) -> list[dict]:
         roles = getattr(obj, ACTIVE_API_ROLES_ATTR, None)

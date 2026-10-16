@@ -15,6 +15,7 @@ from apps.inventory.models import (
     StockMovement,
 )
 from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
+from apps.common.validators import validate_no_unsafe_control_characters, validate_nonnegative_decimal
 
 
 class InventoryItemSearchForm(forms.Form):
@@ -113,6 +114,11 @@ class InventoryItemForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in ("name", "description", "unit"):
+            self.fields[name].validators.append(validate_no_unsafe_control_characters)
+        for name in ("price", "cost"):
+            self.fields[name].validators.append(validate_nonnegative_decimal)
+            self.fields[name].widget.attrs.setdefault("min", "0")
         self.fields["category"].queryset = InventoryCategory.objects.filter(is_active=True).order_by("name")
         self.fields["category"].empty_label = "Sin categoría"
         for field in self.fields.values():

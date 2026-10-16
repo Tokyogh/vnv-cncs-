@@ -15,6 +15,10 @@ from apps.common.validators import (
     VIDEO_EXTENSIONS,
     validate_upload_extension,
     validate_upload_size,
+    validate_nonnegative_decimal,
+    validate_vehicle_identifier,
+    validate_vehicle_plate,
+    validate_vehicle_year,
 )
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 from apps.common.form_widgets import make_searchable_select
@@ -38,6 +42,9 @@ class VehicleSearchForm(forms.Form):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
+        self.fields["vin"].validators.append(validate_vehicle_identifier)
+        self.fields["plate"].validators.append(validate_vehicle_plate)
+        self.fields["plate"].widget.attrs.setdefault("placeholder", "ABC-1234")
         self.fields["status"].choices = [("", "Todos los estados")] + list(Vehicle.Status.choices)
         self.fields["branch"].queryset = accessible_branches_queryset(
             user,
@@ -123,6 +130,13 @@ class VehicleForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
+        self.fields["year"].validators.append(validate_vehicle_year)
+        self.fields["vin"].validators.append(validate_vehicle_identifier)
+        self.fields["plate"].validators.append(validate_vehicle_plate)
+        self.fields["plate"].widget.attrs.setdefault("placeholder", "ABC-1234")
+        self.fields["price"].validators.append(validate_nonnegative_decimal)
+        self.fields["price"].widget.attrs.setdefault("min", "0")
+        self.fields["mileage"].widget.attrs.setdefault("min", "0")
         self.fields["brand"].queryset = VehicleBrand.objects.filter(is_active=True).order_by("name")
         self.fields["model"].queryset = VehicleModel.objects.filter(is_active=True).select_related("brand").order_by("brand__name", "name")
         self.fields["branch"].queryset = accessible_branches_queryset(

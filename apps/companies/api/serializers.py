@@ -2,6 +2,7 @@
 
 from rest_framework import serializers
 from apps.companies.models import Company
+from apps.common.validators import validate_ec_ruc, validate_no_unsafe_control_characters, validate_phone_number
 
 
 class CompanySerializer(serializers.ModelSerializer):
@@ -25,3 +26,10 @@ class CompanySerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
+        extra_kwargs = {
+            "legal_name": {"validators": [validate_no_unsafe_control_characters]},
+            "commercial_name": {"validators": [validate_no_unsafe_control_characters]},
+            "ruc": {"validators": [validate_ec_ruc]},
+            "phone": {"validators": [validate_phone_number]},
+            "address": {"validators": [validate_no_unsafe_control_characters]},
+        }
