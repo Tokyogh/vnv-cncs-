@@ -65,6 +65,7 @@ REQUIRED_RELEASE_FILES = {
     ".env.production.example",
     ".env.staging.example",
     "Dockerfile",
+    "requirements/production.lock",
     "docker-compose.yml",
     "docker-compose.prod.yml",
     "docker-compose.staging.yml",
@@ -290,7 +291,7 @@ def _load_yaml(path: Path) -> dict:
 
 
 def check_docker_configuration() -> list[ReleaseCheckResult]:
-    """Check local, QA and production Compose contracts for release safety."""
+    """Comprueba los contratos Docker de release. / Check Docker release contracts."""
 
     root = Path(settings.BASE_DIR)
     failures: list[str] = []
@@ -314,6 +315,25 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
         failures.append(f"Compose QA sin servicios {missing}")
     if qa_cli_services != {"qa_db", "qa_redis", "qa_runner"}:
         failures.append("Compose QA CLI debe contener únicamente qa_db, qa_redis y qa_runner")
+
+    # ES: Los servicios de terceros deben ser reproducibles; una etiqueta por sí sola es mutable.
+    # EN: Third-party services must be reproducible; a tag on its own is mutable.
+    external_images = {
+        "docker-compose.yml": (local, {"db", "redis", "mailpit", "minio"}),
+        "docker-compose.prod.yml": (production, {"db", "redis"}),
+        "docker-compose.qa.yml": (qa, {"qa_db", "qa_redis"}),
+        "docker-compose.qa-cli.yml": (qa_cli, {"qa_db", "qa_redis"}),
+    }
+    digest_pattern = re.compile(r"@sha256:[0-9a-f]{64}$")
+    for compose_name, (compose, service_names) in external_images.items():
+        services = compose.get("services", {})
+        for service_name in service_names:
+            service = services.get(service_name, {})
+            if not service:
+                continue
+            image = str(service.get("image", ""))
+            if not digest_pattern.search(image):
+                failures.append(f"{compose_name}:{service_name} no fija la imagen externa por digest SHA-256")
 
 
     cli_runner = qa_cli.get("services", {}).get("qa_runner", {})
@@ -399,6 +419,8 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     qa_dockerfile = (root / "docker/qa/Dockerfile").read_text(encoding="utf-8")
     for token in (
         "FROM mcr.microsoft.com/playwright:v1.60.0-noble",
+        "FROM python:3.12-slim-bookworm@sha256:",
+        "FROM mcr.microsoft.com/playwright:v1.60.0-noble@sha256:",
         "postgresql-client-16",
         "USER vinovaqa",
         "/tmp/vinova-qa-runtime",
@@ -411,13 +433,41 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     dockerignore = (root / ".dockerignore").read_text(encoding="utf-8")
     if "!.env.production.example" not in dockerignore:
         failures.append(".dockerignore excluye .env.production.example del contexto QA")
+    for excluded_path in ("web_carros", "docker/nginx/certs/*"):
+        if excluded_path not in dockerignore.splitlines():
+            failures.append(f".dockerignore no excluye {excluded_path} del contexto de imagen")
+    if "!docker/nginx/certs/.gitkeep" not in dockerignore.splitlines():
+        failures.append(".dockerignore no conserva el marcador seguro del directorio TLS")
+
+    trivy_digest = "aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222"
+    for script_path in ("scripts/validate-nginx-security.ps1", "scripts/validate-nginx-security.sh"):
+        script = (root / script_path).read_text(encoding="utf-8")
+        if trivy_digest not in script:
+            failures.append(f"{script_path} no fija Trivy por versión y digest")
 
     nginx_volumes = production.get("services", {}).get("nginx", {}).get("volumes", [])
     if any("/app/private" in str(volume) for volume in nginx_volumes):
         failures.append("Nginx monta almacenamiento private")
 
+    nginx_dockerfile = (root / "docker/nginx/Dockerfile").read_text(encoding="utf-8")
+    for token in (
+        "FROM ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c",
+        "libexpat=2.8.5-r0",
+        "pcre2=10.49-r0",
+        "tiff=4.7.2-r0",
+        "zlib=1.3.2-r1",
+    ):
+        if token not in nginx_dockerfile:
+            failures.append(f"Dockerfile Nginx no contiene {token}")
+
     dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
-    for token in ("FROM python:3.12", "postgresql-client-16", "USER vinova"):
+    for token in (
+        "FROM python:3.12-slim-bookworm@sha256:",
+        "ARG REQUIREMENTS_FILE=production.lock",
+        "pip wheel --require-hashes",
+        "postgresql-client-16",
+        "USER vinova",
+    ):
         if token not in dockerfile:
             failures.append(f"Dockerfile no contiene {token}")
 

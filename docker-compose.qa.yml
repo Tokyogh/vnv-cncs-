@@ -1,4 +1,5 @@
-# Isolated QA profile with ephemeral PostgreSQL/Redis and restricted runners.
+# ES: Perfil QA aislado con PostgreSQL/Redis efímeros y ejecutores restringidos.
+# EN: Isolated QA profile with ephemeral PostgreSQL/Redis and restricted runners.
 services:
   web:
     volumes:
@@ -16,7 +17,7 @@ services:
       VINOVA_QA_EXECUTION_ENABLED: "True"
 
   qa_db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
     profiles: ["qa"]
     environment:
       POSTGRES_DB: postgres
@@ -34,7 +35,7 @@ services:
       - qa_internal
 
   qa_redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     profiles: ["qa"]
     command: redis-server --save "" --appendonly no
     tmpfs:

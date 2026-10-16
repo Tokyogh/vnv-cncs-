@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$Image = "vinova-pro-nginx:2.0.0",
-    [string]$TrivyImage = "aquasec/trivy:0.72.0",
+    [string]$TrivyImage = "aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222",
     [string]$OutputDir = "security-reports",
     [string]$CacheVolume = "vinova-trivy-cache"
 )
@@ -16,10 +16,11 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $ReportRoot = Join-Path $ProjectRoot $OutputDir
+$NginxRoot = Join-Path $ProjectRoot "docker/nginx"
 New-Item -ItemType Directory -Path $ReportRoot -Force | Out-Null
 
 Write-Host "[1/5] Construyendo $Image sin caché..."
-& docker build --no-cache -t $Image (Join-Path $ProjectRoot "docker/nginx")
+& docker build --no-cache -t $Image $NginxRoot
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "[2/5] Confirmando usuario no privilegiado..."
@@ -33,12 +34,13 @@ if ($Identity -notmatch "uid=101\(nginx\)") {
 
 Write-Host "[3/5] Generando reporte de configuración Trivy..."
 & docker run --rm `
-    -v "${ProjectRoot}:/workspace:ro" `
+    -v "${NginxRoot}:/workspace:ro" `
     -v "${ReportRoot}:/reports" `
     -v "${CacheVolume}:/root/.cache/trivy" `
     $TrivyImage fs `
     --scanners misconfig `
     --severity HIGH,CRITICAL `
+    --skip-version-check `
     --exit-code 0 `
     --format json `
     --output /reports/trivy-nginx-config.json `
@@ -47,11 +49,12 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "[4/5] Aplicando gate HIGH/CRITICAL a configuraciones..."
 & docker run --rm `
-    -v "${ProjectRoot}:/workspace:ro" `
+    -v "${NginxRoot}:/workspace:ro" `
     -v "${CacheVolume}:/root/.cache/trivy" `
     $TrivyImage fs `
     --scanners misconfig `
     --severity HIGH,CRITICAL `
+    --skip-version-check `
     --exit-code 1 `
     /workspace
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -65,6 +68,7 @@ Write-Host "[5/5] Escaneando vulnerabilidades corregibles de la imagen..."
     --scanners vuln `
     --severity HIGH,CRITICAL `
     --ignore-unfixed `
+    --skip-version-check `
     --exit-code 0 `
     --format json `
     --output /reports/trivy-nginx-image.json `
@@ -78,6 +82,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     --scanners vuln `
     --severity HIGH,CRITICAL `
     --ignore-unfixed `
+    --skip-version-check `
     --exit-code 1 `
     $Image
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

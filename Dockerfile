@@ -1,7 +1,8 @@
-# Multi-stage production image: builds wheels, then runs as an unprivileged user.
-FROM python:3.12-slim-bookworm AS builder
+# ES: Imagen productiva multietapa; verifica hashes, construye wheels y ejecuta sin privilegios.
+# EN: Multi-stage production image; verifies hashes, builds wheels and runs unprivileged.
+FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS builder
 
-ARG REQUIREMENTS_FILE=production.txt
+ARG REQUIREMENTS_FILE=production.lock
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
 
@@ -11,10 +12,9 @@ RUN apt-get update \
 
 WORKDIR /build
 COPY requirements ./requirements
-RUN python -m pip install --upgrade pip \
-    && python -m pip wheel --wheel-dir /wheels -r "requirements/${REQUIREMENTS_FILE}"
+RUN python -m pip wheel --require-hashes --wheel-dir /wheels -r "requirements/${REQUIREMENTS_FILE}"
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS runtime
 
 ARG APP_UID=10001
 ARG APP_GID=10001

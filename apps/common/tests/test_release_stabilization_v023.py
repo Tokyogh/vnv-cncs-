@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from io import StringIO
 from pathlib import Path
 
@@ -27,6 +28,68 @@ from scripts.build_release_zip import should_include
 def test_release_readiness_static_checks_have_no_failures():
     failures = [result for result in run_static_release_checks() if result.level != "ok"]
     assert failures == []
+
+
+def test_release_dependency_installation_is_hash_locked():
+    """Exige lock con hashes. / Require a hash-locked production dependency set."""
+
+    root = Path(settings.BASE_DIR)
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    lock = (root / "requirements/production.lock").read_text(encoding="utf-8")
+
+    assert "ARG REQUIREMENTS_FILE=production.lock" in dockerfile
+    assert "pip wheel --require-hashes" in dockerfile
+    assert "--hash=sha256:" in lock
+    assert "-r production.txt" not in lock
+
+
+def test_docker_context_excludes_lite_and_local_tls_secrets():
+    """Evita datos ajenos/secretos en imagen. / Keep foreign data and secrets out of images."""
+
+    dockerignore = (Path(settings.BASE_DIR) / ".dockerignore").read_text(encoding="utf-8").splitlines()
+
+    assert "web_carros" in dockerignore
+    assert "docker/nginx/certs/*" in dockerignore
+    assert "!docker/nginx/certs/.gitkeep" in dockerignore
+
+
+def test_trivy_gate_uses_a_digest_pinned_scanner():
+    """Fija el escáner del gate. / Pin the gate scanner itself."""
+
+    root = Path(settings.BASE_DIR)
+    expected = "aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222"
+
+    for script_path in ("scripts/validate-nginx-security.ps1", "scripts/validate-nginx-security.sh"):
+        assert expected in (root / script_path).read_text(encoding="utf-8")
+
+
+def test_nginx_image_pins_fixed_alpine_revisions():
+    """Conserva los parches reproducibles. / Keep reproducible security revisions."""
+
+    dockerfile = (Path(settings.BASE_DIR) / "docker/nginx/Dockerfile").read_text(encoding="utf-8")
+
+    assert "@sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c" in dockerfile
+    for package in ("libexpat=2.8.5-r0", "pcre2=10.49-r0", "tiff=4.7.2-r0", "zlib=1.3.2-r1"):
+        assert package in dockerfile
+
+
+@pytest.mark.parametrize(
+    ("compose_filename", "service_names"),
+    [
+        ("docker-compose.yml", {"db", "redis", "mailpit", "minio"}),
+        ("docker-compose.prod.yml", {"db", "redis"}),
+        ("docker-compose.qa.yml", {"qa_db", "qa_redis"}),
+        ("docker-compose.qa-cli.yml", {"qa_db", "qa_redis"}),
+    ],
+)
+def test_third_party_container_images_are_digest_pinned(compose_filename: str, service_names: set[str]):
+    """Impide tags externos mutables. / Prevent mutable third-party image tags."""
+
+    compose = yaml.safe_load((Path(settings.BASE_DIR) / compose_filename).read_text(encoding="utf-8"))
+
+    for service_name in service_names:
+        image = compose["services"][service_name]["image"]
+        assert re.search(r"@sha256:[0-9a-f]{64}$", image)
 
 
 @pytest.mark.django_db

@@ -1,5 +1,6 @@
-# QA-only image with browsers and database clients; never a production runtime.
-FROM python:3.12-slim-bookworm AS builder
+# ES: Imagen exclusiva de QA con navegadores y clientes de base de datos; nunca es runtime productivo.
+# EN: QA-only image with browsers and database clients; never a production runtime.
+FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
 RUN apt-get update \
@@ -10,7 +11,7 @@ COPY requirements ./requirements
 RUN python -m pip install --upgrade pip \
     && python -m pip wheel --wheel-dir /wheels -r requirements/local.txt
 
-FROM mcr.microsoft.com/playwright:v1.60.0-noble AS runtime
+FROM mcr.microsoft.com/playwright:v1.60.0-noble@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948 AS runtime
 
 ARG QA_UID=10002
 ARG QA_GID=10002

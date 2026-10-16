@@ -1,7 +1,8 @@
-# Local stack with published DB/cache/mail and optional object storage.
+# ES: Stack local con DB/cache/correo publicados y almacenamiento de objetos opcional.
+# EN: Local stack with published DB/cache/mail and optional object storage.
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-vinova_pro}
       POSTGRES_USER: ${POSTGRES_USER:-vinova}
@@ -18,7 +19,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     command: >-
       sh -c 'if [ -n "$${REDIS_PASSWORD:-}" ]; then
       exec redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}";
@@ -37,7 +38,7 @@ services:
     restart: unless-stopped
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:latest@sha256:956d688cbd13dca36c72d8e94c34d6d1cdf4a005aa6aa4ff6edaaac56c34d8df
     ports:
       - "8025:8025"
       - "1025:1025"
@@ -127,7 +128,7 @@ services:
     restart: unless-stopped
 
   minio:
-    image: minio/minio:latest
+    image: minio/minio:latest@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}

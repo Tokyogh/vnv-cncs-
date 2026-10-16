@@ -56,8 +56,9 @@ El inventario completo está en
 | QA | Pytest, Playwright, Ruff y runner propio |
 | operación | Docker Compose, healthchecks, backups y deployment smoke |
 
-Los rangos exactos están en `requirements/`; las imágenes y servicios están en
-`Dockerfile` y `docker-compose*.yml`.
+Los rangos mantenidos están en `requirements/*.txt`; el build productivo consume
+`requirements/production.lock`, con versiones y hashes. Las imágenes externas se
+fijan por digest en `Dockerfile` y `docker-compose*.yml`.
 
 ## Arquitectura
 
@@ -88,7 +89,7 @@ apps/          dominios Django, APIs y pruebas
 config/        settings, URLs, WSGI/ASGI y Gunicorn
 templates/     interfaz pública, interna y portal
 static/        CSS, JS e imágenes versionadas
-requirements/ dependencias base, local y producción
+requirements/ rangos base/local y lock productivo con hashes
 scripts/       QA, backups, release, staging y operación
 docker/        entrypoint, Nginx y runtime QA
 docs/          documentación técnica, manuales e históricos

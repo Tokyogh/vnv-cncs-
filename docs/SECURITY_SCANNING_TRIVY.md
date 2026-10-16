@@ -16,7 +16,7 @@ Revisa:
 La imagen NGINX de Vinova Pro usa una base oficial no privilegiada, estable y fijada por digest:
 
 ```text
-ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:9b87ad3dd9f431c733f19dfb278c7eb3dba9dca381942c79818bb42f1a566a83
+ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c
 ```
 
 Contrato esperado:
@@ -30,11 +30,11 @@ HTTP público: 80
 HTTPS público: 443
 ```
 
-El digest evita que una misma entrega cambie silenciosamente de contenido. Para adoptar una reconstrucción upstream posterior debe actualizarse intencionalmente el tag, el digest, el manifest y la evidencia Trivy. No se usa `apk upgrade` como parche genérico.
+El digest evita que una misma entrega cambie silenciosamente de contenido. Para adoptar una reconstrucción upstream posterior debe actualizarse intencionalmente el tag, el digest, el manifest y la evidencia Trivy. No se usa `apk upgrade` como parche genérico: las revisiones Alpine necesarias se instalan con nombre y versión exactos.
 
 ## Gate NGINX consolidado
 
-Este flujo construye sin caché, confirma el UID, ejecuta Trivy de configuración y aplica el gate de vulnerabilidades corregibles de la imagen. Usa `aquasec/trivy:0.72.0` para que la validación sea reproducible.
+Este flujo construye sin caché, confirma el UID, ejecuta Trivy de configuración y aplica el gate de vulnerabilidades corregibles de la imagen. Usa `aquasec/trivy:0.76.0` fijado por digest para que la validación sea reproducible. El escaneo de configuración se limita al contexto Nginx y evita recorrer datos locales ajenos al artefacto.
 
 ### Windows
 
@@ -92,9 +92,9 @@ Por defecto se aplica `--ignore-unfixed`: el gate bloquea vulnerabilidades `HIGH
 
 ## Estado de esta entrega
 
-La actualización estática de Dockerfile, digest, UID esperado, puertos, Compose, templates, entrypoint, manifest y scripts está incorporada. El digest BASE se actualizó intencionalmente (2026-09-04) al rebuild `sha256:9b87ad3d...` del mismo tag `1.30.4-alpine3.24`, que incorpora openssl 3.5.8-r0 y libexpat 2.8.4-r0; el gate Trivy de la imagen BASE inicial quedó con 4 HIGH corrigibles (CVE-2026-14456, CVE-2026-66046, CVE-2026-76641).
+La actualización estática de Dockerfile, digest, UID esperado, puertos, Compose, templates, entrypoint, manifest y scripts está incorporada. En F11 se renovó intencionalmente la base al digest `sha256:adf5042a...` del mismo tag `1.30.4-alpine3.24`. El primer gate actualizado detectó diez HIGH corregibles; el rebuild upstream resolvió siete de `util-linux/libuuid` y se fijaron `libexpat=2.8.5-r0`, `pcre2=10.49-r0`, `tiff=4.7.2-r0` y su revisión de `zlib=1.3.2-r1` para cerrar los tres restantes.
 
-Estado (2026-09-04, Trivy 0.72.0, Docker 29.6.1): **passed** con evidencia real reproducida vía `scripts\validate-nginx-security.ps1`:
+Estado (2026-10-16, Trivy 0.76.0): **passed** con evidencia real reproducida vía `scripts\validate-nginx-security.ps1`:
 
 ```text
 Docker build: aprobado

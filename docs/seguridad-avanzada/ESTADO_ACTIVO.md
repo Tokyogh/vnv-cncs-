@@ -6,24 +6,24 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F10 — privacidad y documentos legales completados técnicamente. Próxima fase: F11, dependencias y cadena de suministro.
+F11 — dependencias, CVE y cadena de suministro completados localmente. Próxima fase: F12, disponibilidad y archivos.
 
 ## Último bloque completado
 
-- Cuatro documentos legales públicos quedan marcados como borradores versionados y con datos desconocidos pendientes.
-- Registro de tratamientos, proveedores, transferencias, retención, derechos e incidentes documentado desde comportamiento real.
-- Aceptación contractual, lectura de privacidad y consentimientos opcionales quedan separados y trazables.
+- Dependencias productivas fijadas en lock con hashes y build verificado.
+- Imágenes externas y el escáner Trivy fijados por digest; SBOM CycloneDX generado.
+- El contexto Docker ya excluye LITE y certificados locales; aplicación y Nginx quedan sin HIGH/CRITICAL corregibles en el gate ejecutado.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/10-privacidad-documentos-legales.md`.
-- `docs/seguridad-avanzada/10-registro-tratamientos.md` y `10-procedimientos-privacidad.md`.
-- 865 pruebas focales y 2.116 pruebas integradas aprobadas; 5 omisiones clasificadas.
-- Django check, drift, Ruff y compileall aprobados; PostgreSQL local se valida antes del commit.
+- `docs/seguridad-avanzada/11-cadena-suministro.md`.
+- `pip-audit`: 0 vulnerabilidades conocidas; SBOM: 52 componentes.
+- Trivy: aplicación 0 HIGH/CRITICAL corregibles y 0 secretos; configuración y Nginx 0 HIGH/CRITICAL después de corregir el contexto y paquetes.
+- Build productivo, `pip check`, Django check de imagen y 23 regresiones focales aprobados; validación final del bloque pendiente antes del commit.
 
 ## Pruebas pendientes
 
-- Suite integral, E2E, PostgreSQL/concurrencia y consentimiento en F16.
+- Suite integral, E2E, PostgreSQL/concurrencia y repetición de cadena de suministro en F16.
 
 ## Bloqueos
 
@@ -44,11 +44,12 @@ F10 — privacidad y documentos legales completados técnicamente. Próxima fase
 - `ee71582`: cookies y sesiones F7.
 - `223f090`: acceso Staff adaptativo.
 - `b978c20`: consentimiento granular y bloqueo previo de tecnologías opcionales.
-- F10: privacidad y borradores legales (hash pendiente hasta crear el commit).
+- `7eb68ae`: privacidad y borradores legales.
+- F11: lock, SBOM y cadena de suministro (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Ejecutar F11 con inventario reproducible, escáneres disponibles, SBOM y priorización contextual sin actualizaciones indiscriminadas.
+Ejecutar F12 sobre disponibilidad, archivos, backups, colas, límites y recuperación sin fingir infraestructura externa.
 
 ## Historial compacto
 
@@ -63,3 +64,4 @@ Ejecutar F11 con inventario reproducible, escáneres disponibles, SBOM y prioriz
 - F8: control Staff por red/sesión/dispositivo con aprobación temporal, 2FA, mínimo privilegio y recuperación; desactivado por defecto.
 - F9: consentimiento granular firmado; preferencias, analítica y mapa externo quedan apagados por defecto y son revocables.
 - F10: borradores legales, registro de tratamientos y procedimientos de derechos/incidentes integrados sin declarar cumplimiento definitivo.
+- F11: lock con hashes, digests, SBOM y gates de imagen; se eliminó LITE/certificados del contexto y se corrigieron diez CVE Nginx.

@@ -13,6 +13,7 @@ La separación de privilegios, el manifest firmado y el flujo del agente externo
 3. Registrar la versión y la imagen actualmente desplegadas.
 4. Revisar migraciones con `python manage.py migrate --plan`.
 5. Confirmar que el release declara compatibilidad y una ruta de migración desde la versión instalada.
+6. Verificar `requirements/production.lock` con `pip-audit`, construir con hashes y escanear las imágenes por digest.
 
 ## Actualización
 
@@ -42,6 +43,6 @@ compatible de código, base y archivos; no en revertir migraciones a ciegas.
 
 ## Mantenimiento
 
-- Actualice dependencias e imágenes con revisión de changelog y CVE.
+- Actualice dependencias e imágenes de forma selectiva, con revisión de changelog, CVE, CISA KEV, EPSS, lock/hash, SBOM y regresión.
 - Pruebe migraciones desde una base limpia y desde una copia restaurada.
 - Rote credenciales mediante un procedimiento explícito; no cambie `SECRET_KEY` o `VINOVA_API_TOKEN_PEPPER` accidentalmente.

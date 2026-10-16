@@ -1,3 +1,5 @@
+# ES: Excluye secretos, datos locales, artefactos y la referencia LITE del contexto de imagen.
+# EN: Exclude secrets, local data, artifacts and the LITE reference from the image context.
 .git
 .env
 .env.*
@@ -17,6 +19,9 @@ media/*
 private/*
 !private/.gitkeep
 staticfiles
+web_carros
+docker/nginx/certs/*
+!docker/nginx/certs/.gitkeep
 logs/*
 !logs/.gitkeep
 run/*

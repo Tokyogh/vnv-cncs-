@@ -10,6 +10,12 @@
 
 ## 2. Preparación
 
+El `Dockerfile` instala exclusivamente `requirements/production.lock` con
+`--require-hashes`. No edite ese archivo a mano ni cambie el argumento de build a
+un `.txt` sin regenerar, auditar y probar el lock. Las imágenes externas de Compose
+están fijadas por digest; una renovación debe registrar el nuevo digest y repetir
+los gates descritos en `docs/seguridad-avanzada/11-cadena-suministro.md`.
+
 ```bash
 cp .env.production.example .env
 ```

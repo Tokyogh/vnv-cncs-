@@ -2,8 +2,9 @@
 set -Eeuo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+NGINX_ROOT="$PROJECT_ROOT/docker/nginx"
 IMAGE="${VINOVA_NGINX_IMAGE:-vinova-pro-nginx:1.0.1}"
-TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.72.0}"
+TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222}"
 REPORT_ROOT="${VINOVA_SECURITY_REPORT_DIR:-$PROJECT_ROOT/security-reports}"
 CACHE_VOLUME="${VINOVA_TRIVY_CACHE_VOLUME:-vinova-trivy-cache}"
 
@@ -15,7 +16,7 @@ command -v docker >/dev/null 2>&1 || {
 mkdir -p "$REPORT_ROOT"
 
 echo "[1/5] Construyendo $IMAGE sin caché..."
-docker build --no-cache -t "$IMAGE" "$PROJECT_ROOT/docker/nginx"
+docker build --no-cache -t "$IMAGE" "$NGINX_ROOT"
 
 echo "[2/5] Confirmando usuario no privilegiado..."
 IDENTITY="$(docker run --rm --entrypoint id "$IMAGE")"
@@ -30,12 +31,13 @@ esac
 
 echo "[3/5] Generando reporte de configuración Trivy..."
 docker run --rm \
-    -v "$PROJECT_ROOT:/workspace:ro" \
+    -v "$NGINX_ROOT:/workspace:ro" \
     -v "$REPORT_ROOT:/reports" \
     -v "$CACHE_VOLUME:/root/.cache/trivy" \
     "$TRIVY_IMAGE" fs \
     --scanners misconfig \
     --severity HIGH,CRITICAL \
+    --skip-version-check \
     --exit-code 0 \
     --format json \
     --output /reports/trivy-nginx-config.json \
@@ -43,11 +45,12 @@ docker run --rm \
 
 echo "[4/5] Aplicando gate HIGH/CRITICAL a configuraciones..."
 docker run --rm \
-    -v "$PROJECT_ROOT:/workspace:ro" \
+    -v "$NGINX_ROOT:/workspace:ro" \
     -v "$CACHE_VOLUME:/root/.cache/trivy" \
     "$TRIVY_IMAGE" fs \
     --scanners misconfig \
     --severity HIGH,CRITICAL \
+    --skip-version-check \
     --exit-code 1 \
     /workspace
 
@@ -60,6 +63,7 @@ docker run --rm \
     --scanners vuln \
     --severity HIGH,CRITICAL \
     --ignore-unfixed \
+    --skip-version-check \
     --exit-code 0 \
     --format json \
     --output /reports/trivy-nginx-image.json \
@@ -72,6 +76,7 @@ docker run --rm \
     --scanners vuln \
     --severity HIGH,CRITICAL \
     --ignore-unfixed \
+    --skip-version-check \
     --exit-code 1 \
     "$IMAGE"
 
