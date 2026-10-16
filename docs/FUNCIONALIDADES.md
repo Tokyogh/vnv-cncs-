@@ -38,4 +38,3 @@ validación de proveedores o staging.
 - datos persistentes de demostración creados automáticamente.
 
 Inventario detallado: [B1](auditoria-integral/01-inventario-funcional.md).
-

@@ -1,8 +1,8 @@
 # B4 — Matriz canónica de roles y permisos
 
-Fecha de comprobación: 2026-10-15  
-Fuente ejecutable: `apps/accounts/management/commands/seed_roles.py`  
-Contrato automatizado: `tests/security/test_integral_rbac_matrix.py`  
+Fecha de comprobación: 2026-10-15
+Fuente ejecutable: `apps/accounts/management/commands/seed_roles.py`
+Contrato automatizado: `tests/security/test_integral_rbac_matrix.py`
 Contrato de rutas: `tests/deployment_smoke/role_contract.py`
 
 ## Semántica de autorización

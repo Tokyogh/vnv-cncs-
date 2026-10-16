@@ -1,7 +1,7 @@
 # B2 — Comparación integral VINOVA LITE vs VINOVA PRO
 
-Fecha de corte: 2026-10-15  
-Referencia: `web_carros/` en modo de solo lectura  
+Fecha de corte: 2026-10-15
+Referencia: `web_carros/` en modo de solo lectura
 Inventario LITE comprobado: 74 archivos, 68 decoradores Flask y 66 endpoints efectivos; dos reglas son alias.
 
 ## Convención

@@ -49,4 +49,3 @@ La fuente de verdad es [la matriz RBAC](../auditoria-integral/04-matriz-rbac.md)
 - Observaciones del rol:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
 - Evaluador y fecha: completar en la ficha separada.
-

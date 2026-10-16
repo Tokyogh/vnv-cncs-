@@ -32,9 +32,8 @@ Fecha: 2026-10-15. Rama: `integration/lite-pro`.
 
 ## Veredicto
 
-El sistema puede avanzar hacia beta controlada al completar B11/B12 locales.
-**No está certificado para producción** por los gates externos. Ningún resultado
-local sustituye staging, TLS o revisión humana.
+Los bloques B0–B12 locales están completados y el sistema puede avanzar a beta
+controlada. **No está certificado para producción** por los gates externos.
+Ningún resultado local sustituye staging, TLS o revisión humana.
 
-Evidencia: [`auditoria-integral/`](auditoria-integral/).
-
+Evidencia: [informe final B12](auditoria-integral/12-informe-final.md).

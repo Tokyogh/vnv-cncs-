@@ -1,6 +1,6 @@
 # B8 — Documentación interna del código
 
-Fecha de cierre: 2026-10-15  
+Fecha de cierre: 2026-10-15
 Alcance: fuentes y configuración propios de VINOVA PRO; `web_carros/` permaneció como referencia de solo lectura.
 
 ## Criterio aplicado

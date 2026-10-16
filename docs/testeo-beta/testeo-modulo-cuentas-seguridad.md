@@ -53,4 +53,3 @@ No usar correos, teléfonos, contraseñas ni factores de personas reales.
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

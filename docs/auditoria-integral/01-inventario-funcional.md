@@ -1,7 +1,7 @@
 # B1 — Inventario funcional de VINOVA PRO
 
-Fecha de corte: 2026-10-15  
-Base auditada: `823cfab` sobre `integration/lite-pro`  
+Fecha de corte: 2026-10-15
+Base auditada: `823cfab` sobre `integration/lite-pro`
 Fuente primaria: código, resolución de URLs, modelos cargados, seeds y pruebas. La documentación histórica solo se usó como contraste.
 
 ## Convención de estado

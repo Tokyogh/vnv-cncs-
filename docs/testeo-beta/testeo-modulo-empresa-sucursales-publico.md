@@ -53,4 +53,3 @@ Foto/website individual por sede siguen pendientes; no inventar datos empresaria
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

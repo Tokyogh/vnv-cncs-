@@ -57,4 +57,3 @@ La factura interna no equivale a SRI; no probar firma/envío fiscal.
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

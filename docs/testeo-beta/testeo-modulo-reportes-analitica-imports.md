@@ -59,4 +59,3 @@ La importación histórica LITE sigue excluida; no cargar datos reales.
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

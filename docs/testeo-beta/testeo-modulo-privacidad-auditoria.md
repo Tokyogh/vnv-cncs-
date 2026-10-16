@@ -59,4 +59,3 @@ Anonimización sólo sobre datos desechables; revisión legal sigue siendo gate 
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

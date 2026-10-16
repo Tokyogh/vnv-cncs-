@@ -51,4 +51,3 @@ No ajustar stock real; documentar cantidad antes/después de cada caso.
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

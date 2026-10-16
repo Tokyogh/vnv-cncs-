@@ -78,7 +78,7 @@ def test_registration_creates_new_inactive_customer_account_and_single_use_activ
     customer = Customer.objects.get(account=user)
     assert user.is_active is False
     assert customer.source == "registro_web"
-    assert user.has_perm_code("portal.access")
+    assert not user.has_perm_code("portal.access")
     invitation = ClientInvitation.objects.get(customer=customer)
     assert invitation.kind == ClientInvitation.Kind.REGISTRATION_ACTIVATION
     assert len(mail.outbox) == 1
@@ -90,6 +90,7 @@ def test_registration_creates_new_inactive_customer_account_and_single_use_activ
     user.refresh_from_db()
     invitation.refresh_from_db()
     assert user.is_active is True
+    assert user.has_perm_code("portal.access")
     assert invitation.status == ClientInvitation.Status.ACCEPTED
     assert client.get(activation_path).status_code == 410
 

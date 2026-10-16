@@ -1,7 +1,7 @@
 # B3 — Flujos empresariales de extremo a extremo
 
-Fecha: 2026-10-15  
-Commit funcional: `e7bd0ed`  
+Fecha: 2026-10-15
+Commit funcional: `e7bd0ed`
 Resultado focal: **154 passed, 3 skipped**.
 
 ## Instituciones y sucursales

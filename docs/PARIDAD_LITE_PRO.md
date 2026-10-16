@@ -18,4 +18,3 @@ ownership y auditoría empresariales.
 Matriz ruta por ruta: [B2](auditoria-integral/02-paridad-lite-pro.md). Las
 decisiones visuales y capturas históricas permanecen en `ui/`,
 `integracion-lite-pro/` y `vinova-redesign/`.
-

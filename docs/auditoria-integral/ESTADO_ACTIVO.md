@@ -1,18 +1,18 @@
 # Auditoría integral — estado activo
 
-Fecha de inicio: 2026-10-15  
-Rama: `integration/lite-pro`  
-Base recibida: `50697b3` (`copia de seguridad`)  
+Fecha de inicio: 2026-10-15
+Rama: `integration/lite-pro`
+Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Estado
 
-- Bloque actual: **B12 — Certificación y cierre**.
-- Último bloque validado: **B11 — guías de testeo beta**.
-- Siguiente acción exacta: ejecutar checks, drift, Ruff, suites completas, RBAC/ownership, PostgreSQL, E2E Chromium, enlaces y diff final sobre el commit candidato.
+- Bloque actual: **cierre local completado**.
+- Último bloque validado: **B12 — certificación y cierre**.
+- Siguiente acción exacta: ejecutar los gates externos de staging y la beta humana sobre el commit candidato, sin reinterpretarlos como aprobados locales.
 
 ## Pendientes
 
-- B12 certificación y cierre.
+- Gates externos de staging, proveedores, restore, revisión legal, visual y beta humana.
 
 ## Bloqueos
 
@@ -21,10 +21,8 @@ Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Pruebas pendientes
 
-- Ruff y validadores documentales.
-- Suites unitarias, integración, RBAC, ownership, seguridad y concurrencia PostgreSQL.
-- E2E Chromium representativo.
-- Inspección final del diff, referencias y ausencia de cambios en `web_carros/`.
+- Ninguna prueba local del alcance B0–B12.
+- Repetir la certificación sobre cualquier commit posterior.
 
 ## Commits
 
@@ -43,6 +41,8 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - `61d61d4`: documentación interna de fuentes B8.
 - `b37167c`: presentación profesional y corrección de encoding B9.
 - `8bd3b3a`: limpieza segura de artefactos B10.
+- `0c3c3e1`: guías trazables de testeo beta B11.
+- cierre B12: corrección de expectativa inactiva, higiene del diff, informe y checkpoint (este commit).
 
 ## Historial compacto
 
@@ -58,3 +58,4 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - B9: mojibake eliminado de campañas y catálogo, fallbacks visibles neutralizados y etiquetas de modelo sincronizadas con migración declarativa; 0 marcadores sospechosos y 36 pruebas focales aprobadas.
 - B10: 15 temporales/obsoletos sin consumidores eliminados; factura/PDF, Nginx, paquete release, Django, migraciones y Ruff revalidados; material dudoso e histórico conservado.
 - B11: 30 guías `testeo-*` creadas para 13 roles y 12 grupos modulares; 214 casos manuales trazables, plantillas y consolidación sin resultados humanos ficticios.
+- B12: 2.470 pruebas completas, 886 focales RBAC/seguridad, 7 carreras PostgreSQL y 33 E2E Chromium aprobadas; release/runtime, producción aislada, dependencias, Nginx, documentación, secretos y diff verificados; gates externos preservados.

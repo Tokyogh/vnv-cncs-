@@ -67,6 +67,11 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Matriz RBAC](auditoria-integral/04-matriz-rbac.md)
 - [Ciberseguridad](auditoria-integral/05-ciberseguridad.md)
 - [Inventario documental](auditoria-integral/06-inventario-documental.md)
+- [Documentación interna](auditoria-integral/08-documentacion-interna.md)
+- [Presentación profesional](auditoria-integral/09-presentacion-profesional.md)
+- [Limpieza segura](auditoria-integral/10-limpieza-segura.md)
+- [Guías de testeo beta](auditoria-integral/11-guias-testeo-beta.md)
+- [Informe final B12](auditoria-integral/12-informe-final.md)
 
 ## Históricos necesarios
 

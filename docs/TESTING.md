@@ -42,4 +42,3 @@ Un gate solo se aprueba si se ejecutó sobre el commit candidato. Los skips se
 clasifican; staging, TLS, proveedores y revisión humana son gates separados.
 
 Resultados actuales: [checkpoint de auditoría](auditoria-integral/ESTADO_ACTIVO.md).
-

@@ -45,4 +45,3 @@ gate.
 
 Consulte [Backups](BACKUPS.md), [Transfer](TRANSFER.md) y
 [Recuperación](EMERGENCY_RECOVERY.md).
-

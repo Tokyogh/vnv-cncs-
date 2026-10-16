@@ -53,4 +53,3 @@ Aprobación visual humana, staging y proveedores se reportan por separado.
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

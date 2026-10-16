@@ -59,4 +59,3 @@ No enviar proveedores reales; campañas requieren confirmación explícita y con
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

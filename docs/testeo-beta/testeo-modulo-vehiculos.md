@@ -51,4 +51,3 @@ No usar VIN/placas reales; la eliminación permanente sólo se prueba en entorno
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

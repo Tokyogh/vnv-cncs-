@@ -53,4 +53,3 @@ Nunca vincular sólo por correo, cédula o nombre; usar el servicio legítimo y 
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-

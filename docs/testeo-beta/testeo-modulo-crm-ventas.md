@@ -57,4 +57,3 @@ No contactar personas reales ni ejecutar pagos externos.
 - Bloqueos externos:
 - Observaciones:
 - Conformidad: `conforme` / `con reservas` / `no conforme`.
-
