@@ -112,7 +112,9 @@ def _api_docs(base_url: str, timeout: int, mode: str, verify_tls: bool) -> dict:
 def _cookies(session, mode: str, allow_http_local: bool = False) -> dict:  # noqa: ANN001
     assert session.context is not None
     cookies = session.context.cookies()
-    session_cookies = [cookie for cookie in cookies if cookie["name"] in {"sessionid", "csrftoken"}]
+    session_names = {"sessionid", "__Host-vinova_session"}
+    csrf_names = {"csrftoken", "__Host-vinova_csrf"}
+    session_cookies = [cookie for cookie in cookies if cookie["name"] in session_names | csrf_names]
     if not session_cookies:
         raise AssertionError("No se encontraron cookies de sesión/CSRF tras el login.")
     problems = []
@@ -123,8 +125,10 @@ def _cookies(session, mode: str, allow_http_local: bool = False) -> dict:  # noq
             problems.append(f"{cookie['name']} sin Secure")
         elif mode == "production" and allow_http_local and not cookie.get("secure"):
             insecure_local_cookies.append(cookie["name"])
-        if cookie["name"] == "sessionid" and not cookie.get("httpOnly"):
-            problems.append("sessionid sin HttpOnly")
+        if cookie["name"] in session_names and not cookie.get("httpOnly"):
+            problems.append(f"{cookie['name']} sin HttpOnly")
+        if cookie["name"].startswith("__Host-") and (cookie.get("domain") or cookie.get("path") != "/"):
+            problems.append(f"{cookie['name']} incumple el contrato __Host-")
         if str(cookie.get("sameSite", "")).lower() not in {"lax", "strict"}:
             problems.append(f"{cookie['name']} SameSite={cookie.get('sameSite')}")
     if problems:

@@ -219,6 +219,17 @@ class VinovaPasswordResetConfirmView(PasswordResetConfirmView):
     form_class = VinovaSetPasswordForm
     success_url = reverse_lazy("accounts:password_reset_complete")
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        from apps.security_center.services import revoke_user_sessions
+
+        revoke_user_sessions(
+            user=form.user,
+            actor=form.user,
+            reason="Contraseña restablecida",
+        )
+        return response
+
 
 class VinovaPasswordResetCompleteView(PasswordResetCompleteView):
     template_name = "accounts/password_reset_complete.html"

@@ -920,6 +920,21 @@
   });
 
   document.addEventListener('submit', (event) => {
+    const submittedForm = event.target.closest('form');
+    if (submittedForm) {
+      try {
+        const action = new URL(submittedForm.action, window.location.href);
+        if (action.origin === window.location.origin && action.pathname.endsWith('/accounts/logout/')) {
+          Object.keys(window.localStorage).forEach((key) => {
+            if (key.startsWith('vinova:nav:') || key.startsWith('vinova:filter-views:')) {
+              window.localStorage.removeItem(key);
+            }
+          });
+        }
+      } catch (error) {
+        /* ES: El logout continúa si el storage no está disponible. EN: Logout continues if storage is unavailable. */
+      }
+    }
     const form = event.target.closest('form[data-confirm]');
     if (form && !window.confirm(form.dataset.confirm)) event.preventDefault();
   });

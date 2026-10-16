@@ -152,6 +152,19 @@ def revoke_session(session: ActiveSession, *, actor=None, reason="Revocada"):
     return session
 
 
+def revoke_user_sessions(*, user, actor=None, keep_session_key: str | None = None, reason="Revocadas") -> int:
+    """ES: Revoca sesiones rastreadas de una cuenta. EN: Revokes an account's tracked sessions."""
+
+    sessions = ActiveSession.objects.filter(user=user, revoked_at__isnull=True)
+    if keep_session_key:
+        sessions = sessions.exclude(session_key=keep_session_key)
+    revoked = 0
+    for session in sessions:
+        revoke_session(session, actor=actor, reason=reason)
+        revoked += 1
+    return revoked
+
+
 def password_is_expired(user, policy=None) -> bool:
     policy = policy or SecurityPolicy.current()
     if not policy.password_max_age_days or not user.last_password_change_at:

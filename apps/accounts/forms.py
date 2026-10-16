@@ -120,6 +120,22 @@ class VinovaSetPasswordForm(SetPasswordForm):
         widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}),
     )
 
+    def save(self, commit=True):
+        """ES: Usa el servicio auditable de contraseñas. EN: Uses the auditable password service."""
+
+        password = self.cleaned_data["new_password1"]
+        if not commit:
+            self.user.set_password(password)
+            return self.user
+        from apps.security_center.services import set_password_securely
+
+        return set_password_securely(
+            actor=self.user,
+            user=self.user,
+            password=password,
+            action="security.password.reset",
+        )
+
 
 class UserSearchForm(forms.Form):
     q = forms.CharField(

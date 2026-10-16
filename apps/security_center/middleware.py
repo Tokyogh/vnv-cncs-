@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import secrets
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.shortcuts import redirect
@@ -91,6 +92,11 @@ class SecurityEnforcementMiddleware:
         if tracked.revoked_at:
             logout(request)
             messages.warning(request, "Esta sesión fue revocada por seguridad.")
+            return redirect("accounts:login")
+        absolute_minutes = max(1, int(getattr(settings, "VINOVA_SESSION_ABSOLUTE_MINUTES", 480)))
+        if tracked.created_at <= now - timezone.timedelta(minutes=absolute_minutes):
+            logout(request)
+            messages.warning(request, "Tu sesión alcanzó su duración máxima.")
             return redirect("accounts:login")
 
         if request.user.must_change_password or password_is_expired(request.user, policy):

@@ -16,6 +16,12 @@ SECURE_PRODUCTION = {
     "SESSION_COOKIE_SECURE": True,
     "SESSION_COOKIE_HTTPONLY": True,
     "CSRF_COOKIE_SECURE": True,
+    "SESSION_COOKIE_NAME": "__Host-vinova_session",
+    "SESSION_COOKIE_PATH": "/",
+    "SESSION_COOKIE_DOMAIN": None,
+    "CSRF_COOKIE_NAME": "__Host-vinova_csrf",
+    "CSRF_COOKIE_PATH": "/",
+    "CSRF_COOKIE_DOMAIN": None,
     "SECURE_CONTENT_TYPE_NOSNIFF": True,
     "ALLOWED_HOSTS": ["vinova.example"],
     "CSRF_TRUSTED_ORIGINS": ["https://vinova.example"],
@@ -72,3 +78,13 @@ def test_production_checks_reject_wildcard_hosts_origins_cors_and_missing_middle
         "vinova_security.E011",
         "vinova_security.E012",
     }.issubset(ids)
+
+
+def test_production_checks_reject_cookie_prefix_contract_breakage(settings):
+    ids = production_check_ids(
+        MIDDLEWARE=settings.MIDDLEWARE,
+        SESSION_COOKIE_NAME="sessionid",
+        CSRF_COOKIE_DOMAIN=".example.com",
+    )
+
+    assert {"vinova_security.E013", "vinova_security.E014"}.issubset(ids)

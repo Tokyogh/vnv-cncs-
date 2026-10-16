@@ -36,7 +36,9 @@ from apps.security_center.services import (
     disable_two_factor,
     enable_two_factor,
     get_security_profile,
+    register_session,
     revoke_session,
+    revoke_user_sessions,
     set_password_securely,
     verify_two_factor,
 )
@@ -234,10 +236,19 @@ class SecurePasswordChangeView(LoginRequiredMixin, FormView):
         return kwargs
 
     def form_valid(self, form):
+        old_session_key = self.request.session.session_key
         set_password_securely(
             actor=self.request.user, user=self.request.user, password=form.cleaned_data["new_password2"]
         )
         update_session_auth_hash(self.request, self.request.user)
+        if old_session_key == self.request.session.session_key:
+            self.request.session.cycle_key()
+        revoke_user_sessions(
+            user=self.request.user,
+            actor=self.request.user,
+            reason="Contraseña actualizada",
+        )
+        register_session(request=self.request, user=self.request.user)
         messages.success(self.request, "Contraseña actualizada correctamente.")
         return redirect("accounts:profile")
 

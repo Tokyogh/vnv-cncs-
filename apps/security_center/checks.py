@@ -40,6 +40,18 @@ def vinova_security_checks(app_configs, **kwargs):
         issues.append(Error("CsrfViewMiddleware es obligatorio.", id="vinova_security.E011"))
     if production_mode and "apps.security_center.middleware.SecurityHeadersMiddleware" not in middleware:
         issues.append(Error("SecurityHeadersMiddleware es obligatorio.", id="vinova_security.E012"))
+    if production_mode and not (
+        str(getattr(settings, "SESSION_COOKIE_NAME", "")).startswith("__Host-")
+        and getattr(settings, "SESSION_COOKIE_PATH", None) == "/"
+        and not getattr(settings, "SESSION_COOKIE_DOMAIN", None)
+    ):
+        issues.append(Error("La cookie de sesión debe cumplir el prefijo __Host-.", id="vinova_security.E013"))
+    if production_mode and not (
+        str(getattr(settings, "CSRF_COOKIE_NAME", "")).startswith("__Host-")
+        and getattr(settings, "CSRF_COOKIE_PATH", None) == "/"
+        and not getattr(settings, "CSRF_COOKIE_DOMAIN", None)
+    ):
+        issues.append(Error("La cookie CSRF debe cumplir el prefijo __Host-.", id="vinova_security.E014"))
     if not getattr(settings, "SECURE_CONTENT_TYPE_NOSNIFF", False):
         issues.append(Warning("SECURE_CONTENT_TYPE_NOSNIFF no está activo.", id="vinova_security.W001"))
     return issues

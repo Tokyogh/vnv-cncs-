@@ -36,6 +36,13 @@ print(json.dumps({
     "session_httponly": settings.SESSION_COOKIE_HTTPONLY,
     "coop": settings.SECURE_CROSS_ORIGIN_OPENER_POLICY,
     "save_every_request": settings.SESSION_SAVE_EVERY_REQUEST,
+    "session_name": settings.SESSION_COOKIE_NAME,
+    "session_path": settings.SESSION_COOKIE_PATH,
+    "session_domain": settings.SESSION_COOKIE_DOMAIN,
+    "csrf_name": settings.CSRF_COOKIE_NAME,
+    "csrf_path": settings.CSRF_COOKIE_PATH,
+    "csrf_domain": settings.CSRF_COOKIE_DOMAIN,
+    "expire_at_browser_close": settings.SESSION_EXPIRE_AT_BROWSER_CLOSE,
 }))
 """
     completed = subprocess.run(
