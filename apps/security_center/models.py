@@ -9,6 +9,11 @@ from apps.common.models import TimeStampedModel
 
 
 class SecurityPolicy(TimeStampedModel):
+    class StaffAccessMode(models.TextChoices):
+        OFF = "off", "Desactivado"
+        MONITOR = "monitor", "Solo monitoreo"
+        ENFORCE = "enforce", "Aplicar restricciones"
+
     name = models.CharField(max_length=120, default="Política principal")
     is_active = models.BooleanField(default=True, db_index=True)
     min_password_length = models.PositiveSmallIntegerField(default=12)
@@ -25,6 +30,17 @@ class SecurityPolicy(TimeStampedModel):
     require_2fa_for_superusers = models.BooleanField(default=False)
     require_2fa_for_admin_roles = models.BooleanField(default=False)
     admin_role_level_threshold = models.PositiveSmallIntegerField(default=10)
+    staff_access_mode = models.CharField(
+        max_length=20,
+        choices=StaffAccessMode.choices,
+        default=StaffAccessMode.OFF,
+    )
+    trusted_staff_networks = models.TextField(
+        blank=True,
+        help_text="IP/CIDR corporativas o de VPN, una por línea.",
+    )
+    staff_access_approval_minutes = models.PositiveSmallIntegerField(default=60)
+    staff_access_request_minutes = models.PositiveSmallIntegerField(default=15)
 
     class Meta:
         verbose_name = "Política de seguridad"
@@ -101,3 +117,64 @@ class ActiveSession(TimeStampedModel):
     @property
     def is_active(self):
         return self.revoked_at is None
+
+
+class StaffAccessRequest(TimeStampedModel):
+    """Solicitud temporal ligada a una sesión, IP y señal de dispositivo.
+
+    Temporary request bound to one session, IP address, and device signal.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        APPROVED = "approved", "Aprobada"
+        REJECTED = "rejected", "Rechazada"
+        REVOKED = "revoked", "Revocada"
+        EXPIRED = "expired", "Expirada"
+        CANCELLED = "cancelled", "Cancelada"
+
+    user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.CASCADE,
+        related_name="staff_access_requests",
+    )
+    session_reference = models.CharField(max_length=64, db_index=True)
+    ip_hash = models.CharField(max_length=64, db_index=True)
+    user_agent_hash = models.CharField(max_length=64, db_index=True)
+    risk_reasons = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+    request_expires_at = models.DateTimeField(db_index=True)
+    access_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    decided_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="staff_access_decisions",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "status", "-created_at"]),
+            models.Index(fields=["session_reference", "ip_hash", "status"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "session_reference", "ip_hash", "user_agent_hash"],
+                condition=models.Q(status="pending"),
+                name="unique_pending_staff_access_context",
+            )
+        ]
+        verbose_name = "Solicitud de acceso Staff"
+        verbose_name_plural = "Solicitudes de acceso Staff"
+
+    @property
+    def is_active_approval(self):
+        return bool(
+            self.status == self.Status.APPROVED
+            and self.access_expires_at
+            and self.access_expires_at > timezone.now()
+        )

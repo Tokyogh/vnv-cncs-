@@ -7,11 +7,18 @@ import secrets
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
 
 from apps.security_center.models import SecurityPolicy
 from apps.security_center.services import get_security_profile, password_is_expired, register_session
+from apps.security_center.staff_access import (
+    assess_staff_access,
+    audit_monitored_staff_risk,
+    ensure_staff_access_request,
+)
 
 
 class SecurityHeadersMiddleware:
@@ -111,5 +118,37 @@ class SecurityEnforcementMiddleware:
         if profile.two_factor_enabled and not request.session.get("vinova_2fa_verified"):
             request.session["vinova_2fa_next"] = request.get_full_path()
             return redirect("security_center:two_factor_challenge")
+
+        try:
+            assessment = assess_staff_access(request=request, policy=policy)
+        except ValidationError:
+            if policy.staff_access_mode == SecurityPolicy.StaffAccessMode.ENFORCE:
+                if request.path.startswith("/api/"):
+                    return JsonResponse({"detail": "La política de acceso Staff no está disponible."}, status=503)
+                return HttpResponse("La política de acceso Staff requiere revisión administrativa.", status=503)
+            assessment = None
+        if assessment and assessment.monitored:
+            audit_monitored_staff_risk(request=request, assessment=assessment)
+        if assessment and not assessment.allowed:
+            if not profile.two_factor_enabled:
+                messages.warning(request, "Configura 2FA para solicitar acceso Staff fuera de la red habitual.")
+                return redirect("security_center:two_factor_setup")
+            try:
+                access_request = ensure_staff_access_request(
+                    request=request,
+                    policy=policy,
+                    assessment=assessment,
+                )
+            except PermissionDenied as exc:
+                if request.path.startswith("/api/"):
+                    return JsonResponse({"detail": str(exc)}, status=429)
+                return HttpResponse(str(exc), status=429)
+            request.session["vinova_staff_access_request_id"] = access_request.pk
+            if request.path.startswith("/api/"):
+                return JsonResponse(
+                    {"detail": "Acceso Staff pendiente de aprobación.", "request_id": access_request.pk},
+                    status=403,
+                )
+            return redirect("security_center:staff_access_pending")
 
         return self.get_response(request)

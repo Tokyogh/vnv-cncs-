@@ -5,14 +5,14 @@ from __future__ import annotations
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
 from django.views import View
-from django.views.generic import FormView, TemplateView, UpdateView
+from django.views.generic import FormView, ListView, TemplateView, UpdateView
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.accounts.views import PermissionCodeRequiredMixin
@@ -22,11 +22,12 @@ from apps.audit.services import audit_log
 from apps.security_center.forms import (
     SecurityPolicyForm,
     SecurePasswordChangeForm,
+    StaffAccessDecisionForm,
     TwoFactorChallengeForm,
     TwoFactorDisableForm,
     TwoFactorSetupForm,
 )
-from apps.security_center.models import ActiveSession, SecurityPolicy
+from apps.security_center.models import ActiveSession, SecurityPolicy, StaffAccessRequest
 from apps.security_center.rate_limit import (
     clear_two_factor_failures,
     is_two_factor_blocked,
@@ -44,6 +45,12 @@ from apps.security_center.services import (
 )
 from apps.security_center.selectors import active_sessions_queryset, security_profiles_queryset, security_users_queryset
 from apps.security_center.totp import generate_secret, provisioning_uri
+from apps.security_center.staff_access import (
+    cancel_staff_access,
+    decide_staff_access,
+    revoke_staff_access,
+    validate_staff_enforcement_readiness,
+)
 
 
 class SecurityDashboardView(PermissionCodeRequiredMixin, TemplateView):
@@ -99,7 +106,15 @@ class SecurityPolicyUpdateView(PermissionCodeRequiredMixin, UpdateView):
         return SecurityPolicy.current()
 
     def form_valid(self, form):
-        before = {field: getattr(self.object, field) for field in form.fields}
+        candidate = form.save(commit=False)
+        if candidate.staff_access_mode == SecurityPolicy.StaffAccessMode.ENFORCE:
+            try:
+                validate_staff_enforcement_readiness(actor=self.request.user, policy=candidate)
+            except ValidationError as exc:
+                form.add_error(None, exc)
+                return self.form_invalid(form)
+        persisted = SecurityPolicy.objects.get(pk=self.object.pk)
+        before = {field: getattr(persisted, field) for field in form.fields}
         response = super().form_valid(form)
         audit_log(
             user=self.request.user,
@@ -113,6 +128,100 @@ class SecurityPolicyUpdateView(PermissionCodeRequiredMixin, UpdateView):
 
     def get_success_url(self):
         return reverse("security_center:dashboard")
+
+
+class StaffAccessPendingView(LoginRequiredMixin, TemplateView):
+    template_name = "security_center/account/staff_access_pending.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        request_id = self.request.session.get("vinova_staff_access_request_id")
+        access_request = StaffAccessRequest.objects.filter(pk=request_id, user=self.request.user).first()
+        ctx["access_request"] = access_request
+        return ctx
+
+
+class CancelStaffAccessView(LoginRequiredMixin, View):
+    def post(self, request):
+        request_id = request.session.get("vinova_staff_access_request_id")
+        if not request_id:
+            messages.info(request, "No existe una solicitud pendiente en esta sesión.")
+            return redirect("security_center:staff_access_pending")
+        try:
+            cancel_staff_access(access_request_id=request_id, actor=request.user)
+        except (StaffAccessRequest.DoesNotExist, ValidationError) as exc:
+            messages.error(request, str(exc))
+        else:
+            request.session.pop("vinova_staff_access_request_id", None)
+            messages.success(request, "Solicitud cancelada.")
+        return redirect("accounts:profile")
+
+
+class StaffAccessRequestListView(PermissionCodeRequiredMixin, ListView):
+    permission_code = "security.approve_staff_access"
+    template_name = "security_center/internal/staff_access_list.html"
+    context_object_name = "access_requests"
+    paginate_by = 50
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            if accessible_branch_ids(request.user, permission_codes=(self.permission_code,)) is not None:
+                raise PermissionDenied("Las aprobaciones Staff requieren alcance global.")
+            if not request.session.get("vinova_2fa_verified"):
+                raise PermissionDenied("Verifica 2FA antes de revisar solicitudes Staff.")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return StaffAccessRequest.objects.select_related("user", "decided_by").order_by("-created_at")
+
+
+class StaffAccessDecisionView(PermissionCodeRequiredMixin, View):
+    permission_code = "security.approve_staff_access"
+    approve = False
+
+    def post(self, request, pk):
+        form = StaffAccessDecisionForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "La observación supera el límite permitido.")
+            return redirect("security_center:staff_access_requests")
+        try:
+            decide_staff_access(
+                access_request_id=pk,
+                actor=request.user,
+                approve=self.approve,
+                note=form.cleaned_data["note"],
+                actor_2fa_verified=bool(request.session.get("vinova_2fa_verified")),
+            )
+        except (PermissionDenied, ValidationError, StaffAccessRequest.DoesNotExist) as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Solicitud aprobada temporalmente." if self.approve else "Solicitud rechazada.")
+        return redirect("security_center:staff_access_requests")
+
+
+class ApproveStaffAccessView(StaffAccessDecisionView):
+    approve = True
+
+
+class RejectStaffAccessView(StaffAccessDecisionView):
+    approve = False
+
+
+class RevokeStaffAccessView(PermissionCodeRequiredMixin, View):
+    permission_code = "security.approve_staff_access"
+
+    def post(self, request, pk):
+        try:
+            revoke_staff_access(
+                access_request_id=pk,
+                actor=request.user,
+                actor_2fa_verified=bool(request.session.get("vinova_2fa_verified")),
+            )
+        except (PermissionDenied, ValidationError, StaffAccessRequest.DoesNotExist) as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Aprobación excepcional revocada.")
+        return redirect("security_center:staff_access_requests")
 
 
 class TwoFactorSetupView(LoginRequiredMixin, FormView):

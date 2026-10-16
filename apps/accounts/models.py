@@ -392,6 +392,10 @@ class User(AbstractUser):
         return self.has_perm_code("security.manage")
 
     @property
+    def can_approve_staff_access(self):
+        return self.has_perm_code("security.approve_staff_access")
+
+    @property
     def can_view_integrations(self):
         return self.has_perm_code("integrations.view") or self.has_perm_code("integrations.manage")
 

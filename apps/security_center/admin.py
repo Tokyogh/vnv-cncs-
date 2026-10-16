@@ -1,7 +1,7 @@
 """Django admin registrations for the security center domain."""
 
 from django.contrib import admin
-from apps.security_center.models import ActiveSession, PasswordHistory, SecurityPolicy, UserSecurityProfile
+from apps.security_center.models import ActiveSession, PasswordHistory, SecurityPolicy, StaffAccessRequest, UserSecurityProfile
 
 @admin.register(SecurityPolicy)
 class SecurityPolicyAdmin(admin.ModelAdmin):
@@ -26,3 +26,15 @@ class ActiveSessionAdmin(admin.ModelAdmin):
 class PasswordHistoryAdmin(admin.ModelAdmin):
     list_display = ("user", "created_at")
     readonly_fields = ("encoded_password",)
+
+
+@admin.register(StaffAccessRequest)
+class StaffAccessRequestAdmin(admin.ModelAdmin):
+    list_display = ("user", "status", "created_at", "access_expires_at", "decided_by")
+    list_filter = ("status",)
+    search_fields = ("user__username", "user__email")
+    readonly_fields = (
+        "user", "session_reference", "ip_hash", "user_agent_hash", "risk_reasons",
+        "status", "request_expires_at", "access_expires_at", "decided_by", "decided_at",
+        "decision_note", "created_at", "updated_at",
+    )

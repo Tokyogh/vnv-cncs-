@@ -6,24 +6,23 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F7 — cookies y sesiones completado. Próxima fase: F8, acceso Staff adaptativo.
+F8 — acceso Staff adaptativo completado. Próxima fase: F9, consentimiento de cookies.
 
 ## Último bloque completado
 
-- Producción utiliza cookies `__Host-`, cierre al terminar el navegador y máximo absoluto configurable.
-- Login, cambio/reset de contraseña, inactividad, revocación y tracking de sesiones tienen un ciclo coherente y probado.
-- HTMX no evalúa scripts ni guarda HTML histórico; logout limpia navegación y filtros internos del almacenamiento local.
+- La política Staff ofrece `off`, monitoreo y aplicación estricta; permanece `off` después de migrar.
+- El acceso fuera de red exige 2FA y aprobación temporal de otra cuenta global de rango superior.
+- Solicitudes, decisiones, expiración, revocación, APIs y recuperación de consola quedan acotadas y auditadas.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/07-cookies-sesiones.md`.
-- Regresión focal F7: 90 pruebas aprobadas.
-- Regresión amplia F7: 1.883 pruebas aprobadas y 1 omisión declarada.
-- Settings de producción se cargaron en proceso aislado mediante la suite.
+- `docs/seguridad-avanzada/08-acceso-staff-adaptativo.md`.
+- 15 regresiones F8, 938 pruebas integradas de seguridad/cuentas y 25 focales posteriores aprobadas.
+- Migración F8 aplicada en PostgreSQL local; permiso único y modo `off` verificados.
 
 ## Pruebas pendientes
 
-- Suite integral, E2E, PostgreSQL/concurrencia, consentimiento y acceso Staff en F16.
+- Suite integral, E2E, PostgreSQL/concurrencia y consentimiento en F16.
 
 ## Bloqueos
 
@@ -41,11 +40,12 @@ F7 — cookies y sesiones completado. Próxima fase: F8, acceso Staff adaptativo
 - `d5c21db`: matriz ASVS F4.
 - `4c724bd`: validación contextual F5.
 - `b9cb7bf`: hardening de aplicación F6.
-- F7: cookies y sesiones (hash pendiente hasta crear el commit).
+- `ee71582`: cookies y sesiones F7.
+- F8: acceso Staff adaptativo (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Diseñar F8 sobre login, 2FA, RBAC y sesiones existentes; mantener la política adaptativa desactivada hasta tener recuperación segura.
+Inventariar tecnologías opcionales y completar F9 sin cargar proveedores sujetos a consentimiento antes de la decisión.
 
 ## Historial compacto
 
@@ -57,3 +57,4 @@ Diseñar F8 sobre login, 2FA, RBAC y sesiones existentes; mantener la política 
 - F5: validación contextual alineada en HTML, REST e importaciones; 21 regresiones nuevas y suites afectadas verdes.
 - F6: DNS fijado para webhooks, límite 2FA, política de contraseñas alineada y CSP con nonces; proveedores externos permanecen como gates.
 - F7: cookies productivas `__Host-`, rotación/revocación de sesiones y almacenamiento del navegador inventariado y reducido.
+- F8: control Staff por red/sesión/dispositivo con aprobación temporal, 2FA, mínimo privilegio y recuperación; desactivado por defecto.

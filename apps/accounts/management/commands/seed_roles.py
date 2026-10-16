@@ -36,6 +36,7 @@ PERMISSIONS = [
     ('privacy', 'privacy.view', 'Ver protección de datos'), ('privacy', 'privacy.manage', 'Gestionar solicitudes y retención'),
     ('privacy', 'privacy.export', 'Exportar datos personales'), ('privacy', 'privacy.anonymize', 'Anonimizar datos personales'),
     ('security', 'security.view', 'Ver centro de seguridad'), ('security', 'security.manage', 'Gestionar políticas y 2FA'),
+    ('security', 'security.approve_staff_access', 'Aprobar acceso Staff excepcional'),
     ('integrations', 'integrations.view', 'Ver API, integraciones y BI'), ('integrations', 'integrations.manage', 'Gestionar clientes API y webhooks'),
     ('help', 'help.view', 'Ver centro de ayuda y capacitación'), ('help', 'help.manage', 'Gestionar contenido de ayuda'),
     ('quality', 'quality.view', 'Ver historial y resultados del QA Bot'), ('quality', 'quality.run', 'Ejecutar perfiles cerrados del QA Bot'),

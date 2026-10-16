@@ -15,6 +15,8 @@ class SecurityPolicySerializer(serializers.ModelSerializer):
             "require_digit", "require_symbol", "password_max_age_days", "password_history_count",
             "session_idle_minutes", "max_active_sessions", "login_attempts_per_ip", "login_window_minutes",
             "require_2fa_for_superusers", "require_2fa_for_admin_roles", "admin_role_level_threshold",
+            "staff_access_mode", "staff_access_approval_minutes",
+            "staff_access_request_minutes",
             "created_at", "updated_at",
         ]
         read_only_fields = fields

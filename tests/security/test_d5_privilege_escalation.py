@@ -56,6 +56,8 @@ AUTHENTICATED_ALLOWLIST = {
     "/api/v1/meta/",
     # Reto 2FA accesible con sesión; sin secreto no permite avanzar. LOW.
     "/security/2fa/challenge/",
+    # Estado propio de acceso adaptativo; no expone solicitudes ajenas ni concede permisos.
+    "/security/staff-access/",
 }
 
 
