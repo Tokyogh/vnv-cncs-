@@ -6,19 +6,19 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F3 — modelo CIA/STRIDE completado. Próxima fase: F4, matriz OWASP ASVS 5.0.0.
+F4 — matriz OWASP ASVS 5.0.0 completada. Próxima fase: F5, validación contextual exhaustiva.
 
 ## Último bloque completado
 
-- Se modelaron activos, once flujos/límites de confianza y 25 escenarios STRIDE.
-- Se priorizaron acceso Staff adaptativo, SSRF/DNS rebinding, uploads, cadena de suministro, consentimiento y restore.
-- Cada amenaza enlaza control observado, riesgo residual y fase de respuesta.
+- Se importaron los 253 requisitos oficiales L1/L2 con versión y checksum fijados.
+- Resultado conservador: 39 verificados, 134 parciales, 9 no conformes, 59 no aplicables y 12 externos.
+- Se documentaron nueve incumplimientos reales sin declarar cumplimiento global.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/03-modelo-amenazas.md`.
-- Código y pruebas de autenticación, RBAC, API, storage, auditoría, continuidad y configuración.
-- Referencias oficiales OWASP Threat Modeling, NIST SSDF y OWASP SAMM.
+- `docs/seguridad-avanzada/04-matriz-asvs.md`.
+- `docs/seguridad-avanzada/04-matriz-asvs-5.0.0.csv`.
+- `scripts/generate_asvs_matrix.py` con tag/checksum oficial.
 
 ## Pruebas pendientes
 
@@ -37,11 +37,12 @@ F3 — modelo CIA/STRIDE completado. Próxima fase: F4, matriz OWASP ASVS 5.0.0.
 - `94eb906`: checkpoint F0.
 - `c3de717`: auditoría incremental F1.
 - `54a3942`: cierre de brechas funcionales F2.
-- F3: modelo de amenazas (hash pendiente hasta crear el commit).
+- `d5b3c68`: modelo de amenazas F3.
+- F4: matriz ASVS (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Importar los 253 requisitos ASVS 5.0.0 de niveles 1 y 2, registrar aplicabilidad/estado/evidencia sin declarar cumplimiento global y priorizar brechas.
+Inventariar validadores y entradas por tipo, corregir brechas reproducibles de nombres, identificadores, teléfonos, placas, precios, kilometraje, coordenadas, URLs, archivos e imports, y añadir límites positivos/negativos.
 
 ## Historial compacto
 
@@ -49,3 +50,4 @@ Importar los 253 requisitos ASVS 5.0.0 de niveles 1 y 2, registrar aplicabilidad
 - F1: cuatro brechas funcionales confirmadas y recorrido de corrección definido.
 - F2: sedes enriquecidas y catálogo público seguro implementados con 30 regresiones verdes.
 - F3: modelo CIA/STRIDE documentado con 25 riesgos y acciones priorizadas.
+- F4: 253 requisitos ASVS L1/L2 trazados con estado inicial conservador.
