@@ -6,20 +6,19 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F2 — brechas funcionales prioritarias cerradas. Próxima fase: F3, modelo de amenazas.
+F3 — modelo CIA/STRIDE completado. Próxima fase: F4, matriz OWASP ASVS 5.0.0.
 
 ## Último bloque completado
 
-- Sedes admiten fotografía y website configurables, validados, auditados y reflejados públicamente.
-- `/repuestos/` ofrece catálogo público con filtros, paginación, modal y responsive.
-- El catálogo se controla con flag ON/OFF y no expone cantidades, reservas, mínimos, costos ni ubicaciones.
-- Las 30 regresiones completas de `branches` e `inventory` están verdes.
+- Se modelaron activos, once flujos/límites de confianza y 25 escenarios STRIDE.
+- Se priorizaron acceso Staff adaptativo, SSRF/DNS rebinding, uploads, cadena de suministro, consentimiento y restore.
+- Cada amenaza enlaza control observado, riesgo residual y fase de respuesta.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/02-cierre-brechas-funcionales.md`.
-- Migración `branches.0004_branch_photo_branch_website_url`.
-- Pruebas públicas de sedes y catálogo de inventario.
+- `docs/seguridad-avanzada/03-modelo-amenazas.md`.
+- Código y pruebas de autenticación, RBAC, API, storage, auditoría, continuidad y configuración.
+- Referencias oficiales OWASP Threat Modeling, NIST SSDF y OWASP SAMM.
 
 ## Pruebas pendientes
 
@@ -37,14 +36,16 @@ F2 — brechas funcionales prioritarias cerradas. Próxima fase: F3, modelo de a
 - `9f04aaf`: cierre integral B12, punto de partida.
 - `94eb906`: checkpoint F0.
 - `c3de717`: auditoría incremental F1.
-- F2: cierre de brechas funcionales (hash pendiente hasta crear el commit).
+- `54a3942`: cierre de brechas funcionales F2.
+- F3: modelo de amenazas (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Construir el modelo STRIDE/CIA de activos críticos y enlazar controles existentes, amenazas, pruebas y riesgos residuales.
+Importar los 253 requisitos ASVS 5.0.0 de niveles 1 y 2, registrar aplicabilidad/estado/evidencia sin declarar cumplimiento global y priorizar brechas.
 
 ## Historial compacto
 
 - F0: continuidad verificada; no se repite la auditoría B0–B12.
 - F1: cuatro brechas funcionales confirmadas y recorrido de corrección definido.
 - F2: sedes enriquecidas y catálogo público seguro implementados con 30 regresiones verdes.
+- F3: modelo CIA/STRIDE documentado con 25 riesgos y acciones priorizadas.
