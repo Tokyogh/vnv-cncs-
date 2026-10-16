@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from django.conf import settings
 from django.test import override_settings
 
 from apps.accounts.models import PermissionCode, Role, UserRole
@@ -54,6 +55,8 @@ def test_lead_consent_is_captured():
     consent = ConsentRecord.objects.get(lead=lead)
     assert consent.status == ConsentRecord.Status.GRANTED
     assert consent.subject_email == "carlos@example.com"
+    assert consent.notice_version == settings.VINOVA_PRIVACY_NOTICE_VERSION
+    assert consent.evidence["notice_version"] == settings.VINOVA_PRIVACY_NOTICE_VERSION
 
 
 def test_customer_export_is_private_and_hashed(tmp_path, django_user_model):

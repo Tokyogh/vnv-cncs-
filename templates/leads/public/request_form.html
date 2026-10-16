@@ -64,12 +64,12 @@
       {{ form.website }}
       {% for field in form.visible_fields %}
         <label class="form-field {% if field.name == 'message' or field.name == 'consent_data_processing' %}span-2{% endif %} {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %}">
-          <span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          <span>{% if field.name == 'consent_data_processing' %}Autorizo el tratamiento de mis datos para responder esta solicitud comercial, conforme a la <a href="{% url 'privacy_public:privacy_policy' %}" target="_blank" rel="noopener">política de privacidad</a>.{% else %}{{ field.label }}{% endif %}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
         </label>
       {% endfor %}
       <div class="form-actions span-2"><button class="btn btn-primary">Enviar solicitud</button><a class="btn btn-light" href="{% url 'vehicles:catalog' %}">Ver vehículos</a></div>
     </form>
-    <p class="privacy-note"><strong>Privacidad</strong> Guardamos la aceptación del tratamiento de datos y protegemos tu información dentro del área interna.</p>
+    <p class="privacy-note"><strong>Privacidad</strong> Registramos la versión del aviso y la autorización necesaria para responder esta solicitud. No autoriza marketing independiente.</p>
   </article>
 
   <aside class="contact-aside">

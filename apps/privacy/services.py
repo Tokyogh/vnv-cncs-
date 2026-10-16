@@ -41,14 +41,19 @@ def register_lead_consent(lead) -> ConsentRecord | None:
         defaults={
             "customer": lead.customer,
             "status": ConsentRecord.Status.GRANTED,
-            "notice_version": "privacy-v1",
+            "notice_version": settings.VINOVA_PRIVACY_NOTICE_VERSION,
             "lawful_basis": "consentimiento",
             "source": lead.source,
             "subject_name": lead.full_name,
             "subject_email": lead.email,
             "accepted_at": lead.consent_at or lead.created_at or timezone.now(),
             "ip_hash": lead.ip_hash,
-            "evidence": {"lead_code": lead.code, "source_url": lead.source_url, "consent_flag": True},
+            "evidence": {
+                "lead_code": lead.code,
+                "source_url": lead.source_url,
+                "consent_flag": True,
+                "notice_version": settings.VINOVA_PRIVACY_NOTICE_VERSION,
+            },
         },
     )
     return consent

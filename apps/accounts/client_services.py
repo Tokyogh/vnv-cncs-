@@ -6,6 +6,7 @@ import hashlib
 import secrets
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
@@ -152,7 +153,14 @@ def create_client_registration(*, cleaned_data: dict):
         action="accounts.client_registration.create",
         target=customer,
         customer=customer,
-        after={"user": user.pk, "invitation": invitation.pk},
+        after={
+            "user": user.pk,
+            "invitation": invitation.pk,
+            "terms_accepted": bool(cleaned_data.get("accept_terms")),
+            "terms_version": settings.VINOVA_TERMS_VERSION,
+            "privacy_notice_acknowledged": bool(cleaned_data.get("privacy_acknowledgement")),
+            "privacy_notice_version": settings.VINOVA_PRIVACY_NOTICE_VERSION,
+        },
         is_sensitive=True,
     )
     return invitation, raw_token

@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import ClientInvitation, PermissionCode, Role, UserRole
+from apps.audit.models import AuditLog
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
@@ -53,6 +54,7 @@ def registration_payload(email="nuevo@example.com"):
         "password1": STRONG_PASSWORD,
         "password2": STRONG_PASSWORD,
         "accept_terms": "on",
+        "privacy_acknowledgement": "on",
     }
 
 
@@ -81,6 +83,11 @@ def test_registration_creates_new_inactive_customer_account_and_single_use_activ
     assert not user.has_perm_code("portal.access")
     invitation = ClientInvitation.objects.get(customer=customer)
     assert invitation.kind == ClientInvitation.Kind.REGISTRATION_ACTIVATION
+    registration_audit = AuditLog.objects.get(action="accounts.client_registration.create")
+    assert registration_audit.after["terms_accepted"] is True
+    assert registration_audit.after["privacy_notice_acknowledged"] is True
+    assert registration_audit.after["terms_version"].startswith("draft-")
+    assert registration_audit.after["privacy_notice_version"].startswith("draft-")
     assert len(mail.outbox) == 1
     activation_path = re.search(r"https?://[^/]+(/accounts/invitacion/[^\s]+)", mail.outbox[0].body).group(1)
 
@@ -111,6 +118,25 @@ def test_registration_never_auto_links_existing_customer_by_email(client, client
     assert existing.account_id is None
     assert not User.objects.filter(email="existente@example.com").exists()
     assert len(mail.outbox) == 0
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("field", ["accept_terms", "privacy_acknowledgement"])
+def test_registration_requires_separate_terms_and_privacy_acknowledgement(
+    client, client_access_context, field
+):
+    public_settings, _ = client_access_context
+    public_settings.allow_client_registration = True
+    public_settings.save(update_fields=["allow_client_registration"])
+    payload = registration_payload()
+    payload.pop(field)
+
+    response = client.post(reverse("accounts:client_registration"), payload)
+
+    assert response.status_code == 200
+    assert field in response.context["form"].errors
+    assert not User.objects.filter(email="nuevo@example.com").exists()
+    assert not AuditLog.objects.filter(action="accounts.client_registration.create").exists()
 
 
 @pytest.mark.django_db

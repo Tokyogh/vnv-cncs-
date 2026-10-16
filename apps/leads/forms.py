@@ -33,7 +33,7 @@ class PublicLeadForm(forms.ModelForm):
     website = forms.CharField(required=False, widget=forms.HiddenInput(), label="No completar")
     consent_data_processing = forms.BooleanField(
         required=True,
-        label="Acepto el tratamiento de mis datos para recibir atención comercial.",
+        label="Autorizo el tratamiento de mis datos para responder esta solicitud comercial.",
     )
 
     class Meta:

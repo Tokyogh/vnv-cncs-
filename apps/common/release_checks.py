@@ -31,6 +31,8 @@ CRITICAL_ROUTES = {
     "vehicles:catalog": "/vehicles/",
     "leads:public_request": "/leads/request/",
     "privacy_public:cookie_settings": "/privacy/cookies/",
+    "privacy_public:privacy_policy": "/privacy/policy/",
+    "privacy_public:terms": "/privacy/terms/",
     "privacy_public:request": "/privacy/request/",
     "vehicles_internal:list": "/dashboard/vehicles/",
     "customers_internal:list": "/dashboard/customers/",

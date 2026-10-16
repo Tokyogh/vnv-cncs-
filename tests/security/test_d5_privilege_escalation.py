@@ -38,8 +38,12 @@ AUTHENTICATED_ALLOWLIST = {
     # Vistas públicas (también accesibles sin sesión).
     "/leads/request/",
     "/privacy/cookies/",
+    "/privacy/cookie-policy/",
+    "/privacy/legal-notice/",
+    "/privacy/policy/",
     "/privacy/request/",
     "/privacy/request/thanks/",
+    "/privacy/terms/",
     "/vehicles/",
     "/repuestos/",
     "/instituciones/",

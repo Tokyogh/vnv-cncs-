@@ -6,19 +6,20 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F9 — consentimiento de cookies completado. Próxima fase: F10, privacidad y documentos legales.
+F10 — privacidad y documentos legales completados técnicamente. Próxima fase: F11, dependencias y cadena de suministro.
 
 ## Último bloque completado
 
-- El aviso ofrece aceptar, rechazar y configurar categorías opcionales sin selección premarcada.
-- Analítica, preferencias locales y mapas externos permanecen apagados hasta una decisión afirmativa específica.
-- La elección es firmada, mínima, revocable y protegida con `HttpOnly`, `SameSite=Lax` y nombre `__Host-` en producción.
+- Cuatro documentos legales públicos quedan marcados como borradores versionados y con datos desconocidos pendientes.
+- Registro de tratamientos, proveedores, transferencias, retención, derechos e incidentes documentado desde comportamiento real.
+- Aceptación contractual, lectura de privacidad y consentimientos opcionales quedan separados y trazables.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/09-consentimiento-cookies.md`.
-- 44 pruebas focales F9 y 2.080 pruebas integradas aprobadas; 6 omisiones clasificadas.
-- Repetición de seguridad/release: 851 aprobadas. Django check, drift, Ruff, compileall y sintaxis JavaScript aprobados.
+- `docs/seguridad-avanzada/10-privacidad-documentos-legales.md`.
+- `docs/seguridad-avanzada/10-registro-tratamientos.md` y `10-procedimientos-privacidad.md`.
+- 865 pruebas focales y 2.116 pruebas integradas aprobadas; 5 omisiones clasificadas.
+- Django check, drift, Ruff y compileall aprobados; PostgreSQL local se valida antes del commit.
 
 ## Pruebas pendientes
 
@@ -42,11 +43,12 @@ F9 — consentimiento de cookies completado. Próxima fase: F10, privacidad y do
 - `b9cb7bf`: hardening de aplicación F6.
 - `ee71582`: cookies y sesiones F7.
 - `223f090`: acceso Staff adaptativo.
-- F9: consentimiento granular y bloqueo previo de tecnologías opcionales (hash pendiente hasta crear el commit).
+- `b978c20`: consentimiento granular y bloqueo previo de tecnologías opcionales.
+- F10: privacidad y borradores legales (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Completar F10 con inventario de tratamientos, proveedores, retención y documentos legales sin inventar datos empresariales.
+Ejecutar F11 con inventario reproducible, escáneres disponibles, SBOM y priorización contextual sin actualizaciones indiscriminadas.
 
 ## Historial compacto
 
@@ -60,3 +62,4 @@ Completar F10 con inventario de tratamientos, proveedores, retención y document
 - F7: cookies productivas `__Host-`, rotación/revocación de sesiones y almacenamiento del navegador inventariado y reducido.
 - F8: control Staff por red/sesión/dispositivo con aprobación temporal, 2FA, mínimo privilegio y recuperación; desactivado por defecto.
 - F9: consentimiento granular firmado; preferencias, analítica y mapa externo quedan apagados por defecto y son revocables.
+- F10: borradores legales, registro de tratamientos y procedimientos de derechos/incidentes integrados sin declarar cumplimiento definitivo.

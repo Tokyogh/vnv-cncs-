@@ -51,7 +51,11 @@ class ClientRegistrationForm(forms.Form):
     phone = forms.CharField(label="Teléfono", max_length=30, required=False, validators=[validate_phone_number], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel", "inputmode": "tel"}))
     password1 = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
     password2 = forms.CharField(label="Confirmar contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
-    accept_terms = forms.BooleanField(label="Acepto los términos y el tratamiento de mis datos")
+    accept_terms = forms.BooleanField(label="Acepto los términos y condiciones del portal")
+    privacy_acknowledgement = forms.BooleanField(
+        label="Confirmo que leí el aviso de privacidad",
+        help_text="Esta confirmación no autoriza marketing ni tecnologías opcionales.",
+    )
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()

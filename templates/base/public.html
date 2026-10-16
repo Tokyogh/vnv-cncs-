@@ -77,7 +77,7 @@
     </div>
     <div>
       <span>{% if vinova_public_settings.public_phone %}{{ vinova_public_settings.public_phone }} · {% endif %}{% if vinova_public_settings.public_email %}{{ vinova_public_settings.public_email }}{% else %}Catálogo · Cotización · Sucursales · Postventa{% endif %}</span>
-      <small>El área administrativa está protegida por permisos internos. · <a href="{% url 'privacy_public:request' %}">Solicitudes de datos</a> · <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a></small>
+      <small>El área administrativa está protegida por permisos internos. · <a href="{% url 'privacy_public:privacy_policy' %}">Privacidad</a> · <a href="{% url 'privacy_public:cookie_policy' %}">Cookies</a> · <a href="{% url 'privacy_public:terms' %}">Términos</a> · <a href="{% url 'privacy_public:legal_notice' %}">Aviso legal</a> · <a href="{% url 'privacy_public:request' %}">Solicitudes de datos</a> · <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a></small>
     </div>
   </footer>
   <div id="modal-root" aria-live="polite"></div>
