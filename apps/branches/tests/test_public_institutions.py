@@ -1,10 +1,13 @@
 """Regression coverage for public institutions in the branches domain."""
 
 from decimal import Decimal
+from io import BytesIO
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
+from PIL import Image
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.audit.models import AuditLog
@@ -15,6 +18,14 @@ from apps.companies.models import Company
 
 
 pytestmark = pytest.mark.django_db
+
+
+def make_test_image(name="sede.webp"):
+    """ES: Genera imagen sintética válida. EN: Builds a valid synthetic image."""
+
+    buffer = BytesIO()
+    Image.new("RGB", (24, 16), color=(32, 126, 196)).save(buffer, format="WEBP")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/webp")
 
 
 @pytest.fixture
@@ -72,6 +83,7 @@ def branch_payload(company, **overrides):
         "email": "institucion-e2e@example.com",
         "description": "Sede sintética para verificar el flujo de publicación.",
         "opening_hours": "Lunes a viernes: 09h00 - 17h00",
+        "website_url": "https://sede.example.com/informacion",
         "latitude": "-0.180653",
         "longitude": "-78.467834",
         "services_text": "Información de convenios\nAsesoría",
@@ -181,6 +193,7 @@ def test_branch_form_normalizes_public_services_without_changing_access_flags(in
             "email": "sede@example.com",
             "description": "Atención segura",
             "opening_hours": "09h00 - 17h00",
+            "website_url": "https://sede.example.com",
             "latitude": "-2.900128",
             "longitude": "-79.005896",
             "services_text": "Atención, Garantías\nAtención; Repuestos",
@@ -194,6 +207,14 @@ def test_branch_form_normalizes_public_services_without_changing_access_flags(in
     assert branch.services == ["Atención", "Garantías", "Repuestos"]
     assert branch.is_public is True
     assert branch.is_active is True
+    assert branch.website_url == "https://sede.example.com"
+
+
+def test_branch_form_rejects_unsafe_website_scheme(institution_company):
+    form = BranchForm(data=branch_payload(institution_company, website_url="javascript:alert(1)"))
+
+    assert form.is_valid() is False
+    assert "website_url" in form.errors
 
 
 def test_inactive_company_hides_its_otherwise_public_branch(client):
@@ -231,27 +252,40 @@ def test_authorized_branch_management_publishes_updates_and_deactivates_audited_
     client,
     institution_company,
     global_branch_manager,
+    settings,
+    tmp_path,
 ):
+    settings.MEDIA_ROOT = tmp_path
     client.force_login(global_branch_manager)
 
     create_form = client.get(reverse("branches:create"))
     assert create_form.status_code == 200
     assert b'name="latitude"' in create_form.content
     assert b'name="services_text"' in create_form.content
+    assert b'name="photo"' in create_form.content
+    assert b'name="website_url"' in create_form.content
 
-    created = client.post(reverse("branches:create"), branch_payload(institution_company))
+    create_values = branch_payload(institution_company)
+    create_values["photo"] = make_test_image()
+    created = client.post(reverse("branches:create"), create_values)
     branch = Branch.objects.get(code="INST-E2E")
     assert created.status_code == 302
     assert created.url == reverse("branches:detail", kwargs={"pk": branch.pk})
     assert branch.services == ["Información de convenios", "Asesoría"]
+    assert branch.photo.name.startswith("branches/photos/")
+    assert branch.website_url == "https://sede.example.com/informacion"
     creation_log = AuditLog.objects.get(action="branches.branch.create", object_id=str(branch.pk))
     assert creation_log.after["latitude"] == "-0.180653"
     assert creation_log.after["is_public"] is True
+    assert creation_log.after["photo"] == branch.photo.name
+    assert creation_log.after["website_url"] == "https://sede.example.com/informacion"
 
     published = client.get(reverse("institutions:list"))
     assert published.status_code == 200
     assert b"Instituci\xc3\xb3n E2E Quito" in published.content
     assert b'data-lat="-0.180653"' in published.content
+    assert branch.photo.url.encode() in published.content
+    assert b'href="https://sede.example.com/informacion"' in published.content
 
     update_values = branch_payload(
         institution_company,
@@ -259,15 +293,19 @@ def test_authorized_branch_management_publishes_updates_and_deactivates_audited_
         latitude="-0.181000",
         longitude="-78.468000",
         services_text="Asesoría\nBeneficios afiliados",
+        website_url="https://sede.example.com/contacto",
     )
     updated = client.post(reverse("branches:update", kwargs={"pk": branch.pk}), update_values)
     assert updated.status_code == 302
     branch.refresh_from_db()
     assert str(branch.latitude) == "-0.181000"
     assert branch.services == ["Asesoría", "Beneficios afiliados"]
+    assert branch.website_url == "https://sede.example.com/contacto"
     update_log = AuditLog.objects.filter(action="branches.branch.update", object_id=str(branch.pk)).latest("occurred_at")
     assert update_log.before["latitude"] == "-0.180653"
     assert update_log.after["latitude"] == "-0.181000"
+    assert update_log.before["website_url"] == "https://sede.example.com/informacion"
+    assert update_log.after["website_url"] == "https://sede.example.com/contacto"
 
     republished = client.get(reverse("institutions:list"))
     assert b"Direcci\xc3\xb3n sint\xc3\xa9tica E2E actualizada" in republished.content

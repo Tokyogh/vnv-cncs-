@@ -1,4 +1,7 @@
-"""Transactional business services for the branches domain."""
+"""Servicios transaccionales y auditables del dominio de sedes.
+
+Transactional and auditable business services for the branches domain.
+"""
 
 from django.db import transaction
 from apps.audit.services import audit_log
@@ -19,6 +22,8 @@ def _branch_audit_snapshot(branch):
         "description": branch.description,
         "opening_hours": branch.opening_hours,
         "services": branch.public_services,
+        "photo": branch.photo.name if branch.photo else "",
+        "website_url": branch.website_url,
         "latitude": str(branch.latitude) if branch.latitude is not None else None,
         "longitude": str(branch.longitude) if branch.longitude is not None else None,
         "is_active": branch.is_active,

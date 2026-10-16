@@ -1,11 +1,15 @@
-"""Persistent domain models and database constraints for the branches domain."""
+"""Modelos persistentes y restricciones del dominio de sedes.
+
+Persistent models and database constraints for the branches domain.
+"""
 
 import re
 
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models
 
 from apps.common.models import TimeStampedModel
+from apps.common.validators import validate_upload_extension, validate_upload_size
 
 
 class Branch(TimeStampedModel):
@@ -28,6 +32,17 @@ class Branch(TimeStampedModel):
     description = models.TextField(blank=True)
     opening_hours = models.CharField(max_length=180, blank=True)
     services = models.JSONField(default=list, blank=True)
+    photo = models.ImageField(
+        upload_to="branches/photos/",
+        blank=True,
+        null=True,
+        validators=[validate_upload_extension, validate_upload_size],
+    )
+    website_url = models.URLField(
+        max_length=500,
+        blank=True,
+        validators=[URLValidator(schemes=["http", "https"])],
+    )
     latitude = models.DecimalField(
         max_digits=9,
         decimal_places=6,

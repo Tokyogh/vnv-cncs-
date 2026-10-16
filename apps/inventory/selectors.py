@@ -5,7 +5,13 @@ from __future__ import annotations
 from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Sum
 
 from apps.accounts.scopes import accessible_branch_ids
-from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
+from apps.inventory.models import (
+    PUBLIC_CATALOG_ITEM_TYPES,
+    BranchStock,
+    InventoryCategory,
+    InventoryItem,
+    StockMovement,
+)
 
 INVENTORY_SCOPE_PERMISSIONS = ("inventory.view", "inventory.manage_stock")
 
@@ -62,6 +68,65 @@ def inventory_item_queryset(*, user, query: str = "", status: str = "", item_typ
 
 def active_categories_queryset():
     return InventoryCategory.objects.filter(is_active=True).select_related("parent").order_by("name")
+
+
+def public_inventory_categories_queryset():
+    """ES: Categorías con artículos publicados. EN: Categories with published items."""
+
+    return (
+        InventoryCategory.objects.filter(
+            is_active=True,
+            items__is_deleted=False,
+            items__status=InventoryItem.Status.ACTIVE,
+            items__is_public=True,
+            items__item_type__in=PUBLIC_CATALOG_ITEM_TYPES,
+        )
+        .distinct()
+        .order_by("name")
+    )
+
+
+def public_inventory_item_queryset(*, query: str = "", category_slug: str = "", item_type: str = "", sort: str = ""):
+    """ES: Proyecta solo información publicable. EN: Projects only publishable information."""
+
+    public_stock = (
+        BranchStock.objects.filter(
+            quantity__gt=F("reserved_quantity"),
+            branch__is_active=True,
+            branch__is_public=True,
+            branch__company__is_active=True,
+        )
+        .select_related("branch")
+        .only("id", "item_id", "branch__id", "branch__name", "branch__city")
+        .order_by("branch__name")
+    )
+    queryset = (
+        InventoryItem.objects.filter(
+            is_deleted=False,
+            status=InventoryItem.Status.ACTIVE,
+            is_public=True,
+            item_type__in=PUBLIC_CATALOG_ITEM_TYPES,
+        )
+        .select_related("category")
+        .prefetch_related(Prefetch("stock_records", queryset=public_stock, to_attr="public_stock_records"))
+    )
+    if query:
+        queryset = queryset.filter(
+            Q(name__icontains=query)
+            | Q(sku__icontains=query)
+            | Q(description__icontains=query)
+            | Q(category__name__icontains=query)
+        )
+    if category_slug:
+        queryset = queryset.filter(category__slug=category_slug)
+    if item_type:
+        queryset = queryset.filter(item_type=item_type)
+    ordering = {
+        "name": ("name", "pk"),
+        "price_asc": ("price", "name", "pk"),
+        "price_desc": ("-price", "name", "pk"),
+    }.get(sort, ("-updated_at", "-pk"))
+    return queryset.order_by(*ordering)
 
 
 def inventory_item_detail_queryset(user):

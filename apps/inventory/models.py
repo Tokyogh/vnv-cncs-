@@ -90,6 +90,19 @@ class InventoryItem(TimeStampedModel, SoftDeleteModel):
         return self.stock_records.filter(quantity__lte=models.F("minimum_stock"), minimum_stock__gt=0).exists()
 
 
+# ES: El catálogo público se limita a bienes físicos; servicios y mantenimiento
+# permanecen en los flujos internos hasta que exista una política comercial.
+# EN: The public catalog is limited to physical goods; services and maintenance
+# stay internal until a commercial publication policy exists.
+PUBLIC_CATALOG_ITEM_TYPES = (
+    InventoryItem.ItemType.OIL,
+    InventoryItem.ItemType.FILTER,
+    InventoryItem.ItemType.SPARE_PART,
+    InventoryItem.ItemType.ACCESSORY,
+    InventoryItem.ItemType.OTHER,
+)
+
+
 class BranchStock(TimeStampedModel):
     item = models.ForeignKey(InventoryItem, on_delete=models.CASCADE, related_name="stock_records")
     branch = models.ForeignKey("branches.Branch", on_delete=models.CASCADE, related_name="inventory_stock")

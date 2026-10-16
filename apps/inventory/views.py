@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
@@ -16,6 +18,7 @@ from apps.inventory.forms import (
     InventoryCategoryForm,
     InventoryItemForm,
     InventoryItemSearchForm,
+    PublicInventoryCatalogFilterForm,
     StockMovementForm,
     StockTransferForm,
 )
@@ -26,6 +29,8 @@ from apps.inventory.selectors import (
     inventory_item_queryset,
     inventory_metrics,
     low_stock_queryset,
+    public_inventory_categories_queryset,
+    public_inventory_item_queryset,
     stock_by_branch_queryset,
     stock_movements_queryset,
 )
@@ -36,9 +41,47 @@ from apps.inventory.services import (
     create_inventory_item,
     record_stock_movement,
     transfer_stock,
-    update_minimum_stock,
     update_inventory_item,
+    update_minimum_stock,
 )
+
+
+class PublicInventoryCatalogView(ListView):
+    """ES: Catálogo público seguro. EN: Safe public inventory catalog."""
+
+    template_name = "inventory/public/catalog.html"
+    context_object_name = "items"
+    paginate_by = 12
+
+    def dispatch(self, request, *args, **kwargs):
+        if not settings.VINOVA_PUBLIC_PARTS_CATALOG_ENABLED:
+            raise Http404("El catálogo público de repuestos está deshabilitado.")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        self.public_categories = list(public_inventory_categories_queryset())
+        self.filter_form = PublicInventoryCatalogFilterForm(
+            self.request.GET or None,
+            categories=self.public_categories,
+        )
+        if self.filter_form.is_bound and not self.filter_form.is_valid():
+            return InventoryItem.objects.none()
+        values = self.filter_form.cleaned_data if self.filter_form.is_bound else {}
+        return public_inventory_item_queryset(
+            query=values.get("q", ""),
+            category_slug=values.get("category", ""),
+            item_type=values.get("item_type", ""),
+            sort=values.get("sort", ""),
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["filter_form"] = self.filter_form
+        context["public_categories"] = self.public_categories
+        context["has_active_filters"] = any(
+            self.request.GET.get(key, "").strip() for key in ("q", "category", "item_type", "sort")
+        )
+        return context
 
 
 class InventoryPermissionMixin(PermissionCodeRequiredMixin):

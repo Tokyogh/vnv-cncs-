@@ -1,4 +1,7 @@
-"""REST serializers and API validation for the branches domain."""
+"""Serializadores REST y validación API para sedes.
+
+REST serializers and API validation for the branches domain.
+"""
 
 from rest_framework import serializers
 from apps.branches.models import Branch
@@ -26,6 +29,8 @@ class BranchSerializer(serializers.ModelSerializer):
             "description",
             "opening_hours",
             "services",
+            "photo",
+            "website_url",
             "latitude",
             "longitude",
             "is_public",

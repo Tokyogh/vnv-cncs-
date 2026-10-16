@@ -1,4 +1,5 @@
-{# VINOVA template: renders branch detail for branches; authorization remains server-side. #}
+{# ES: Detalle administrativo de una sede y su configuración pública. #}
+{# EN: Administrative branch detail and its public configuration. #}
 
 {% extends 'base/base.html' %}
 {% block title %}{{ branch.name }} | Vinova Pro{% endblock %}
@@ -20,6 +21,8 @@
       <div><dt>Visible público</dt><dd>{% if branch.is_public %}Sí{% else %}No{% endif %}</dd></div>
       <div><dt>Estado</dt><dd>{% if branch.is_active %}Activa{% else %}Inactiva{% endif %}</dd></div>
       <div><dt>Horario público</dt><dd>{{ branch.opening_hours|default:'No definido' }}</dd></div>
+      <div><dt>Sitio web</dt><dd>{% if branch.website_url %}<a href="{{ branch.website_url }}" target="_blank" rel="noopener noreferrer">Abrir sitio oficial</a>{% else %}No definido{% endif %}</dd></div>
+      <div><dt>Fotografía</dt><dd>{% if branch.photo %}Configurada{% else %}No definida{% endif %}</dd></div>
       <div><dt>Coordenadas</dt><dd>{% if branch.has_map_coordinates %}{{ branch.latitude }}, {{ branch.longitude }}{% else %}No verificadas{% endif %}</dd></div>
     </dl>
   </article>

@@ -27,6 +27,9 @@ def optional_modules_context(request):
                 and user.has_perm_code("portal.access")
             ),
         },
+        "public_modules": {
+            "parts_catalog": bool(settings.VINOVA_PUBLIC_PARTS_CATALOG_ENABLED),
+        },
     }
 
 

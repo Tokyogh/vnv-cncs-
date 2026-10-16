@@ -7,7 +7,13 @@ from django.utils.text import slugify
 
 from apps.accounts.scopes import accessible_branches_queryset
 from apps.branches.models import Branch
-from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
+from apps.inventory.models import (
+    PUBLIC_CATALOG_ITEM_TYPES,
+    BranchStock,
+    InventoryCategory,
+    InventoryItem,
+    StockMovement,
+)
 from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
 
 
@@ -30,6 +36,46 @@ class InventoryItemSearchForm(forms.Form):
         self.fields["category"].empty_label = "Todas las categorías"
         configure_accessible_filter_fields(self.fields)
         make_searchable_select(self.fields["category"], "Buscar categoría...")
+
+
+class PublicInventoryCatalogFilterForm(forms.Form):
+    """ES: Valida filtros públicos acotados. EN: Validates bounded public filters."""
+
+    q = forms.CharField(
+        required=False,
+        max_length=80,
+        label="Buscar",
+        widget=forms.SearchInput(
+            attrs={"placeholder": "Buscar repuesto, código o descripción...", "autocomplete": "off"}
+        ),
+    )
+    category = forms.ChoiceField(required=False, label="Categoría")
+    item_type = forms.ChoiceField(required=False, label="Tipo")
+    sort = forms.ChoiceField(
+        required=False,
+        label="Orden",
+        choices=[
+            ("", "Más recientes"),
+            ("name", "Nombre A–Z"),
+            ("price_asc", "Precio: menor a mayor"),
+            ("price_desc", "Precio: mayor a menor"),
+        ],
+    )
+
+    def __init__(self, *args, categories=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].choices = [("", "Todas las categorías")] + [
+            (category.slug, category.name) for category in categories
+        ]
+        type_labels = dict(InventoryItem.ItemType.choices)
+        self.fields["item_type"].choices = [("", "Todos los tipos")] + [
+            (type_code, type_labels[type_code]) for type_code in PUBLIC_CATALOG_ITEM_TYPES
+        ]
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+    def clean_q(self):
+        return (self.cleaned_data.get("q") or "").strip()
 
 
 class InventoryItemForm(forms.ModelForm):

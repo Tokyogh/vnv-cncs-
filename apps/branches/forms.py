@@ -1,4 +1,7 @@
-"""Server-side forms and input validation for the branches domain."""
+"""Formularios y validación de entradas para sedes.
+
+Server-side forms and input validation for the branches domain.
+"""
 
 from django import forms
 from apps.branches.models import Branch
@@ -19,6 +22,13 @@ class BranchSearchForm(forms.Form):
 
 
 class BranchForm(forms.ModelForm):
+    website_url = forms.URLField(
+        required=False,
+        assume_scheme="https",
+        label="Sitio web público",
+        help_text="Dirección HTTPS o HTTP completa del sitio oficial de la sede.",
+        widget=forms.URLInput(attrs={"class": "form-control", "placeholder": "https://www.ejemplo.com"}),
+    )
     services_text = forms.CharField(
         required=False,
         label="Servicios públicos",
@@ -30,7 +40,8 @@ class BranchForm(forms.ModelForm):
         model = Branch
         fields = [
             "company", "name", "code", "branch_type", "city", "province", "address",
-            "phone", "email", "description", "opening_hours", "latitude", "longitude",
+            "phone", "email", "description", "opening_hours", "photo", "website_url",
+            "latitude", "longitude",
             "is_public", "is_active",
         ]
         labels = {
@@ -45,6 +56,8 @@ class BranchForm(forms.ModelForm):
             "email": "Correo",
             "description": "Descripción pública",
             "opening_hours": "Horario de atención",
+            "photo": "Fotografía pública",
+            "website_url": "Sitio web público",
             "latitude": "Latitud",
             "longitude": "Longitud",
             "is_public": "Visible públicamente",
@@ -53,6 +66,8 @@ class BranchForm(forms.ModelForm):
         help_texts = {
             "code": "Usa un código corto y estable, por ejemplo QUITO-NORTE o GYE-CENTRO.",
             "is_public": "Solo las sedes públicas deberían mostrarse en páginas comerciales o catálogos externos.",
+            "photo": "Imagen JPG, PNG o WEBP. Se publicará únicamente cuando la sede esté activa y visible.",
+            "website_url": "Dirección HTTPS o HTTP completa del sitio oficial de la sede.",
             "latitude": "Coordenada entre -90 y 90. Déjala vacía si aún no fue verificada.",
             "longitude": "Coordenada entre -180 y 180. Déjala vacía si aún no fue verificada.",
         }
@@ -68,6 +83,7 @@ class BranchForm(forms.ModelForm):
             "email": forms.EmailInput(attrs={"class": "form-control"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 4}),
             "opening_hours": forms.TextInput(attrs={"class": "form-control"}),
+            "photo": forms.ClearableFileInput(attrs={"class": "form-control", "accept": "image/jpeg,image/png,image/webp"}),
             "latitude": forms.NumberInput(attrs={"class": "form-control", "step": "0.000001"}),
             "longitude": forms.NumberInput(attrs={"class": "form-control", "step": "0.000001"}),
         }
