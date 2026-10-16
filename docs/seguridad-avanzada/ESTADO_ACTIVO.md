@@ -1,25 +1,25 @@
 # Seguridad avanzada — estado activo
 
-Fecha: 2026-10-15  
-Rama: `integration/lite-pro`  
+Fecha: 2026-10-15
+Rama: `integration/lite-pro`
 Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F0 — checkpoint autónomo completado. Próxima fase: F1, auditoría funcional incremental sobre la evidencia B0–B12.
+F1 — auditoría funcional incremental completada. Próxima fase: F2, cierre de brechas funcionales confirmadas.
 
 ## Último bloque completado
 
-- Se verificaron rama, remoto, HEAD y continuidad con el informe B12.
-- Se identificaron como cambios locales ajenos `.gitignore` y `AGENTS.md`; quedan expresamente fuera de commits.
-- Se confirmó que `web_carros/` no tiene cambios y continuará como referencia de solo lectura.
-- Se adoptan como brechas funcionales iniciales ya demostradas: foto/website de sedes y catálogo público de repuestos.
+- Se verificó que no existen cambios funcionales versionados posteriores a B12.
+- Se recorrieron los deltas de `branches` e `inventory` desde modelo hasta salida pública.
+- Se confirmaron cuatro brechas: fotografía y website de sedes, catálogo público y flag ON/OFF.
+- Se definió una proyección de disponibilidad que no revela cantidades, costos, reservas, proveedores ni ubicaciones internas.
 
 ## Evidencia
 
-- `docs/auditoria-integral/12-informe-final.md`.
-- HEAD inicial `9f04aaf` sincronizado con `origin/integration/lite-pro`.
-- `git status` muestra únicamente los dos cambios locales ajenos antes de este checkpoint.
+- `docs/seguridad-avanzada/01-auditoria-funcional-incremental.md`.
+- `docs/auditoria-integral/12-informe-final.md` como línea base.
+- Modelo/formulario/servicio/vista/plantilla/pruebas de `branches` e `inventory`.
 
 ## Pruebas pendientes
 
@@ -35,12 +35,14 @@ F0 — checkpoint autónomo completado. Próxima fase: F1, auditoría funcional 
 ## Commits
 
 - `9f04aaf`: cierre integral B12, punto de partida.
-- F0: este checkpoint (hash pendiente hasta crear el commit).
+- `94eb906`: checkpoint F0.
+- F1: auditoría incremental (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Contrastar las brechas registradas con modelos, formularios, servicios, vistas, plantillas y pruebas actuales; implementar primero fotografía/website de sedes y catálogo público de repuestos sin exponer datos internos.
+Implementar fotografía/website de sedes y catálogo público de repuestos con flag explícito, disponibilidad agregada segura y pruebas de no exposición.
 
 ## Historial compacto
 
 - F0: continuidad verificada; no se repite la auditoría B0–B12.
+- F1: cuatro brechas funcionales confirmadas y recorrido de corrección definido.
