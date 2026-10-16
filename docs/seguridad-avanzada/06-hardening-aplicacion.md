@@ -45,7 +45,7 @@ La auditoría B12 y sus regresiones mantienen evidencia sobre ORM/parametrizaci�
 
 ## Riesgos y dependencias pendientes
 
-- Antivirus/CDR de archivos externos: requiere proveedor o servicio desplegable; se evalúa en F12.
+- Antivirus/CDR de archivos externos: F12 confirmó la ausencia; requiere proveedor o servicio desplegable y cuarentena antes de producción.
 - Vault/HSM, filtrado de egreso y sink inmutable: controles de infraestructura no verificables localmente.
 - CSP de atributos de estilo: excepción residual descrita y limitada; pendiente de refactor visual específico.
 - MFA obligatorio para Staff: pendiente de F8 junto con recuperación y acceso excepcional probado.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from decimal import Decimal
 from typing import Any
 
@@ -23,7 +24,17 @@ from apps.vehicles.models import (
     VehicleModel,
     VehiclePartSpecification,
 )
+
+logger = logging.getLogger(__name__)
+
+
+@transaction.atomic
 def create_import_batch(*, actor, import_type: str, uploaded_file, notes: str = "", default_branch=None, require_vehicle_branch: bool = False) -> ImportBatch:
+    """Persiste y valida un lote, retirando residuos rechazados atómicamente.
+
+    Persists and validates a batch, atomically removing rejected temporary artifacts.
+    """
+
     batch = ImportBatch.objects.create(
         import_type=import_type,
         original_file=uploaded_file,
@@ -36,7 +47,14 @@ def create_import_batch(*, actor, import_type: str, uploaded_file, notes: str = 
         notes=notes,
     )
     audit_log(user=actor, action="imports.batch.upload", target=batch, after={"import_type": import_type, "file_name": batch.original_filename, "file_hash": batch.file_hash, "default_branch": getattr(default_branch, "pk", None), "require_vehicle_branch": bool(require_vehicle_branch)})
-    validate_import_batch(batch=batch, actor=actor)
+    try:
+        validate_import_batch(batch=batch, actor=actor)
+    except Exception:
+        try:
+            batch.original_file.delete(save=False)
+        except Exception as cleanup_error:  # noqa: BLE001 - ES/EN: preserve the original validation failure
+            logger.warning("No se pudo retirar el archivo de una importación rechazada (%s).", cleanup_error.__class__.__name__)
+        raise
     return batch
 
 

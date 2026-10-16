@@ -69,7 +69,7 @@ EVIDENCE = {
     "V2": "apps/*/services.py; constraints de modelos; tests de dominio",
     "V3": "apps/security_center/middleware.py; templates/; static/js/",
     "V4": "apps/api/; apps/*/api/; docs/API.md",
-    "V5": "apps/common/validators.py; apps/documents/; apps/imports/",
+    "V5": "apps/common/validators.py; apps/imports/parsing.py; apps/continuity/archive.py; apps/documents/",
     "V6": "apps/accounts/; apps/security_center/",
     "V7": "apps/security_center/middleware.py; apps/security_center/models.py",
     "V8": "apps/accounts/scopes.py; apps/accounts/models.py; docs/RBAC.md",
@@ -89,7 +89,7 @@ TESTS = {
     "V2": "tests/security/test_d7_role_action_sweep.py; pruebas unitarias por dominio",
     "V3": "apps/common/tests/test_http_security_v170.py; tests/security/test_d5_csrf.py",
     "V4": "apps/api/tests/test_api_integrations_bi_v021.py; apps/accounts/tests/test_api_scope_v170.py",
-    "V5": "apps/documents/tests/test_uploads_security.py; apps/common/tests/test_upload_content_validation.py",
+    "V5": "apps/documents/tests/test_uploads_security.py; apps/common/tests/test_upload_content_validation.py; apps/continuity/tests/test_transfer.py",
     "V6": "apps/security_center/tests/test_security_center.py; apps/accounts/tests/test_client_access.py",
     "V7": "apps/security_center/tests/test_security_center.py; tests/security/test_d5_anonymous_surface.py",
     "V8": "tests/security/test_integral_rbac_matrix.py; tests/security/test_d5_authorization_matrix.py",
@@ -106,7 +106,7 @@ TESTS = {
 
 VERIFIED = {
     "V1.1.2", "V1.2.1", "V1.2.2", "V1.2.4",
-    "V5.2.1", "V5.2.2", "V5.3.2",
+    "V5.2.1", "V5.2.2", "V5.2.3", "V5.3.2",
     "V6.2.1", "V6.2.2", "V6.2.3", "V6.2.4", "V6.2.6", "V6.2.7", "V6.2.8", "V6.2.9",
     "V6.3.1", "V6.4.1", "V6.4.2", "V6.5.1", "V6.5.2", "V6.5.3", "V6.5.5",
     "V7.2.1", "V7.2.2", "V7.2.3", "V7.2.4", "V7.4.1", "V7.4.4", "V7.4.5", "V7.5.2",

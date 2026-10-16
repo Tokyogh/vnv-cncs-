@@ -8,7 +8,7 @@ import unicodedata
 import zipfile
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from cryptography.hazmat.primitives.serialization import pkcs12
 from django.conf import settings
@@ -251,12 +251,53 @@ def _check_webp(value):
     return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
 
 
+def _zip_member_name_is_safe(name):
+    """Rechaza rutas ambiguas o con traversal sin extraer el archivo.
+
+    Rejects ambiguous or traversal-prone paths without extracting the archive.
+    """
+
+    if not name or "\\" in name or any(ord(character) < 32 for character in name):
+        return False
+    path = PurePosixPath(name)
+    return not path.is_absolute() and ".." not in path.parts and not path.parts[0].endswith(":")
+
+
 def _zip_names(value):
+    """Inspecciona un ZIP con límites de metadatos y expansión.
+
+    Inspects a ZIP container with bounded metadata and expansion limits.
+    """
+
     try:
         value.seek(0)
         with zipfile.ZipFile(value) as archive:
-            names = set(archive.namelist())
-    except Exception:
+            members = archive.infolist()
+            max_entries = settings.VINOVA_ZIP_MAX_ENTRIES
+            max_uncompressed_bytes = settings.VINOVA_ZIP_MAX_UNCOMPRESSED_MB * 1024 * 1024
+            max_ratio = settings.VINOVA_ZIP_MAX_COMPRESSION_RATIO
+            if len(members) > max_entries:
+                return None
+
+            names = set()
+            normalized_names = set()
+            total_uncompressed = 0
+            for member in members:
+                if member.flag_bits & 0x1 or not _zip_member_name_is_safe(member.filename):
+                    return None
+                normalized_name = member.filename.casefold()
+                if member.filename in names or normalized_name in normalized_names:
+                    return None
+                names.add(member.filename)
+                normalized_names.add(normalized_name)
+                total_uncompressed += member.file_size
+                if total_uncompressed > max_uncompressed_bytes:
+                    return None
+                if member.file_size and member.compress_size == 0:
+                    return None
+                if member.compress_size and member.file_size / member.compress_size > max_ratio:
+                    return None
+    except (OSError, ValueError, zipfile.BadZipFile, zipfile.LargeZipFile):
         return None
     finally:
         try:

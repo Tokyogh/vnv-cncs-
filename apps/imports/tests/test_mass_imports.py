@@ -1,12 +1,14 @@
 """Regression coverage for mass imports in the imports domain."""
 
-from django.contrib.auth import get_user_model
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
-from django.conf import settings
-from django.urls import reverse
-from openpyxl import load_workbook
+import zipfile
 from io import BytesIO
+
+from django.contrib.auth import get_user_model
+from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from openpyxl import Workbook, load_workbook
 
 from apps.branches.models import Branch
 from apps.companies.models import Company
@@ -25,6 +27,24 @@ class MassiveImportsTests(TestCase):
 
     def upload_csv(self, import_type, content, **extra):
         uploaded = SimpleUploadedFile("import.csv", content.encode("utf-8"), content_type="text/csv")
+        self.client.force_login(self.user)
+        payload = {"import_type": import_type, "original_file": uploaded, "notes": "test"}
+        payload.update(extra)
+        return self.client.post(reverse("imports_internal:create"), payload)
+
+    def upload_xlsx(self, import_type, rows, **extra):
+        workbook = Workbook()
+        sheet = workbook.active
+        for row in rows:
+            sheet.append(row)
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+        uploaded = SimpleUploadedFile(
+            "import.xlsx",
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
         self.client.force_login(self.user)
         payload = {"import_type": import_type, "original_file": uploaded, "notes": "test"}
         payload.update(extra)
@@ -171,6 +191,87 @@ class MassiveImportsTests(TestCase):
         self.assertEqual(batch.total_rows, 0)
         self.assertFalse(batch.can_confirm)
         self.assertIn("no contiene filas", batch.errors[0]["errors"][0])
+
+    @override_settings(VINOVA_IMPORT_MAX_ROWS=1)
+    def test_csv_import_rejects_rows_above_configured_limit(self):
+        csv_data = (
+            "marca,modelo,año,vin\n"
+            "Chevrolet,Onix,2025,VINLIMIT001\n"
+            "Chevrolet,Tracker,2025,VINLIMIT002\n"
+        )
+        response = self.upload_csv(ImportBatch.ImportType.VEHICLES, csv_data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "máximo permitido de 1 filas")
+        self.assertFalse(ImportBatch.objects.filter(original_filename="import.csv").exists())
+
+    @override_settings(VINOVA_IMPORT_MAX_COLUMNS=3)
+    def test_csv_import_rejects_columns_above_configured_limit(self):
+        response = self.upload_csv(
+            ImportBatch.ImportType.VEHICLES,
+            "marca,modelo,año,vin\nChevrolet,Onix,2025,VINLIMIT003\n",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "máximo permitido de 3 columnas")
+        self.assertFalse(ImportBatch.objects.filter(original_filename="import.csv").exists())
+
+    def test_csv_import_rejects_rows_wider_than_declared_header(self):
+        response = self.upload_csv(
+            ImportBatch.ImportType.VEHICLES,
+            "marca,modelo,año\nChevrolet,Onix,2025,VINUNDECLARED\n",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "contiene más columnas que el encabezado")
+        self.assertFalse(ImportBatch.objects.filter(original_filename="import.csv").exists())
+
+    @override_settings(VINOVA_IMPORT_MAX_ROWS=1)
+    def test_xlsx_import_rejects_rows_above_configured_limit(self):
+        response = self.upload_xlsx(
+            ImportBatch.ImportType.VEHICLES,
+            [
+                ["marca", "modelo", "año", "vin"],
+                ["Chevrolet", "Onix", 2025, "VINLIMIT004"],
+                ["Chevrolet", "Tracker", 2025, "VINLIMIT005"],
+            ],
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "máximo permitido de 1 filas")
+        self.assertFalse(ImportBatch.objects.filter(original_filename="import.xlsx").exists())
+
+    @override_settings(VINOVA_IMPORT_MAX_COLUMNS=3)
+    def test_xlsx_import_rejects_columns_above_configured_limit(self):
+        response = self.upload_xlsx(
+            ImportBatch.ImportType.VEHICLES,
+            [["marca", "modelo", "año", "vin"], ["Chevrolet", "Onix", 2025, "VINLIMIT006"]],
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "máximo permitido de 3 columnas")
+        self.assertFalse(ImportBatch.objects.filter(original_filename="import.xlsx").exists())
+
+    def test_xlsx_import_rejects_incomplete_office_container_without_residue(self):
+        output = BytesIO()
+        with zipfile.ZipFile(output, "w") as archive:
+            archive.writestr("[Content_Types].xml", b"<Types/>")
+            archive.writestr("xl/workbook.xml", b"<workbook/>")
+        uploaded = SimpleUploadedFile(
+            "import.xlsx",
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("imports_internal:create"),
+            {"import_type": ImportBatch.ImportType.VEHICLES, "original_file": uploaded},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "no tiene una estructura válida")
+        self.assertFalse(ImportBatch.objects.filter(original_filename="import.xlsx").exists())
 
     def test_customer_import_does_not_require_branch(self):
         csv_data = "tipo,identificacion_tipo,identificacion,nombres,apellidos,email,ciudad,provincia\nnatural,cedula,2458963176,Pepe,Mora,pepe@example.com,Guayaquil,Guayas\n"

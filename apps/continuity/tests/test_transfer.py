@@ -130,6 +130,28 @@ def test_transfer_rejects_path_traversal_member(tmp_path):
         validate_installation_transfer(package)
 
 
+def test_transfer_rejects_too_many_archive_members(tmp_path, settings):
+    media, private = _roots(tmp_path)
+    package = tmp_path / "installation.vinova"
+    with override_settings(MEDIA_ROOT=media, PRIVATE_STORAGE_ROOT=private):
+        export_installation_transfer(package)
+    settings.VINOVA_ARCHIVE_MAX_MEMBERS = 1
+
+    with pytest.raises(TransferValidationError, match="máximo de miembros"):
+        validate_installation_transfer(package)
+
+
+def test_transfer_rejects_excessive_uncompressed_archive_size(tmp_path, settings):
+    media, private = _roots(tmp_path)
+    package = tmp_path / "installation.vinova"
+    with override_settings(MEDIA_ROOT=media, PRIVATE_STORAGE_ROOT=private):
+        export_installation_transfer(package)
+    settings.VINOVA_ARCHIVE_MAX_UNCOMPRESSED_MB = 0
+
+    with pytest.raises(TransferValidationError, match="descomprimido excede"):
+        validate_installation_transfer(package)
+
+
 def test_prepare_import_requires_empty_destination(tmp_path):
     media, private = _roots(tmp_path)
     package = tmp_path / "installation.vinova"

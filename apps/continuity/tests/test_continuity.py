@@ -1,8 +1,11 @@
 """Regression coverage for continuity in the continuity domain."""
 
 import json
+from collections import namedtuple
 
 import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import override_settings
 
 from apps.accounts.models import PermissionCode, Role, UserRole
@@ -54,6 +57,35 @@ def test_create_and_verify_files_backup(tmp_path, django_user_model):
         assert result["compatible"] is True
         record.refresh_from_db()
         assert record.status == BackupRecord.Status.VERIFIED
+
+
+def test_restore_preparation_rejects_insufficient_disk_space(tmp_path, django_user_model, monkeypatch):
+    user = make_user(django_user_model, "continuity.view", "continuity.manage", "continuity.restore")
+    media = tmp_path / "media"
+    private = tmp_path / "private"
+    destination = tmp_path / "restore"
+    media.mkdir()
+    private.mkdir()
+    (private / "contract.pdf").write_bytes(b"private")
+    usage = namedtuple("usage", "total used free")
+
+    with override_settings(MEDIA_ROOT=media, PRIVATE_STORAGE_ROOT=private):
+        record = create_backup_record(actor=user, backup_type=BackupRecord.BackupType.FILES)
+        execute_backup(record)
+        monkeypatch.setattr(
+            "apps.continuity.management.commands.prepare_vinova_restore.shutil.disk_usage",
+            lambda _path: usage(100, 100, 0),
+        )
+        with pytest.raises(CommandError, match="Espacio libre insuficiente"):
+            call_command(
+                "prepare_vinova_restore",
+                str(record.public_id),
+                destination=str(destination),
+                confirm="PREPARE_RESTORE",
+            )
+
+    assert destination.exists()
+    assert not any(destination.iterdir())
 
 
 def test_continuity_dashboard_requires_permission(client, django_user_model):

@@ -6,6 +6,8 @@ import hashlib
 import tarfile
 from pathlib import PurePosixPath
 
+from django.conf import settings
+
 
 class ArchiveValidationError(ValueError):
     pass
@@ -13,6 +15,12 @@ class ArchiveValidationError(ValueError):
 
 def validate_archive_members(archive: tarfile.TarFile, *, allowed_roots: set[str]) -> list[tarfile.TarInfo]:
     members = archive.getmembers()
+    if len(members) > settings.VINOVA_ARCHIVE_MAX_MEMBERS:
+        raise ArchiveValidationError("El contenedor excede el número máximo de miembros permitido.")
+    total_size = sum(member.size for member in members if member.isfile())
+    max_total_size = settings.VINOVA_ARCHIVE_MAX_UNCOMPRESSED_MB * 1024 * 1024
+    if total_size > max_total_size:
+        raise ArchiveValidationError("El contenido descomprimido excede el límite operativo configurado.")
     seen = set()
     for member in members:
         name = member.name

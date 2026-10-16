@@ -19,6 +19,11 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
 - `VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS`: mantener `False` en producción.
 - `VINOVA_API_DOCS_PUBLIC`: mantener `False` en producción.
 - `VINOVA_MAX_UPLOAD_MB`: debe concordar con `NGINX_CLIENT_MAX_BODY_SIZE`.
+- `VINOVA_ZIP_MAX_ENTRIES`, `VINOVA_ZIP_MAX_UNCOMPRESSED_MB` y
+  `VINOVA_ZIP_MAX_COMPRESSION_RATIO`: límites previos a extracción para ZIP/Office.
+- `VINOVA_IMPORT_MAX_ROWS` y `VINOVA_IMPORT_MAX_COLUMNS`: límites de trabajo para CSV/XLSX.
+- `VINOVA_ARCHIVE_MAX_MEMBERS` y `VINOVA_ARCHIVE_MAX_UNCOMPRESSED_MB`: límites para
+  backups y paquetes de transferencia; dimensionarlos con la capacidad real.
 - `VINOVA_PUBLIC_FORM_MAX_SUBMISSIONS` y `VINOVA_PUBLIC_FORM_WINDOW_SECONDS`: límites de formularios públicos.
 
 ## HTTPS, proxy y servidor

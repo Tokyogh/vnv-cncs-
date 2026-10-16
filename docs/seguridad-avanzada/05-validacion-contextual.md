@@ -37,8 +37,8 @@ Se revisaron las superficies de entrada reutilizando la evidencia funcional B0�
 - No se reescriben nombres, direcciones, textos libres ni contraseñas.
 - Nueva línea, retorno y tabulación siguen permitidos en textos multilínea; se bloquean controles Unicode invisibles incompatibles.
 - Las URLs meramente mostradas no se someten a resolución DNS. Los destinos de conexiones salientes requieren defensas SSRF adicionales y se tratan en F6.
-- No se declara análisis antivirus/CDR: esa capacidad necesita motor o proveedor y permanece como brecha explícita para F12.
-- Los límites de disponibilidad para libros extremadamente complejos y el sandbox de procesamiento permanecen en F12; el tamaño global ya está limitado por configuración.
+- No se declara análisis antivirus/CDR: F12 confirmó que esa capacidad necesita motor o proveedor y permanece como brecha explícita.
+- F12 añadió límites de filas, columnas, miembros ZIP, bytes descomprimidos y ratio de compresión. El sandbox de procesamiento y la validación con carga real permanecen pendientes de infraestructura.
 
 ## Pruebas
 

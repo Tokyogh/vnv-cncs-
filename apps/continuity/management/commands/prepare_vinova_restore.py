@@ -1,5 +1,6 @@
 """Django management command for prepare vinova restore."""
 
+import shutil
 import tarfile
 from pathlib import Path
 
@@ -34,6 +35,9 @@ class Command(BaseCommand):
         destination.mkdir(parents=True, exist_ok=True)
         if any(destination.iterdir()):
             raise CommandError("El directorio de destino debe estar vacío.")
+        required_bytes = sum(item["size_bytes"] for item in result["manifest"].get("inventory", []))
+        if shutil.disk_usage(destination).free < required_bytes * 2:
+            raise CommandError("Espacio libre insuficiente para preparar y validar la restauración.")
         with tarfile.open(backup_archive_path(record), "r:gz") as archive:
             archive.extractall(destination, filter="data")
         self.stdout.write(self.style.SUCCESS(f"Backup extraído en entorno aislado: {destination}"))

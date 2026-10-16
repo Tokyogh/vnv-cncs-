@@ -12,6 +12,7 @@ from django.core.management import call_command
 from django.test import override_settings
 from django.urls import resolve, reverse
 
+from apps.common.checks import vinova_operational_checks
 from apps.common.tasks import system_heartbeat
 from apps.continuity.tasks import run_backup_task, schedule_policy_backups  # noqa: F401  (registro de tasks en el app de celery)
 from config import celery_app
@@ -25,6 +26,14 @@ def test_celery_application_uses_django_broker(settings):
     assert celery_app.conf.result_backend == settings.CELERY_RESULT_BACKEND
     assert "apps.continuity.tasks.run_backup_task" in celery_app.tasks
     assert "apps.continuity.tasks.schedule_policy_backups" in celery_app.tasks
+
+
+def test_operational_check_rejects_disabled_resource_limits(settings):
+    settings.VINOVA_IMPORT_MAX_ROWS = 0
+
+    issues = vinova_operational_checks(None)
+
+    assert any(issue.id == "vinova.E004" and "VINOVA_IMPORT_MAX_ROWS" in issue.msg for issue in issues)
 
 
 def test_health_routes_resolve():

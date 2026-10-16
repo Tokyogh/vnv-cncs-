@@ -6,20 +6,19 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F11 — dependencias, CVE y cadena de suministro completados localmente. Próxima fase: F12, disponibilidad y archivos.
+F12 — disponibilidad, archivos y recuperación completados localmente. Próxima fase: F13, documentación bilingüe integral.
 
 ## Último bloque completado
 
-- Dependencias productivas fijadas en lock con hashes y build verificado.
-- Imágenes externas y el escáner Trivy fijados por digest; SBOM CycloneDX generado.
-- El contexto Docker ya excluye LITE y certificados locales; aplicación y Nginx quedan sin HIGH/CRITICAL corregibles en el gate ejecutado.
+- ZIP/Office e importaciones CSV/XLSX tienen límites configurables de expansión, miembros, filas y columnas.
+- Backups y transfers validan cantidad/tamaño antes de extraer; restore comprueba espacio libre y conserva aislamiento.
+- Celery, health, logging, storages y recuperación se revalidaron; antivirus/CDR, restore real y proveedores permanecen gates externos.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/11-cadena-suministro.md`.
-- `pip-audit`: 0 vulnerabilidades conocidas; SBOM: 52 componentes.
-- Trivy: aplicación 0 HIGH/CRITICAL corregibles y 0 secretos; configuración y Nginx 0 HIGH/CRITICAL después de corregir el contexto y paquetes.
-- Build productivo, `pip check`, Django check de imagen y 23 regresiones focales aprobados; validación final del bloque pendiente antes del commit.
+- `docs/seguridad-avanzada/12-disponibilidad-archivos.md`.
+- 174 regresiones de uploads, imports, continuidad, transfer, storage, health, imágenes, PDFs y portal aprobadas; 1 carrera PostgreSQL aplazada a F16.
+- ASVS `v5.0.0-5.2.3` verificado; `v5.0.0-5.4.3` conserva la brecha antivirus/CDR.
 
 ## Pruebas pendientes
 
@@ -45,11 +44,12 @@ F11 — dependencias, CVE y cadena de suministro completados localmente. Próxim
 - `223f090`: acceso Staff adaptativo.
 - `b978c20`: consentimiento granular y bloqueo previo de tecnologías opcionales.
 - `7eb68ae`: privacidad y borradores legales.
-- F11: lock, SBOM y cadena de suministro (hash pendiente hasta crear el commit).
+- `43a9aeb`: lock, SBOM y cadena de suministro.
+- F12: límites de disponibilidad, archivos y restore (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Ejecutar F12 sobre disponibilidad, archivos, backups, colas, límites y recuperación sin fingir infraestructura externa.
+Ejecutar F13 por módulos sobre fuentes propias elegibles, sin cambiar comportamiento y con verificación de cobertura interna bilingüe.
 
 ## Historial compacto
 
@@ -65,3 +65,4 @@ Ejecutar F12 sobre disponibilidad, archivos, backups, colas, límites y recupera
 - F9: consentimiento granular firmado; preferencias, analítica y mapa externo quedan apagados por defecto y son revocables.
 - F10: borradores legales, registro de tratamientos y procedimientos de derechos/incidentes integrados sin declarar cumplimiento definitivo.
 - F11: lock con hashes, digests, SBOM y gates de imagen; se eliminó LITE/certificados del contexto y se corrigieron diez CVE Nginx.
+- F12: límites ZIP/import/archive y preflight de restore; continuidad y storages revalidados; antivirus/CDR y restore real siguen externos.

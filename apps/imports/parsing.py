@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from openpyxl import load_workbook
@@ -307,7 +308,14 @@ def calculate_file_hash(file_obj) -> str:
 
 
 def read_import_rows(batch: ImportBatch) -> list[dict[str, str]]:
+    """Lee CSV/XLSX acotados sin materializar hojas ilimitadas.
+
+    Reads bounded CSV/XLSX payloads without materializing unbounded worksheets.
+    """
+
     suffix = Path(batch.original_file.name).suffix.lower()
+    max_rows = settings.VINOVA_IMPORT_MAX_ROWS
+    max_columns = settings.VINOVA_IMPORT_MAX_COLUMNS
     if hasattr(batch.original_file, "seek"):
         batch.original_file.seek(0)
     if suffix == ".csv":
@@ -315,23 +323,60 @@ def read_import_rows(batch: ImportBatch) -> list[dict[str, str]]:
         if isinstance(raw, str):
             text = raw
         else:
-            text = raw.decode("utf-8-sig")
-        reader = csv.DictReader(io.StringIO(text))
-        return [_normalize_row(row) for row in reader]
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError as exc:
+                raise ValidationError("El archivo CSV debe usar codificación UTF-8.") from exc
+        try:
+            reader = csv.DictReader(io.StringIO(text))
+            headers = reader.fieldnames or []
+            if len(headers) > max_columns:
+                raise ValidationError(f"El archivo supera el máximo permitido de {max_columns} columnas.")
+            result = []
+            for row_number, row in enumerate(reader, start=1):
+                if row_number > max_rows:
+                    raise ValidationError(f"El archivo supera el máximo permitido de {max_rows} filas de datos.")
+                if None in row:
+                    raise ValidationError(
+                        f"La fila {row_number + 1} contiene más columnas que el encabezado declarado."
+                    )
+                result.append(_normalize_row(row))
+            return result
+        except csv.Error as exc:
+            raise ValidationError("El archivo CSV no tiene una estructura válida.") from exc
     if suffix == ".xlsx":
-        workbook = load_workbook(batch.original_file, read_only=True, data_only=True)
-        sheet = workbook.active
-        rows = list(sheet.iter_rows(values_only=True))
-        if not rows:
-            return []
-        headers = [normalize_key(cell) for cell in rows[0]]
-        result = []
-        for values in rows[1:]:
-            if not any(clean_cell(v) for v in values):
-                continue
-            row = {headers[idx]: clean_cell(value) for idx, value in enumerate(values) if idx < len(headers) and headers[idx]}
-            result.append(row)
-        return result
+        try:
+            workbook = load_workbook(batch.original_file, read_only=True, data_only=True, keep_links=False)
+            try:
+                sheet = workbook.active
+                if sheet.max_column > max_columns:
+                    raise ValidationError(f"El archivo supera el máximo permitido de {max_columns} columnas.")
+                if sheet.max_row > max_rows + 1:
+                    raise ValidationError(f"El archivo supera el máximo permitido de {max_rows} filas de datos.")
+                rows = iter(sheet.iter_rows(values_only=True))
+                first_row = next(rows, None)
+                if first_row is None:
+                    return []
+                headers = [normalize_key(cell) for cell in first_row]
+                result = []
+                for row_number, values in enumerate(rows, start=1):
+                    if row_number > max_rows:
+                        raise ValidationError(f"El archivo supera el máximo permitido de {max_rows} filas de datos.")
+                    if not any(clean_cell(value) for value in values):
+                        continue
+                    row = {
+                        headers[index]: clean_cell(value)
+                        for index, value in enumerate(values)
+                        if index < len(headers) and headers[index]
+                    }
+                    result.append(row)
+                return result
+            finally:
+                workbook.close()
+        except ValidationError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - ES/EN: parser failures become input validation errors
+            raise ValidationError("El archivo Excel .xlsx no tiene una estructura válida.") from exc
     raise ValidationError("Solo se permiten archivos CSV o Excel .xlsx para importaciones masivas.")
 
 

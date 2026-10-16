@@ -20,8 +20,8 @@ La matriz completa está en [`04-matriz-asvs-5.0.0.csv`](04-matriz-asvs-5.0.0.cs
 
 | Estado | Requisitos | Interpretación |
 |---|---:|---|
-| Cumple verificado | 39 | existe evidencia local y regresión automatizada directa |
-| Parcial | 134 | hay base de control, pero falta demostrar el requisito completo de manera individual |
+| Cumple verificado | 40 | existe evidencia local y regresión automatizada directa |
+| Parcial | 133 | hay base de control, pero falta demostrar el requisito completo de manera individual |
 | No cumple | 9 | brecha concreta identificada |
 | No aplica justificado | 59 | componente ausente: por ejemplo OAuth/OIDC, tokens autocontenidos, WebRTC o tecnología específica |
 | Pendiente de proveedor o infraestructura | 12 | TLS, identidad de servicio, sincronización u otro control no demostrable solo en local |

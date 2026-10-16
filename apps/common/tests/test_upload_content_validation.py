@@ -56,9 +56,9 @@ VALID_PKCS12_WITHOUT_PASSWORD = _pkcs12_bytes(serialization.NoEncryption())
 ARTIFICIAL_PKCS12 = bytes.fromhex("3015020103301006092a864886f70d010701a003040100")
 
 
-def _zip_bytes(*members):
+def _zip_bytes(*members, compression=zipfile.ZIP_STORED):
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as archive:
+    with zipfile.ZipFile(buf, "w", compression=compression) as archive:
         for name, data in members:
             archive.writestr(name, data)
     return buf.getvalue()
@@ -148,6 +148,54 @@ def test_pkcs12_requires_a_real_pfx_structure_not_only_a_sequence_byte():
 def test_zip_containers_require_matching_internal_structure(filename, content):
     with pytest.raises(ValidationError):
         validate_upload_extension(_upload(filename, content))
+
+
+def test_zip_container_rejects_too_many_members(settings):
+    settings.VINOVA_ZIP_MAX_ENTRIES = 2
+    content = _zip_bytes(
+        ("[Content_Types].xml", b"<Types/>"),
+        ("xl/workbook.xml", b"<workbook/>"),
+        ("xl/worksheets/sheet1.xml", b"<sheet/>"),
+    )
+    with pytest.raises(ValidationError):
+        validate_upload_extension(_upload("datos.xlsx", content))
+
+
+def test_zip_container_rejects_unsafe_or_duplicate_member_names():
+    unsafe = _zip_bytes(
+        ("[Content_Types].xml", b"<Types/>"),
+        ("xl/workbook.xml", b"<workbook/>"),
+        ("../payload.xml", b"payload"),
+    )
+    duplicate = _zip_bytes(
+        ("[Content_Types].xml", b"<Types/>"),
+        ("xl/workbook.xml", b"<workbook/>"),
+        ("XL/WORKBOOK.XML", b"duplicate"),
+    )
+    for content in (unsafe, duplicate):
+        with pytest.raises(ValidationError):
+            validate_upload_extension(_upload("datos.xlsx", content))
+
+
+def test_zip_container_rejects_excessive_expansion(settings):
+    settings.VINOVA_ZIP_MAX_COMPRESSION_RATIO = 5
+    content = _zip_bytes(
+        ("[Content_Types].xml", b"<Types/>"),
+        ("xl/workbook.xml", b"0" * 50_000),
+        compression=zipfile.ZIP_DEFLATED,
+    )
+    with pytest.raises(ValidationError):
+        validate_upload_extension(_upload("datos.xlsx", content))
+
+
+def test_zip_container_rejects_excessive_total_uncompressed_size(settings):
+    settings.VINOVA_ZIP_MAX_UNCOMPRESSED_MB = 1
+    content = _zip_bytes(
+        ("[Content_Types].xml", b"<Types/>"),
+        ("xl/workbook.xml", b"x" * (1024 * 1024 + 1)),
+    )
+    with pytest.raises(ValidationError):
+        validate_upload_extension(_upload("datos.xlsx", content))
 
 
 @pytest.mark.parametrize(

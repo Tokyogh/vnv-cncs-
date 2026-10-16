@@ -63,7 +63,8 @@ docker compose run --rm web python manage.py prepare_vinova_restore UUID --desti
 
 El directorio debe estar vacío. Un backup de una versión anterior requiere además `--allow-forward-migration` y sólo
 debe usarse cuando exista una ruta de migración verificada. Un backup de una versión futura se rechaza. La preparación
-extrae en aislamiento; nunca reemplaza automáticamente la base o archivos activos.
+extrae en aislamiento; nunca reemplaza automáticamente la base o archivos activos. Antes de extraer comprueba los
+límites configurados de miembros/bytes descomprimidos y exige espacio libre equivalente al doble del inventario.
 
 ## Transfer de instalación
 
@@ -74,3 +75,7 @@ deben reprovisionarse en el servidor destino.
 ## Copia externa
 
 Una copia local no es suficiente. Use R2/S3/GCS u otro almacenamiento externo con cifrado, versionado, MFA para borrado, retención y pruebas de restore. No incluya `private/backups` dentro de sí mismo.
+
+`BackupPolicy.retention_days` documenta la retención deseada, pero la aplicación no purga automáticamente archivos
+locales porque todavía no registra una confirmación verificable de copia externa. Configure la retención en el proveedor
+y no automatice el borrado local hasta disponer de esa evidencia y de un restore aprobado.
