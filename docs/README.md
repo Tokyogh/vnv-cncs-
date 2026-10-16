@@ -50,6 +50,14 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Índice de manuales](manuals/README.md)
 - [Primeros pasos](manuals/primeros-pasos-vinova-pro.md)
 
+## Testeo beta manual
+
+- [Índice maestro por rol y módulo](testeo-beta/testeo-indice-maestro.md)
+- [Matriz de trazabilidad](testeo-beta/testeo-matriz-trazabilidad.md)
+- [Plantilla individual de ejecución](testeo-beta/testeo-plantilla-ejecucion.md)
+- [Plantilla de incidencias](testeo-beta/testeo-plantilla-incidencia.md)
+- [Consolidación de resultados](testeo-beta/testeo-consolidacion-resultados.md)
+
 ## Evidencia vigente
 
 - [Checkpoint](auditoria-integral/ESTADO_ACTIVO.md)

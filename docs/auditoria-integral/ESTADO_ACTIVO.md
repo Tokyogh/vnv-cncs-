@@ -6,13 +6,12 @@ Base recibida: `50697b3` (`copia de seguridad`)
 
 ## Estado
 
-- Bloque actual: **B11 — Guías de testeo beta**.
-- Último bloque validado: **B10 — limpieza segura**.
-- Siguiente acción exacta: derivar el índice maestro y las guías `testeo-*` de la matriz RBAC y del inventario funcional verificados, separando casos maestros de registros humanos.
+- Bloque actual: **B12 — Certificación y cierre**.
+- Último bloque validado: **B11 — guías de testeo beta**.
+- Siguiente acción exacta: ejecutar checks, drift, Ruff, suites completas, RBAC/ownership, PostgreSQL, E2E Chromium, enlaces y diff final sobre el commit candidato.
 
 ## Pendientes
 
-- B11 guías de testeo beta.
 - B12 certificación y cierre.
 
 ## Bloqueos
@@ -43,6 +42,7 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - `447c77f`: regeneración documental canónica B7.
 - `61d61d4`: documentación interna de fuentes B8.
 - `b37167c`: presentación profesional y corrección de encoding B9.
+- `8bd3b3a`: limpieza segura de artefactos B10.
 
 ## Historial compacto
 
@@ -57,3 +57,4 @@ Base recibida: `50697b3` (`copia de seguridad`)
 - B8: 556 módulos Python, 201 templates, 50 CSS, 5 JS propios y 12 archivos operativos Docker/Nginx documentados; AST, Ruff, Django, templates, JavaScript y Nginx verificados; 82 pruebas focales aprobadas y 2 omitidas sin cambios funcionales.
 - B9: mojibake eliminado de campañas y catálogo, fallbacks visibles neutralizados y etiquetas de modelo sincronizadas con migración declarativa; 0 marcadores sospechosos y 36 pruebas focales aprobadas.
 - B10: 15 temporales/obsoletos sin consumidores eliminados; factura/PDF, Nginx, paquete release, Django, migraciones y Ruff revalidados; material dudoso e histórico conservado.
+- B11: 30 guías `testeo-*` creadas para 13 roles y 12 grupos modulares; 214 casos manuales trazables, plantillas y consolidación sin resultados humanos ficticios.
