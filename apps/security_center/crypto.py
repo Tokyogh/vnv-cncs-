@@ -1,4 +1,10 @@
-"""Cryptographic helpers for the security center domain."""
+"""ES: Este módulo implementa el componente crypto para el dominio de seguridad.
+
+EN: This module implements the crypto component for the security center domain.
+
+Contexto existente / Existing context:
+Cryptographic helpers for the security center domain.
+"""
 
 from __future__ import annotations
 

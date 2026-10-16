@@ -1,5 +1,11 @@
 #!/usr/bin/env python
-"""Operational script for wait for dependencies."""
+"""ES: Este módulo implementa el componente wait for dependencies para el dominio de operación y QA.
+
+EN: This module implements the wait for dependencies component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Operational script for wait for dependencies.
+"""
 
 from __future__ import annotations
 

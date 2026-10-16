@@ -1,4 +1,10 @@
-"""Transactional business services for the api domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de API e integraciones.
+
+EN: This module implements business services and transactional effects for the api domain.
+
+Contexto existente / Existing context:
+Transactional business services for the api domain.
+"""
 
 from __future__ import annotations
 
@@ -95,6 +101,11 @@ def log_integration(*, direction, category, action, status, client=None, user=No
 
 
 def begin_idempotency(*, client: APIClient, key: str, method: str, path: str, payload):
+    """ES: Ejecuta la operación «begin idempotency» dentro del dominio de API e integraciones. Además, conserva atomicidad y bloqueos explícitos, rechaza estados o entradas inválidas.
+
+    EN: Executes the «begin idempotency» operation within the api domain. It also preserves atomicity and explicit locking, rejects invalid input or state.
+    """
+
     if not key or len(key) > 200:
         raise ValidationError("Envía un encabezado Idempotency-Key de hasta 200 caracteres.")
     key_hash = hashlib.sha256(f"{client.public_id}:{key}".encode("utf-8")).hexdigest()

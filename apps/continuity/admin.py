@@ -1,4 +1,10 @@
-"""Django admin registrations for the continuity domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de continuidad.
+
+EN: This module registers models in Django admin for the continuity domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the continuity domain.
+"""
 
 from django.contrib import admin
 

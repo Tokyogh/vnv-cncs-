@@ -1,4 +1,9 @@
-"""Desactiva de emergencia la restricción Staff desde una consola privilegiada.
+"""ES: Implementa el comando administrativo «disable staff access policy» para seguridad.
+
+EN: Implements the «disable staff access policy» management command for security center.
+
+Contexto existente / Existing context:
+Desactiva de emergencia la restricción Staff desde una consola privilegiada.
 
 Emergency-disable Staff access enforcement from a privileged console.
 """

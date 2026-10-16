@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the post sales domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de postventa.
+
+EN: This module defines forms and server-side input validation for the post sales domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the post sales domain.
+"""
 
 from django import forms
 
@@ -9,6 +15,11 @@ from apps.vehicles.models import Vehicle
 
 
 class ServiceOrderForm(forms.ModelForm):
+    """ES: Agrupa el componente «service order form» del dominio de postventa y sus reglas relacionadas.
+
+    EN: Groups the «service order form» component and its related rules in the post sales domain.
+    """
+
     class Meta:
         model = ServiceOrder
         fields = (

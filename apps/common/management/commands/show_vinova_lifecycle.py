@@ -1,4 +1,10 @@
-"""Django management command for show vinova lifecycle."""
+"""ES: Implementa el comando administrativo «show vinova lifecycle» para infraestructura compartida.
+
+EN: Implements the «show vinova lifecycle» management command for common.
+
+Contexto existente / Existing context:
+Django management command for show vinova lifecycle.
+"""
 
 import json
 

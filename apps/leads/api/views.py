@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the leads domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de CRM y leads.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the leads domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the leads domain.
+"""
 
 from rest_framework import mixins
 from rest_framework.permissions import BasePermission

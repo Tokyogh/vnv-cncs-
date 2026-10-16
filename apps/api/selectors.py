@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the api domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de API e integraciones.
+
+EN: This module implements authorization-aware read queries for the api domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the api domain.
+"""
 
 from __future__ import annotations
 

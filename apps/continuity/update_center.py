@@ -1,4 +1,10 @@
-"""Update center support for the continuity domain."""
+"""ES: Este módulo implementa el componente update center para el dominio de continuidad.
+
+EN: This module implements the update center component for the continuity domain.
+
+Contexto existente / Existing context:
+Update center support for the continuity domain.
+"""
 
 from __future__ import annotations
 

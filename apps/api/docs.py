@@ -1,4 +1,10 @@
-"""Docs support for the api domain."""
+"""ES: Este módulo implementa el componente docs para el dominio de API e integraciones.
+
+EN: This module implements the docs component for the api domain.
+
+Contexto existente / Existing context:
+Docs support for the api domain.
+"""
 
 from django.conf import settings
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView

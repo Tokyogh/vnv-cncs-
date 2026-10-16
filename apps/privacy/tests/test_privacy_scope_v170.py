@@ -1,4 +1,10 @@
-"""Regression coverage for privacy scope v170 in the privacy domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de privacidad.
+
+EN: This module specifies executable regressions for the privacy domain.
+
+Contexto existente / Existing context:
+Regression coverage for privacy scope v170 in the privacy domain.
+"""
 
 from __future__ import annotations
 

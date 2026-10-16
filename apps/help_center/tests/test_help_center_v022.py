@@ -1,4 +1,10 @@
-"""Regression coverage for help center v022 in the help_center domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de ayuda.
+
+EN: This module specifies executable regressions for the help center domain.
+
+Contexto existente / Existing context:
+Regression coverage for help center v022 in the help_center domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the enterprise domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de configuración empresarial.
+
+EN: This module defines forms and server-side input validation for the enterprise domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the enterprise domain.
+"""
 
 from django import forms
 

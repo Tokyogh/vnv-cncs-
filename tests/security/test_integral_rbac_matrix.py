@@ -1,4 +1,10 @@
-"""Reusable contract tests for Vinova's canonical role and branch matrix."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Reusable contract tests for Vinova's canonical role and branch matrix.
+"""
 
 from __future__ import annotations
 

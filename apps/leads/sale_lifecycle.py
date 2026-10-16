@@ -1,4 +1,10 @@
-"""Sale lifecycle support for the leads domain."""
+"""ES: Este módulo implementa el componente sale lifecycle para el dominio de CRM y leads.
+
+EN: This module implements the sale lifecycle component for the leads domain.
+
+Contexto existente / Existing context:
+Sale lifecycle support for the leads domain.
+"""
 
 from __future__ import annotations
 

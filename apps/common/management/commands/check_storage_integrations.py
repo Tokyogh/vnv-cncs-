@@ -1,4 +1,10 @@
-"""Django management command for check storage integrations."""
+"""ES: Implementa el comando administrativo «check storage integrations» para infraestructura compartida.
+
+EN: Implements the «check storage integrations» management command for common.
+
+Contexto existente / Existing context:
+Django management command for check storage integrations.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +23,11 @@ _ONE_PIXEL_PNG = base64.b64decode(
 
 
 class Command(BaseCommand):
+    """ES: Agrupa el componente «command» del dominio de infraestructura compartida y sus reglas relacionadas.
+
+    EN: Groups the «command» component and its related rules in the common domain.
+    """
+
     help = "Comprueba los proveedores de almacenamiento sin mostrar secretos."
 
     def add_arguments(self, parser):

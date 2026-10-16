@@ -1,4 +1,10 @@
-"""Asynchronous task entry points for the reports domain."""
+"""ES: Este módulo expone tareas asíncronas y sus límites operativos para el dominio de reportes.
+
+EN: This module exposes asynchronous tasks and their operational limits for the reports domain.
+
+Contexto existente / Existing context:
+Asynchronous task entry points for the reports domain.
+"""
 
 from __future__ import annotations
 

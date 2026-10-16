@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the portal domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de portal cliente.
+
+EN: This module implements authorization-aware read queries for the portal domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the portal domain.
+"""
 
 from __future__ import annotations
 

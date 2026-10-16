@@ -1,4 +1,10 @@
-"""Content support for the help center domain."""
+"""ES: Este módulo implementa el componente content para el dominio de ayuda.
+
+EN: This module implements the content component for the help center domain.
+
+Contexto existente / Existing context:
+Content support for the help center domain.
+"""
 
 from __future__ import annotations
 

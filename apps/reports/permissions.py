@@ -1,4 +1,10 @@
-"""Authorization helpers for the reports domain."""
+"""ES: Este módulo centraliza reglas de autorización para el dominio de reportes.
+
+EN: This module centralizes authorization rules for the reports domain.
+
+Contexto existente / Existing context:
+Authorization helpers for the reports domain.
+"""
 
 from rest_framework.permissions import BasePermission
 

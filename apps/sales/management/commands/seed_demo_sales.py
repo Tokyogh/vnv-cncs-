@@ -1,4 +1,10 @@
-"""Django management command for seed demo sales."""
+"""ES: Implementa el comando administrativo «seed demo sales» para ventas.
+
+EN: Implements the «seed demo sales» management command for sales.
+
+Contexto existente / Existing context:
+Django management command for seed demo sales.
+"""
 
 from __future__ import annotations
 
@@ -18,10 +24,20 @@ from apps.vehicles.models import Vehicle
 
 
 class Command(BaseCommand):
+    """ES: Agrupa el componente «command» del dominio de ventas y sus reglas relacionadas. Además, conserva atomicidad y bloqueos explícitos.
+
+    EN: Groups the «command» component and its related rules in the sales domain. It also preserves atomicity and explicit locking.
+    """
+
     help = "Crea cotizaciones, reservas y pagos demo para validar ventas v0.8."
 
     @transaction.atomic
     def handle(self, *args, **options):
+        """ES: Orquesta «seed demo sales» con fallos controlados para ventas.
+
+        EN: Orchestrates «seed demo sales» with controlled failures for sales.
+        """
+
         branch = Branch.objects.filter(is_active=True).first()
         customer = Customer.objects.filter(is_deleted=False).first()
         advisor = User.objects.filter(is_active=True, user_roles__role__code__in=["vendedor", "admin_sucursal", "admin_general"]).distinct().first() or User.objects.filter(is_active=True).first()

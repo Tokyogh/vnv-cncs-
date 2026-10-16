@@ -1,4 +1,10 @@
-"""Internal views support for the api domain."""
+"""ES: Este módulo implementa el componente internal views para el dominio de API e integraciones.
+
+EN: This module implements the internal views component for the api domain.
+
+Contexto existente / Existing context:
+Internal views support for the api domain.
+"""
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied

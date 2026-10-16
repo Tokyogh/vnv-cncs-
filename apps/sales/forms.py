@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the sales domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de ventas.
+
+EN: This module defines forms and server-side input validation for the sales domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the sales domain.
+"""
 
 from __future__ import annotations
 
@@ -40,6 +46,11 @@ class SaleSearchForm(forms.Form):
 
 
 class SaleRecordForm(forms.ModelForm):
+    """ES: Agrupa el componente «sale record form» del dominio de ventas y sus reglas relacionadas.
+
+    EN: Groups the «sale record form» component and its related rules in the sales domain.
+    """
+
     class Meta:
         model = SaleRecord
         fields = [

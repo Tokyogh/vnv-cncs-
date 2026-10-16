@@ -1,4 +1,10 @@
-"""Authentication backend integration for the accounts domain."""
+"""ES: Este módulo implementa el componente backends para el dominio de cuentas.
+
+EN: This module implements the backends component for the accounts domain.
+
+Contexto existente / Existing context:
+Authentication backend integration for the accounts domain.
+"""
 
 from __future__ import annotations
 
@@ -20,6 +26,11 @@ class EmailOrUsernameBackend(ModelBackend):
     """
 
     def authenticate(self, request, username=None, password=None, **kwargs):
+        """ES: Ejecuta la operación «authenticate» dentro del dominio de cuentas. Además, aplica autorización en backend, registra efectos auditables.
+
+        EN: Executes the «authenticate» operation within the accounts domain. It also enforces server-side authorization, records auditable effects.
+        """
+
         UserModel = get_user_model()
         login = (username or kwargs.get(UserModel.USERNAME_FIELD) or "").strip()
         if not login or password is None:

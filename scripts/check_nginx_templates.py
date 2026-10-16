@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Operational script for check nginx templates."""
+"""ES: Este módulo implementa el componente check nginx templates para el dominio de operación y QA.
+
+EN: This module implements the check nginx templates component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Operational script for check nginx templates.
+"""
 
 from __future__ import annotations
 
@@ -79,6 +85,11 @@ def validate(
     https: bool,
     validator_version: tuple[int, int, int],
 ) -> None:
+    """ES: Valida y normaliza «validate» antes de permitir efectos en operación y QA.
+
+    EN: Validates and normalizes «validate» before allowing effects in operations and QA.
+    """
+
     with tempfile.TemporaryDirectory(prefix="vinova-nginx-") as temp_name:
         temp = Path(temp_name)
         (temp / "conf.d").mkdir()

@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the audit domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de auditoría.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the audit domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the audit domain.
+"""
 
 from __future__ import annotations
 
@@ -62,6 +68,11 @@ class AuditLogDetailView(AuditAccessMixin, DetailView):
 
 
 class AuditExportView(AuditAccessMixin, View):
+    """ES: Agrupa el componente «audit export view» del dominio de auditoría y sus reglas relacionadas. Además, aplica autorización en backend, registra efectos auditables, rechaza estados o entradas inválidas.
+
+    EN: Groups the «audit export view» component and its related rules in the audit domain. It also enforces server-side authorization, records auditable effects, rejects invalid input or state.
+    """
+
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
@@ -70,6 +81,11 @@ class AuditExportView(AuditAccessMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
+        """ES: Procesa solicitudes GET de AuditExportView aplicando el flujo del dominio de auditoría. Además, registra efectos auditables, rechaza estados o entradas inválidas.
+
+        EN: Processes GET requests on AuditExportView using the audit domain flow. It also records auditable effects, rejects invalid input or state.
+        """
+
         form = AuditFilterForm(request.GET or None, user=request.user, permission_code="audit.export")
         qs = filtered_audit_queryset(request.user, form.cleaned_data if form.is_valid() else {}, permission_code="audit.export")[:10000]
         export_format = request.GET.get("format", "csv").lower()

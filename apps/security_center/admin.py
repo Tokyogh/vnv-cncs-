@@ -1,4 +1,10 @@
-"""Django admin registrations for the security center domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de seguridad.
+
+EN: This module registers models in Django admin for the security center domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the security center domain.
+"""
 
 from django.contrib import admin
 from apps.security_center.models import ActiveSession, PasswordHistory, SecurityPolicy, StaffAccessRequest, UserSecurityProfile

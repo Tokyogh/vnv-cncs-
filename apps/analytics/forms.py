@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the analytics domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de analítica.
+
+EN: This module defines forms and server-side input validation for the analytics domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the analytics domain.
+"""
 
 from django import forms
 from django.utils import timezone

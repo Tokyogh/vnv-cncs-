@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the branches domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de sucursales.
+
+EN: This module implements authorization-aware read queries for the branches domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the branches domain.
+"""
 
 from django.db.models import Q, Count
 from apps.branches.models import Branch

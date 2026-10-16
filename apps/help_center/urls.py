@@ -1,4 +1,10 @@
-"""URL routing for the help center domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de ayuda.
+
+EN: This module declares URL routing for the help center domain.
+
+Contexto existente / Existing context:
+URL routing for the help center domain.
+"""
 
 from django.urls import path
 

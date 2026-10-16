@@ -1,4 +1,10 @@
-"""Regression coverage for services in the portal domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de portal cliente.
+
+EN: This module specifies executable regressions for the portal domain.
+
+Contexto existente / Existing context:
+Regression coverage for services in the portal domain.
+"""
 
 from datetime import date
 

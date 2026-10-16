@@ -1,4 +1,10 @@
-"""Transactional business services for the portal domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de portal cliente.
+
+EN: This module implements business services and transactional effects for the portal domain.
+
+Contexto existente / Existing context:
+Transactional business services for the portal domain.
+"""
 
 from django.db import transaction
 

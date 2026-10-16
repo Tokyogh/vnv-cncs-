@@ -1,5 +1,5 @@
-{# VINOVA template: renders head assets for components; authorization remains server-side. #}
-
+{# ES: Renderiza la interfaz templates/components/head_assets; permisos y datos se resuelven en backend. #}
+{# EN: Renders the templates/components/head_assets interface; permissions and data are resolved server-side. #}
 {% load static %}
 <meta name="vinova-cookie-consent" data-decided="{% if vinova_cookie_preferences.decided %}1{% else %}0{% endif %}" data-preferences="{% if vinova_cookie_preferences.preferences %}1{% else %}0{% endif %}" data-analytics="{% if vinova_cookie_preferences.analytics %}1{% else %}0{% endif %}" data-external-media="{% if vinova_cookie_preferences.external_media %}1{% else %}0{% endif %}" data-version="{{ vinova_cookie_preferences.version }}">
 <script src="{% static 'js/consent.js' %}?v={{ vinova_product_version }}"></script>

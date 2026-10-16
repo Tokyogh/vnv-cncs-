@@ -1,4 +1,9 @@
-"""Regresión de borradores legales, navegación y campos empresariales.
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de privacidad.
+
+EN: This module specifies executable regressions for the privacy domain.
+
+Contexto existente / Existing context:
+Regresión de borradores legales, navegación y campos empresariales.
 
 Regression coverage for legal drafts, navigation, and company fields.
 """

@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the sri integration domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de configuración SRI heredada.
+
+EN: This module defines forms and server-side input validation for the sri integration domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the sri integration domain.
+"""
 
 from django import forms
 
@@ -9,6 +15,11 @@ TEXTAREA = {"class": "form-control", "rows": 4}
 
 
 class SriConfigurationForm(forms.ModelForm):
+    """ES: Agrupa el componente «sri configuration form» del dominio de configuración SRI heredada y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «sri configuration form» component and its related rules in the sri integration domain. It also rejects invalid input or state.
+    """
+
     class Meta:
         model = SriConfiguration
         fields = [

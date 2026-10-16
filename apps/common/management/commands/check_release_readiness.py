@@ -1,4 +1,10 @@
-"""Django management command for check release readiness."""
+"""ES: Implementa el comando administrativo «check release readiness» para infraestructura compartida.
+
+EN: Implements the «check release readiness» management command for common.
+
+Contexto existente / Existing context:
+Django management command for check release readiness.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +20,11 @@ from apps.common.release_checks import ReleaseCheckResult, run_static_release_ch
 
 
 class Command(BaseCommand):
+    """ES: Agrupa el componente «command» del dominio de infraestructura compartida y sus reglas relacionadas.
+
+    EN: Groups the «command» component and its related rules in the common domain.
+    """
+
     help = "Comprueba rutas, assets, Celery, Docker, documentación y preparación estática del release."
 
     def add_arguments(self, parser):
@@ -40,6 +51,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """ES: Orquesta «check release readiness» con fallos controlados para infraestructura compartida.
+
+        EN: Orchestrates «check release readiness» with controlled failures for common.
+        """
+
         output = StringIO()
         call_command("check", stdout=output, stderr=output)
         call_command("makemigrations", check=True, dry_run=True, verbosity=0, stdout=output, stderr=output)

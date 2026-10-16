@@ -1,4 +1,10 @@
-"""Routing support for the api domain."""
+"""ES: Este módulo implementa el componente routing para el dominio de API e integraciones.
+
+EN: This module implements the routing component for the api domain.
+
+Contexto existente / Existing context:
+Routing support for the api domain.
+"""
 
 from rest_framework.routers import DefaultRouter
 

@@ -1,5 +1,5 @@
-{# VINOVA template: renders document rows for dashboard/snippets; authorization remains server-side. #}
-
+{# ES: Renderiza la interfaz templates/dashboard/snippets/document_rows; permisos y datos se resuelven en backend. #}
+{# EN: Renders the templates/dashboard/snippets/document_rows interface; permissions and data are resolved server-side. #}
 <div class="compact-row-list">
   {% for document in documents %}
     <a class="compact-row" href="{% url 'documents_internal:detail' document.pk %}">

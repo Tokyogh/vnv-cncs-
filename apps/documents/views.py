@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the documents domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de documentos.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the documents domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the documents domain.
+"""
 
 from __future__ import annotations
 

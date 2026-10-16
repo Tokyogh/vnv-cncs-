@@ -1,4 +1,10 @@
-"""Request and response middleware for the api domain."""
+"""ES: Este módulo procesa controles transversales del ciclo HTTP para el dominio de API e integraciones.
+
+EN: This module processes cross-cutting HTTP lifecycle controls for the api domain.
+
+Contexto existente / Existing context:
+Request and response middleware for the api domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,9 @@
-"""Servicios transaccionales y auditables del dominio de sedes.
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de sucursales.
+
+EN: This module implements business services and transactional effects for the branches domain.
+
+Contexto existente / Existing context:
+Servicios transaccionales y auditables del dominio de sedes.
 
 Transactional and auditable business services for the branches domain.
 """

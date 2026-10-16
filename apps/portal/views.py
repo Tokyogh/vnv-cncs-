@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the portal domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de portal cliente.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the portal domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the portal domain.
+"""
 
 from pathlib import Path
 

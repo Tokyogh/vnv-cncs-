@@ -1,4 +1,10 @@
-"""Transactional business services for the documents domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de documentos.
+
+EN: This module implements business services and transactional effects for the documents domain.
+
+Contexto existente / Existing context:
+Transactional business services for the documents domain.
+"""
 
 from __future__ import annotations
 

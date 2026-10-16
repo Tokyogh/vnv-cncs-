@@ -1,4 +1,10 @@
-"""Vinova runtime configuration for test."""
+"""ES: Este módulo implementa el componente test para el dominio de configuración.
+
+EN: This module implements the test component for the configuration domain.
+
+Contexto existente / Existing context:
+Vinova runtime configuration for test.
+"""
 
 from pathlib import Path
 from tempfile import gettempdir

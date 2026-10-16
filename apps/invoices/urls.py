@@ -1,4 +1,10 @@
-"""URL routing for the invoices domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de facturación.
+
+EN: This module declares URL routing for the invoices domain.
+
+Contexto existente / Existing context:
+URL routing for the invoices domain.
+"""
 
 from django.urls import path
 

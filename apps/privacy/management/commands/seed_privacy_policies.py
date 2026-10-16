@@ -1,4 +1,10 @@
-"""Django management command for seed privacy policies."""
+"""ES: Implementa el comando administrativo «seed privacy policies» para privacidad.
+
+EN: Implements the «seed privacy policies» management command for privacy.
+
+Contexto existente / Existing context:
+Django management command for seed privacy policies.
+"""
 
 from django.core.management.base import BaseCommand
 

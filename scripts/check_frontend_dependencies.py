@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Valida dependencias frontend autocontenidas antes de construir staging."""
+"""ES: Este módulo implementa el componente check frontend dependencies para el dominio de operación y QA.
+
+EN: This module implements the check frontend dependencies component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Valida dependencias frontend autocontenidas antes de construir staging.
+"""
 
 from __future__ import annotations
 

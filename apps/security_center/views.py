@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the security center domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de seguridad.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the security center domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the security center domain.
+"""
 
 from __future__ import annotations
 

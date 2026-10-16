@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the notifications domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de notificaciones.
+
+EN: This module implements authorization-aware read queries for the notifications domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the notifications domain.
+"""
 
 from __future__ import annotations
 

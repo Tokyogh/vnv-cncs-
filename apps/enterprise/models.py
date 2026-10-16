@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the enterprise domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de configuración empresarial.
+
+EN: This module defines persistent models, states, and constraints for the enterprise domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the enterprise domain.
+"""
 
 from __future__ import annotations
 

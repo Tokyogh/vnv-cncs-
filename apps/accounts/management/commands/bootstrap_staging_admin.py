@@ -1,4 +1,10 @@
-"""Django management command for bootstrap staging admin."""
+"""ES: Implementa el comando administrativo «bootstrap staging admin» para cuentas.
+
+EN: Implements the «bootstrap staging admin» management command for accounts.
+
+Contexto existente / Existing context:
+Django management command for bootstrap staging admin.
+"""
 
 from __future__ import annotations
 
@@ -19,6 +25,11 @@ ALLOWED_ENVIRONMENTS = {"local", "staging", "demo", "test"}
 
 
 class Command(BaseCommand):
+    """ES: Agrupa el componente «command» del dominio de cuentas y sus reglas relacionadas. Además, conserva atomicidad y bloqueos explícitos, rechaza estados o entradas inválidas.
+
+    EN: Groups the «command» component and its related rules in the accounts domain. It also preserves atomicity and explicit locking, rejects invalid input or state.
+    """
+
     help = "Crea o repara un administrador general para uso humano en local o staging."
 
     def add_arguments(self, parser):
@@ -28,6 +39,11 @@ class Command(BaseCommand):
         parser.add_argument("--clear-login-cache", action="store_true")
 
     def handle(self, *args, **options):
+        """ES: Orquesta «bootstrap staging admin» con fallos controlados para cuentas. Además, conserva atomicidad y bloqueos explícitos, rechaza estados o entradas inválidas.
+
+        EN: Orchestrates «bootstrap staging admin» with controlled failures for accounts. It also preserves atomicity and explicit locking, rejects invalid input or state.
+        """
+
         self._assert_safe_environment()
         username = options["username"].strip()
         email = options["email"].strip().lower()

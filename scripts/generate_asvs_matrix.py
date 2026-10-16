@@ -1,4 +1,9 @@
-"""Genera la matriz trazable ASVS 5.0.0 para VINOVA PRO.
+"""ES: Este módulo implementa el componente generate asvs matrix para el dominio de operación y QA.
+
+EN: This module implements the generate asvs matrix component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Genera la matriz trazable ASVS 5.0.0 para VINOVA PRO.
 
 Generates the traceable ASVS 5.0.0 matrix for VINOVA PRO.
 

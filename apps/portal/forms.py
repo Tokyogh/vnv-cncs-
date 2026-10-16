@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the portal domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de portal cliente.
+
+EN: This module defines forms and server-side input validation for the portal domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the portal domain.
+"""
 
 from django import forms
 

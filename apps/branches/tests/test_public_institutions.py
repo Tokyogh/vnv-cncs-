@@ -1,4 +1,10 @@
-"""Regression coverage for public institutions in the branches domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de sucursales.
+
+EN: This module specifies executable regressions for the branches domain.
+
+Contexto existente / Existing context:
+Regression coverage for public institutions in the branches domain.
+"""
 
 from decimal import Decimal
 from io import BytesIO

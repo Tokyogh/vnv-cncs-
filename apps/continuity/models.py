@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the continuity domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de continuidad.
+
+EN: This module defines persistent models, states, and constraints for the continuity domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the continuity domain.
+"""
 
 from __future__ import annotations
 
@@ -42,6 +48,11 @@ class BackupPolicy(TimeStampedModel):
 
 
 class BackupRecord(TimeStampedModel):
+    """ES: Agrupa el componente «backup record» del dominio de continuidad y sus reglas relacionadas.
+
+    EN: Groups the «backup record» component and its related rules in the continuity domain.
+    """
+
     class BackupType(models.TextChoices):
         FULL = "full", "Completo"
         DATABASE = "database", "Base de datos"

@@ -1,4 +1,10 @@
-"""Vinova runtime configuration for celery."""
+"""ES: Este módulo implementa el componente celery para el dominio de configuración.
+
+EN: This module implements the celery component for the configuration domain.
+
+Contexto existente / Existing context:
+Vinova runtime configuration for celery.
+"""
 
 from __future__ import annotations
 

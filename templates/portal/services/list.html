@@ -1,5 +1,5 @@
-{# VINOVA template: renders list for portal/services; authorization remains server-side. #}
-
+{# ES: Renderiza la interfaz templates/portal/services/list; permisos y datos se resuelven en backend. #}
+{# EN: Renders the templates/portal/services/list interface; permissions and data are resolved server-side. #}
 {% extends 'portal/base.html' %}
 {% block portal_title %}{% if service_view == 'upcoming' %}Próximos servicios{% else %}Historial{% endif %}{% endblock %}
 {% block portal_heading %}{% if service_view == 'upcoming' %}Próximos servicios{% else %}Historial de servicios{% endif %}{% endblock %}

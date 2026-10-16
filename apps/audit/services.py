@@ -1,4 +1,10 @@
-"""Transactional business services for the audit domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de auditoría.
+
+EN: This module implements business services and transactional effects for the audit domain.
+
+Contexto existente / Existing context:
+Transactional business services for the audit domain.
+"""
 
 from __future__ import annotations
 
@@ -155,6 +161,11 @@ def audit_log(
     customer=None,
     is_sensitive: bool = False,
 ) -> AuditLog:
+    """ES: Ejecuta la operación «audit log» dentro del dominio de auditoría. Además, registra efectos auditables.
+
+    EN: Executes the «audit log» operation within the audit domain. It also records auditable effects.
+    """
+
     inferred_category, inferred_severity, inferred_result = _infer_rule(action)
     context = get_audit_context()
     label = oid = rep = ""

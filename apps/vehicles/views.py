@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the vehicles domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de vehículos.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the vehicles domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the vehicles domain.
+"""
 
 from __future__ import annotations
 
@@ -55,6 +61,11 @@ class VehicleCatalogView(View):
     }
 
     def get(self, request):
+        """ES: Procesa solicitudes GET de VehicleCatalogView aplicando el flujo del dominio de vehículos.
+
+        EN: Processes GET requests on VehicleCatalogView using the vehicles domain flow.
+        """
+
         base = public_vehicle_queryset()
         params = request.GET
 

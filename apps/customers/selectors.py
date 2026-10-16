@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the customers domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de clientes.
+
+EN: This module implements authorization-aware read queries for the customers domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the customers domain.
+"""
 
 from __future__ import annotations
 

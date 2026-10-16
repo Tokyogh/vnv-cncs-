@@ -1,4 +1,10 @@
-"""Transactional business services for the quality domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de calidad.
+
+EN: This module implements business services and transactional effects for the quality domain.
+
+Contexto existente / Existing context:
+Transactional business services for the quality domain.
+"""
 
 from __future__ import annotations
 
@@ -92,6 +98,11 @@ def mark_quality_run_running(run: QualityRun, *, task_id: str = "") -> QualityRu
 
 @transaction.atomic
 def apply_quality_report(run: QualityRun, report: dict[str, Any]) -> QualityRun:
+    """ES: Ejecuta la operación «apply quality report» dentro del dominio de calidad. Además, conserva atomicidad y bloqueos explícitos.
+
+    EN: Executes the «apply quality report» operation within the quality domain. It also preserves atomicity and explicit locking.
+    """
+
     run = QualityRun.objects.select_for_update().get(pk=run.pk)
     if str(run.public_id) != str(report.get("run_id")):
         raise ValueError("El identificador del reporte no coincide con la ejecución registrada.")
@@ -181,6 +192,11 @@ def quality_report_path(run: QualityRun, report_format: str) -> Path:
 
 @transaction.atomic
 def cleanup_expired_quality_evidence(*, now=None) -> int:
+    """ES: Ejecuta la operación «cleanup expired quality evidence» dentro del dominio de calidad. Además, conserva atomicidad y bloqueos explícitos.
+
+    EN: Executes the «cleanup expired quality evidence» operation within the quality domain. It also preserves atomicity and explicit locking.
+    """
+
     now = now or timezone.now()
     cutoff = now - timezone.timedelta(days=settings.VINOVA_QA_RETENTION_DAYS)
     root = Path(settings.VINOVA_QA_REPORT_ROOT).resolve()

@@ -1,4 +1,10 @@
-"""URL routing for the reports domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de reportes.
+
+EN: This module declares URL routing for the reports domain.
+
+Contexto existente / Existing context:
+URL routing for the reports domain.
+"""
 
 from django.urls import path
 

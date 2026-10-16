@@ -1,4 +1,10 @@
-"""Django management command for check celery."""
+"""ES: Implementa el comando administrativo «check celery» para infraestructura compartida.
+
+EN: Implements the «check celery» management command for common.
+
+Contexto existente / Existing context:
+Django management command for check celery.
+"""
 
 from __future__ import annotations
 
@@ -48,12 +54,22 @@ def normalize_registered_tasks(tasks: object) -> set[str]:
 
 
 class Command(BaseCommand):
+    """ES: Agrupa el componente «command» del dominio de infraestructura compartida y sus reglas relacionadas.
+
+    EN: Groups the «command» component and its related rules in the common domain.
+    """
+
     help = "Comprueba broker, workers activos y tareas críticas registradas."
 
     def add_arguments(self, parser):
         parser.add_argument("--timeout", type=float, default=5.0)
 
     def handle(self, *args, **options):
+        """ES: Orquesta «check celery» con fallos controlados para infraestructura compartida.
+
+        EN: Orchestrates «check celery» with controlled failures for common.
+        """
+
         timeout = options["timeout"]
         try:
             with celery_app.connection_for_read() as connection:

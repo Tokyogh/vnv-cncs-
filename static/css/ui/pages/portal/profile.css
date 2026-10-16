@@ -1,5 +1,5 @@
-/* VINOVA UI: layout and responsive states for profile. */
-
+/* ES: Define estilos de static/css/ui/pages/portal/profile, incluidos estados y adaptación responsive. */
+/* EN: Defines static/css/ui/pages/portal/profile styles, including states and responsive behavior. */
 .portal-profile-form .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

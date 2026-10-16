@@ -1,4 +1,10 @@
-"""Authorization helpers for the quality domain."""
+"""ES: Este módulo centraliza reglas de autorización para el dominio de calidad.
+
+EN: This module centralizes authorization rules for the quality domain.
+
+Contexto existente / Existing context:
+Authorization helpers for the quality domain.
+"""
 
 from rest_framework.permissions import BasePermission
 

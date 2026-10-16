@@ -1,4 +1,10 @@
-"""Regression coverage for sri base in the sri_integration domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de configuración SRI heredada.
+
+EN: This module specifies executable regressions for the sri integration domain.
+
+Contexto existente / Existing context:
+Regression coverage for sri base in the sri_integration domain.
+"""
 
 import pytest
 

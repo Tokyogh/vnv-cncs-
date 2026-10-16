@@ -1,5 +1,5 @@
-/* VINOVA UI: layout and responsive states for services. */
-
+/* ES: Define estilos de static/css/ui/pages/portal/services, incluidos estados y adaptación responsive. */
+/* EN: Defines static/css/ui/pages/portal/services styles, including states and responsive behavior. */
 .portal-service-list { display: grid; }
 
 .portal-service-row {

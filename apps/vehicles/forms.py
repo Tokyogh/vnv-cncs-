@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the vehicles domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de vehículos.
+
+EN: This module defines forms and server-side input validation for the vehicles domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the vehicles domain.
+"""
 
 from __future__ import annotations
 
@@ -82,6 +88,11 @@ class VehicleModelForm(forms.ModelForm):
 
 
 class VehicleForm(forms.ModelForm):
+    """ES: Agrupa el componente «vehicle form» del dominio de vehículos y sus reglas relacionadas.
+
+    EN: Groups the «vehicle form» component and its related rules in the vehicles domain.
+    """
+
     class Meta:
         model = Vehicle
         fields = [

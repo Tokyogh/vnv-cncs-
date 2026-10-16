@@ -1,5 +1,5 @@
-/* VINOVA browser behavior for institutions; backend authorization remains authoritative. */
-
+/* ES: Implementa interacción de navegador para static/js/institutions; backend conserva la autoridad. */
+/* EN: Implements browser interaction for static/js/institutions; the backend remains authoritative. */
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.querySelector("[data-institutions-root]");
   if (!root) return;

@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the leads domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de CRM y leads.
+
+EN: This module defines forms and server-side input validation for the leads domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the leads domain.
+"""
 
 from __future__ import annotations
 
@@ -120,6 +126,11 @@ class LeadSearchForm(forms.Form):
 
 
 class InternalLeadForm(forms.ModelForm):
+    """ES: Agrupa el componente «internal lead form» del dominio de CRM y leads y sus reglas relacionadas.
+
+    EN: Groups the «internal lead form» component and its related rules in the leads domain.
+    """
+
     class Meta:
         model = Lead
         fields = [

@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""D7 — cobertura funcional de acciones reales por módulo.
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+D7 — cobertura funcional de acciones reales por módulo.
 
 Cierra el gap de "crear/editar/estados/comerciales": para cada módulo de
 dashboard se ejecuta una mutación real (formulario → vista → DB) con un

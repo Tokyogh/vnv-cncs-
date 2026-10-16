@@ -1,4 +1,10 @@
-"""Regression coverage for search helpers in the common domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de infraestructura compartida.
+
+EN: This module specifies executable regressions for the common domain.
+
+Contexto existente / Existing context:
+Regression coverage for search helpers in the common domain.
+"""
 
 from apps.common.search import (
     clean_identification_query,

@@ -1,5 +1,5 @@
-/* VINOVA browser behavior for portal; backend authorization remains authoritative. */
-
+/* ES: Implementa interacción de navegador para static/js/portal; backend conserva la autoridad. */
+/* EN: Implements browser interaction for static/js/portal; the backend remains authoritative. */
 (() => {
   const body = document.body;
   if (!body.classList.contains("portal-body")) return;

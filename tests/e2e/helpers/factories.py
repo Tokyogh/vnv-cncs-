@@ -1,4 +1,10 @@
-"""Regression coverage for factories in the e2e helpers domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Regression coverage for factories in the e2e helpers domain.
+"""
 
 from __future__ import annotations
 

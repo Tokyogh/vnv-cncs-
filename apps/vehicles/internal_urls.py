@@ -1,4 +1,10 @@
-"""Internal urls support for the vehicles domain."""
+"""ES: Este módulo implementa el componente internal urls para el dominio de vehículos.
+
+EN: This module implements the internal urls component for the vehicles domain.
+
+Contexto existente / Existing context:
+Internal urls support for the vehicles domain.
+"""
 
 from django.urls import path
 

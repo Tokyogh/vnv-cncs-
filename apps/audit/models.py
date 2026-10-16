@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the audit domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de auditoría.
+
+EN: This module defines persistent models, states, and constraints for the audit domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the audit domain.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +17,11 @@ from apps.common.models import TimeStampedModel
 
 
 class AuditLog(TimeStampedModel):
+    """ES: Agrupa el componente «audit log» del dominio de auditoría y sus reglas relacionadas. Además, registra efectos auditables.
+
+    EN: Groups the «audit log» component and its related rules in the audit domain. It also records auditable effects.
+    """
+
     class Category(models.TextChoices):
         AUTHENTICATION = "authentication", "Autenticación"
         AUTHORIZATION = "authorization", "Permisos y acceso"

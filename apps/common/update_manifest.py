@@ -1,4 +1,10 @@
-"""Update manifest support for the common domain."""
+"""ES: Este módulo implementa el componente update manifest para el dominio de infraestructura compartida.
+
+EN: This module implements the update manifest component for the common domain.
+
+Contexto existente / Existing context:
+Update manifest support for the common domain.
+"""
 
 from __future__ import annotations
 
@@ -31,6 +37,11 @@ def canonical_release_payload(manifest: dict) -> bytes:
 
 
 def validate_release_manifest(manifest: object) -> dict:
+    """ES: Valida y normaliza «validate release manifest» antes de permitir efectos en infraestructura compartida.
+
+    EN: Validates and normalizes «validate release manifest» before allowing effects in common.
+    """
+
     if not isinstance(manifest, dict):
         raise ReleaseManifestError("El release manifest debe ser un objeto JSON.")
     required = {"schema_version", "product", "version", "channel", "published_at", "artifact", "compatibility", "signature"}

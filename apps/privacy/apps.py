@@ -1,4 +1,10 @@
-"""Django application configuration for the privacy domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de privacidad.
+
+EN: This module configures the Django application for the privacy domain.
+
+Contexto existente / Existing context:
+Django application configuration for the privacy domain.
+"""
 
 from django.apps import AppConfig
 

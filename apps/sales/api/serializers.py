@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the sales domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de ventas.
+
+EN: This module serializes and validates API contracts for the sales domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the sales domain.
+"""
 
 from rest_framework import serializers
 
@@ -49,6 +55,11 @@ class SaleStatusHistorySerializer(serializers.ModelSerializer):
 
 
 class SaleRecordSerializer(serializers.ModelSerializer):
+    """ES: Agrupa el componente «sale record serializer» del dominio de ventas y sus reglas relacionadas.
+
+    EN: Groups the «sale record serializer» component and its related rules in the sales domain.
+    """
+
     customer_label = serializers.CharField(source="customer.display_name", read_only=True)
     branch_label = serializers.CharField(source="branch.name", read_only=True)
     vehicle_label = serializers.CharField(source="vehicle.__str__", read_only=True)

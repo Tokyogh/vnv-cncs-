@@ -1,4 +1,10 @@
-"""Transactional business services for the vehicles domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de vehículos.
+
+EN: This module implements business services and transactional effects for the vehicles domain.
+
+Contexto existente / Existing context:
+Transactional business services for the vehicles domain.
+"""
 
 from __future__ import annotations
 

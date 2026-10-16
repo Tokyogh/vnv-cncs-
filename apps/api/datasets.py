@@ -1,4 +1,10 @@
-"""Datasets support for the api domain."""
+"""ES: Este módulo implementa el componente datasets para el dominio de API e integraciones.
+
+EN: This module implements the datasets component for the api domain.
+
+Contexto existente / Existing context:
+Datasets support for the api domain.
+"""
 
 from __future__ import annotations
 

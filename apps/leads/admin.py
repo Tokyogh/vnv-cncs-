@@ -1,4 +1,10 @@
-"""Django admin registrations for the leads domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de CRM y leads.
+
+EN: This module registers models in Django admin for the leads domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the leads domain.
+"""
 
 from django.contrib import admin
 

@@ -1,4 +1,10 @@
-"""Django application configuration for the branches domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de sucursales.
+
+EN: This module configures the Django application for the branches domain.
+
+Contexto existente / Existing context:
+Django application configuration for the branches domain.
+"""
 
 from django.apps import AppConfig
 

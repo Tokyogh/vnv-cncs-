@@ -1,4 +1,10 @@
-"""Django management command for seed roles."""
+"""ES: Implementa el comando administrativo «seed roles» para cuentas.
+
+EN: Implements the «seed roles» management command for accounts.
+
+Contexto existente / Existing context:
+Django management command for seed roles.
+"""
 
 from django.core.management.base import BaseCommand
 from django.db import transaction

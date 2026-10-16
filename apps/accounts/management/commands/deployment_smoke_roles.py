@@ -1,4 +1,10 @@
-"""Django management command for deployment smoke roles."""
+"""ES: Implementa el comando administrativo «deployment smoke roles» para cuentas.
+
+EN: Implements the «deployment smoke roles» management command for accounts.
+
+Contexto existente / Existing context:
+Django management command for deployment smoke roles.
+"""
 
 from __future__ import annotations
 

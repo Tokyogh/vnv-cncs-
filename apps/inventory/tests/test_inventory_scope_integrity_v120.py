@@ -1,4 +1,10 @@
-"""Regression coverage for inventory scope integrity v120 in the inventory domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de inventario.
+
+EN: This module specifies executable regressions for the inventory domain.
+
+Contexto existente / Existing context:
+Regression coverage for inventory scope integrity v120 in the inventory domain.
+"""
 
 from decimal import Decimal
 

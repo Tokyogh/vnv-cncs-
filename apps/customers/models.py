@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the customers domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de clientes.
+
+EN: This module defines persistent models, states, and constraints for the customers domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the customers domain.
+"""
 
 from django.db import models
 from django.db.models import Q

@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the enterprise domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de configuración empresarial.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the enterprise domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the enterprise domain.
+"""
 
 from rest_framework import viewsets
 from rest_framework.permissions import BasePermission

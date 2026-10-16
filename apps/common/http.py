@@ -1,4 +1,10 @@
-"""Http support for the common domain."""
+"""ES: Este módulo implementa el componente http para el dominio de infraestructura compartida.
+
+EN: This module implements the http component for the common domain.
+
+Contexto existente / Existing context:
+Http support for the common domain.
+"""
 
 from django.utils.http import url_has_allowed_host_and_scheme
 

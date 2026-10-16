@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the accounts domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de cuentas.
+
+EN: This module defines persistent models, states, and constraints for the accounts domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the accounts domain.
+"""
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models

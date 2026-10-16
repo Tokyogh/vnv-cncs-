@@ -1,4 +1,10 @@
-"""Django admin registrations for the notifications domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de notificaciones.
+
+EN: This module registers models in Django admin for the notifications domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the notifications domain.
+"""
 
 from django.contrib import admin
 

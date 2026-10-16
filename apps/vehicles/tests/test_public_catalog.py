@@ -1,4 +1,10 @@
-"""Regression coverage for public catalog in the vehicles domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de vehículos.
+
+EN: This module specifies executable regressions for the vehicles domain.
+
+Contexto existente / Existing context:
+Regression coverage for public catalog in the vehicles domain.
+"""
 
 import pytest
 from django.utils import timezone

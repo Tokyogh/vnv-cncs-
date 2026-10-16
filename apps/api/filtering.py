@@ -1,4 +1,10 @@
-"""Filtering support for the api domain."""
+"""ES: Este módulo implementa el componente filtering para el dominio de API e integraciones.
+
+EN: This module implements the filtering component for the api domain.
+
+Contexto existente / Existing context:
+Filtering support for the api domain.
+"""
 
 from django.db.models import Q
 from rest_framework.filters import BaseFilterBackend

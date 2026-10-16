@@ -1,4 +1,10 @@
-"""Django application configuration for the enterprise domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de configuración empresarial.
+
+EN: This module configures the Django application for the enterprise domain.
+
+Contexto existente / Existing context:
+Django application configuration for the enterprise domain.
+"""
 
 from django.apps import AppConfig
 

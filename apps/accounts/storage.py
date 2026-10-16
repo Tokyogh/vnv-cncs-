@@ -1,4 +1,9 @@
-"""Adaptador de almacenamiento para avatares.
+"""ES: Este módulo adapta almacenamiento y ciclo de vida de archivos para el dominio de cuentas.
+
+EN: This module adapts storage and file lifecycle behavior for the accounts domain.
+
+Contexto existente / Existing context:
+Adaptador de almacenamiento para avatares.
 
 El backend se resuelve según ``settings.STORAGE_BACKEND``:
 

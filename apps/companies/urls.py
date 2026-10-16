@@ -1,4 +1,10 @@
-"""URL routing for the companies domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de empresa.
+
+EN: This module declares URL routing for the companies domain.
+
+Contexto existente / Existing context:
+URL routing for the companies domain.
+"""
 
 from django.urls import path
 from apps.companies.views import CompanyCreateView, CompanyDetailView, CompanyListView, CompanyUpdateView

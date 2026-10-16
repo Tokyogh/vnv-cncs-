@@ -1,4 +1,10 @@
-"""Rate limiting helpers for the common domain."""
+"""ES: Este módulo implementa el componente rate limit para el dominio de infraestructura compartida.
+
+EN: This module implements the rate limit component for the common domain.
+
+Contexto existente / Existing context:
+Rate limiting helpers for the common domain.
+"""
 
 import hashlib
 import logging

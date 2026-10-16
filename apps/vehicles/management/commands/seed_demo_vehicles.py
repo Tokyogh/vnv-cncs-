@@ -1,4 +1,10 @@
-"""Django management command for seed demo vehicles."""
+"""ES: Implementa el comando administrativo «seed demo vehicles» para vehículos.
+
+EN: Implements the «seed demo vehicles» management command for vehicles.
+
+Contexto existente / Existing context:
+Django management command for seed demo vehicles.
+"""
 
 from __future__ import annotations
 

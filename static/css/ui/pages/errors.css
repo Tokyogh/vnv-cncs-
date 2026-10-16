@@ -1,4 +1,5 @@
-/* VINOVA UI - pages/errors.css
+/* ES: Define estilos de static/css/ui/pages/errors, incluidos estados y adaptación responsive. */
+/* EN: Defines static/css/ui/pages/errors styles, including states and responsive behavior. */
    Pantallas de error de producto (403, 404, 500).
    Documento autocontenido: carga theme.js y head_assets para mantener el
    tema Light/Dark coherente y el lenguaje visual del producto. */

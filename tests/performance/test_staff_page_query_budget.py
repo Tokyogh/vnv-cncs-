@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Presupuesto de consultas SQL por página staff (auditoría de rendimiento D7).
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Presupuesto de consultas SQL por página staff (auditoría de rendimiento D7).
 
 Mide el número de queries ejecutadas al renderizar las páginas staff críticas
 con un volumen moderado de datos (30 clientes, 30 vehículos, 30 ítems) y falla

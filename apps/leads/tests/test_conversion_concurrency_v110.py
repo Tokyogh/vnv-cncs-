@@ -1,4 +1,10 @@
-"""Regression coverage for conversion concurrency v110 in the leads domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de CRM y leads.
+
+EN: This module specifies executable regressions for the leads domain.
+
+Contexto existente / Existing context:
+Regression coverage for conversion concurrency v110 in the leads domain.
+"""
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier

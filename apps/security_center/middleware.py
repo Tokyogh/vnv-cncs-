@@ -1,4 +1,10 @@
-"""Request and response middleware for the security center domain."""
+"""ES: Este módulo procesa controles transversales del ciclo HTTP para el dominio de seguridad.
+
+EN: This module processes cross-cutting HTTP lifecycle controls for the security center domain.
+
+Contexto existente / Existing context:
+Request and response middleware for the security center domain.
+"""
 
 from __future__ import annotations
 
@@ -58,6 +64,11 @@ class SecurityHeadersMiddleware:
 
 
 class SecurityEnforcementMiddleware:
+    """ES: Agrupa el componente «security enforcement middleware» del dominio de seguridad y sus reglas relacionadas. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+    EN: Groups the «security enforcement middleware» component and its related rules in the security center domain. It also enforces server-side authorization, rejects invalid input or state.
+    """
+
     EXEMPT_PREFIXES = (
         "/static/",
         "/media/",
@@ -72,6 +83,11 @@ class SecurityEnforcementMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        """ES: Ejecuta la operación «call» dentro del dominio de seguridad. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+        EN: Executes the «call» operation within the security center domain. It also enforces server-side authorization, rejects invalid input or state.
+        """
+
         if (
             not getattr(request, "user", None)
             or not request.user.is_authenticated

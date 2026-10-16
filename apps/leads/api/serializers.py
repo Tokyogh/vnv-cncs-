@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the leads domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de CRM y leads.
+
+EN: This module serializes and validates API contracts for the leads domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the leads domain.
+"""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
@@ -39,6 +45,11 @@ def _as_serializer_error(exc: DjangoValidationError):
 
 
 class LeadSerializer(serializers.ModelSerializer):
+    """ES: Agrupa el componente «lead serializer» del dominio de CRM y leads y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «lead serializer» component and its related rules in the leads domain. It also rejects invalid input or state.
+    """
+
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     priority_display = serializers.CharField(source="get_priority_display", read_only=True)
     request_type_display = serializers.CharField(source="get_request_type_display", read_only=True)

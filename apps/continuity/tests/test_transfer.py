@@ -1,4 +1,10 @@
-"""Regression coverage for transfer in the continuity domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de continuidad.
+
+EN: This module specifies executable regressions for the continuity domain.
+
+Contexto existente / Existing context:
+Regression coverage for transfer in the continuity domain.
+"""
 
 import io
 import json

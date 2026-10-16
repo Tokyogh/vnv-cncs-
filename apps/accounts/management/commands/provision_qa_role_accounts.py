@@ -1,4 +1,10 @@
-"""Django management command for provision qa role accounts."""
+"""ES: Implementa el comando administrativo «provision qa role accounts» para cuentas.
+
+EN: Implements the «provision qa role accounts» management command for accounts.
+
+Contexto existente / Existing context:
+Django management command for provision qa role accounts.
+"""
 
 from __future__ import annotations
 

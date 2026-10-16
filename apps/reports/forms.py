@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the reports domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de reportes.
+
+EN: This module defines forms and server-side input validation for the reports domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the reports domain.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +23,11 @@ REPORT_PERMISSION_CODES = ("reports.view",)
 
 
 class ReportFilterForm(forms.Form):
+    """ES: Agrupa el componente «report filter form» del dominio de reportes y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «report filter form» component and its related rules in the reports domain. It also rejects invalid input or state.
+    """
+
     start_date = forms.DateField(
         required=False,
         label="Desde",

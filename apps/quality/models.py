@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the quality domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de calidad.
+
+EN: This module defines persistent models, states, and constraints for the quality domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the quality domain.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +17,11 @@ from apps.common.models import TimeStampedModel
 
 
 class QualityRun(TimeStampedModel):
+    """ES: Agrupa el componente «quality run» del dominio de calidad y sus reglas relacionadas.
+
+    EN: Groups the «quality run» component and its related rules in the quality domain.
+    """
+
     class Profile(models.TextChoices):
         QUICK = "quick", "Rápida"
         FULL = "full", "Completa"

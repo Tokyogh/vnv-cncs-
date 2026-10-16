@@ -1,4 +1,9 @@
-"""Regresiones de acceso Staff adaptativo, aprobación y recuperación.
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de seguridad.
+
+EN: This module specifies executable regressions for the security center domain.
+
+Contexto existente / Existing context:
+Regresiones de acceso Staff adaptativo, aprobación y recuperación.
 
 Adaptive Staff access, approval, and recovery regressions.
 """

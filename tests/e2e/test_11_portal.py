@@ -1,4 +1,10 @@
-"""Regression coverage for 11 portal in the e2e domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Regression coverage for 11 portal in the e2e domain.
+"""
 
 from __future__ import annotations
 

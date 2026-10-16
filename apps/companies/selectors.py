@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the companies domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de empresa.
+
+EN: This module implements authorization-aware read queries for the companies domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the companies domain.
+"""
 
 from django.db.models import Q, Count
 from apps.companies.models import Company

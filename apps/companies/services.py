@@ -1,4 +1,10 @@
-"""Transactional business services for the companies domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de empresa.
+
+EN: This module implements business services and transactional effects for the companies domain.
+
+Contexto existente / Existing context:
+Transactional business services for the companies domain.
+"""
 
 from django.db import transaction
 from apps.audit.services import audit_log

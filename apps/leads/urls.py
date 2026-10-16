@@ -1,4 +1,10 @@
-"""URL routing for the leads domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de CRM y leads.
+
+EN: This module declares URL routing for the leads domain.
+
+Contexto existente / Existing context:
+URL routing for the leads domain.
+"""
 
 from django.urls import path
 

@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the sri integration domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de configuración SRI heredada.
+
+EN: This module serializes and validates API contracts for the sri integration domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the sri integration domain.
+"""
 
 from rest_framework import serializers
 

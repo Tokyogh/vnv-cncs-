@@ -1,4 +1,10 @@
-"""Django admin registrations for the reports domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de reportes.
+
+EN: This module registers models in Django admin for the reports domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the reports domain.
+"""
 
 from django.contrib import admin
 

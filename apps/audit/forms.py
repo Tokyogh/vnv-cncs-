@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the audit domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de auditoría.
+
+EN: This module defines forms and server-side input validation for the audit domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the audit domain.
+"""
 
 from __future__ import annotations
 

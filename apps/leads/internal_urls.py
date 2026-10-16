@@ -1,4 +1,10 @@
-"""Internal urls support for the leads domain."""
+"""ES: Este módulo implementa el componente internal urls para el dominio de CRM y leads.
+
+EN: This module implements the internal urls component for the leads domain.
+
+Contexto existente / Existing context:
+Internal urls support for the leads domain.
+"""
 
 from django.urls import path
 

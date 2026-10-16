@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Normaliza permisos de staticfiles/media para el Nginx no privilegiado."""
+"""ES: Este módulo implementa el componente normalize shared assets para el dominio de operación y QA.
+
+EN: This module implements the normalize shared assets component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Normaliza permisos de staticfiles/media para el Nginx no privilegiado.
+"""
 
 from __future__ import annotations
 

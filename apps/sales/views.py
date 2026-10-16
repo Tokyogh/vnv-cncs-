@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the sales domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de ventas.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the sales domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the sales domain.
+"""
 
 from __future__ import annotations
 
@@ -191,6 +197,11 @@ class InternalSaleActionView(View):
     """Dispatch sale lifecycle mutations to permission-aware domain services."""
 
     def post(self, request, pk, action):
+        """ES: Procesa solicitudes POST de InternalSaleActionView aplicando el flujo del dominio de ventas. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+        EN: Processes POST requests on InternalSaleActionView using the sales domain flow. It also enforces server-side authorization, rejects invalid input or state.
+        """
+
         sale = get_object_or_404(sale_detail_queryset(request.user), pk=pk)
         if action == "reserve":
             if not request.user.has_perm_code("sales.reserve"):

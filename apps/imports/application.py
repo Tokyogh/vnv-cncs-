@@ -1,4 +1,10 @@
-"""Application support for the imports domain."""
+"""ES: Este módulo orquesta servicios de aplicación y transacciones para el dominio de importaciones.
+
+EN: This module orchestrates application services and transactions for the imports domain.
+
+Contexto existente / Existing context:
+Application support for the imports domain.
+"""
 
 from __future__ import annotations
 

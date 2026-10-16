@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the companies domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de empresa.
+
+EN: This module defines persistent models, states, and constraints for the companies domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the companies domain.
+"""
 
 from django.db import models
 

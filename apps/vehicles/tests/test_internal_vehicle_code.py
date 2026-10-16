@@ -1,4 +1,10 @@
-"""Regression coverage for internal vehicle code in the vehicles domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de vehículos.
+
+EN: This module specifies executable regressions for the vehicles domain.
+
+Contexto existente / Existing context:
+Regression coverage for internal vehicle code in the vehicles domain.
+"""
 
 from django.test import TestCase
 

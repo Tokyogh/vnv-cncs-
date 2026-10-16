@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Operational script for vinova qa."""
+"""ES: Este módulo implementa el componente vinova qa para el dominio de operación y QA.
+
+EN: This module implements the vinova qa component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Operational script for vinova qa.
+"""
 
 from __future__ import annotations
 

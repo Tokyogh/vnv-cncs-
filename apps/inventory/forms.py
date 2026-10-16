@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the inventory domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de inventario.
+
+EN: This module defines forms and server-side input validation for the inventory domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the inventory domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the reports domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de reportes.
+
+EN: This module implements authorization-aware read queries for the reports domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the reports domain.
+"""
 
 from __future__ import annotations
 
@@ -93,6 +99,11 @@ def apply_sale_dimensions(qs, filters, prefix=""):
 
 
 def executive_context(filters, user):
+    """ES: Ejecuta la operación «executive context» dentro del dominio de reportes.
+
+    EN: Executes the «executive context» operation within the reports domain.
+    """
+
     sales = branch_limited_queryset(SaleRecord.objects.all(), user)
     sales = apply_branch_filter(apply_date_range(sales, filters), filters)
     sales = apply_sale_dimensions(sales, filters)

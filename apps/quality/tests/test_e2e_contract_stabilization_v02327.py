@@ -1,4 +1,10 @@
-"""Regression coverage for e2e contract stabilization v02327 in the quality domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de calidad.
+
+EN: This module specifies executable regressions for the quality domain.
+
+Contexto existente / Existing context:
+Regression coverage for e2e contract stabilization v02327 in the quality domain.
+"""
 
 from pathlib import Path
 

@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the documents domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de documentos.
+
+EN: This module serializes and validates API contracts for the documents domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the documents domain.
+"""
 
 from rest_framework import serializers
 

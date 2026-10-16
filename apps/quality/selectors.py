@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the quality domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de calidad.
+
+EN: This module implements authorization-aware read queries for the quality domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the quality domain.
+"""
 
 from __future__ import annotations
 

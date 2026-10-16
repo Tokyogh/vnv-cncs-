@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the audit domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de auditoría.
+
+EN: This module implements authorization-aware read queries for the audit domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the audit domain.
+"""
 
 from __future__ import annotations
 

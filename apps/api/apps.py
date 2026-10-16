@@ -1,4 +1,10 @@
-"""Django application configuration for the api domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de API e integraciones.
+
+EN: This module configures the Django application for the api domain.
+
+Contexto existente / Existing context:
+Django application configuration for the api domain.
+"""
 
 from django.apps import AppConfig
 

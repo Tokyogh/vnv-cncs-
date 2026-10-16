@@ -1,4 +1,9 @@
-"""Acceso Staff adaptativo basado en red, sesión, dispositivo y aprobación temporal.
+"""ES: Este módulo implementa el componente staff access para el dominio de seguridad.
+
+EN: This module implements the staff access component for the security center domain.
+
+Contexto existente / Existing context:
+Acceso Staff adaptativo basado en red, sesión, dispositivo y aprobación temporal.
 
 Adaptive Staff access based on network, session, device, and temporary approval.
 """

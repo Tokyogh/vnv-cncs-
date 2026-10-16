@@ -1,4 +1,10 @@
-"""Load production settings in an isolated process with non-secret QA values."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Load production settings in an isolated process with non-secret QA values.
+"""
 
 from __future__ import annotations
 

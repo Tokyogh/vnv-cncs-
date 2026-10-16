@@ -1,4 +1,10 @@
-"""Schema support for the api domain."""
+"""ES: Este módulo implementa el componente schema para el dominio de API e integraciones.
+
+EN: This module implements the schema component for the api domain.
+
+Contexto existente / Existing context:
+Schema support for the api domain.
+"""
 
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 

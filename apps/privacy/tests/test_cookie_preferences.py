@@ -1,4 +1,9 @@
-"""Regresión del consentimiento de cookies y tecnologías opcionales.
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de privacidad.
+
+EN: This module specifies executable regressions for the privacy domain.
+
+Contexto existente / Existing context:
+Regresión del consentimiento de cookies y tecnologías opcionales.
 
 Regression coverage for cookie consent and optional browser technologies.
 """

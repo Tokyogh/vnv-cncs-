@@ -1,5 +1,5 @@
-{# VINOVA template: renders command palette for components; authorization remains server-side. #}
-
+{# ES: Renderiza la interfaz templates/components/command_palette; permisos y datos se resuelven en backend. #}
+{# EN: Renders the templates/components/command_palette interface; permissions and data are resolved server-side. #}
 <div class="command-palette" id="command-palette" hidden data-command-palette data-assist-url="{% url 'dashboard:assist' %}" data-search-url="{% url 'dashboard:universal_search' %}" role="dialog" aria-modal="true" aria-label="Buscar o preguntar a VINOVA">
   <div class="command-palette-backdrop" data-command-palette-close tabindex="-1" aria-hidden="true"></div>
   <div class="command-palette-dialog" role="document">

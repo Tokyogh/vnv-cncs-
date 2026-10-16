@@ -1,4 +1,10 @@
-"""Django application configuration for the portal domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de portal cliente.
+
+EN: This module configures the Django application for the portal domain.
+
+Contexto existente / Existing context:
+Django application configuration for the portal domain.
+"""
 
 from django.apps import AppConfig
 

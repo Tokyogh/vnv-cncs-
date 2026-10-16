@@ -1,4 +1,10 @@
-"""Health support for the common domain."""
+"""ES: Este módulo implementa el componente health para el dominio de infraestructura compartida.
+
+EN: This module implements the health component for the common domain.
+
+Contexto existente / Existing context:
+Health support for the common domain.
+"""
 
 from __future__ import annotations
 

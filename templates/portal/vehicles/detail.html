@@ -1,5 +1,5 @@
-{# VINOVA template: renders detail for portal/vehicles; authorization remains server-side. #}
-
+{# ES: Renderiza la interfaz templates/portal/vehicles/detail; permisos y datos se resuelven en backend. #}
+{# EN: Renders the templates/portal/vehicles/detail interface; permissions and data are resolved server-side. #}
 {% extends 'portal/base.html' %}
 {% block portal_title %}{{ vehicle_link.vehicle.model.name }}{% endblock %}
 {% block portal_heading %}{{ vehicle_link.vehicle.brand.name }} {{ vehicle_link.vehicle.model.name }}{% endblock %}

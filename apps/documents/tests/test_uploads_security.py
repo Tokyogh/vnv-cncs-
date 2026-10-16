@@ -1,4 +1,10 @@
-"""Regression coverage for uploads security in the documents domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de documentos.
+
+EN: This module specifies executable regressions for the documents domain.
+
+Contexto existente / Existing context:
+Regression coverage for uploads security in the documents domain.
+"""
 
 from __future__ import annotations
 

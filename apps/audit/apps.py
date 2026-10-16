@@ -1,4 +1,10 @@
-"""Django application configuration for the audit domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de auditoría.
+
+EN: This module configures the Django application for the audit domain.
+
+Contexto existente / Existing context:
+Django application configuration for the audit domain.
+"""
 
 from django.apps import AppConfig
 

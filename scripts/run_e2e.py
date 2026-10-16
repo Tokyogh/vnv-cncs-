@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Operational script for run e2e."""
+"""ES: Este módulo implementa el componente run e2e para el dominio de operación y QA.
+
+EN: This module implements the run e2e component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Operational script for run e2e.
+"""
 
 from __future__ import annotations
 

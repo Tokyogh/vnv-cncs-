@@ -1,4 +1,10 @@
-"""Asynchronous task entry points for the sales domain."""
+"""ES: Este módulo expone tareas asíncronas y sus límites operativos para el dominio de ventas.
+
+EN: This module exposes asynchronous tasks and their operational limits for the sales domain.
+
+Contexto existente / Existing context:
+Asynchronous task entry points for the sales domain.
+"""
 
 from celery import shared_task
 from django.core.exceptions import ValidationError

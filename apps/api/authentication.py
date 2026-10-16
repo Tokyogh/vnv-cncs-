@@ -1,4 +1,10 @@
-"""Authentication and credential enforcement for the api domain."""
+"""ES: Este módulo aplica autenticación y validación de credenciales para el dominio de API e integraciones.
+
+EN: This module enforces authentication and credential validation for the api domain.
+
+Contexto existente / Existing context:
+Authentication and credential enforcement for the api domain.
+"""
 
 from __future__ import annotations
 
@@ -210,9 +216,19 @@ def _enforce_service_user_permission(client: APIClient, scope: str) -> None:
 
 
 class APIClientAuthentication(BaseAuthentication):
+    """ES: Agrupa el componente «a p i client authentication» del dominio de API e integraciones y sus reglas relacionadas. Además, aplica autorización en backend.
+
+    EN: Groups the «a p i client authentication» component and its related rules in the api domain. It also enforces server-side authorization.
+    """
+
     keyword = "Bearer"
 
     def authenticate(self, request):
+        """ES: Ejecuta la operación «authenticate» dentro del dominio de API e integraciones. Además, aplica autorización en backend.
+
+        EN: Executes the «authenticate» operation within the api domain. It also enforces server-side authorization.
+        """
+
         header = get_authorization_header(request).decode("utf-8")
         if not header:
             return None

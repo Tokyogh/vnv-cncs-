@@ -1,4 +1,10 @@
-"""Django admin registrations for the quality domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de calidad.
+
+EN: This module registers models in Django admin for the quality domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the quality domain.
+"""
 
 from django.contrib import admin
 

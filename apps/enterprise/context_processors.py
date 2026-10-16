@@ -1,4 +1,10 @@
-"""Template context providers for the enterprise domain."""
+"""ES: Este módulo implementa el componente context processors para el dominio de configuración empresarial.
+
+EN: This module implements the context processors component for the enterprise domain.
+
+Contexto existente / Existing context:
+Template context providers for the enterprise domain.
+"""
 
 from __future__ import annotations
 

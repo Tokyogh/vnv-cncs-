@@ -1,4 +1,9 @@
-"""Registro de navegación interna de VINOVA PRO (VINOVA NEXT N02).
+"""ES: Este módulo implementa el componente navigation para el dominio de infraestructura compartida.
+
+EN: This module implements the navigation component for the common domain.
+
+Contexto existente / Existing context:
+Registro de navegación interna de VINOVA PRO (VINOVA NEXT N02).
 
 Una única fuente para:
 

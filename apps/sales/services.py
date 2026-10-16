@@ -1,4 +1,10 @@
-"""Transactional business services for the sales domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de ventas.
+
+EN: This module implements business services and transactional effects for the sales domain.
+
+Contexto existente / Existing context:
+Transactional business services for the sales domain.
+"""
 
 from __future__ import annotations
 
@@ -74,6 +80,11 @@ def _initial_status_for_kind(kind: str) -> str:
 
 @transaction.atomic
 def create_sale_from_data(*, actor, validated_data: dict, history_note: str = "Operación creada") -> SaleRecord:
+    """ES: Ejecuta la operación «create sale from data» dentro del dominio de ventas. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+    EN: Executes the «create sale from data» operation within the sales domain. It also enforces server-side authorization, rejects invalid input or state.
+    """
+
     sale = SaleRecord(**validated_data)
     sale.number = generate_sale_number(sale.kind)
     sale.status = _initial_status_for_kind(sale.kind)
@@ -389,6 +400,11 @@ def release_sale_reservations(*, actor, sale: SaleRecord, note: str = "") -> Non
 
 @transaction.atomic
 def confirm_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
+    """ES: Ejecuta la operación «confirm sale» dentro del dominio de ventas. Además, conserva atomicidad y bloqueos explícitos, aplica autorización en backend, registra efectos auditables, rechaza estados o entradas inválidas.
+
+    EN: Executes the «confirm sale» operation within the sales domain. It also preserves atomicity and explicit locking, enforces server-side authorization, records auditable effects, rejects invalid input or state.
+    """
+
     sale = _locked_sale(sale)
     if actor is not None and not actor.has_perm_code("sales.sell", branch=sale.branch):
         raise ValidationError("No tienes permiso para vender en esta sucursal.")

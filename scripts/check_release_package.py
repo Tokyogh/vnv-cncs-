@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Operational script for check release package."""
+"""ES: Este módulo implementa el componente check release package para el dominio de operación y QA.
+
+EN: This module implements the check release package component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Operational script for check release package.
+"""
 
 from __future__ import annotations
 

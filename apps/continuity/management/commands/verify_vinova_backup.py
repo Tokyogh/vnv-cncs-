@@ -1,4 +1,10 @@
-"""Django management command for verify vinova backup."""
+"""ES: Implementa el comando administrativo «verify vinova backup» para continuidad.
+
+EN: Implements the «verify vinova backup» management command for continuity.
+
+Contexto existente / Existing context:
+Django management command for verify vinova backup.
+"""
 
 from django.core.management.base import BaseCommand, CommandError
 

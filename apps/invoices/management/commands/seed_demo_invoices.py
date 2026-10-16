@@ -1,4 +1,10 @@
-"""Django management command for seed demo invoices."""
+"""ES: Implementa el comando administrativo «seed demo invoices» para facturación.
+
+EN: Implements the «seed demo invoices» management command for invoices.
+
+Contexto existente / Existing context:
+Django management command for seed demo invoices.
+"""
 
 from __future__ import annotations
 

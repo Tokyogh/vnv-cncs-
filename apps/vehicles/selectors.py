@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the vehicles domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de vehículos.
+
+EN: This module implements authorization-aware read queries for the vehicles domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the vehicles domain.
+"""
 
 from __future__ import annotations
 

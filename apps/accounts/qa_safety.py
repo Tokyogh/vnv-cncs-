@@ -1,4 +1,10 @@
-"""Qa safety support for the accounts domain."""
+"""ES: Este módulo implementa el componente qa safety para el dominio de cuentas.
+
+EN: This module implements the qa safety component for the accounts domain.
+
+Contexto existente / Existing context:
+Qa safety support for the accounts domain.
+"""
 
 from __future__ import annotations
 

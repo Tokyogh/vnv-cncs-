@@ -1,4 +1,10 @@
-"""Django management command for run quality checks."""
+"""ES: Implementa el comando administrativo «run quality checks» para calidad.
+
+EN: Implements the «run quality checks» management command for quality.
+
+Contexto existente / Existing context:
+Django management command for run quality checks.
+"""
 
 from __future__ import annotations
 

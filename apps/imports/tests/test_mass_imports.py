@@ -1,4 +1,10 @@
-"""Regression coverage for mass imports in the imports domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de importaciones.
+
+EN: This module specifies executable regressions for the imports domain.
+
+Contexto existente / Existing context:
+Regression coverage for mass imports in the imports domain.
+"""
 
 import zipfile
 from io import BytesIO

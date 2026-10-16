@@ -1,4 +1,10 @@
-"""Scopes support for the accounts domain."""
+"""ES: Este módulo implementa el componente scopes para el dominio de cuentas.
+
+EN: This module implements the scopes component for the accounts domain.
+
+Contexto existente / Existing context:
+Scopes support for the accounts domain.
+"""
 
 from __future__ import annotations
 

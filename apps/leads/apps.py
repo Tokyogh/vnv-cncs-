@@ -1,4 +1,10 @@
-"""Django application configuration for the leads domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de CRM y leads.
+
+EN: This module configures the Django application for the leads domain.
+
+Contexto existente / Existing context:
+Django application configuration for the leads domain.
+"""
 
 from django.apps import AppConfig
 

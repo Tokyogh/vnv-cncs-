@@ -1,4 +1,10 @@
-"""Django signal handlers for the security center domain."""
+"""ES: Este módulo implementa el componente signals para el dominio de seguridad.
+
+EN: This module implements the signals component for the security center domain.
+
+Contexto existente / Existing context:
+Django signal handlers for the security center domain.
+"""
 
 from __future__ import annotations
 

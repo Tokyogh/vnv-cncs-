@@ -1,4 +1,10 @@
-"""Runner support for the quality domain."""
+"""ES: Este módulo implementa el componente runner para el dominio de calidad.
+
+EN: This module implements the runner component for the quality domain.
+
+Contexto existente / Existing context:
+Runner support for the quality domain.
+"""
 
 from __future__ import annotations
 

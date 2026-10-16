@@ -1,4 +1,10 @@
-"""Vinova runtime configuration for gunicorn.conf."""
+"""ES: Este módulo implementa el componente gunicorn.conf para el dominio de configuración.
+
+EN: This module implements the gunicorn.conf component for the configuration domain.
+
+Contexto existente / Existing context:
+Vinova runtime configuration for gunicorn.conf.
+"""
 
 from __future__ import annotations
 

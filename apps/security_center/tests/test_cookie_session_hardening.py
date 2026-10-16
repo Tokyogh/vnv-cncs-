@@ -1,4 +1,9 @@
-"""Regresiones de cookies y ciclo de sesiones para F7.
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de seguridad.
+
+EN: This module specifies executable regressions for the security center domain.
+
+Contexto existente / Existing context:
+Regresiones de cookies y ciclo de sesiones para F7.
 
 Cookie and session lifecycle regressions for F7.
 """

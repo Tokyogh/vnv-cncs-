@@ -1,4 +1,10 @@
-"""Time-based one-time password helpers for the security center domain."""
+"""ES: Este módulo implementa el componente totp para el dominio de seguridad.
+
+EN: This module implements the totp component for the security center domain.
+
+Contexto existente / Existing context:
+Time-based one-time password helpers for the security center domain.
+"""
 
 from __future__ import annotations
 

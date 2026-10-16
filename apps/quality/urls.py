@@ -1,4 +1,10 @@
-"""URL routing for the quality domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de calidad.
+
+EN: This module declares URL routing for the quality domain.
+
+Contexto existente / Existing context:
+URL routing for the quality domain.
+"""
 
 from django.urls import path
 

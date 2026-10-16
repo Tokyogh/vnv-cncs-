@@ -1,4 +1,10 @@
-"""Transactional business services for the continuity domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de continuidad.
+
+EN: This module implements business services and transactional effects for the continuity domain.
+
+Contexto existente / Existing context:
+Transactional business services for the continuity domain.
+"""
 
 from __future__ import annotations
 
@@ -196,6 +202,11 @@ def mark_backup_failed(record: BackupRecord, message: str) -> BackupRecord:
 
 
 def execute_backup(record: BackupRecord) -> BackupRecord:
+    """ES: Ejecuta la operación «execute backup» dentro del dominio de continuidad. Además, registra efectos auditables.
+
+    EN: Executes the «execute backup» operation within the continuity domain. It also records auditable effects.
+    """
+
     record.refresh_from_db()
     if record.status in {BackupRecord.Status.COMPLETED, BackupRecord.Status.VERIFIED}:
         return record
@@ -322,6 +333,11 @@ def backup_restore_compatibility(manifest: dict, *, allow_forward_migration: boo
 
 
 def verify_backup(record: BackupRecord, *, actor=None, allow_forward_migration: bool = False) -> dict:
+    """ES: Ejecuta la operación «verify backup» dentro del dominio de continuidad. Además, registra efectos auditables, rechaza estados o entradas inválidas.
+
+    EN: Executes the «verify backup» operation within the continuity domain. It also records auditable effects, rejects invalid input or state.
+    """
+
     path = backup_archive_path(record)
     if not path.exists() or not path.is_file():
         return {"valid": False, "reason": "El archivo no existe.", "sha256": ""}

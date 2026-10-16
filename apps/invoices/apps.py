@@ -1,4 +1,10 @@
-"""Django application configuration for the invoices domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de facturación.
+
+EN: This module configures the Django application for the invoices domain.
+
+Contexto existente / Existing context:
+Django application configuration for the invoices domain.
+"""
 
 from django.apps import AppConfig
 

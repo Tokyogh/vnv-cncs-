@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the vehicles domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de vehículos.
+
+EN: This module serializes and validates API contracts for the vehicles domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the vehicles domain.
+"""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
@@ -48,6 +54,11 @@ class VehiclePartSpecificationSerializer(serializers.ModelSerializer):
 
 
 class VehicleSerializer(serializers.ModelSerializer):
+    """ES: Agrupa el componente «vehicle serializer» del dominio de vehículos y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «vehicle serializer» component and its related rules in the vehicles domain. It also rejects invalid input or state.
+    """
+
     brand_name = serializers.CharField(source="brand.name", read_only=True)
     model_name = serializers.CharField(source="model.name", read_only=True)
     media = VehicleMediaSerializer(many=True, read_only=True)

@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the analytics domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de analítica.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the analytics domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the analytics domain.
+"""
 
 from __future__ import annotations
 
@@ -52,6 +58,11 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
+        """ES: Procesa solicitudes GET de CommercialAnalyticsExportView aplicando el flujo del dominio de analítica. Además, registra efectos auditables, rechaza estados o entradas inválidas.
+
+        EN: Processes GET requests on CommercialAnalyticsExportView using the analytics domain flow. It also records auditable effects, rejects invalid input or state.
+        """
+
         form = CommercialAnalyticsFilterForm(
             request.GET,
             user=request.user,

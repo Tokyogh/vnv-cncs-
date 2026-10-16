@@ -1,4 +1,10 @@
-"""URL routing for the sales domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de ventas.
+
+EN: This module declares URL routing for the sales domain.
+
+Contexto existente / Existing context:
+URL routing for the sales domain.
+"""
 
 from django.urls import path
 

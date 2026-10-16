@@ -1,4 +1,10 @@
-"""Django management command for security review."""
+"""ES: Implementa el comando administrativo «security review» para seguridad.
+
+EN: Implements the «security review» management command for security center.
+
+Contexto existente / Existing context:
+Django management command for security review.
+"""
 
 from django.conf import settings
 from django.core.management import call_command

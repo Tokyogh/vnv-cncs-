@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the security center domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de seguridad.
+
+EN: This module implements authorization-aware read queries for the security center domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the security center domain.
+"""
 
 from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branch_ids, accessible_users_queryset

@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the leads domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de CRM y leads.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the leads domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the leads domain.
+"""
 
 from __future__ import annotations
 
@@ -314,6 +320,11 @@ class InternalLeadCreateQuoteView(PermissionCodeRequiredMixin, View):
 
 
 class InternalLeadExportView(LeadAccessMixin, View):
+    """ES: Agrupa el componente «internal lead export view» del dominio de CRM y leads y sus reglas relacionadas. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+    EN: Groups the «internal lead export view» component and its related rules in the leads domain. It also enforces server-side authorization, rejects invalid input or state.
+    """
+
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
@@ -322,6 +333,11 @@ class InternalLeadExportView(LeadAccessMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
+        """ES: Procesa solicitudes GET de InternalLeadExportView aplicando el flujo del dominio de CRM y leads. Además, rechaza estados o entradas inválidas.
+
+        EN: Processes GET requests on InternalLeadExportView using the leads domain flow. It also rejects invalid input or state.
+        """
+
         form = LeadSearchForm(request.GET or None, user=request.user)
         qs = filtered_lead_queryset(request.user, form.cleaned_data if form.is_valid() else {})[:20000]
         headers = [

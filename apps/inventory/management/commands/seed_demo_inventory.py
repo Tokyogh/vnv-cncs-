@@ -1,4 +1,10 @@
-"""Django management command for seed demo inventory."""
+"""ES: Implementa el comando administrativo «seed demo inventory» para inventario.
+
+EN: Implements the «seed demo inventory» management command for inventory.
+
+Contexto existente / Existing context:
+Django management command for seed demo inventory.
+"""
 
 from decimal import Decimal
 

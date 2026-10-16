@@ -1,4 +1,10 @@
-"""URL routing for the api domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de API e integraciones.
+
+EN: This module declares URL routing for the api domain.
+
+Contexto existente / Existing context:
+URL routing for the api domain.
+"""
 
 from django.urls import include, path
 

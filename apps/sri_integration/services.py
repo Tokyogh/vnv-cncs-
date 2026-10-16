@@ -1,4 +1,10 @@
-"""Transactional business services for the sri integration domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de configuración SRI heredada.
+
+EN: This module implements business services and transactional effects for the sri integration domain.
+
+Contexto existente / Existing context:
+Transactional business services for the sri integration domain.
+"""
 
 from __future__ import annotations
 

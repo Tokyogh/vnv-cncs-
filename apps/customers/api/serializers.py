@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the customers domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de clientes.
+
+EN: This module serializes and validates API contracts for the customers domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the customers domain.
+"""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
@@ -39,6 +45,11 @@ def _as_serializer_error(exc: DjangoValidationError):
 
 
 class CustomerSerializer(serializers.ModelSerializer):
+    """ES: Agrupa el componente «customer serializer» del dominio de clientes y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «customer serializer» component and its related rules in the customers domain. It also rejects invalid input or state.
+    """
+
     display_name = serializers.CharField(read_only=True)
     primary_contact = serializers.CharField(read_only=True)
 

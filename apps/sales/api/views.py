@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the sales domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de ventas.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the sales domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the sales domain.
+"""
 
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_datetime

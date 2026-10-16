@@ -1,4 +1,10 @@
-"""Transactional business services for the help center domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de ayuda.
+
+EN: This module implements business services and transactional effects for the help center domain.
+
+Contexto existente / Existing context:
+Transactional business services for the help center domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,10 @@
-"""Django management command for seed demo leads."""
+"""ES: Implementa el comando administrativo «seed demo leads» para CRM y leads.
+
+EN: Implements the «seed demo leads» management command for leads.
+
+Contexto existente / Existing context:
+Django management command for seed demo leads.
+"""
 
 from __future__ import annotations
 
@@ -17,10 +23,20 @@ from apps.vehicles.models import Vehicle
 
 
 class Command(BaseCommand):
+    """ES: Agrupa el componente «command» del dominio de CRM y leads y sus reglas relacionadas. Además, conserva atomicidad y bloqueos explícitos.
+
+    EN: Groups the «command» component and its related rules in the leads domain. It also preserves atomicity and explicit locking.
+    """
+
     help = "Crea leads, actividades e interacciones demo para validar CRM y analítica v0.17."
 
     @transaction.atomic
     def handle(self, *args, **options):
+        """ES: Orquesta «seed demo leads» con fallos controlados para CRM y leads.
+
+        EN: Orchestrates «seed demo leads» with controlled failures for leads.
+        """
+
         branch = Branch.objects.filter(is_active=True).first()
         vehicle = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "branch").first()
         advisor = User.objects.filter(is_active=True, is_staff=True).first() or User.objects.filter(is_active=True).first()

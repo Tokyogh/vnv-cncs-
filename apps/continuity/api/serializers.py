@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the continuity domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de continuidad.
+
+EN: This module serializes and validates API contracts for the continuity domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the continuity domain.
+"""
 
 from rest_framework import serializers
 

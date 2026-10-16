@@ -1,4 +1,10 @@
-"""Transactional business services for the imports domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de importaciones.
+
+EN: This module implements business services and transactional effects for the imports domain.
+
+Contexto existente / Existing context:
+Transactional business services for the imports domain.
+"""
 
 from __future__ import annotations
 

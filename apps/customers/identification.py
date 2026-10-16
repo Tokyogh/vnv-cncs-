@@ -1,4 +1,10 @@
-"""Identification support for the customers domain."""
+"""ES: Este módulo implementa el componente identification para el dominio de clientes.
+
+EN: This module implements the identification component for the customers domain.
+
+Contexto existente / Existing context:
+Identification support for the customers domain.
+"""
 
 from __future__ import annotations
 
@@ -30,6 +36,11 @@ def is_ec_identification(identification_type: str, value: str) -> bool:
 
 
 def validate_identification_value(identification_type: str, value) -> None:
+    """ES: Valida y normaliza «validate identification value» antes de permitir efectos en clientes. Además, rechaza estados o entradas inválidas.
+
+    EN: Validates and normalizes «validate identification value» before allowing effects in customers. It also rejects invalid input or state.
+    """
+
     cleaned = normalize_identification(value)
     if not cleaned:
         return

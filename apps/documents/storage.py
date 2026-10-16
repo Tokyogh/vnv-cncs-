@@ -1,4 +1,10 @@
-"""Almacenamiento privado local o S3-compatible para documentos sensibles."""
+"""ES: Este módulo adapta almacenamiento y ciclo de vida de archivos para el dominio de documentos.
+
+EN: This module adapts storage and file lifecycle behavior for the documents domain.
+
+Contexto existente / Existing context:
+Almacenamiento privado local o S3-compatible para documentos sensibles.
+"""
 
 from __future__ import annotations
 

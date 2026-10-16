@@ -1,4 +1,10 @@
-"""Rate limiting helpers for the security center domain."""
+"""ES: Este módulo implementa el componente rate limit para el dominio de seguridad.
+
+EN: This module implements the rate limit component for the security center domain.
+
+Contexto existente / Existing context:
+Rate limiting helpers for the security center domain.
+"""
 
 from __future__ import annotations
 

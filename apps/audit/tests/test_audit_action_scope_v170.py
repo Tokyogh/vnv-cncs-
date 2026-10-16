@@ -1,4 +1,10 @@
-"""Regression coverage for audit action scope v170 in the audit domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de auditoría.
+
+EN: This module specifies executable regressions for the audit domain.
+
+Contexto existente / Existing context:
+Regression coverage for audit action scope v170 in the audit domain.
+"""
 
 from __future__ import annotations
 

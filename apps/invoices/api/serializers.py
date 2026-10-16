@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the invoices domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de facturación.
+
+EN: This module serializes and validates API contracts for the invoices domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the invoices domain.
+"""
 
 from rest_framework import serializers
 

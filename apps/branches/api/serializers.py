@@ -1,4 +1,9 @@
-"""Serializadores REST y validación API para sedes.
+"""ES: Este módulo serializa y valida contratos de API para el dominio de sucursales.
+
+EN: This module serializes and validates API contracts for the branches domain.
+
+Contexto existente / Existing context:
+Serializadores REST y validación API para sedes.
 
 REST serializers and API validation for the branches domain.
 """

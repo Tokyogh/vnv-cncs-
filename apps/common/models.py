@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the common domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de infraestructura compartida.
+
+EN: This module defines persistent models, states, and constraints for the common domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the common domain.
+"""
 
 from django.db import models
 from django.utils import timezone

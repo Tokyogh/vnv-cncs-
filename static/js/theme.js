@@ -1,5 +1,5 @@
-/* VINOVA browser behavior for theme; backend authorization remains authoritative. */
-
+/* ES: Implementa interacción de navegador para static/js/theme; backend conserva la autoridad. */
+/* EN: Implements browser interaction for static/js/theme; the backend remains authoritative. */
 (function () {
   'use strict';
 

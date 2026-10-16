@@ -1,4 +1,10 @@
-"""Transactional business services for the security center domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de seguridad.
+
+EN: This module implements business services and transactional effects for the security center domain.
+
+Contexto existente / Existing context:
+Transactional business services for the security center domain.
+"""
 
 from __future__ import annotations
 
@@ -101,6 +107,11 @@ def set_password_securely(*, actor, user, password: str, must_change_password: b
 
 
 def register_session(*, request, user) -> ActiveSession:
+    """ES: Ejecuta la operación «register session» dentro del dominio de seguridad.
+
+    EN: Executes the «register session» operation within the security center domain.
+    """
+
     if not request.session.session_key:
         request.session.save()
     session_key = request.session.session_key

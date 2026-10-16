@@ -1,4 +1,10 @@
-"""Django management command for check seed idempotency."""
+"""ES: Implementa el comando administrativo «check seed idempotency» para calidad.
+
+EN: Implements the «check seed idempotency» management command for quality.
+
+Contexto existente / Existing context:
+Django management command for check seed idempotency.
+"""
 
 from __future__ import annotations
 

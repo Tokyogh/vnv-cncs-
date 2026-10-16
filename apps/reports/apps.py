@@ -1,4 +1,10 @@
-"""Django application configuration for the reports domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de reportes.
+
+EN: This module configures the Django application for the reports domain.
+
+Contexto existente / Existing context:
+Django application configuration for the reports domain.
+"""
 
 from django.apps import AppConfig
 

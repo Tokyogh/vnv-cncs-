@@ -1,4 +1,10 @@
-"""Regression coverage for sales query count v200 in the sales domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de ventas.
+
+EN: This module specifies executable regressions for the sales domain.
+
+Contexto existente / Existing context:
+Regression coverage for sales query count v200 in the sales domain.
+"""
 
 from __future__ import annotations
 

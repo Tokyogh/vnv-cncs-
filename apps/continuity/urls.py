@@ -1,4 +1,10 @@
-"""URL routing for the continuity domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de continuidad.
+
+EN: This module declares URL routing for the continuity domain.
+
+Contexto existente / Existing context:
+URL routing for the continuity domain.
+"""
 
 from django.urls import path
 

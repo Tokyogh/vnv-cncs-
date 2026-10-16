@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the inventory domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de inventario.
+
+EN: This module defines persistent models, states, and constraints for the inventory domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the inventory domain.
+"""
 
 from __future__ import annotations
 
@@ -29,6 +35,11 @@ class InventoryCategory(TimeStampedModel):
 
 
 class InventoryItem(TimeStampedModel, SoftDeleteModel):
+    """ES: Agrupa el componente «inventory item» del dominio de inventario y sus reglas relacionadas.
+
+    EN: Groups the «inventory item» component and its related rules in the inventory domain.
+    """
+
     class ItemType(models.TextChoices):
         OIL = "oil", "Aceite"
         FILTER = "filter", "Filtro"

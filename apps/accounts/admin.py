@@ -1,4 +1,10 @@
-"""Django admin registrations for the accounts domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de cuentas.
+
+EN: This module registers models in Django admin for the accounts domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the accounts domain.
+"""
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin

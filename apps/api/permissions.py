@@ -1,4 +1,10 @@
-"""Authorization helpers for the api domain."""
+"""ES: Este módulo centraliza reglas de autorización para el dominio de API e integraciones.
+
+EN: This module centralizes authorization rules for the api domain.
+
+Contexto existente / Existing context:
+Authorization helpers for the api domain.
+"""
 
 from rest_framework.permissions import BasePermission
 

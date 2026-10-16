@@ -1,4 +1,10 @@
-"""Public urls support for the privacy domain."""
+"""ES: Este módulo implementa el componente public urls para el dominio de privacidad.
+
+EN: This module implements the public urls component for the privacy domain.
+
+Contexto existente / Existing context:
+Public urls support for the privacy domain.
+"""
 
 from django.urls import path
 from django.views.generic import TemplateView

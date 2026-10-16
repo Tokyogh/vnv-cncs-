@@ -1,4 +1,10 @@
-"""Regression coverage for qa cli isolation v02322 in the quality domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de calidad.
+
+EN: This module specifies executable regressions for the quality domain.
+
+Contexto existente / Existing context:
+Regression coverage for qa cli isolation v02322 in the quality domain.
+"""
 
 from pathlib import Path
 

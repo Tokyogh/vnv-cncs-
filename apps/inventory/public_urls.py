@@ -1,4 +1,9 @@
-"""Rutas del catálogo público de repuestos.
+"""ES: Este módulo implementa el componente public urls para el dominio de inventario.
+
+EN: This module implements the public urls component for the inventory domain.
+
+Contexto existente / Existing context:
+Rutas del catálogo público de repuestos.
 
 Routes for the public spare-parts catalog.
 """

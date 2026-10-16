@@ -1,4 +1,10 @@
-"""Django admin registrations for the help center domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de ayuda.
+
+EN: This module registers models in Django admin for the help center domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the help center domain.
+"""
 
 from django.contrib import admin
 

@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the audit domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de auditoría.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the audit domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the audit domain.
+"""
 
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.viewsets import ReadOnlyModelViewSet

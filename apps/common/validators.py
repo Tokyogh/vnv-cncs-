@@ -1,4 +1,9 @@
-"""Validadores contextuales compartidos por los dominios de VINOVA PRO.
+"""ES: Este módulo centraliza validaciones contextuales para el dominio de infraestructura compartida.
+
+EN: This module centralizes contextual validation for the common domain.
+
+Contexto existente / Existing context:
+Validadores contextuales compartidos por los dominios de VINOVA PRO.
 
 Context-specific validators shared across VINOVA PRO domains.
 """
@@ -478,6 +483,11 @@ def _ec_modulo_11(digits: str, coefficients) -> int | None:
 
 
 def is_valid_ec_ruc(value) -> bool:
+    """ES: Ejecuta la operación «is valid ec ruc» dentro del dominio de infraestructura compartida. Además, rechaza estados o entradas inválidas.
+
+    EN: Executes the «is valid ec ruc» operation within the common domain. It also rejects invalid input or state.
+    """
+
     ruc = _ec_digits(value)
     if len(ruc) != 13 or not ruc.isdigit():
         return False

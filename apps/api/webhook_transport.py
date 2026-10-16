@@ -1,4 +1,9 @@
-"""Transporte de webhooks con destino DNS fijado y TLS verificado.
+"""ES: Este módulo implementa el componente webhook transport para el dominio de API e integraciones.
+
+EN: This module implements the webhook transport component for the api domain.
+
+Contexto existente / Existing context:
+Transporte de webhooks con destino DNS fijado y TLS verificado.
 
 Webhook transport with a pinned DNS destination and verified TLS identity.
 """

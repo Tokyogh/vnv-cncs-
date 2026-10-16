@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the invoices domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de facturación.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the invoices domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the invoices domain.
+"""
 
 from __future__ import annotations
 
@@ -148,7 +154,17 @@ class InvoicePaymentApplyView(InvoiceIssueRequiredMixin, View):
 
 
 class InvoiceActionView(View):
+    """ES: Agrupa el componente «invoice action view» del dominio de facturación y sus reglas relacionadas. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+    EN: Groups the «invoice action view» component and its related rules in the invoices domain. It also enforces server-side authorization, rejects invalid input or state.
+    """
+
     def post(self, request, pk, action):
+        """ES: Procesa solicitudes POST de InvoiceActionView aplicando el flujo del dominio de facturación. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+        EN: Processes POST requests on InvoiceActionView using the invoices domain flow. It also enforces server-side authorization, rejects invalid input or state.
+        """
+
         invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
         if action == "issue":
             if not (request.user.has_perm_code("invoices.issue") or request.user.has_perm_code("invoices.manage")):

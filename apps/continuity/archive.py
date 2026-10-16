@@ -1,4 +1,10 @@
-"""Archive integrity validation for the continuity domain."""
+"""ES: Este módulo implementa el componente archive para el dominio de continuidad.
+
+EN: This module implements the archive component for the continuity domain.
+
+Contexto existente / Existing context:
+Archive integrity validation for the continuity domain.
+"""
 
 from __future__ import annotations
 
@@ -51,6 +57,11 @@ def sha256_archive_member(archive: tarfile.TarFile, member: tarfile.TarInfo) -> 
 
 
 def validate_inventory(archive: tarfile.TarFile, inventory: object) -> None:
+    """ES: Valida y normaliza «validate inventory» antes de permitir efectos en continuidad. Además, rechaza estados o entradas inválidas.
+
+    EN: Validates and normalizes «validate inventory» before allowing effects in continuity. It also rejects invalid input or state.
+    """
+
     if not isinstance(inventory, list):
         raise ArchiveValidationError("El inventario interno no es una lista.")
     actual = {member.name: member for member in archive.getmembers() if member.isfile() and member.name != "manifest.json"}

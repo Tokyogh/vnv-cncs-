@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the continuity domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de continuidad.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the continuity domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the continuity domain.
+"""
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied

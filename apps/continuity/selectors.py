@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the continuity domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de continuidad.
+
+EN: This module implements authorization-aware read queries for the continuity domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the continuity domain.
+"""
 
 from apps.continuity.models import BackupRecord, RestoreDrill
 

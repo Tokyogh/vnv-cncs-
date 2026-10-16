@@ -1,4 +1,10 @@
-"""Django admin registrations for the invoices domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de facturación.
+
+EN: This module registers models in Django admin for the invoices domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the invoices domain.
+"""
 
 from django.contrib import admin
 

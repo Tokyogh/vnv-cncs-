@@ -1,4 +1,10 @@
-"""Authorization helpers for the accounts domain."""
+"""ES: Este módulo centraliza reglas de autorización para el dominio de cuentas.
+
+EN: This module centralizes authorization rules for the accounts domain.
+
+Contexto existente / Existing context:
+Authorization helpers for the accounts domain.
+"""
 
 from django.core.exceptions import PermissionDenied
 def require_perm_code(user, code, *, branch=None):

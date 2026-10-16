@@ -1,4 +1,10 @@
-"""Regression coverage for quality automation v0231 in the quality domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de calidad.
+
+EN: This module specifies executable regressions for the quality domain.
+
+Contexto existente / Existing context:
+Regression coverage for quality automation v0231 in the quality domain.
+"""
 
 from __future__ import annotations
 

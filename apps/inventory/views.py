@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the inventory domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de inventario.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the inventory domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the inventory domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,10 @@
-"""Django management command for seed demo documents."""
+"""ES: Implementa el comando administrativo «seed demo documents» para documentos.
+
+EN: Implements the «seed demo documents» management command for documents.
+
+Contexto existente / Existing context:
+Django management command for seed demo documents.
+"""
 
 from __future__ import annotations
 
@@ -16,10 +22,20 @@ from apps.vehicles.models import Vehicle, VehicleMedia, VehicleResource
 
 
 class Command(BaseCommand):
+    """ES: Agrupa el componente «command» del dominio de documentos y sus reglas relacionadas. Además, conserva atomicidad y bloqueos explícitos.
+
+    EN: Groups the «command» component and its related rules in the documents domain. It also preserves atomicity and explicit locking.
+    """
+
     help = "Crea documentos, recursos y multimedia demo para validar uploads protegidos y públicos."
 
     @transaction.atomic
     def handle(self, *args, **options):
+        """ES: Orquesta «seed demo documents» con fallos controlados para documentos.
+
+        EN: Orchestrates «seed demo documents» with controlled failures for documents.
+        """
+
         actor = User.objects.filter(is_superuser=True).first() or User.objects.filter(is_active=True).first()
         branch = Branch.objects.filter(is_active=True).first()
         customer = Customer.objects.filter(is_deleted=False).first()

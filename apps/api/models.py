@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the api domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de API e integraciones.
+
+EN: This module defines persistent models, states, and constraints for the api domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the api domain.
+"""
 
 from __future__ import annotations
 
@@ -34,6 +40,11 @@ class APIScope(TimeStampedModel):
 
 
 class APIClient(TimeStampedModel):
+    """ES: Agrupa el componente «a p i client» del dominio de API e integraciones y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «a p i client» component and its related rules in the api domain. It also rejects invalid input or state.
+    """
+
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     name = models.CharField(max_length=140)
     description = models.TextField(blank=True)

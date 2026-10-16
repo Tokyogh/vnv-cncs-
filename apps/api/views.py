@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the api domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de API e integraciones.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the api domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the api domain.
+"""
 
 from __future__ import annotations
 
@@ -218,6 +224,11 @@ class IntegrationLogViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class ExternalLeadIngestAPIView(APIView):
+    """ES: Agrupa el componente «external lead ingest a p i view» del dominio de API e integraciones y sus reglas relacionadas. Además, conserva atomicidad y bloqueos explícitos, aplica autorización en backend, registra efectos auditables, rechaza estados o entradas inválidas.
+
+    EN: Groups the «external lead ingest a p i view» component and its related rules in the api domain. It also preserves atomicity and explicit locking, enforces server-side authorization, records auditable effects, rejects invalid input or state.
+    """
+
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
@@ -235,6 +246,11 @@ class ExternalLeadIngestAPIView(APIView):
         responses={201: ExternalLeadResponseSerializer},
     )
     def post(self, request):
+        """ES: Procesa solicitudes POST de ExternalLeadIngestAPIView aplicando el flujo del dominio de API e integraciones. Además, conserva atomicidad y bloqueos explícitos, aplica autorización en backend, registra efectos auditables, rechaza estados o entradas inválidas.
+
+        EN: Processes POST requests on ExternalLeadIngestAPIView using the api domain flow. It also preserves atomicity and explicit locking, enforces server-side authorization, records auditable effects, rejects invalid input or state.
+        """
+
         client = getattr(request, "api_client", None)
         if not client:
             raise PermissionDenied("Este endpoint requiere autenticación mediante cliente API.")
@@ -401,6 +417,11 @@ class BIDatasetAPIView(APIView):
 
 
 class AccountingExportAPIView(APIView):
+    """ES: Agrupa el componente «accounting export a p i view» del dominio de API e integraciones y sus reglas relacionadas. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+    EN: Groups the «accounting export a p i view» component and its related rules in the api domain. It also enforces server-side authorization, rejects invalid input or state.
+    """
+
     permission_classes = [IsAuthenticated]
 
     @extend_schema(

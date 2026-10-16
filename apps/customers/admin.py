@@ -1,4 +1,10 @@
-"""Django admin registrations for the customers domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de clientes.
+
+EN: This module registers models in Django admin for the customers domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the customers domain.
+"""
 
 from django.contrib import admin
 

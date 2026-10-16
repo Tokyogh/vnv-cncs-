@@ -6,19 +6,19 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F12 — disponibilidad, archivos y recuperación completados localmente. Próxima fase: F13, documentación bilingüe integral.
+F13 — documentación bilingüe integral en curso; Python, templates, CSS y JavaScript completados. Pendiente operación/configuración e inspección interna final.
 
 ## Último bloque completado
 
-- ZIP/Office e importaciones CSV/XLSX tienen límites configurables de expansión, miembros, filas y columnas.
-- Backups y transfers validan cantidad/tamaño antes de extraer; restore comprueba espacio libre y conserva aislamiento.
-- Celery, health, logging, storages y recuperación se revalidaron; antivirus/CDR, restore real y proveedores permanecen gates externos.
+- 575 módulos Python, 211 templates, 53 CSS y 7 JavaScript tienen cabeceras ES→EN.
+- 146 símbolos productivos complejos tienen docstring bajo el umbral de 60 líneas o 10 decisiones.
+- La auditoría documental reproducible, AST, Ruff, Django, templates y JavaScript están verdes para el primer bloque.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/12-disponibilidad-archivos.md`.
-- 174 regresiones de uploads, imports, continuidad, transfer, storage, health, imágenes, PDFs y portal aprobadas; 1 carrera PostgreSQL aplazada a F16.
-- ASVS `v5.0.0-5.2.3` verificado; `v5.0.0-5.4.3` conserva la brecha antivirus/CDR.
+- `docs/seguridad-avanzada/13-documentacion-bilingue.md`.
+- `python scripts/audit_bilingual_documentation.py --strict`: cobertura completa del bloque Python/web.
+- 9 regresiones de imports/assets/templates aprobadas y sintaxis de 7 JavaScript válida.
 
 ## Pruebas pendientes
 
@@ -45,11 +45,12 @@ F12 — disponibilidad, archivos y recuperación completados localmente. Próxim
 - `b978c20`: consentimiento granular y bloqueo previo de tecnologías opcionales.
 - `7eb68ae`: privacidad y borradores legales.
 - `43a9aeb`: lock, SBOM y cadena de suministro.
-- F12: límites de disponibilidad, archivos y restore (hash pendiente hasta crear el commit).
+- `57ff7a1`: límites de disponibilidad, archivos y restore.
+- F13a: cabeceras y docstrings Python/web (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Ejecutar F13 por módulos sobre fuentes propias elegibles, sin cambiar comportamiento y con verificación de cobertura interna bilingüe.
+Completar F13 sobre Docker, Nginx, shell, PowerShell, CMD/BAT y Compose; revisar secciones internas complejas y validar parsers sin cambiar comportamiento.
 
 ## Historial compacto
 

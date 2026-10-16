@@ -1,4 +1,10 @@
-"""Django management command for prepare qa client account."""
+"""ES: Implementa el comando administrativo «prepare qa client account» para cuentas.
+
+EN: Implements the «prepare qa client account» management command for accounts.
+
+Contexto existente / Existing context:
+Django management command for prepare qa client account.
+"""
 
 from __future__ import annotations
 

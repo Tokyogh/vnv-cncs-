@@ -1,4 +1,10 @@
-"""Django management command for seed enterprise control center."""
+"""ES: Implementa el comando administrativo «seed enterprise control center» para configuración empresarial.
+
+EN: Implements the «seed enterprise control center» management command for enterprise.
+
+Contexto existente / Existing context:
+Django management command for seed enterprise control center.
+"""
 
 from django.core.management.base import BaseCommand
 from django.db import transaction

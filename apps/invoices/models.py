@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the invoices domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de facturación.
+
+EN: This module defines persistent models, states, and constraints for the invoices domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the invoices domain.
+"""
 
 from __future__ import annotations
 
@@ -40,6 +46,11 @@ class InvoiceSequence(TimeStampedModel):
 
 
 class InvoiceRecord(TimeStampedModel, SoftDeleteModel):
+    """ES: Agrupa el componente «invoice record» del dominio de facturación y sus reglas relacionadas. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
+
+    EN: Groups the «invoice record» component and its related rules in the invoices domain. It also enforces server-side authorization, rejects invalid input or state.
+    """
+
     class InvoiceType(models.TextChoices):
         PROFORMA = "proforma", "Proforma"
         INVOICE = "invoice", "Factura"

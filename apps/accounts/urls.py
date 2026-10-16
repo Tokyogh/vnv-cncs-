@@ -1,4 +1,10 @@
-"""URL routing for the accounts domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de cuentas.
+
+EN: This module declares URL routing for the accounts domain.
+
+Contexto existente / Existing context:
+URL routing for the accounts domain.
+"""
 
 from django.urls import path
 

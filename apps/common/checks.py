@@ -1,4 +1,10 @@
-"""Django system checks for the common domain."""
+"""ES: Este módulo implementa el componente checks para el dominio de infraestructura compartida.
+
+EN: This module implements the checks component for the common domain.
+
+Contexto existente / Existing context:
+Django system checks for the common domain.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +16,11 @@ from django.core.checks import Error, Warning, register
 
 @register()
 def vinova_operational_checks(app_configs, **kwargs):
+    """ES: Ejecuta la operación «vinova operational checks» dentro del dominio de infraestructura compartida.
+
+    EN: Executes the «vinova operational checks» operation within the common domain.
+    """
+
     issues = []
     private_root = Path(settings.PRIVATE_STORAGE_ROOT).resolve()
     public_roots = {Path(settings.MEDIA_ROOT).resolve(), Path(settings.STATIC_ROOT).resolve()}

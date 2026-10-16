@@ -1,4 +1,10 @@
-"""Django admin registrations for the post sales domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de postventa.
+
+EN: This module registers models in Django admin for the post sales domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the post sales domain.
+"""
 
 from django.contrib import admin
 

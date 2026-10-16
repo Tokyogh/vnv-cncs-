@@ -1,4 +1,10 @@
-"""PDF rendering for the invoices domain."""
+"""ES: Este módulo implementa el componente pdf para el dominio de facturación.
+
+EN: This module implements the pdf component for the invoices domain.
+
+Contexto existente / Existing context:
+PDF rendering for the invoices domain.
+"""
 
 from __future__ import annotations
 

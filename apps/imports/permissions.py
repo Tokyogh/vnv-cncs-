@@ -1,4 +1,10 @@
-"""Authorization helpers for the imports domain."""
+"""ES: Este módulo centraliza reglas de autorización para el dominio de importaciones.
+
+EN: This module centralizes authorization rules for the imports domain.
+
+Contexto existente / Existing context:
+Authorization helpers for the imports domain.
+"""
 
 from rest_framework.permissions import BasePermission
 

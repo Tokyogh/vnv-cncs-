@@ -1,4 +1,10 @@
-"""Regression coverage for post sales v140 in the post_sales domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de postventa.
+
+EN: This module specifies executable regressions for the post sales domain.
+
+Contexto existente / Existing context:
+Regression coverage for post sales v140 in the post_sales domain.
+"""
 
 from decimal import Decimal
 

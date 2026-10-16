@@ -1,4 +1,10 @@
-"""Transactional business services for the analytics domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de analítica.
+
+EN: This module implements business services and transactional effects for the analytics domain.
+
+Contexto existente / Existing context:
+Transactional business services for the analytics domain.
+"""
 
 from __future__ import annotations
 

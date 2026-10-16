@@ -1,4 +1,10 @@
-"""Regression coverage for global scope v170 in the enterprise domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de configuración empresarial.
+
+EN: This module specifies executable regressions for the enterprise domain.
+
+Contexto existente / Existing context:
+Regression coverage for global scope v170 in the enterprise domain.
+"""
 
 from __future__ import annotations
 

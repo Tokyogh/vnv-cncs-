@@ -1,4 +1,10 @@
-"""Transfer support for the continuity domain."""
+"""ES: Este módulo implementa el componente transfer para el dominio de continuidad.
+
+EN: This module implements the transfer component for the continuity domain.
+
+Contexto existente / Existing context:
+Transfer support for the continuity domain.
+"""
 
 from __future__ import annotations
 
@@ -94,6 +100,11 @@ def _portable_database_export(destination: Path) -> dict:
 
 
 def export_installation_transfer(destination: Path) -> dict:
+    """ES: Ejecuta la operación «export installation transfer» dentro del dominio de continuidad. Además, rechaza estados o entradas inválidas.
+
+    EN: Executes the «export installation transfer» operation within the continuity domain. It also rejects invalid input or state.
+    """
+
     destination = destination.resolve()
     if destination.suffix.lower() != ".vinova":
         raise TransferValidationError("El archivo de transfer debe usar la extensión .vinova.")

@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the customers domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de clientes.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the customers domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the customers domain.
+"""
 
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action

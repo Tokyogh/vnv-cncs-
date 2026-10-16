@@ -1,4 +1,10 @@
-"""Regression coverage for integration scope v170 in the api domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de API e integraciones.
+
+EN: This module specifies executable regressions for the api domain.
+
+Contexto existente / Existing context:
+Regression coverage for integration scope v170 in the api domain.
+"""
 
 from __future__ import annotations
 

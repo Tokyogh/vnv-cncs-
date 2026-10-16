@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Construye y verifica el ZIP limpio de una entrega de Vinova Pro."""
+"""ES: Este módulo implementa el componente build release zip para el dominio de operación y QA.
+
+EN: This module implements the build release zip component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Construye y verifica el ZIP limpio de una entrega de Vinova Pro.
+"""
 
 from __future__ import annotations
 
@@ -77,6 +83,11 @@ def archive_mode(relative: Path, source_mode: int) -> int:
 
 
 def should_include(relative: Path) -> bool:
+    """ES: Ejecuta la operación «should include» dentro del dominio de operación y QA.
+
+    EN: Executes the «should include» operation within the operations and QA domain.
+    """
+
     parts = relative.parts
     if any(part in EXCLUDED_DIRECTORY_NAMES for part in parts[:-1]):
         return False
@@ -152,6 +163,11 @@ def write_zip(source: Path, output: Path, root_name: str) -> int:
 
 
 def verify_zip(path: Path, root_name: str) -> int:
+    """ES: Ejecuta la operación «verify zip» dentro del dominio de operación y QA.
+
+    EN: Executes the «verify zip» operation within the operations and QA domain.
+    """
+
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         if not names:

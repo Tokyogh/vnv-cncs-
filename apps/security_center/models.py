@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the security center domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de seguridad.
+
+EN: This module defines persistent models, states, and constraints for the security center domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the security center domain.
+"""
 
 from __future__ import annotations
 

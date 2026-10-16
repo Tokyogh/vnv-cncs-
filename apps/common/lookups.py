@@ -1,4 +1,10 @@
-"""Lookups support for the common domain."""
+"""ES: Este módulo implementa el componente lookups para el dominio de infraestructura compartida.
+
+EN: This module implements the lookups component for the common domain.
+
+Contexto existente / Existing context:
+Lookups support for the common domain.
+"""
 
 from __future__ import annotations
 

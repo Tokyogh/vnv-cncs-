@@ -1,4 +1,10 @@
-"""URL routing for the customers domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de clientes.
+
+EN: This module declares URL routing for the customers domain.
+
+Contexto existente / Existing context:
+URL routing for the customers domain.
+"""
 
 from django.urls import path
 

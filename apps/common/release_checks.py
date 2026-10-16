@@ -1,4 +1,10 @@
-"""Release checks support for the common domain."""
+"""ES: Este módulo implementa el componente release checks para el dominio de infraestructura compartida.
+
+EN: This module implements the release checks component for the common domain.
+
+Contexto existente / Existing context:
+Release checks support for the common domain.
+"""
 
 from __future__ import annotations
 
@@ -230,6 +236,11 @@ def check_version_consistency() -> list[ReleaseCheckResult]:
 
 
 def check_celery_configuration() -> list[ReleaseCheckResult]:
+    """ES: Ejecuta la operación «check celery configuration» dentro del dominio de infraestructura compartida.
+
+    EN: Executes the «check celery configuration» operation within the common domain.
+    """
+
     from apps.api.tasks import deliver_webhook_task
     from apps.common.tasks import system_heartbeat
     from apps.continuity.tasks import run_backup_task, schedule_policy_backups
@@ -490,6 +501,11 @@ def check_release_files() -> list[ReleaseCheckResult]:
 
 
 def check_storage_layout() -> list[ReleaseCheckResult]:
+    """ES: Ejecuta la operación «check storage layout» dentro del dominio de infraestructura compartida.
+
+    EN: Executes the «check storage layout» operation within the common domain.
+    """
+
     failures: list[str] = []
     private_root = Path(settings.PRIVATE_STORAGE_ROOT).resolve()
     public_roots = {Path(settings.MEDIA_ROOT).resolve(), Path(settings.STATIC_ROOT).resolve()}

@@ -1,4 +1,10 @@
-"""Parsing support for the imports domain."""
+"""ES: Este módulo implementa el componente parsing para el dominio de importaciones.
+
+EN: This module implements the parsing component for the imports domain.
+
+Contexto existente / Existing context:
+Parsing support for the imports domain.
+"""
 
 from __future__ import annotations
 

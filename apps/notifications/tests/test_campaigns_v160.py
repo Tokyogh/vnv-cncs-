@@ -1,4 +1,10 @@
-"""Regression coverage for campaigns v160 in the notifications domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de notificaciones.
+
+EN: This module specifies executable regressions for the notifications domain.
+
+Contexto existente / Existing context:
+Regression coverage for campaigns v160 in the notifications domain.
+"""
 
 from __future__ import annotations
 

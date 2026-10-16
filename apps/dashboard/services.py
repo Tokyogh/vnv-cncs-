@@ -1,4 +1,10 @@
-"""Transactional business services for the dashboard domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de paneles.
+
+EN: This module implements business services and transactional effects for the dashboard domain.
+
+Contexto existente / Existing context:
+Transactional business services for the dashboard domain.
+"""
 
 from __future__ import annotations
 

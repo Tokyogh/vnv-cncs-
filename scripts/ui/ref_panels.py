@@ -1,4 +1,9 @@
-"""Extract the eight reference panels from the collage.
+"""ES: Este módulo implementa el componente ref panels para el dominio de operación y QA.
+
+EN: This module implements the ref panels component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Extract the eight reference panels from the collage.
 
 Background is a light-blue gradient; panels are opaque screenshots. Panels are
 found with union-find over per-row non-background intervals, then cropped and
@@ -41,6 +46,11 @@ def row_intervals(mask_row: np.ndarray, min_len: int = 6) -> list[tuple[int, int
 
 
 def main() -> int:
+    """ES: Orquesta «ref panels» con fallos controlados para operación y QA.
+
+    EN: Orchestrates «ref panels» with controlled failures for operations and QA.
+    """
+
     arr = np.asarray(Image.open(REF).convert("RGB"))
     h, w, _ = arr.shape
     fg = ~background_mask(arr)

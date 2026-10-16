@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the documents domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de documentos.
+
+EN: This module defines persistent models, states, and constraints for the documents domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the documents domain.
+"""
 
 from __future__ import annotations
 

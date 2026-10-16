@@ -1,4 +1,10 @@
-"""Regression coverage for privacy in the privacy domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de privacidad.
+
+EN: This module specifies executable regressions for the privacy domain.
+
+Contexto existente / Existing context:
+Regression coverage for privacy in the privacy domain.
+"""
 
 import json
 

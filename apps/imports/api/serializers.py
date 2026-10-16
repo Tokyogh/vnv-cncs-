@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the imports domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de importaciones.
+
+EN: This module serializes and validates API contracts for the imports domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the imports domain.
+"""
 
 from rest_framework import serializers
 

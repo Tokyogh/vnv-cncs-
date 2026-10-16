@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the help center domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de ayuda.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the help center domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the help center domain.
+"""
 
 from __future__ import annotations
 

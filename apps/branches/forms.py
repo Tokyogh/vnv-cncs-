@@ -1,4 +1,9 @@
-"""Formularios y validación de entradas para sedes.
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de sucursales.
+
+EN: This module defines forms and server-side input validation for the branches domain.
+
+Contexto existente / Existing context:
+Formularios y validación de entradas para sedes.
 
 Server-side forms and input validation for the branches domain.
 """
@@ -27,6 +32,11 @@ class BranchSearchForm(forms.Form):
 
 
 class BranchForm(forms.ModelForm):
+    """ES: Agrupa el componente «branch form» del dominio de sucursales y sus reglas relacionadas.
+
+    EN: Groups the «branch form» component and its related rules in the branches domain.
+    """
+
     website_url = forms.URLField(
         required=False,
         assume_scheme="https",

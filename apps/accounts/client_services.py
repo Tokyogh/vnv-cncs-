@@ -1,4 +1,10 @@
-"""Client services support for the accounts domain."""
+"""ES: Este módulo implementa el componente client services para el dominio de cuentas.
+
+EN: This module implements the client services component for the accounts domain.
+
+Contexto existente / Existing context:
+Client services support for the accounts domain.
+"""
 
 from __future__ import annotations
 

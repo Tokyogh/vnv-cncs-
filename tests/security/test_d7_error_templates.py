@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""D7 — plantillas de error de producto (403/404/500).
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+D7 — plantillas de error de producto (403/404/500).
 
 Cierra el hallazgo D6: antes Django servía sus páginas por defecto sin tema
 Light/Dark (data-theme=None), sin identidad de producto ni navegación.

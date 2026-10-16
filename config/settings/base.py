@@ -1,4 +1,10 @@
-"""Vinova runtime configuration for base."""
+"""ES: Este módulo implementa el componente base para el dominio de configuración.
+
+EN: This module implements the base component for the configuration domain.
+
+Contexto existente / Existing context:
+Vinova runtime configuration for base.
+"""
 
 from __future__ import annotations
 

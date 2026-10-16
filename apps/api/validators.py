@@ -1,4 +1,10 @@
-"""Context-specific validators for the api domain."""
+"""ES: Este módulo centraliza validaciones contextuales para el dominio de API e integraciones.
+
+EN: This module centralizes contextual validation for the api domain.
+
+Contexto existente / Existing context:
+Context-specific validators for the api domain.
+"""
 
 from __future__ import annotations
 

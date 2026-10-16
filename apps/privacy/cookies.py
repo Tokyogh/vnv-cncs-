@@ -1,4 +1,9 @@
-"""Preferencias firmadas y mínimas para tecnologías opcionales del navegador.
+"""ES: Este módulo implementa el componente cookies para el dominio de privacidad.
+
+EN: This module implements the cookies component for the privacy domain.
+
+Contexto existente / Existing context:
+Preferencias firmadas y mínimas para tecnologías opcionales del navegador.
 
 Signed, minimal preferences for optional browser technologies.
 """

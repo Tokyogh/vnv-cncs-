@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the customers domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de clientes.
+
+EN: This module defines forms and server-side input validation for the customers domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the customers domain.
+"""
 
 from __future__ import annotations
 
@@ -66,6 +72,11 @@ class CustomerSearchForm(forms.Form):
 
 
 class CustomerForm(forms.ModelForm):
+    """ES: Agrupa el componente «customer form» del dominio de clientes y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «customer form» component and its related rules in the customers domain. It also rejects invalid input or state.
+    """
+
     class Meta:
         model = Customer
         fields = [
@@ -137,6 +148,11 @@ class CustomerForm(forms.ModelForm):
             field.widget.attrs.setdefault("class", "form-control")
 
     def clean(self):
+        """ES: Valida y normaliza «clean» antes de permitir efectos en clientes. Además, rechaza estados o entradas inválidas.
+
+        EN: Validates and normalizes «clean» before allowing effects in customers. It also rejects invalid input or state.
+        """
+
         cleaned = super().clean()
         customer_type = cleaned.get("customer_type")
         first_name = (cleaned.get("first_name") or "").strip()

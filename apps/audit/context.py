@@ -1,4 +1,10 @@
-"""Context support for the audit domain."""
+"""ES: Este módulo implementa el componente context para el dominio de auditoría.
+
+EN: This module implements the context component for the audit domain.
+
+Contexto existente / Existing context:
+Context support for the audit domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the notifications domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de notificaciones.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the notifications domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the notifications domain.
+"""
 
 from rest_framework import viewsets
 from rest_framework.decorators import action

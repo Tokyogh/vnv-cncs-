@@ -1,4 +1,10 @@
-"""Django management command for prepare vinova import."""
+"""ES: Implementa el comando administrativo «prepare vinova import» para continuidad.
+
+EN: Implements the «prepare vinova import» management command for continuity.
+
+Contexto existente / Existing context:
+Django management command for prepare vinova import.
+"""
 
 from pathlib import Path
 

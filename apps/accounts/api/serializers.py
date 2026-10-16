@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the accounts domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de cuentas.
+
+EN: This module serializes and validates API contracts for the accounts domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the accounts domain.
+"""
 
 from __future__ import annotations
 

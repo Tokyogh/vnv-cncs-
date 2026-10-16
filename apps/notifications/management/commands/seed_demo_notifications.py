@@ -1,4 +1,10 @@
-"""Django management command for seed demo notifications."""
+"""ES: Implementa el comando administrativo «seed demo notifications» para notificaciones.
+
+EN: Implements the «seed demo notifications» management command for notifications.
+
+Contexto existente / Existing context:
+Django management command for seed demo notifications.
+"""
 
 from django.core.management.base import BaseCommand
 from django.db import transaction

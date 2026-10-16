@@ -1,4 +1,10 @@
-"""Regression coverage for crm v017 in the leads domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de CRM y leads.
+
+EN: This module specifies executable regressions for the leads domain.
+
+Contexto existente / Existing context:
+Regression coverage for crm v017 in the leads domain.
+"""
 
 from datetime import timedelta
 from io import BytesIO

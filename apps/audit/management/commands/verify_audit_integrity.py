@@ -1,4 +1,10 @@
-"""Django management command for verify audit integrity."""
+"""ES: Implementa el comando administrativo «verify audit integrity» para auditoría.
+
+EN: Implements the «verify audit integrity» management command for audit.
+
+Contexto existente / Existing context:
+Django management command for verify audit integrity.
+"""
 
 from django.core.management.base import BaseCommand, CommandError
 

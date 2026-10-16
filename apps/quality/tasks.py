@@ -1,4 +1,10 @@
-"""Asynchronous task entry points for the quality domain."""
+"""ES: Este módulo expone tareas asíncronas y sus límites operativos para el dominio de calidad.
+
+EN: This module exposes asynchronous tasks and their operational limits for the quality domain.
+
+Contexto existente / Existing context:
+Asynchronous task entry points for the quality domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,9 @@
-"""Compact, actionable spec extracted from the reference panels.
+"""ES: Este módulo implementa el componente ref spec para el dominio de operación y QA.
+
+EN: This module implements the ref spec component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Compact, actionable spec extracted from the reference panels.
 
 Emits docs/ui/reference-spec.md: header geometry, content container edges,
 primary button rects, navy surface rects, card rects and palette per panel,

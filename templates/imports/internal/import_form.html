@@ -1,5 +1,5 @@
-{# VINOVA template: renders import form for imports/internal; authorization remains server-side. #}
-
+{# ES: Renderiza la interfaz templates/imports/internal/import_form; permisos y datos se resuelven en backend. #}
+{# EN: Renders the templates/imports/internal/import_form interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
 {% block title %}{% if vehicle_import_mode %}Importar vehículos{% else %}Nueva importación{% endif %} | Vinova Pro{% endblock %}
 {% block page_title %}{% if vehicle_import_mode %}Importar vehículos{% else %}Nueva importación masiva{% endif %}{% endblock %}

@@ -1,4 +1,10 @@
-"""Transactional business services for the notifications domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de notificaciones.
+
+EN: This module implements business services and transactional effects for the notifications domain.
+
+Contexto existente / Existing context:
+Transactional business services for the notifications domain.
+"""
 
 from __future__ import annotations
 

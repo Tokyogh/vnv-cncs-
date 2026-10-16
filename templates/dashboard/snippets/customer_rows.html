@@ -1,5 +1,5 @@
-{# VINOVA template: renders customer rows for dashboard/snippets; authorization remains server-side. #}
-
+{# ES: Renderiza la interfaz templates/dashboard/snippets/customer_rows; permisos y datos se resuelven en backend. #}
+{# EN: Renders the templates/dashboard/snippets/customer_rows interface; permissions and data are resolved server-side. #}
 <div class="compact-row-list">
   {% for customer in customers %}
     <a class="compact-row" href="{% url 'customers_internal:detail' customer.pk %}">

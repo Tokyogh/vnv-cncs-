@@ -1,4 +1,10 @@
-"""Django admin registrations for the inventory domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de inventario.
+
+EN: This module registers models in Django admin for the inventory domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the inventory domain.
+"""
 
 from django.contrib import admin
 

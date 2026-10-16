@@ -1,4 +1,10 @@
-"""Asynchronous task entry points for the common domain."""
+"""ES: Este módulo expone tareas asíncronas y sus límites operativos para el dominio de infraestructura compartida.
+
+EN: This module exposes asynchronous tasks and their operational limits for the common domain.
+
+Contexto existente / Existing context:
+Asynchronous task entry points for the common domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,10 @@
-"""Vinova runtime configuration for production."""
+"""ES: Este módulo implementa el componente production para el dominio de configuración.
+
+EN: This module implements the production component for the configuration domain.
+
+Contexto existente / Existing context:
+Vinova runtime configuration for production.
+"""
 
 from __future__ import annotations
 

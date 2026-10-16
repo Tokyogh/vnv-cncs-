@@ -1,4 +1,10 @@
-"""Django management command for seed help center."""
+"""ES: Implementa el comando administrativo «seed help center» para ayuda.
+
+EN: Implements the «seed help center» management command for help center.
+
+Contexto existente / Existing context:
+Django management command for seed help center.
+"""
 
 from __future__ import annotations
 

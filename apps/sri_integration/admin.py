@@ -1,4 +1,10 @@
-"""Django admin registrations for the sri integration domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de configuración SRI heredada.
+
+EN: This module registers models in Django admin for the sri integration domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the sri integration domain.
+"""
 
 from django.contrib import admin
 

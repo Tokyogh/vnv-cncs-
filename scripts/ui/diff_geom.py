@@ -1,4 +1,10 @@
-"""Diff two shots.py geometry dumps to verify a phase changed what it should."""
+"""ES: Este módulo implementa el componente diff geom para el dominio de operación y QA.
+
+EN: This module implements the diff geom component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Diff two shots.py geometry dumps to verify a phase changed what it should.
+"""
 from __future__ import annotations
 
 import json
@@ -17,6 +23,11 @@ def fmt(v: dict | None) -> str:
 
 
 def main() -> int:
+    """ES: Orquesta «diff geom» con fallos controlados para operación y QA.
+
+    EN: Orchestrates «diff geom» with controlled failures for operations and QA.
+    """
+
     a = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     b = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
     only = sys.argv[3].split(",") if len(sys.argv) > 3 else None

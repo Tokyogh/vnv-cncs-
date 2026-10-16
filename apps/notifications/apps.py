@@ -1,4 +1,10 @@
-"""Django application configuration for the notifications domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de notificaciones.
+
+EN: This module configures the Django application for the notifications domain.
+
+Contexto existente / Existing context:
+Django application configuration for the notifications domain.
+"""
 
 from django.apps import AppConfig
 

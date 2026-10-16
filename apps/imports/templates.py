@@ -1,4 +1,10 @@
-"""Templates support for the imports domain."""
+"""ES: Este módulo implementa el componente templates para el dominio de importaciones.
+
+EN: This module implements the templates component for the imports domain.
+
+Contexto existente / Existing context:
+Templates support for the imports domain.
+"""
 
 from __future__ import annotations
 

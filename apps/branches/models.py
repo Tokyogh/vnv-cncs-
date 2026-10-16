@@ -1,4 +1,9 @@
-"""Modelos persistentes y restricciones del dominio de sedes.
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de sucursales.
+
+EN: This module defines persistent models, states, and constraints for the branches domain.
+
+Contexto existente / Existing context:
+Modelos persistentes y restricciones del dominio de sedes.
 
 Persistent models and database constraints for the branches domain.
 """
@@ -13,6 +18,11 @@ from apps.common.validators import validate_upload_extension, validate_upload_si
 
 
 class Branch(TimeStampedModel):
+    """ES: Agrupa el componente «branch» del dominio de sucursales y sus reglas relacionadas.
+
+    EN: Groups the «branch» component and its related rules in the branches domain.
+    """
+
     class BranchType(models.TextChoices):
         AFFILIATED_INSTITUTION = "institution", "Institución afiliada"
         DEALERSHIP = "dealership", "Concesionaria"

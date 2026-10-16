@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the post sales domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de postventa.
+
+EN: This module implements authorization-aware read queries for the post sales domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the post sales domain.
+"""
 
 from django.db.models import Count, Q, Sum
 

@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the help center domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de ayuda.
+
+EN: This module defines persistent models, states, and constraints for the help center domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the help center domain.
+"""
 
 from __future__ import annotations
 

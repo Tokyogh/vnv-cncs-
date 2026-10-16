@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the leads domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de CRM y leads.
+
+EN: This module implements authorization-aware read queries for the leads domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the leads domain.
+"""
 
 from __future__ import annotations
 

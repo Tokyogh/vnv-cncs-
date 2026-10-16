@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the dashboard domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de paneles.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the dashboard domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the dashboard domain.
+"""
 
 from __future__ import annotations
 

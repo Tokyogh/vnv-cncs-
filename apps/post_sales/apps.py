@@ -1,4 +1,10 @@
-"""Django application configuration for the post sales domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de postventa.
+
+EN: This module configures the Django application for the post sales domain.
+
+Contexto existente / Existing context:
+Django application configuration for the post sales domain.
+"""
 
 from django.apps import AppConfig
 

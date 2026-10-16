@@ -1,4 +1,10 @@
-"""Template context providers for the common domain."""
+"""ES: Este módulo implementa el componente context processors para el dominio de infraestructura compartida.
+
+EN: This module implements the context processors component for the common domain.
+
+Contexto existente / Existing context:
+Template context providers for the common domain.
+"""
 
 from django.conf import settings
 from django.db.models import Q

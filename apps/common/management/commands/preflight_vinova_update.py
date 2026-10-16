@@ -1,4 +1,10 @@
-"""Django management command for preflight vinova update."""
+"""ES: Implementa el comando administrativo «preflight vinova update» para infraestructura compartida.
+
+EN: Implements the «preflight vinova update» management command for common.
+
+Contexto existente / Existing context:
+Django management command for preflight vinova update.
+"""
 
 import json
 from pathlib import Path

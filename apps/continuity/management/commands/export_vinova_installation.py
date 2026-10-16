@@ -1,4 +1,10 @@
-"""Django management command for export vinova installation."""
+"""ES: Implementa el comando administrativo «export vinova installation» para continuidad.
+
+EN: Implements the «export vinova installation» management command for continuity.
+
+Contexto existente / Existing context:
+Django management command for export vinova installation.
+"""
 
 from pathlib import Path
 

@@ -1,4 +1,9 @@
-"""Compare a rebuilt screenshot against its reference panel, numerically.
+"""ES: Este módulo implementa el componente compare para el dominio de operación y QA.
+
+EN: This module implements the compare component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Compare a rebuilt screenshot against its reference panel, numerically.
 
 Both images are normalised to the same CSS width (1440). Metrics reported:
 
@@ -9,8 +14,7 @@ Both images are normalised to the same CSS width (1440). Metrics reported:
   * palette distance (mean abs RGB diff over a 24-colour histogram)
 
 Usage:
-  python scripts/ui/compare.py --shot run/ui/f16-final-public/home-1440x900-light.png \
-      --ref docs/ui/panels/panel_01.png --name home
+  python scripts/ui/compare.py --shot run/ui/f16-final-public/home-1440x900-light.png       --ref docs/ui/panels/panel_01.png --name home
 """
 from __future__ import annotations
 
@@ -67,6 +71,11 @@ def band_edges(a: np.ndarray, min_len: int = 12) -> list[int]:
 
 
 def color_rects(a: np.ndarray, kind: str) -> list[tuple[int, int, int, int]]:
+    """ES: Ejecuta la operación «color rects» dentro del dominio de operación y QA.
+
+    EN: Executes the «color rects» operation within the operations and QA domain.
+    """
+
     r = a[:, :, 0].astype(np.int16)
     g = a[:, :, 1].astype(np.int16)
     b = a[:, :, 2].astype(np.int16)

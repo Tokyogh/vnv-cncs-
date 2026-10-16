@@ -1,4 +1,10 @@
-"""Regression coverage for upload content validation in the common domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de infraestructura compartida.
+
+EN: This module specifies executable regressions for the common domain.
+
+Contexto existente / Existing context:
+Regression coverage for upload content validation in the common domain.
+"""
 
 import io
 import zipfile

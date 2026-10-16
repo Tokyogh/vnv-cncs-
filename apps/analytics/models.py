@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the analytics domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de analítica.
+
+EN: This module defines persistent models, states, and constraints for the analytics domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the analytics domain.
+"""
 
 from __future__ import annotations
 

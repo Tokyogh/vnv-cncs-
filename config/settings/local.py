@@ -1,4 +1,10 @@
-"""Vinova runtime configuration for local."""
+"""ES: Este módulo implementa el componente local para el dominio de configuración.
+
+EN: This module implements the local component for the configuration domain.
+
+Contexto existente / Existing context:
+Vinova runtime configuration for local.
+"""
 
 from .base import *  # noqa: F403
 

@@ -1,4 +1,10 @@
-"""Regression coverage for tests in the dashboard domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de paneles.
+
+EN: This module specifies executable regressions for the dashboard domain.
+
+Contexto existente / Existing context:
+Regression coverage for tests in the dashboard domain.
+"""
 
 import json
 import re

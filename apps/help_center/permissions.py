@@ -1,4 +1,10 @@
-"""Authorization helpers for the help center domain."""
+"""ES: Este módulo centraliza reglas de autorización para el dominio de ayuda.
+
+EN: This module centralizes authorization rules for the help center domain.
+
+Contexto existente / Existing context:
+Authorization helpers for the help center domain.
+"""
 
 from django.core.exceptions import PermissionDenied
 

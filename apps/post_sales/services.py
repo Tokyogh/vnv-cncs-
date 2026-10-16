@@ -1,4 +1,10 @@
-"""Transactional business services for the post sales domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de postventa.
+
+EN: This module implements business services and transactional effects for the post sales domain.
+
+Contexto existente / Existing context:
+Transactional business services for the post sales domain.
+"""
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -54,6 +60,11 @@ def create_service_order(*, actor, form):
 
 @transaction.atomic
 def transition_service_order(*, actor, order_id, new_status, note=""):
+    """ES: Ejecuta la operación «transition service order» dentro del dominio de postventa. Además, conserva atomicidad y bloqueos explícitos, registra efectos auditables, rechaza estados o entradas inválidas.
+
+    EN: Executes the «transition service order» operation within the post sales domain. It also preserves atomicity and explicit locking, records auditable effects, rejects invalid input or state.
+    """
+
     _require_enabled()
     order = (
         ServiceOrder.objects.select_for_update()

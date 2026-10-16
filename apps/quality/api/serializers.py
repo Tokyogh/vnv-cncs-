@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the quality domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de calidad.
+
+EN: This module serializes and validates API contracts for the quality domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the quality domain.
+"""
 
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers

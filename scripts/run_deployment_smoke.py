@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Operational script for run deployment smoke."""
+"""ES: Este módulo implementa el componente run deployment smoke para el dominio de operación y QA.
+
+EN: This module implements the run deployment smoke component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Operational script for run deployment smoke.
+"""
 
 from __future__ import annotations
 
@@ -156,6 +162,11 @@ def build_parser() -> SafeArgumentParser:
 
 
 def normalize_scenarios(raw: list[str], mode: str) -> list[str]:
+    """ES: Ejecuta la operación «normalize scenarios» dentro del dominio de operación y QA.
+
+    EN: Executes the «normalize scenarios» operation within the operations and QA domain.
+    """
+
     requested = raw or ["all"]
     if any("," in item for item in requested):
         raise ValueError("No uses listas con comas. Repite --scenario para varios escenarios.")

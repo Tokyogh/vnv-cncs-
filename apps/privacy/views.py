@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the privacy domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de privacidad.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the privacy domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the privacy domain.
+"""
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied

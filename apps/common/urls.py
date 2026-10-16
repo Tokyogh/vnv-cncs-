@@ -1,4 +1,10 @@
-"""URL routing for the common domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de infraestructura compartida.
+
+EN: This module declares URL routing for the common domain.
+
+Contexto existente / Existing context:
+URL routing for the common domain.
+"""
 
 from django.urls import path
 

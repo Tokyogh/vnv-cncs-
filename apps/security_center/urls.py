@@ -1,4 +1,10 @@
-"""URL routing for the security center domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de seguridad.
+
+EN: This module declares URL routing for the security center domain.
+
+Contexto existente / Existing context:
+URL routing for the security center domain.
+"""
 
 from django.urls import path
 

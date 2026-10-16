@@ -1,4 +1,10 @@
-"""Regression coverage for reports enterprise in the reports domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de reportes.
+
+EN: This module specifies executable regressions for the reports domain.
+
+Contexto existente / Existing context:
+Regression coverage for reports enterprise in the reports domain.
+"""
 
 from decimal import Decimal
 

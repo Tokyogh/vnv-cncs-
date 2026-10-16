@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""D7 — provisioning y matriz real de cuentas QA por rol.
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+D7 — provisioning y matriz real de cuentas QA por rol.
 
 Ejecuta el comando de aprovisionamiento contra la base de prueba (nunca
 imprime credenciales: el documento con claves solo existe en memoria y en

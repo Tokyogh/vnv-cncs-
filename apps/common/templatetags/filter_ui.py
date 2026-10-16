@@ -1,4 +1,10 @@
-"""Filter ui support for the common domain."""
+"""ES: Este módulo implementa el componente filter ui para el dominio de infraestructura compartida.
+
+EN: This module implements the filter ui component for the common domain.
+
+Contexto existente / Existing context:
+Filter ui support for the common domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the sri integration domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de configuración SRI heredada.
+
+EN: This module implements authorization-aware read queries for the sri integration domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the sri integration domain.
+"""
 
 from __future__ import annotations
 

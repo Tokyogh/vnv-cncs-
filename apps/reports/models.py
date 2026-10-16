@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the reports domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de reportes.
+
+EN: This module defines persistent models, states, and constraints for the reports domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the reports domain.
+"""
 
 from __future__ import annotations
 

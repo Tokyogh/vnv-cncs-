@@ -1,4 +1,9 @@
-"""Pruebas del catálogo público y su proyección segura.
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de inventario.
+
+EN: This module specifies executable regressions for the inventory domain.
+
+Contexto existente / Existing context:
+Pruebas del catálogo público y su proyección segura.
 
 Tests for the public catalog and its safe data projection.
 """

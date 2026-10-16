@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the branches domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de sucursales.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the branches domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the branches domain.
+"""
 
 from rest_framework import viewsets
 from rest_framework.permissions import BasePermission

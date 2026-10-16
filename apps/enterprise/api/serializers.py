@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the enterprise domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de configuración empresarial.
+
+EN: This module serializes and validates API contracts for the enterprise domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the enterprise domain.
+"""
 
 from rest_framework import serializers
 

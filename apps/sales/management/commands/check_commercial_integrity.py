@@ -1,4 +1,10 @@
-"""Django management command for check commercial integrity."""
+"""ES: Implementa el comando administrativo «check commercial integrity» para ventas.
+
+EN: Implements the «check commercial integrity» management command for sales.
+
+Contexto existente / Existing context:
+Django management command for check commercial integrity.
+"""
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Count

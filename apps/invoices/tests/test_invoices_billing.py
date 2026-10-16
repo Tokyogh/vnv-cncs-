@@ -1,4 +1,10 @@
-"""Regression coverage for invoices billing in the invoices domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de facturación.
+
+EN: This module specifies executable regressions for the invoices domain.
+
+Contexto existente / Existing context:
+Regression coverage for invoices billing in the invoices domain.
+"""
 
 from __future__ import annotations
 

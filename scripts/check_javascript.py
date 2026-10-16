@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Operational script for check javascript."""
+"""ES: Este módulo implementa el componente check javascript para el dominio de operación y QA.
+
+EN: This module implements the check javascript component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Operational script for check javascript.
+"""
 
 from __future__ import annotations
 

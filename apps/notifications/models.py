@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the notifications domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de notificaciones.
+
+EN: This module defines persistent models, states, and constraints for the notifications domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the notifications domain.
+"""
 
 from __future__ import annotations
 

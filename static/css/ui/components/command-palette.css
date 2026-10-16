@@ -1,4 +1,5 @@
-/* VINOVA UI - components/command-palette.css
+/* ES: Define estilos de static/css/ui/components/command-palette, incluidos estados y adaptación responsive. */
+/* EN: Defines static/css/ui/components/command-palette styles, including states and responsive behavior. */
    Paleta de comandos Ctrl+K: overlay, campo de búsqueda y lista de destinos. */
 
 .command-palette {

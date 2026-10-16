@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Visual rebuild harness: screenshots + measured geometry for the 8 screens.
+"""ES: Este módulo implementa el componente shots para el dominio de operación y QA.
+
+EN: This module implements the shots component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Visual rebuild harness: screenshots + measured geometry for the 8 screens.
 
 Runs inside the app container (Playwright + chromium already installed):
 
@@ -151,6 +156,11 @@ def resolve_detail_slug(page) -> str:
 
 
 def main() -> int:
+    """ES: Orquesta «shots» con fallos controlados para operación y QA.
+
+    EN: Orchestrates «shots» with controlled failures for operations and QA.
+    """
+
     args = parse_args()
     out = OUT_ROOT / args.label
     out.mkdir(parents=True, exist_ok=True)

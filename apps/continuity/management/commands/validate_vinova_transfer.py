@@ -1,4 +1,10 @@
-"""Django management command for validate vinova transfer."""
+"""ES: Implementa el comando administrativo «validate vinova transfer» para continuidad.
+
+EN: Implements the «validate vinova transfer» management command for continuity.
+
+Contexto existente / Existing context:
+Django management command for validate vinova transfer.
+"""
 
 from pathlib import Path
 

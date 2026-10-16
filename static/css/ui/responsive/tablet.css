@@ -1,4 +1,5 @@
-/* VINOVA UI - responsive/tablet.css
+/* ES: Define estilos de static/css/ui/responsive/tablet, incluidos estados y adaptación responsive. */
+/* EN: Defines static/css/ui/responsive/tablet styles, including states and responsive behavior. */
    Tablet 1200-761px: recomposición de grids, sidebar a drawer y layouts internos. */
 
 @media (max-width: 1200px) {

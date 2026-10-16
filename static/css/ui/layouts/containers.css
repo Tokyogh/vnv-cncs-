@@ -1,4 +1,5 @@
-/* VINOVA UI - layouts/containers.css
+/* ES: Define estilos de static/css/ui/layouts/containers, incluidos estados y adaptación responsive. */
+/* EN: Defines static/css/ui/layouts/containers styles, including states and responsive behavior. */
    Contenedores y anchos de contenido por shell. */
 
 .public-body { background: var(--bg); }

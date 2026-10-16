@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Capture comparable LITE/PRO portal states without persisting credentials.
+"""ES: Este módulo implementa el componente portal parity para el dominio de operación y QA.
+
+EN: This module implements the portal parity component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Capture comparable LITE/PRO portal states without persisting credentials.
 
 Credentials are accepted only through environment variables. Generated evidence
 is written below ``run/portal-parity`` (ignored by git).
@@ -171,6 +176,11 @@ def create_visual_comparisons(root: Path) -> dict[str, dict]:
 
 
 def main() -> int:
+    """ES: Orquesta «portal parity» con fallos controlados para operación y QA.
+
+    EN: Orchestrates «portal parity» with controlled failures for operations and QA.
+    """
+
     args = args_parser()
     root = Path(args.out) / args.label
     root.mkdir(parents=True, exist_ok=True)

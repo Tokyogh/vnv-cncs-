@@ -1,4 +1,10 @@
-"""URL routing for the inventory domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de inventario.
+
+EN: This module declares URL routing for the inventory domain.
+
+Contexto existente / Existing context:
+URL routing for the inventory domain.
+"""
 
 from django.urls import path
 

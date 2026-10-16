@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the notifications domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de notificaciones.
+
+EN: This module serializes and validates API contracts for the notifications domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the notifications domain.
+"""
 
 from rest_framework import serializers
 

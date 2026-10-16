@@ -1,4 +1,10 @@
-"""Transactional business services for the enterprise domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de configuración empresarial.
+
+EN: This module implements business services and transactional effects for the enterprise domain.
+
+Contexto existente / Existing context:
+Transactional business services for the enterprise domain.
+"""
 
 from __future__ import annotations
 

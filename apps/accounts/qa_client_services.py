@@ -1,4 +1,10 @@
-"""Qa client services support for the accounts domain."""
+"""ES: Este módulo implementa el componente qa client services para el dominio de cuentas.
+
+EN: This module implements the qa client services component for the accounts domain.
+
+Contexto existente / Existing context:
+Qa client services support for the accounts domain.
+"""
 
 from __future__ import annotations
 

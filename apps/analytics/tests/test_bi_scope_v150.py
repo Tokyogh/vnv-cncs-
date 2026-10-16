@@ -1,4 +1,10 @@
-"""Regression coverage for bi scope v150 in the analytics domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de analítica.
+
+EN: This module specifies executable regressions for the analytics domain.
+
+Contexto existente / Existing context:
+Regression coverage for bi scope v150 in the analytics domain.
+"""
 
 from decimal import Decimal
 

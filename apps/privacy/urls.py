@@ -1,4 +1,10 @@
-"""URL routing for the privacy domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de privacidad.
+
+EN: This module declares URL routing for the privacy domain.
+
+Contexto existente / Existing context:
+URL routing for the privacy domain.
+"""
 
 from django.urls import path
 

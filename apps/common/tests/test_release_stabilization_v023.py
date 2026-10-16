@@ -1,4 +1,10 @@
-"""Regression coverage for release stabilization v023 in the common domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de infraestructura compartida.
+
+EN: This module specifies executable regressions for the common domain.
+
+Contexto existente / Existing context:
+Regression coverage for release stabilization v023 in the common domain.
+"""
 
 from __future__ import annotations
 

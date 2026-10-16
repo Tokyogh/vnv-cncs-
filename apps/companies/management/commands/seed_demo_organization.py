@@ -1,4 +1,10 @@
-"""Django management command for seed demo organization."""
+"""ES: Implementa el comando administrativo «seed demo organization» para empresa.
+
+EN: Implements the «seed demo organization» management command for companies.
+
+Contexto existente / Existing context:
+Django management command for seed demo organization.
+"""
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -17,6 +23,11 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        """ES: Orquesta «seed demo organization» con fallos controlados para empresa.
+
+        EN: Orchestrates «seed demo organization» with controlled failures for companies.
+        """
+
         company, _ = Company.objects.update_or_create(
             ruc="1799999999001",
             defaults={

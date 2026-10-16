@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Auditoría visual D6 (no forma parte de la suite E2E de producto).
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Auditoría visual D6 (no forma parte de la suite E2E de producto).
 
 Recorre los roles reales de la semilla, abre sus rutas accesibles en
 1440x900 / 768x1024 / 390x844 con tema Light y Dark, y comprueba:
@@ -10,8 +15,7 @@ Recorre los roles reales de la semilla, abre sus rutas accesibles en
 * evidencia PNG por rol/ruta/viewport/tema.
 
 Uso (QA runner):
-  VINOVA_E2E_ACTIVE=1 VINOVA_E2E_ARTIFACT_ROOT=<dir> \
-    python -m pytest -q tests/e2e/visual_audit.py -s
+  VINOVA_E2E_ACTIVE=1 VINOVA_E2E_ARTIFACT_ROOT=<dir>     python -m pytest -q tests/e2e/visual_audit.py -s
 """
 from __future__ import annotations
 

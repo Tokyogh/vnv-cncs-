@@ -1,4 +1,10 @@
-"""Asynchronous task entry points for the api domain."""
+"""ES: Este módulo expone tareas asíncronas y sus límites operativos para el dominio de API e integraciones.
+
+EN: This module exposes asynchronous tasks and their operational limits for the api domain.
+
+Contexto existente / Existing context:
+Asynchronous task entry points for the api domain.
+"""
 
 from __future__ import annotations
 

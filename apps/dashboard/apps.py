@@ -1,4 +1,10 @@
-"""Django application configuration for the dashboard domain."""
+"""ES: Este módulo configura la aplicación Django para el dominio de paneles.
+
+EN: This module configures the Django application for the dashboard domain.
+
+Contexto existente / Existing context:
+Django application configuration for the dashboard domain.
+"""
 
 from django.apps import AppConfig
 

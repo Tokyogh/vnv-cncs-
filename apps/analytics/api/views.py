@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the analytics domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de analítica.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the analytics domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the analytics domain.
+"""
 
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination

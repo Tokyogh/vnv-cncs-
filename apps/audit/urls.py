@@ -1,4 +1,10 @@
-"""URL routing for the audit domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de auditoría.
+
+EN: This module declares URL routing for the audit domain.
+
+Contexto existente / Existing context:
+URL routing for the audit domain.
+"""
 
 from django.urls import path
 

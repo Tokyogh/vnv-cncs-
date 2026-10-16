@@ -1,4 +1,10 @@
-"""REST serializers and API validation for the analytics domain."""
+"""ES: Este módulo serializa y valida contratos de API para el dominio de analítica.
+
+EN: This module serializes and validates API contracts for the analytics domain.
+
+Contexto existente / Existing context:
+REST serializers and API validation for the analytics domain.
+"""
 
 from rest_framework import serializers
 

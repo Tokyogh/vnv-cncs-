@@ -1,4 +1,10 @@
-"""Regression coverage for staff search in the customers domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de clientes.
+
+EN: This module specifies executable regressions for the customers domain.
+
+Contexto existente / Existing context:
+Regression coverage for staff search in the customers domain.
+"""
 
 import pytest
 from django.db import connection

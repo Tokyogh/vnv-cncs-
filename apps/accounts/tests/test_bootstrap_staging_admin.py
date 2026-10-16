@@ -1,4 +1,10 @@
-"""Regression coverage for bootstrap staging admin in the accounts domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de cuentas.
+
+EN: This module specifies executable regressions for the accounts domain.
+
+Contexto existente / Existing context:
+Regression coverage for bootstrap staging admin in the accounts domain.
+"""
 
 from __future__ import annotations
 

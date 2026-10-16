@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Instrumento de inspección visual UI (no forma parte de la suite E2E).
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Instrumento de inspección visual UI (no forma parte de la suite E2E).
 
 Captura screenshots de referencia para diagnóstico/composición en
 Home, Login, Catálogo y panel staff (claro/oscuro, desktop/móvil).

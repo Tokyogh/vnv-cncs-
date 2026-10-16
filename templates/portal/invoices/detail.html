@@ -1,5 +1,5 @@
-{# VINOVA template: renders detail for portal/invoices; authorization remains server-side. #}
-
+{# ES: Renderiza la interfaz templates/portal/invoices/detail; permisos y datos se resuelven en backend. #}
+{# EN: Renders the templates/portal/invoices/detail interface; permissions and data are resolved server-side. #}
 {% extends 'portal/base.html' %}
 {% block portal_title %}{{ invoice.number }}{% endblock %}
 {% block portal_heading %}Comprobante {{ invoice.number }}{% endblock %}

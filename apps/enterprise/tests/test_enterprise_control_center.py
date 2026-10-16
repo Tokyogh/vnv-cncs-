@@ -1,4 +1,10 @@
-"""Regression coverage for enterprise control center in the enterprise domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de configuración empresarial.
+
+EN: This module specifies executable regressions for the enterprise domain.
+
+Contexto existente / Existing context:
+Regression coverage for enterprise control center in the enterprise domain.
+"""
 
 import pytest
 

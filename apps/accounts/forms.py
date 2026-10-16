@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the accounts domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de cuentas.
+
+EN: This module defines forms and server-side input validation for the accounts domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the accounts domain.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the privacy domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de privacidad.
+
+EN: This module implements authorization-aware read queries for the privacy domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the privacy domain.
+"""
 
 from django.db.models import Q
 from django.utils import timezone

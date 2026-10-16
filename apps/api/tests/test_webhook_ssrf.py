@@ -1,4 +1,9 @@
-"""Regresiones SSRF y DNS rebinding para webhooks salientes.
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de API e integraciones.
+
+EN: This module specifies executable regressions for the api domain.
+
+Contexto existente / Existing context:
+Regresiones SSRF y DNS rebinding para webhooks salientes.
 
 SSRF and DNS-rebinding regressions for outbound webhooks.
 """

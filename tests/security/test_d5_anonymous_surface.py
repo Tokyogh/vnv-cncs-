@@ -1,4 +1,10 @@
-"""Regression coverage for d5 anonymous surface in the security domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Regression coverage for d5 anonymous surface in the security domain.
+"""
 
 from __future__ import annotations
 

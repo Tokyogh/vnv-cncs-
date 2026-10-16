@@ -1,4 +1,10 @@
-"""Form widgets support for the common domain."""
+"""ES: Este módulo implementa el componente form widgets para el dominio de infraestructura compartida.
+
+EN: This module implements the form widgets component for the common domain.
+
+Contexto existente / Existing context:
+Form widgets support for the common domain.
+"""
 
 from __future__ import annotations
 

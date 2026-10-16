@@ -1,4 +1,10 @@
-"""Django signal handlers for the api domain."""
+"""ES: Este módulo implementa el componente signals para el dominio de API e integraciones.
+
+EN: This module implements the signals component for the api domain.
+
+Contexto existente / Existing context:
+Django signal handlers for the api domain.
+"""
 
 from django.db.models.signals import post_save
 from django.dispatch import receiver

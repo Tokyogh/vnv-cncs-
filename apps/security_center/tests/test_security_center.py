@@ -1,4 +1,10 @@
-"""Regression coverage for security center in the security_center domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de seguridad.
+
+EN: This module specifies executable regressions for the security center domain.
+
+Contexto existente / Existing context:
+Regression coverage for security center in the security_center domain.
+"""
 
 from __future__ import annotations
 

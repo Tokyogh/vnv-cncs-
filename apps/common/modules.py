@@ -1,4 +1,10 @@
-"""Modules support for the common domain."""
+"""ES: Este módulo implementa el componente modules para el dominio de infraestructura compartida.
+
+EN: This module implements the modules component for the common domain.
+
+Contexto existente / Existing context:
+Modules support for the common domain.
+"""
 
 from __future__ import annotations
 

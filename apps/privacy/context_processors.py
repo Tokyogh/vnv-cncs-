@@ -1,4 +1,9 @@
-"""Contexto de consentimiento para plantillas públicas, Staff y portal.
+"""ES: Este módulo implementa el componente context processors para el dominio de privacidad.
+
+EN: This module implements the context processors component for the privacy domain.
+
+Contexto existente / Existing context:
+Contexto de consentimiento para plantillas públicas, Staff y portal.
 
 Consent context for public, Staff, and portal templates.
 """

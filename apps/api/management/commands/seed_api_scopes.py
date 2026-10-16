@@ -1,4 +1,10 @@
-"""Django management command for seed api scopes."""
+"""ES: Implementa el comando administrativo «seed api scopes» para API e integraciones.
+
+EN: Implements the «seed api scopes» management command for api.
+
+Contexto existente / Existing context:
+Django management command for seed api scopes.
+"""
 
 from django.core.management.base import BaseCommand
 

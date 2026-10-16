@@ -1,4 +1,10 @@
-"""Django management command for seed demo customers."""
+"""ES: Implementa el comando administrativo «seed demo customers» para clientes.
+
+EN: Implements the «seed demo customers» management command for customers.
+
+Contexto existente / Existing context:
+Django management command for seed demo customers.
+"""
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -10,10 +16,20 @@ from apps.vehicles.models import Vehicle
 
 
 class Command(BaseCommand):
+    """ES: Agrupa el componente «command» del dominio de clientes y sus reglas relacionadas. Además, conserva atomicidad y bloqueos explícitos.
+
+    EN: Groups the «command» component and its related rules in the customers domain. It also preserves atomicity and explicit locking.
+    """
+
     help = "Crea clientes demo para validar el módulo comercial de Vinova Pro."
 
     @transaction.atomic
     def handle(self, *args, **options):
+        """ES: Orquesta «seed demo customers» con fallos controlados para clientes.
+
+        EN: Orchestrates «seed demo customers» with controlled failures for customers.
+        """
+
         branch = Branch.objects.filter(is_active=True).first()
         advisor = User.objects.filter(is_active=True, user_roles__role__code__in=["vendedor", "admin_sucursal", "admin_general"]).distinct().first()
         vehicle = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model").first()

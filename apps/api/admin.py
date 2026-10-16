@@ -1,4 +1,10 @@
-"""Django admin registrations for the api domain."""
+"""ES: Este módulo registra modelos en la administración de Django para el dominio de API e integraciones.
+
+EN: This module registers models in Django admin for the api domain.
+
+Contexto existente / Existing context:
+Django admin registrations for the api domain.
+"""
 
 from django.contrib import admin
 

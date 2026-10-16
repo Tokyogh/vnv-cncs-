@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the vehicles domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de vehículos.
+
+EN: This module defines persistent models, states, and constraints for the vehicles domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the vehicles domain.
+"""
 
 import re
 import secrets

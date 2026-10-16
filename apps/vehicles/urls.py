@@ -1,4 +1,10 @@
-"""URL routing for the vehicles domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de vehículos.
+
+EN: This module declares URL routing for the vehicles domain.
+
+Contexto existente / Existing context:
+URL routing for the vehicles domain.
+"""
 
 from django.urls import path
 

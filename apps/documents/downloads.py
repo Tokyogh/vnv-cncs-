@@ -1,4 +1,10 @@
-"""Downloads support for the documents domain."""
+"""ES: Este módulo implementa el componente downloads para el dominio de documentos.
+
+EN: This module implements the downloads component for the documents domain.
+
+Contexto existente / Existing context:
+Downloads support for the documents domain.
+"""
 
 from __future__ import annotations
 

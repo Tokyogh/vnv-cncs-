@@ -1,4 +1,10 @@
-"""URL routing for the sri integration domain."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de configuración SRI heredada.
+
+EN: This module declares URL routing for the sri integration domain.
+
+Contexto existente / Existing context:
+URL routing for the sri integration domain.
+"""
 
 from django.urls import path
 

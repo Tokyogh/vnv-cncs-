@@ -1,4 +1,9 @@
-"""Optional, final visual assets for public VINOVA UI slots.
+"""ES: Este módulo implementa el componente ui assets para el dominio de infraestructura compartida.
+
+EN: This module implements the ui assets component for the common domain.
+
+Contexto existente / Existing context:
+Optional, final visual assets for public VINOVA UI slots.
 
 Assets are activated by adding the documented file to ``static/img/vinova``.
 Until then the page keeps its existing CSS slot and fallback without issuing a

@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the post sales domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de postventa.
+
+EN: This module defines persistent models, states, and constraints for the post sales domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the post sales domain.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +18,11 @@ from apps.common.models import TimeStampedModel
 
 
 class ServiceOrder(TimeStampedModel):
+    """ES: Agrupa el componente «service order» del dominio de postventa y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «service order» component and its related rules in the post sales domain. It also rejects invalid input or state.
+    """
+
     class Status(models.TextChoices):
         DRAFT = "draft", "Borrador"
         SCHEDULED = "scheduled", "Programada"

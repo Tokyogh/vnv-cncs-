@@ -1,4 +1,10 @@
-"""Transactional business services for the reports domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de reportes.
+
+EN: This module implements business services and transactional effects for the reports domain.
+
+Contexto existente / Existing context:
+Transactional business services for the reports domain.
+"""
 
 from __future__ import annotations
 
@@ -55,6 +61,11 @@ def get_report_context(report_type, filters, user):
 
 
 def rows_for_report(report_type, filters, user, *, limit=5000, offset=0):
+    """ES: Ejecuta la operación «rows for report» dentro del dominio de reportes.
+
+    EN: Executes the «rows for report» operation within the reports domain.
+    """
+
     row_slice = slice(offset, offset + limit)
     if report_type == "sales":
         rows = selectors.sales_queryset(filters, user)

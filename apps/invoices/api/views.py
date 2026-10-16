@@ -1,4 +1,10 @@
-"""HTTP views and request orchestration for the invoices domain."""
+"""ES: Este módulo orquesta solicitudes HTTP, permisos y respuestas para el dominio de facturación.
+
+EN: This module orchestrates HTTP requests, permissions, and responses for the invoices domain.
+
+Contexto existente / Existing context:
+HTTP views and request orchestration for the invoices domain.
+"""
 
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated

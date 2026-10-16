@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build the final VINOVA WebP set from the user-supplied source photographs.
+"""ES: Este módulo implementa el componente optimize vinova assets para el dominio de operación y QA.
+
+EN: This module implements the optimize vinova assets component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Build the final VINOVA WebP set from the user-supplied source photographs.
 
 The source files in ``tilin`` remain untouched. Output metadata is stripped and
 two smaller responsive variants are generated alongside each canonical asset.

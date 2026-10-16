@@ -1,4 +1,10 @@
-"""Django management command for create vinova backup."""
+"""ES: Implementa el comando administrativo «create vinova backup» para continuidad.
+
+EN: Implements the «create vinova backup» management command for continuity.
+
+Contexto existente / Existing context:
+Django management command for create vinova backup.
+"""
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError

@@ -1,4 +1,10 @@
-"""Django management command for prepare vinova restore."""
+"""ES: Implementa el comando administrativo «prepare vinova restore» para continuidad.
+
+EN: Implements the «prepare vinova restore» management command for continuity.
+
+Contexto existente / Existing context:
+Django management command for prepare vinova restore.
+"""
 
 import shutil
 import tarfile

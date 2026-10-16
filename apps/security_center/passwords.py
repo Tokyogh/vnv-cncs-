@@ -1,4 +1,10 @@
-"""Passwords support for the security center domain."""
+"""ES: Este módulo implementa el componente passwords para el dominio de seguridad.
+
+EN: This module implements the passwords component for the security center domain.
+
+Contexto existente / Existing context:
+Passwords support for the security center domain.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +18,17 @@ from apps.security_center.models import PasswordHistory, SecurityPolicy
 
 
 class VinovaPasswordPolicyValidator:
+    """ES: Agrupa el componente «vinova password policy validator» del dominio de seguridad y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «vinova password policy validator» component and its related rules in the security center domain. It also rejects invalid input or state.
+    """
+
     def validate(self, password, user=None):
+        """ES: Valida y normaliza «validate» antes de permitir efectos en seguridad. Además, rechaza estados o entradas inválidas.
+
+        EN: Validates and normalizes «validate» before allowing effects in security center. It also rejects invalid input or state.
+        """
+
         policy = SecurityPolicy.current()
         errors = []
         if len(password) < policy.min_password_length:

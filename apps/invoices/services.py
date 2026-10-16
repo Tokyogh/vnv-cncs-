@@ -1,4 +1,10 @@
-"""Transactional business services for the invoices domain."""
+"""ES: Este módulo implementa servicios de negocio y efectos transaccionales para el dominio de facturación.
+
+EN: This module implements business services and transactional effects for the invoices domain.
+
+Contexto existente / Existing context:
+Transactional business services for the invoices domain.
+"""
 
 from __future__ import annotations
 
@@ -110,6 +116,11 @@ def next_invoice_number(*, branch, invoice_type=InvoiceRecord.InvoiceType.INVOIC
 
 @transaction.atomic
 def recalculate_invoice_totals(invoice: InvoiceRecord) -> InvoiceRecord:
+    """ES: Ejecuta la operación «recalculate invoice totals» dentro del dominio de facturación.
+
+    EN: Executes the «recalculate invoice totals» operation within the invoices domain.
+    """
+
     for line in invoice.lines.all():
         line.calculate_totals()
         line.save(update_fields=["line_subtotal", "line_tax", "line_total", "updated_at"])

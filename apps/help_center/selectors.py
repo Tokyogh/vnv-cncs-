@@ -1,4 +1,10 @@
-"""Read queries and authorization-aware selectors for the help center domain."""
+"""ES: Este módulo implementa consultas de lectura conscientes de autorización para el dominio de ayuda.
+
+EN: This module implements authorization-aware read queries for the help center domain.
+
+Contexto existente / Existing context:
+Read queries and authorization-aware selectors for the help center domain.
+"""
 
 from __future__ import annotations
 

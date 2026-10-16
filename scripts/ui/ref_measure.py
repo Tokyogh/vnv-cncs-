@@ -1,4 +1,9 @@
-"""Geometry + palette measurement for the cropped reference panels.
+"""ES: Este módulo implementa el componente ref measure para el dominio de operación y QA.
+
+EN: This module implements the ref measure component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Geometry + palette measurement for the cropped reference panels.
 
 Produces a text report (docs/ui/reference-geometry.md) with per-panel:
   * horizontal section bands and their background colors

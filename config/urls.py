@@ -1,4 +1,10 @@
-"""Vinova runtime configuration for urls."""
+"""ES: Este módulo declara el enrutamiento URL para el dominio de configuración.
+
+EN: This module declares URL routing for the configuration domain.
+
+Contexto existente / Existing context:
+Vinova runtime configuration for urls.
+"""
 
 from django.conf import settings
 from django.conf.urls.static import static

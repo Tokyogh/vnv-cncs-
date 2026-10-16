@@ -1,4 +1,9 @@
-"""Backend de avatares sobre el SDK de Cloudinary.
+"""ES: Este módulo implementa el componente cloudinary avatar para el dominio de cuentas.
+
+EN: This module implements the cloudinary avatar component for the accounts domain.
+
+Contexto existente / Existing context:
+Backend de avatares sobre el SDK de Cloudinary.
 
 Solo se instancia cuando ``STORAGE_BACKEND=cloudinary``, las credenciales están
 presentes y el paquete ``cloudinary`` está instalado (ver
@@ -15,6 +20,11 @@ from django.core.files.storage import Storage
 
 
 class CloudinaryAvatarStorage(Storage):
+    """ES: Agrupa el componente «cloudinary avatar storage» del dominio de cuentas y sus reglas relacionadas.
+
+    EN: Groups the «cloudinary avatar storage» component and its related rules in the accounts domain.
+    """
+
     def __init__(self, cloud_name, api_key, api_secret, folder="vinova/avatars"):
         import cloudinary
 

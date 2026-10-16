@@ -1,4 +1,10 @@
-"""Request and response middleware for the audit domain."""
+"""ES: Este módulo procesa controles transversales del ciclo HTTP para el dominio de auditoría.
+
+EN: This module processes cross-cutting HTTP lifecycle controls for the audit domain.
+
+Contexto existente / Existing context:
+Request and response middleware for the audit domain.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +20,11 @@ logger = logging.getLogger(__name__)
 
 
 class AuditRequestMiddleware:
+    """ES: Agrupa el componente «audit request middleware» del dominio de auditoría y sus reglas relacionadas. Además, aplica autorización en backend, registra efectos auditables.
+
+    EN: Groups the «audit request middleware» component and its related rules in the audit domain. It also enforces server-side authorization, records auditable effects.
+    """
+
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -26,6 +37,11 @@ class AuditRequestMiddleware:
         return request.META.get("REMOTE_ADDR", "") or ""
 
     def __call__(self, request):
+        """ES: Ejecuta la operación «call» dentro del dominio de auditoría. Además, aplica autorización en backend, registra efectos auditables.
+
+        EN: Executes the «call» operation within the audit domain. It also enforces server-side authorization, records auditable effects.
+        """
+
         request_id = uuid.uuid4()
         request.audit_request_id = request_id
         request.audit_ip = self._client_ip(request)

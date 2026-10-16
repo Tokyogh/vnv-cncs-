@@ -1,4 +1,10 @@
-"""Regression coverage for upload security v170 in the vehicles domain."""
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de vehículos.
+
+EN: This module specifies executable regressions for the vehicles domain.
+
+Contexto existente / Existing context:
+Regression coverage for upload security v170 in the vehicles domain.
+"""
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings

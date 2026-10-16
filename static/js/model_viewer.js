@@ -1,5 +1,5 @@
-/* VINOVA browser behavior for model viewer; backend authorization remains authoritative. */
-
+/* ES: Implementa interacción de navegador para static/js/model_viewer; backend conserva la autoridad. */
+/* EN: Implements browser interaction for static/js/model_viewer; the backend remains authoritative. */
 (function () {
   'use strict';
 

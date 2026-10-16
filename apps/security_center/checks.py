@@ -1,4 +1,10 @@
-"""Django system checks for the security center domain."""
+"""ES: Este módulo implementa el componente checks para el dominio de seguridad.
+
+EN: This module implements the checks component for the security center domain.
+
+Contexto existente / Existing context:
+Django system checks for the security center domain.
+"""
 
 import os
 

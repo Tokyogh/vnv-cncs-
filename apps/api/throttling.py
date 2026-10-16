@@ -1,4 +1,10 @@
-"""Request throttling controls for the api domain."""
+"""ES: Este módulo implementa el componente throttling para el dominio de API e integraciones.
+
+EN: This module implements the throttling component for the api domain.
+
+Contexto existente / Existing context:
+Request throttling controls for the api domain.
+"""
 
 from django.conf import settings
 from rest_framework.throttling import SimpleRateThrottle

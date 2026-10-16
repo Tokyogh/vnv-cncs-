@@ -1,4 +1,10 @@
-"""Server-side forms and input validation for the api domain."""
+"""ES: Este módulo define formularios y validación de entrada en backend para el dominio de API e integraciones.
+
+EN: This module defines forms and server-side input validation for the api domain.
+
+Contexto existente / Existing context:
+Server-side forms and input validation for the api domain.
+"""
 
 from django import forms
 
@@ -58,6 +64,11 @@ class APIClientForm(forms.ModelForm):
 
 
 class WebhookEndpointForm(forms.ModelForm):
+    """ES: Agrupa el componente «webhook endpoint form» del dominio de API e integraciones y sus reglas relacionadas. Además, rechaza estados o entradas inválidas.
+
+    EN: Groups the «webhook endpoint form» component and its related rules in the api domain. It also rejects invalid input or state.
+    """
+
     url = forms.URLField(label="URL", assume_scheme="https")
     event_types_text = forms.CharField(
         label="Eventos",

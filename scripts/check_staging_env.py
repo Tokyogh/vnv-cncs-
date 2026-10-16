@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Operational script for check staging env."""
+"""ES: Este módulo implementa el componente check staging env para el dominio de operación y QA.
+
+EN: This module implements the check staging env component for the operations and QA domain.
+
+Contexto existente / Existing context:
+Operational script for check staging env.
+"""
 
 from __future__ import annotations
 

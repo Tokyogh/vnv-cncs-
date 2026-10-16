@@ -1,4 +1,10 @@
-"""Persistent domain models and database constraints for the leads domain."""
+"""ES: Este módulo define modelos persistentes, estados y restricciones para el dominio de CRM y leads.
+
+EN: This module defines persistent models, states, and constraints for the leads domain.
+
+Contexto existente / Existing context:
+Persistent domain models and database constraints for the leads domain.
+"""
 
 from __future__ import annotations
 
