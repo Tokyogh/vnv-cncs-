@@ -1,5 +1,6 @@
 /* ES: Define estilos de static/css/ui/components/vehicle-card, incluidos estados y adaptación responsive. */
 /* EN: Defines static/css/ui/components/vehicle-card styles, including states and responsive behavior. */
+/*
    Card de vehiculo compartida por catalogo publico y resultados de busqueda. */
 
 .vehicle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); }

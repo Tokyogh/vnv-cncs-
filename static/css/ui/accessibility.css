@@ -1,5 +1,6 @@
 /* ES: Define estilos de static/css/ui/accessibility, incluidos estados y adaptación responsive. */
 /* EN: Defines static/css/ui/accessibility styles, including states and responsive behavior. */
+/*
    Foco visible, contraste en forced-colors, reduced-motion, tamaños mínimos de
    target y reglas de impresión. Los !important aquí son parte del contrato
    prefers-reduced-motion / print (no son parches de cascada). */

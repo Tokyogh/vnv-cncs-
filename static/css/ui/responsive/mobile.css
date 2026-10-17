@@ -1,5 +1,6 @@
 /* ES: Define estilos de static/css/ui/responsive/mobile, incluidos estados y adaptación responsive. */
 /* EN: Defines static/css/ui/responsive/mobile styles, including states and responsive behavior. */
+/*
    Mobile 760-0px: navegación compacta, header drawer y apilado de columnas. */
 
 @media (max-width: 760px) {

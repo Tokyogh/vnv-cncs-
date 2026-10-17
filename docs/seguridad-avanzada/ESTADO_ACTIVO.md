@@ -1,35 +1,39 @@
 # Seguridad avanzada — estado activo
 
-Fecha: 2026-10-16
+Fecha: 2026-10-17
 Rama: `integration/lite-pro`
 Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F16 — validación final integral sobre el candidato local. F15 dejó las guías beta actualizadas sin resultados humanos inventados.
+F16 completada localmente. El candidato queda apto para beta controlada, no `PRODUCTION READY`.
 
 ## Último bloque completado
 
-- 30 documentos beta contienen 25 guías de rol/módulo y 233 casos manuales únicos.
-- Se añadieron 19 casos para acceso Staff, sedes enriquecidas, repuestos, cookies, límites de importación/archives, DNS, AV/CDR y documentación bilingüe.
-- La plantilla registra política Staff y elección inicial de cookies; los términos técnicos visibles tienen explicación sencilla.
-- Todos los casos maestros permanecen `pendiente`; no se inventaron aprobaciones ni evidencia humana.
+- Se certificaron checks, migraciones, PostgreSQL, Celery, suite Python, E2E Chromium, dependencias, paquete y documentación.
+- Se corrigió la regresión de 39 comentarios CSS multilínea introducida por la normalización documental y se añadió un gate de balance.
+- Las pruebas de preferencias declaran consentimiento firmado sin habilitar analítica ni medios externos.
+- Los datos E2E de nombres respetan la validación del dominio; no se relajaron controles.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/15-guias-beta.md`.
-- `python scripts/audit_beta_guides.py`: 30 archivos, 233 casos y cero desviaciones.
-- enlaces Markdown y `diff --check` se validan antes del commit F15.
+- `docs/seguridad-avanzada/16-informe-final.md`.
+- suite Python: 2.602 aprobadas, 41 omitidas y 0 fallos;
+- focal seguridad/RBAC/inputs/cookies/Staff: 2.020 aprobadas y 1 omisión intencional;
+- PostgreSQL/concurrencia: 7 aprobadas;
+- E2E Chromium: 33 aprobadas, 0 fallos y 0 omisiones;
+- release readiness: 11/11 con DB, broker, worker y tareas críticas;
+- `pip-audit` sobre `requirements/production.lock`: 0 vulnerabilidades conocidas;
+- auditoría bilingüe: 0 brechas y 0 CSS desbalanceados;
+- guías beta: 30 archivos y 233 casos únicos.
 
-## Pruebas pendientes
+## Bloqueos externos
 
-- Suite integral, E2E, PostgreSQL/concurrencia y repetición de cadena de suministro en F16.
-
-## Bloqueos
-
-- Proveedores, DNS/TLS y restauración sobre infraestructura candidata requieren entornos externos.
-- Los textos legales requieren revisión profesional y datos empresariales todavía no confirmados.
-- Las restricciones rígidas de acceso Staff no se activarán por defecto sin validación empresarial y recuperación probada.
+- staging con DNS/TLS/proxy reales y ciclos de proveedores;
+- restore/rollback sobre infraestructura candidata y gate antivirus/CDR;
+- activación empresarial de 2FA/acceso Staff con recuperación ensayada;
+- revisión jurídica y datos legales definitivos;
+- aprobación visual humana y ejecución de los 233 casos beta.
 
 ## Commits
 
@@ -42,33 +46,26 @@ F16 — validación final integral sobre el candidato local. F15 dejó las guía
 - `4c724bd`: validación contextual F5.
 - `b9cb7bf`: hardening de aplicación F6.
 - `ee71582`: cookies y sesiones F7.
-- `223f090`: acceso Staff adaptativo.
-- `b978c20`: consentimiento granular y bloqueo previo de tecnologías opcionales.
-- `7eb68ae`: privacidad y borradores legales.
-- `43a9aeb`: lock, SBOM y cadena de suministro.
-- `57ff7a1`: límites de disponibilidad, archivos y restore.
-- `5c25843`: cabeceras y docstrings Python/web.
-- `9339b61c`: operación y cobertura interna bilingüe.
-- `3f5f1485`: documentación canónica.
-- F15: guías beta sencillas y trazables (hash pendiente hasta crear el commit).
+- `223f090`: acceso Staff adaptativo F8.
+- `b978c20`: consentimiento granular F9.
+- `7eb68ae`: privacidad y borradores legales F10.
+- `43a9aeb`: lock, SBOM y cadena de suministro F11.
+- `57ff7a1`: disponibilidad, archivos y restore F12.
+- `5c25843`: cabeceras y docstrings F13a.
+- `9339b61c`: operación y secciones internas F13b.
+- `3f5f1485`: documentación canónica F14.
+- `f8888aa7`: guías beta F15.
+- F16: este commit de certificación final y regresiones; el hash se consulta en `git log`.
 
 ## Próxima acción exacta
 
-Ejecutar F16: checks, drift, Ruff, suite Python, E2E Chromium, PostgreSQL/concurrencia, seguridad/RBAC/inputs/cookies/consentimiento/Staff, supply chain, documentación y revisión Git; emitir informe final sin cerrar gates externos no ejecutados.
+Ejecutar los gates externos en staging candidato, obtener revisión jurídica y realizar la beta humana documentada antes de cualquier decisión de producción.
 
 ## Historial compacto
 
-- F0: continuidad verificada; no se repite la auditoría B0–B12.
-- F1: cuatro brechas funcionales confirmadas y recorrido de corrección definido.
-- F2: sedes enriquecidas y catálogo público seguro implementados con 30 regresiones verdes.
-- F3: modelo CIA/STRIDE documentado con 25 riesgos y acciones priorizadas.
-- F4: 253 requisitos ASVS L1/L2 trazados con estado inicial conservador.
-- F5: validación contextual alineada en HTML, REST e importaciones; 21 regresiones nuevas y suites afectadas verdes.
-- F6: DNS fijado para webhooks, límite 2FA, política de contraseñas alineada y CSP con nonces; proveedores externos permanecen como gates.
-- F7: cookies productivas `__Host-`, rotación/revocación de sesiones y almacenamiento del navegador inventariado y reducido.
-- F8: control Staff por red/sesión/dispositivo con aprobación temporal, 2FA, mínimo privilegio y recuperación; desactivado por defecto.
-- F9: consentimiento granular firmado; preferencias, analítica y mapa externo quedan apagados por defecto y son revocables.
-- F10: borradores legales, registro de tratamientos y procedimientos de derechos/incidentes integrados sin declarar cumplimiento definitivo.
-- F11: lock con hashes, digests, SBOM y gates de imagen; se eliminó LITE/certificados del contexto y se corrigieron diez CVE Nginx.
-- F12: límites ZIP/import/archive y preflight de restore; continuidad y storages revalidados; antivirus/CDR y restore real siguen externos.
-- F13: cobertura bilingüe ES→EN en código e interfaz elegibles, operación/configuración y secciones internas extensas; auditoría estricta reproducible.
+- F0–F2: continuidad, auditoría incremental y brechas funcionales cerradas.
+- F3–F4: modelo CIA/STRIDE y matriz completa ASVS 5.0 L1/L2.
+- F5–F9: validación, hardening, sesiones, acceso Staff y consentimiento granular.
+- F10–F12: privacidad/legal, supply chain y continuidad/archivos.
+- F13–F15: documentación bilingüe, documentación canónica y guías beta.
+- F16: certificación local integral, corrección de regresión CSS y cierre verificable.

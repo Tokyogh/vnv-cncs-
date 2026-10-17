@@ -1,5 +1,6 @@
 /* ES: Define estilos de static/css/ui/components/forms, incluidos estados y adaptación responsive. */
 /* EN: Defines static/css/ui/components/forms styles, including states and responsive behavior. */
+/*
    Sistema compartido de controles de formulario.
    Estados: default · hover · focus-visible · active · disabled · readonly · error · success.
    Depende de core/tokens.css (tokens --control-*). */

@@ -31,7 +31,7 @@ class TestSalesAndInvoicesFlow(VinovaE2EBase):
         self.page.locator("select[name='status']").select_option(Lead.Status.NEW)
         self.page.locator("select[name='priority']").select_option(Lead.Priority.HIGH)
         self.page.locator("select[name='source']").select_option(Lead.Source.SHOWROOM)
-        self.page.locator("input[name='full_name']").fill("Prospecto E2E")
+        self.page.locator("input[name='full_name']").fill("Prospecto Pruebas")
         self.page.locator("input[name='email']").fill("prospecto.e2e@example.com")
         self.page.locator("select[name='branch']").select_option(str(self.branch.pk))
         submit_and_wait_for_url(

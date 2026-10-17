@@ -28,6 +28,7 @@ SECURE_PRODUCTION = {
     "CSRF_COOKIE_NAME": "__Host-vinova_csrf",
     "CSRF_COOKIE_PATH": "/",
     "CSRF_COOKIE_DOMAIN": None,
+    "VINOVA_COOKIE_CONSENT_NAME": "__Host-vinova_cookie_preferences",
     "SECURE_CONTENT_TYPE_NOSNIFF": True,
     "ALLOWED_HOSTS": ["vinova.example"],
     "CSRF_TRUSTED_ORIGINS": ["https://vinova.example"],
@@ -91,6 +92,7 @@ def test_production_checks_reject_cookie_prefix_contract_breakage(settings):
         MIDDLEWARE=settings.MIDDLEWARE,
         SESSION_COOKIE_NAME="sessionid",
         CSRF_COOKIE_DOMAIN=".example.com",
+        VINOVA_COOKIE_CONSENT_NAME="vinova_cookie_preferences",
     )
 
-    assert {"vinova_security.E013", "vinova_security.E014"}.issubset(ids)
+    assert {"vinova_security.E013", "vinova_security.E014", "vinova_security.E015"}.issubset(ids)

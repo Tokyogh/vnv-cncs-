@@ -408,8 +408,10 @@ def _normalize_web_header(path: Path, kind: str) -> bool:
     lines = text.splitlines(keepends=True)
     if kind == "html" and lines and lines[0].lstrip().startswith("{# VINOVA template:"):
         lines = lines[1:]
-    elif kind in {"css", "js"} and lines and lines[0].lstrip().startswith("/* VINOVA"):
-        lines = lines[1:]
+    # ES: Los encabezados VINOVA heredados pueden ser comentarios multilínea;
+    # conservarlos evita dejar cierres `*/` huérfanos al anteponer la cabecera.
+    # EN: Legacy VINOVA headers may be multiline comments; keeping them avoids
+    # orphaning their closing `*/` marker when the bilingual header is prepended.
     path.write_text(header + "".join(lines).lstrip("\r\n"), encoding="utf-8", newline="")
     return True
 
@@ -417,6 +419,20 @@ def _normalize_web_header(path: Path, kind: str) -> bool:
 def _has_internal_pair(path: Path, *, header_lines: int) -> bool:
     text = "\n".join(path.read_text(encoding="utf-8").splitlines()[header_lines:])
     return "ES:" in text and "EN:" in text
+
+
+def _css_comments_balanced(path: Path) -> bool:
+    """ES: Comprueba delimitadores CSS sin intentar interpretar selectores.
+
+    EN: Checks CSS comment delimiters without trying to parse selectors.
+    """
+
+    depth = 0
+    for token in re.findall(r"/\*|\*/", path.read_text(encoding="utf-8")):
+        depth += 1 if token == "/*" else -1
+        if depth < 0:
+            return False
+    return depth == 0
 
 
 def _insert_html_sections(path: Path) -> int:
@@ -687,6 +703,11 @@ def audit() -> dict[str, object]:
             and not _has_internal_pair(path, header_lines=12)
         ],
     }
+    css_comments_unbalanced = [
+        path.relative_to(ROOT).as_posix()
+        for path in _header_paths()["css"]
+        if not _css_comments_balanced(path)
+    ]
     return {
         "python_modules": len(py_files),
         "python_module_headers_missing": module_missing,
@@ -697,6 +718,7 @@ def audit() -> dict[str, object]:
         "operation_files": len(operations),
         "operation_headers_missing": operation_missing,
         "internal_sections_missing": internal_missing,
+        "css_comments_unbalanced": css_comments_unbalanced,
         "thresholds": {"lines": COMPLEX_LINE_THRESHOLD, "branches": COMPLEX_BRANCH_THRESHOLD},
     }
 
@@ -733,6 +755,7 @@ def main() -> int:
         report["python_module_headers_missing"]
         or report["complex_docstrings_missing"]
         or report["operation_headers_missing"]
+        or report["css_comments_unbalanced"]
         or any(report["internal_sections_missing"].values())
     )
     missing = missing or any(report["web_headers_missing"].values())

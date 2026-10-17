@@ -26,7 +26,7 @@ class TestCustomerFlow(VinovaE2EBase):
         self.page.locator("select[name='customer_type']").select_option(Customer.CustomerType.NATURAL)
         self.page.locator("input[name='identification_number']").fill("0911453215")
         self.page.locator("input[name='first_name']").fill("María")
-        self.page.locator("input[name='last_name']").fill("E2E")
+        self.page.locator("input[name='last_name']").fill("Pruebas")
         self.page.locator("input[name='email']").fill("maria.e2e@example.com")
         self.page.locator("input[name='phone']").fill("0988888888")
         self.page.locator("select[name='assigned_branch']").select_option(str(self.branch.pk))

@@ -36,6 +36,7 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Documentación bilingüe](seguridad-avanzada/13-documentacion-bilingue.md)
 - [Documentación canónica](seguridad-avanzada/14-documentacion-canonica.md)
 - [Guías beta actualizadas](seguridad-avanzada/15-guias-beta.md)
+- [Informe final F16](seguridad-avanzada/16-informe-final.md)
 
 ## Desarrollo, APIs y calidad
 

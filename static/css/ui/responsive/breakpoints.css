@@ -1,5 +1,6 @@
 /* ES: Define estilos de static/css/ui/responsive/breakpoints, incluidos estados y adaptación responsive. */
 /* EN: Defines static/css/ui/responsive/breakpoints styles, including states and responsive behavior. */
+/*
    Escala de breakpoints y utilidades responsive globales. */
 
 .breakpoint-note { display: none; }

@@ -1,5 +1,6 @@
 /* ES: Define estilos de static/css/ui/components/filters, incluidos estados y adaptación responsive. */
 /* EN: Defines static/css/ui/components/filters styles, including states and responsive behavior. */
+/*
    Barras de filtro compactas del área interna.
    Un solo patrón: .filter-form / .internal-filter-form.dense-filter-form.
    Depende de core/tokens.css. */
