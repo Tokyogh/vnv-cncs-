@@ -6,20 +6,20 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F15 — actualización de guías beta sencillas y trazables. F14 dejó alineada la documentación canónica con F1–F13.
+F16 — validación final integral sobre el candidato local. F15 dejó las guías beta actualizadas sin resultados humanos inventados.
 
 ## Último bloque completado
 
-- README e índice canónico distinguen estado local, riesgos y gates externos.
-- Arquitectura, funciones, roles, seguridad/ASVS, cookies, privacidad, API, despliegue, operación, testing, estado y paridad reflejan F1–F13.
-- Se retiraron como pendientes las brechas ya cerradas de sedes, repuestos, lock, DNS rebinding y `style-src` de bloques.
-- Se mantienen explícitos antivirus/CDR, `style-src-attr`, firma del artefacto, infraestructura, revisión legal y beta humana.
+- 30 documentos beta contienen 25 guías de rol/módulo y 233 casos manuales únicos.
+- Se añadieron 19 casos para acceso Staff, sedes enriquecidas, repuestos, cookies, límites de importación/archives, DNS, AV/CDR y documentación bilingüe.
+- La plantilla registra política Staff y elección inicial de cookies; los términos técnicos visibles tienen explicación sencilla.
+- Todos los casos maestros permanecen `pendiente`; no se inventaron aprobaciones ni evidencia humana.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/14-documentacion-canonica.md`.
-- búsqueda dirigida de afirmaciones obsoletas: cero coincidencias en documentos canónicos.
-- enlaces Markdown y `diff --check` se validan antes del commit F14.
+- `docs/seguridad-avanzada/15-guias-beta.md`.
+- `python scripts/audit_beta_guides.py`: 30 archivos, 233 casos y cero desviaciones.
+- enlaces Markdown y `diff --check` se validan antes del commit F15.
 
 ## Pruebas pendientes
 
@@ -49,11 +49,12 @@ F15 — actualización de guías beta sencillas y trazables. F14 dejó alineada 
 - `57ff7a1`: límites de disponibilidad, archivos y restore.
 - `5c25843`: cabeceras y docstrings Python/web.
 - `9339b61c`: operación y cobertura interna bilingüe.
-- F14: documentación canónica (hash pendiente hasta crear el commit).
+- `3f5f1485`: documentación canónica.
+- F15: guías beta sencillas y trazables (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Ejecutar F15: actualizar guías `docs/testeo-beta/testeo-*.md` para funciones F2 y controles F5–F12, con lenguaje no técnico, datos sintéticos y estados inicialmente pendientes.
+Ejecutar F16: checks, drift, Ruff, suite Python, E2E Chromium, PostgreSQL/concurrencia, seguridad/RBAC/inputs/cookies/consentimiento/Staff, supply chain, documentación y revisión Git; emitir informe final sin cerrar gates externos no ejecutados.
 
 ## Historial compacto
 

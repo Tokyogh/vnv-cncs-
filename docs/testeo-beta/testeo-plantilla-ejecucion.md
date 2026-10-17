@@ -16,6 +16,8 @@ Copie esta plantilla por evaluador y versión. No complete el original maestro.
 | Entorno | |
 | Sucursal asignada | |
 | Módulos ON/OFF relevantes | |
+| Política Staff (`off/monitor/enforce`) | |
+| Elección de cookies inicial | sin decidir / aceptar / rechazar / personalizada |
 | Observaciones iniciales | |
 
 ## Registro de casos
@@ -31,6 +33,7 @@ Repita este bloque para cada ID de la guía elegida.
 - Resultado obtenido:
 - Estado: `pendiente` / `aprobado` / `fallido` / `bloqueado` / `no aplica`
 - Evidencia: ruta o identificador seguro; no pegar secretos.
+- Datos de prueba usados: indicar alias, nunca cédula completa ni dato real.
 - Incidencia relacionada:
 - Observaciones:
 

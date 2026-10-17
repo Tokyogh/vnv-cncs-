@@ -11,7 +11,7 @@ Validar manualmente el contrato del rol `gerente_comercial` sin ampliar privileg
 - Permisos: `dashboard.view`, `vehicles.view`, `customers.view`, `sales.quote`, `sales.reserve`, `sales.sell`, `invoices.view`, `documents.view`, `documents.download_private`, `notifications.view`, `notifications.send`, `campaigns.view`, `campaigns.manage`, `campaigns.send`, `reports.view`, `leads.view`, `leads.manage`, `leads.assign`, `leads.export`, `analytics.view`, `analytics.export`, `help.view`.
 - Funciones a probar: pipeline, clientes, cotizaciones, reservas, ventas, campañas, reportes y analítica comercial.
 
-La fuente de verdad es [la matriz RBAC](../auditoria-integral/04-matriz-rbac.md); un permiso sólo es efectivo con cuenta, rol, asignación y módulo activos.
+La fuente de verdad es [la matriz de permisos](../auditoria-integral/04-matriz-rbac.md) (RBAC significa control de acceso según el rol); un permiso sólo es efectivo con cuenta, rol, asignación y módulo activos.
 
 ## Requisitos previos
 

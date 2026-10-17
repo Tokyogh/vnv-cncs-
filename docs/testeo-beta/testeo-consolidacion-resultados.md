@@ -8,7 +8,7 @@
 4. Valide que cada estado tenga resultado obtenido y que `fallido` enlace una incidencia.
 5. Deduzca duplicados por caso, causa, versión y recurso; conserve todos los evaluadores afectados.
 6. Reproduzca incidencias críticas/altas en un entorno aislado antes de corregir.
-7. Tras una corrección, ejecute el caso original, negativos RBAC/ownership y regresiones automatizadas relacionadas.
+7. Tras una corrección, ejecute el caso original, pruebas negativas de permisos y acceso a datos ajenos y regresiones automatizadas relacionadas.
 8. Publique el resumen sin datos personales y mantenga los gates externos separados.
 
 ## Tabla de consolidación
@@ -19,7 +19,7 @@
 
 ## Criterios de salida
 
-- Ningún caso crítico de autenticación, autorización, ownership, integridad o privacidad puede quedar fallido.
+- Ningún caso crítico de autenticación, autorización, aislamiento de datos, integridad o privacidad puede quedar fallido.
 - Un caso bloqueado no cuenta como aprobado y debe indicar responsable/gate externo.
 - Los skips automatizados y casos `no aplica` requieren justificación trazable.
 - “Pruebas verdes” no equivale a producción lista si faltan staging, TLS, proveedores, restauración ensayada, revisión legal o aprobación humana.

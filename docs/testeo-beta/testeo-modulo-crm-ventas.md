@@ -46,7 +46,7 @@ Validar captación, pipeline, actividades, cotización, reserva, venta, pagos y 
 - [ ] `CV-011` ejecutado.
 - [ ] `CV-012` ejecutado.
 - [ ] Validaciones de servidor comprobadas, no sólo controles visuales.
-- [ ] Alcance/ownership y URL directa comprobados cuando aplican.
+- [ ] Aislamiento de datos propios y de otra persona o sucursal comprobado también por URL directa.
 - [ ] Responsive revisado en la pantalla principal.
 
 ## Integraciones, bloqueos y conformidad

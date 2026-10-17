@@ -6,7 +6,7 @@ Validar inventario vehicular, publicación, multimedia, catálogo, códigos y ga
 
 ## Roles y permisos
 
-Lectura `vehicles.view`; gestión/publicación/códigos según `vehicles.manage`, `vehicles.publish`, `vehicles.link_codes`; cliente por ownership.
+Lectura `vehicles.view`; gestión/publicación/códigos según `vehicles.manage`, `vehicles.publish`, `vehicles.link_codes`; cliente limitado a sus propios datos.
 
 ## Requisitos previos
 
@@ -24,7 +24,7 @@ Lectura `vehicles.view`; gestión/publicación/códigos según `vehicles.manage`
 | VEH-004 | Catálogo y filtros | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Combinar marca/modelo/año/precio/búsqueda y limpiar filtros. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Tarjetas, conteo y URL corresponden; limpiar restaura catálogo disponible publicado. |  | pendiente |  |  |
 | VEH-005 | Multimedia y ficha | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Subir archivo permitido, definir principal/alt y revisar galería/modelo alternativo. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Archivo válido se muestra; fallback neutral aparece cuando no existe recurso. |  | pendiente |  |  |
 | VEH-006 | Código de vinculación | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Generar código, canjearlo una vez con cliente legítimo y reintentar. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | El primer canje crea vínculo auditable; el reuso/otro cliente se rechaza. |  | pendiente |  |  |
-| VEH-007 | Garaje y ownership | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Abrir vehículo propio y cambiar el ID por uno de otro cliente. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | El propio muestra datos permitidos; el ajeno responde controladamente sin filtración. |  | pendiente |  |  |
+| VEH-007 | Garaje y datos propios | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Abrir vehículo propio y cambiar el ID por uno de otro cliente. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | El propio muestra datos permitidos; el ajeno responde controladamente sin filtración. |  | pendiente |  |  |
 | VEH-008 | Estados comerciales | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Recorrer disponible → reservado → vendido mediante servicios de venta y probar transición inválida. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Sólo transiciones válidas persisten y catálogo/stock comercial reflejan el estado. |  | pendiente |  |  |
 | VEH-009 | Sucursal y borrado | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Intentar editar recurso de otra sede y eliminación permanente sin/con permiso. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | La sede ajena y falta de permiso se deniegan; la prueba destructiva autorizada usa sólo registro desechable. |  | pendiente |  |  |
 
@@ -40,7 +40,7 @@ Lectura `vehicles.view`; gestión/publicación/códigos según `vehicles.manage`
 - [ ] `VEH-008` ejecutado.
 - [ ] `VEH-009` ejecutado.
 - [ ] Validaciones de servidor comprobadas, no sólo controles visuales.
-- [ ] Alcance/ownership y URL directa comprobados cuando aplican.
+- [ ] Aislamiento de datos propios y de otra persona o sucursal comprobado también por URL directa.
 - [ ] Responsive revisado en la pantalla principal.
 
 ## Integraciones, bloqueos y conformidad

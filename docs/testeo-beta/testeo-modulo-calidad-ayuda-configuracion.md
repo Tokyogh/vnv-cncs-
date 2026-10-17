@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Validar feature flags, runner QA, ayuda, errores, responsive y gates de release.
+Validar interruptor del módulos, runner QA, ayuda, errores, responsive y gates de release.
 
 ## Roles y permisos
 
@@ -28,6 +28,7 @@ Validar feature flags, runner QA, ayuda, errores, responsive y gates de release.
 | QAC-008 | Responsive y accesibilidad | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Recorrer portada, lista, formulario, tabla y modal a 360/768/1440 px con teclado. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Sin solapamiento; foco, labels, contraste/semántica y cierre de modal son utilizables. |  | pendiente |  |  |
 | QAC-009 | Errores seguros | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Provocar 403, 404 y error controlado en QA. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Página comprensible sin traceback, secretos ni detalles internos. |  | pendiente |  |  |
 | QAC-010 | Release y skips | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Ejecutar checks de release y clasificar skips/gates. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Resultado distingue aprobado, omitido y bloqueado; no declara readiness por automatización sola. |  | pendiente |  |  |
+| QAC-011 | Documentación interna bilingüe | Commit candidato disponible para el responsable técnico. | 1. Ejecutar la auditoría documental estricta. 2. Abrir una muestra Python, template, CSS, JavaScript y script operativo. 3. Confirmar español primero e inglés después. 4. Registrar cualquier comentario incorrecto como incidencia. | La herramienta informa cero faltantes y la muestra explica responsabilidad y bloques relevantes sin cambiar la función. |  | pendiente |  |  |
 
 ## Checklist
 
@@ -41,8 +42,9 @@ Validar feature flags, runner QA, ayuda, errores, responsive y gates de release.
 - [ ] `QAC-008` ejecutado.
 - [ ] `QAC-009` ejecutado.
 - [ ] `QAC-010` ejecutado.
+- [ ] `QAC-011` ejecutado.
 - [ ] Validaciones de servidor comprobadas, no sólo controles visuales.
-- [ ] Alcance/ownership y URL directa comprobados cuando aplican.
+- [ ] Aislamiento de datos propios y de otra persona o sucursal comprobado también por URL directa.
 - [ ] Responsive revisado en la pantalla principal.
 
 ## Integraciones, bloqueos y conformidad

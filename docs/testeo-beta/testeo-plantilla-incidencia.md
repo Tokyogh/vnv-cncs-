@@ -22,7 +22,7 @@
 - Resultado esperado:
 - Resultado observado:
 - Frecuencia: `siempre` / `intermitente` / `una vez`.
-- Impacto en permisos, ownership o datos:
+- Impacto en permisos, acceso a datos ajenos o datos:
 - Workaround, si existe:
 
 ## Evidencia segura

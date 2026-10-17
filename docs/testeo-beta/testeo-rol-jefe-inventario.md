@@ -9,9 +9,9 @@ Validar manualmente el contrato del rol `jefe_inventario` sin ampliar privilegio
 - Código: `jefe_inventario`.
 - Alcance esperado: Sucursal obligatoria.
 - Permisos: `dashboard.view`, `vehicles.view`, `vehicles.manage`, `inventory.view`, `inventory.manage_stock`, `reports.view`, `imports.manage`, `data.export`, `help.view`.
-- Funciones a probar: vehículos, artículos, stock, movimientos, transferencias, imports y exportes operativos de su sede.
+- Funciones a probar: vehículos, artículos, stock, movimientos, transferencias, importaciones, exportes y publicación segura de repuestos de su sede.
 
-La fuente de verdad es [la matriz RBAC](../auditoria-integral/04-matriz-rbac.md); un permiso sólo es efectivo con cuenta, rol, asignación y módulo activos.
+La fuente de verdad es [la matriz de permisos](../auditoria-integral/04-matriz-rbac.md) (RBAC significa control de acceso según el rol); un permiso sólo es efectivo con cuenta, rol, asignación y módulo activos.
 
 ## Requisitos previos
 

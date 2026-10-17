@@ -11,7 +11,7 @@ Validar manualmente el contrato del rol `admin_sucursal` sin ampliar privilegios
 - Permisos: `dashboard.view`, `vehicles.view`, `vehicles.manage`, `vehicles.link_codes`, `inventory.view`, `inventory.manage_stock`, `customers.view`, `customers.manage`, `sales.quote`, `sales.reserve`, `sales.sell`, `invoices.view`, `invoices.issue`, `documents.view`, `documents.manage`, `documents.download_private`, `notifications.view`, `notifications.send`, `notifications.manage_templates`, `campaigns.view`, `campaigns.manage`, `campaigns.send`, `reports.view`, `imports.manage`, `data.export`, `leads.view`, `leads.manage`, `leads.assign`, `leads.export`, `analytics.view`, `analytics.export`, `privacy.view`, `privacy.manage`, `privacy.export`, `help.view`.
 - Funciones a probar: operación integral de su sede: vehículos, inventario, clientes, ventas, facturación, documentos, CRM, campañas, reportes, imports, analítica y privacidad.
 
-La fuente de verdad es [la matriz RBAC](../auditoria-integral/04-matriz-rbac.md); un permiso sólo es efectivo con cuenta, rol, asignación y módulo activos.
+La fuente de verdad es [la matriz de permisos](../auditoria-integral/04-matriz-rbac.md) (RBAC significa control de acceso según el rol); un permiso sólo es efectivo con cuenta, rol, asignación y módulo activos.
 
 ## Requisitos previos
 

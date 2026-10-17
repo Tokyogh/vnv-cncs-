@@ -10,7 +10,7 @@ Validar configuración empresarial, sedes/instituciones y publicación geográfi
 
 ## Requisitos previos
 
-- Empresa sintética configurada, dos sucursales y clave pública de mapas sólo en entorno autorizado.
+- Empresa sintética configurada, dos sucursales, una imagen segura de prueba y clave pública de mapas sólo en entorno autorizado.
 - Entorno y commit registrados en la plantilla individual.
 - Datos sintéticos identificables y evidencia sin secretos.
 
@@ -28,6 +28,8 @@ Validar configuración empresarial, sedes/instituciones y publicación geográfi
 | ESP-008 | Desactivar sucursal | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Desactivar una sede sintética y volver al directorio/mapa. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Desaparece de superficies públicas sin eliminar historial ni recursos asociados. |  | pendiente |  |  |
 | ESP-009 | Validaciones geográficas | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Enviar coordenadas fuera de rango, código duplicado y campos requeridos vacíos. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | El servidor rechaza cada entrada con mensaje comprensible y no crea cambios parciales. |  | pendiente |  |  |
 | ESP-010 | Permisos y auditoría | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Intentar gestión con rol sin `branches.manage`; repetir con autorizado. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | El primer acceso se deniega; el segundo registra snapshots before/after correctos. |  | pendiente |  |  |
+| ESP-011 | Foto y sitio web de la sede | Sede sintética y archivos JPG/PNG/WEBP seguros disponibles. | 1. Abrir la edición de la sede. 2. Cargar una imagen válida y escribir una URL HTTPS. 3. Guardar y abrir el directorio público. 4. Repetir con un archivo falso o URL no permitida. | La foto y el enlace válidos aparecen solo en la sede publicada; entradas inválidas muestran un mensaje y no cambian el registro. |  | pendiente |  |  |
+| ESP-012 | Mapa y elección de privacidad | Navegador limpio, sede pública con coordenadas y MapTiler configurado en QA. | 1. Abrir Instituciones sin haber elegido cookies. 2. Rechazar contenido externo y usar búsqueda/filtros. 3. Abrir preferencias, permitir contenido externo y volver. 4. Retirar el permiso y recargar. | La lista y filtros siempre funcionan; el mapa y su proveedor solo cargan al permitir contenido externo y vuelven a apagarse al retirar el permiso. |  | pendiente |  |  |
 
 ## Checklist
 
@@ -41,13 +43,15 @@ Validar configuración empresarial, sedes/instituciones y publicación geográfi
 - [ ] `ESP-008` ejecutado.
 - [ ] `ESP-009` ejecutado.
 - [ ] `ESP-010` ejecutado.
+- [ ] `ESP-011` ejecutado.
+- [ ] `ESP-012` ejecutado.
 - [ ] Validaciones de servidor comprobadas, no sólo controles visuales.
-- [ ] Alcance/ownership y URL directa comprobados cuando aplican.
+- [ ] Aislamiento de datos propios y de otra persona o sucursal comprobado también por URL directa.
 - [ ] Responsive revisado en la pantalla principal.
 
 ## Integraciones, bloqueos y conformidad
 
-Foto/website individual por sede siguen pendientes; no inventar datos empresariales.
+Use únicamente imagen, URL y coordenadas sintéticas autorizadas; no invente datos de una empresa real.
 
 - Incidencias:
 - Bloqueos externos:

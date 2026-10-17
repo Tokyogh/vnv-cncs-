@@ -2,11 +2,11 @@
 
 ## Objetivo
 
-Validar feature flag de postventa, órdenes, mensajes, plantillas, preferencias y campañas consentidas.
+Validar interruptor del módulo de postventa, órdenes, mensajes, plantillas, preferencias y campañas consentidas.
 
 ## Roles y permisos
 
-`post_sales.view/manage`, `notifications.view/send/manage_templates`, `campaigns.view/manage/send` y ownership cliente.
+`post_sales.view/manage`, `notifications.view/send/manage_templates`, `campaigns.view/manage/send` y acceso del cliente únicamente a sus datos.
 
 ## Requisitos previos
 
@@ -48,7 +48,7 @@ Validar feature flag de postventa, órdenes, mensajes, plantillas, preferencias 
 - [ ] `PN-012` ejecutado.
 - [ ] `PN-013` ejecutado.
 - [ ] Validaciones de servidor comprobadas, no sólo controles visuales.
-- [ ] Alcance/ownership y URL directa comprobados cuando aplican.
+- [ ] Aislamiento de datos propios y de otra persona o sucursal comprobado también por URL directa.
 - [ ] Responsive revisado en la pantalla principal.
 
 ## Integraciones, bloqueos y conformidad

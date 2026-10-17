@@ -34,6 +34,8 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Cadena de suministro](seguridad-avanzada/11-cadena-suministro.md)
 - [Disponibilidad y archivos](seguridad-avanzada/12-disponibilidad-archivos.md)
 - [Documentación bilingüe](seguridad-avanzada/13-documentacion-bilingue.md)
+- [Documentación canónica](seguridad-avanzada/14-documentacion-canonica.md)
+- [Guías beta actualizadas](seguridad-avanzada/15-guias-beta.md)
 
 ## Desarrollo, APIs y calidad
 
