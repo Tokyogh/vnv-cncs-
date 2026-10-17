@@ -6,20 +6,20 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F14 — actualización canónica de README y documentación afectada. F13 quedó completada con cobertura bilingüe reproducible de código, interfaz y operación.
+F15 — actualización de guías beta sencillas y trazables. F14 dejó alineada la documentación canónica con F1–F13.
 
 ## Último bloque completado
 
-- 575 módulos Python, 211 templates, 53 CSS, 7 JavaScript y 61 archivos operativos tienen cabeceras ES→EN.
-- 148 símbolos productivos complejos tienen docstring bajo el umbral de 60 líneas o 10 decisiones.
-- Templates, CSS, JavaScript y operación de mayor tamaño tienen secciones internas bilingües; cero faltantes bajo los umbrales documentados.
-- AST, Ruff, Django, 9 regresiones, JavaScript, 20 PowerShell, Bash y cinco composiciones Docker están verdes.
+- README e índice canónico distinguen estado local, riesgos y gates externos.
+- Arquitectura, funciones, roles, seguridad/ASVS, cookies, privacidad, API, despliegue, operación, testing, estado y paridad reflejan F1–F13.
+- Se retiraron como pendientes las brechas ya cerradas de sedes, repuestos, lock, DNS rebinding y `style-src` de bloques.
+- Se mantienen explícitos antivirus/CDR, `style-src-attr`, firma del artefacto, infraestructura, revisión legal y beta humana.
 
 ## Evidencia
 
-- `docs/seguridad-avanzada/13-documentacion-bilingue.md`.
-- `python scripts/audit_bilingual_documentation.py --strict`: cobertura completa Python/web/operación e interna.
-- 9 regresiones de imports/assets/templates aprobadas; `check_release_readiness --strict` aprobó 9 controles.
+- `docs/seguridad-avanzada/14-documentacion-canonica.md`.
+- búsqueda dirigida de afirmaciones obsoletas: cero coincidencias en documentos canónicos.
+- enlaces Markdown y `diff --check` se validan antes del commit F14.
 
 ## Pruebas pendientes
 
@@ -48,11 +48,12 @@ F14 — actualización canónica de README y documentación afectada. F13 quedó
 - `43a9aeb`: lock, SBOM y cadena de suministro.
 - `57ff7a1`: límites de disponibilidad, archivos y restore.
 - `5c25843`: cabeceras y docstrings Python/web.
-- F13b: operación y cobertura interna bilingüe (hash pendiente hasta crear el commit).
+- `9339b61c`: operación y cobertura interna bilingüe.
+- F14: documentación canónica (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Ejecutar F14: contrastar README y documentación canónica con los mecanismos y evidencias F1–F13, corrigiendo únicamente contenido afectado y evitando duplicaciones.
+Ejecutar F15: actualizar guías `docs/testeo-beta/testeo-*.md` para funciones F2 y controles F5–F12, con lenguaje no técnico, datos sintéticos y estados inicialmente pendientes.
 
 ## Historial compacto
 

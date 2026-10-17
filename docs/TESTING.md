@@ -9,6 +9,7 @@
 | navegador | Playwright | recorridos, responsive, accesibilidad y perfiles |
 | PostgreSQL | DB aislada | locks, concurrencia, idempotencia y constraints |
 | release | perfiles `quick/full/release` | gates reproducibles y evidencia privada |
+| documentación | auditoría bilingüe y enlaces | cabeceras ES→EN, bloques internos y referencias válidas |
 
 ## Suite local aislada
 
@@ -18,6 +19,7 @@ $env:VINOVA_QA_IGNORE_PROJECT_ENV='1'
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python -m ruff check .
+python scripts/audit_bilingual_documentation.py --strict
 python -m pytest -q
 ```
 
@@ -37,6 +39,11 @@ docker-compose.qa-cli.yml ejecución standalone aislada
 
 Los E2E requieren `VINOVA_E2E_ACTIVE=1` o los scripts. Los reportes quedan en
 storage privado/runtime ignorado y deben redactar secretos.
+
+Las regresiones focales de seguridad cubren DNS/SSRF, 2FA, cookies/sesiones,
+consentimiento, acceso Staff habitual/denegado/aprobado, límites de archivos,
+RBAC, ownership y módulos OFF. Las pruebas de PostgreSQL y Chromium deben
+ejecutarse en sus perfiles reales; no se cuentan como aprobadas por pasar SQLite.
 
 Un gate solo se aprueba si se ejecutó sobre el commit candidato. Los skips se
 clasifican; staging, TLS, proveedores y revisión humana son gates separados.

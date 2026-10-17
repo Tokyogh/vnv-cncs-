@@ -2,6 +2,17 @@
 
 Este registro comienza con la línea estable 2.x. Los cambios futuros deben documentarse aquí sin incorporar resultados temporales de QA, manifests ni notas internas de desarrollo.
 
+## Consolidación de seguridad y beta — 2026-10-16
+
+- Sedes públicas enriquecidas y catálogo público de repuestos reutilizando modelos PRO.
+- Validación contextual, DNS fijado para webhooks, CSP con nonce y límites de archivos/importaciones/archives.
+- Cookies `__Host-`, sesiones revocables, acceso Staff adaptativo y consentimiento previo de tecnologías opcionales.
+- Borradores legales/privacidad trazables, pendientes de aprobación jurídica y datos empresariales definitivos.
+- Lock Python con hashes, imágenes externas por digest, SBOM y gates de vulnerabilidades/configuración.
+- Cobertura documental bilingüe reproducible en código, interfaz y operación.
+
+Estos cambios están verificados localmente y no declaran `PRODUCTION READY` sin los gates externos documentados.
+
 ## 2.0.0 — 2026-09-03
 
 - Consolidación estable del flujo comercial, vehículos, inventario, finanzas, reportes y analítica.

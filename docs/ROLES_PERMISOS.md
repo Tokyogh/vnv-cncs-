@@ -36,6 +36,19 @@ cubre esa sede; `branch=NULL` es global. Recursos cliente agregan ownership por
 expediente. Cuentas inactivas no conservan bypass de dominio, incluso si tienen
 el flag Django de superusuario.
 
+## Acceso Staff basado en riesgo
+
+RBAC sigue siendo obligatorio aunque la política adaptativa permita una sesión.
+En modo `enforce`, una cuenta Staff fuera de las CIDR confiables no entra a
+paneles ni APIs privilegiadas hasta obtener una aprobación temporal para su
+sesión, IP y señal de navegador. La decisión requiere una cuenta distinta, de
+rango superior, con 2FA verificado y permiso global
+`security.approve_staff_access`; se impiden autoaprobaciones y rangos iguales.
+
+La política se entrega en `off`. Antes de activar `enforce` deben probarse red o
+VPN, aprobadores, expiración/revocación y el comando de recuperación documentado
+en [acceso Staff adaptativo](seguridad-avanzada/08-acceso-staff-adaptativo.md).
+
 La matriz exhaustiva rol × permiso × operación × módulo × recurso × sucursal,
 incluidas pruebas y ambigüedades conservadas, está en
 [`auditoria-integral/04-matriz-rbac.md`](auditoria-integral/04-matriz-rbac.md).

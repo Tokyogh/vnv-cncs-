@@ -2,7 +2,7 @@
 
 Este es el índice canónico. `integracion-lite-pro/` y `vinova-redesign/`
 conservan evidencia histórica; el checkpoint actual está en
-`auditoria-integral/ESTADO_ACTIVO.md`.
+`seguridad-avanzada/ESTADO_ACTIVO.md`.
 
 ## Producto y estado
 
@@ -20,6 +20,20 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Seguridad técnica](SECURITY.md)
 - [Auditoría de ciberseguridad](auditoria-integral/05-ciberseguridad.md)
 - [Módulos y feature flags](MODULOS.md)
+
+### Seguridad avanzada vigente
+
+- [Modelo CIA/STRIDE](seguridad-avanzada/03-modelo-amenazas.md)
+- [Matriz OWASP ASVS 5.0](seguridad-avanzada/04-matriz-asvs.md)
+- [Validación contextual](seguridad-avanzada/05-validacion-contextual.md)
+- [Hardening y SSRF](seguridad-avanzada/06-hardening-aplicacion.md)
+- [Cookies y sesiones](seguridad-avanzada/07-cookies-sesiones.md)
+- [Acceso Staff adaptativo](seguridad-avanzada/08-acceso-staff-adaptativo.md)
+- [Consentimiento de tecnologías opcionales](seguridad-avanzada/09-consentimiento-cookies.md)
+- [Privacidad y borradores legales](seguridad-avanzada/10-privacidad-documentos-legales.md)
+- [Cadena de suministro](seguridad-avanzada/11-cadena-suministro.md)
+- [Disponibilidad y archivos](seguridad-avanzada/12-disponibilidad-archivos.md)
+- [Documentación bilingüe](seguridad-avanzada/13-documentacion-bilingue.md)
 
 ## Desarrollo, APIs y calidad
 
@@ -60,6 +74,7 @@ conservan evidencia histórica; el checkpoint actual está en
 
 ## Evidencia vigente
 
+- [Checkpoint de seguridad avanzada](seguridad-avanzada/ESTADO_ACTIVO.md)
 - [Checkpoint](auditoria-integral/ESTADO_ACTIVO.md)
 - [Inventario funcional](auditoria-integral/01-inventario-funcional.md)
 - [Comparación LITE/PRO](auditoria-integral/02-paridad-lite-pro.md)

@@ -25,6 +25,8 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
 - `VINOVA_ARCHIVE_MAX_MEMBERS` y `VINOVA_ARCHIVE_MAX_UNCOMPRESSED_MB`: límites para
   backups y paquetes de transferencia; dimensionarlos con la capacidad real.
 - `VINOVA_PUBLIC_FORM_MAX_SUBMISSIONS` y `VINOVA_PUBLIC_FORM_WINDOW_SECONDS`: límites de formularios públicos.
+- `VINOVA_PUBLIC_PARTS_CATALOG_ENABLED`: habilita o bloquea navegación y URL del catálogo público de repuestos.
+- `VINOVA_COOKIE_CONSENT_NAME` y `VINOVA_COOKIE_CONSENT_AGE`: nombre y vigencia de la preferencia firmada; producción exige prefijo `__Host-`.
 
 ## HTTPS, proxy y servidor
 
@@ -51,5 +53,18 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
 - `VINOVA_AUTOMATED_BACKUPS_ENABLED`: activar únicamente tras probar política, almacenamiento y restore.
 - `VINOVA_QA_EXECUTION_ENABLED` y `VINOVA_QA_AUTOMATED_ENABLED`: desactivadas por defecto.
 - `CELERY_BACKUP_QUEUE`, `CELERY_WEBHOOK_QUEUE` y `CELERY_QA_QUEUE`: colas dedicadas.
+
+## Políticas administradas en la aplicación
+
+`SecurityPolicy` mantiene la política de contraseñas/sesiones y el acceso Staff
+`off|monitor|enforce`, incluidas CIDR confiables y ventanas de solicitud y
+aprobación. No se configura por una variable de entorno para evitar cambios
+opacos sin validación ni auditoría. `enforce` requiere red confiable y otro
+aprobador global activo con 2FA; el valor inicial es `off`.
+
+Las categorías de cookies opcionales son `preferences`, `analytics` y
+`external_content`. El servidor bloquea su uso antes del renderizado cuando la
+cookie firmada no concede la categoría; una bandera frontend no sustituye este
+control.
 
 Consulte [Módulos](MODULOS.md) para feature flags y los archivos `.env.*.example` para la lista ejecutable vigente.

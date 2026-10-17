@@ -44,6 +44,10 @@ GET /api/v1/integration-logs/
 
 Un token API no puede administrar credenciales ni secretos, aunque tenga un alcance amplio.
 
+Las APIs privilegiadas también pasan por la política de acceso Staff cuando se
+usa autenticación de sesión. Una aprobación adaptativa permite el contexto de
+red/sesión, pero nunca concede el scope API ni el permiso funcional faltante.
+
 ## Entrada de leads con idempotencia
 
 ```text
@@ -74,6 +78,12 @@ X-Vinova-Signature: v1=<HMAC-SHA256>
 ```
 
 Se firma `<timestamp>.<cuerpo_json_exacto>`. El receptor debe validar además `X-Vinova-Timestamp` y rechazar solicitudes antiguas.
+
+Antes de entregar, VINOVA valida el esquema, resuelve todo el destino DNS y
+rechaza cualquier dirección no global salvo una excepción privada explícita.
+El transporte conecta a una IP ya aprobada, conserva host/SNI para TLS, no usa
+proxy y no sigue redirecciones. Este control reduce SSRF y rebinding dentro de
+la aplicación; el filtrado de egreso de infraestructura sigue recomendado.
 
 ## BI
 

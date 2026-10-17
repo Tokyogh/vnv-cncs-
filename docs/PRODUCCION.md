@@ -7,6 +7,7 @@
 - Certificados TLS o proxy/balanceador TLS controlado.
 - 4 GB RAM mínimos recomendados para una instalación pequeña; ajustar Worker y PostgreSQL según carga.
 - Copia externa para backups.
+- Motor antivirus/CDR o cuarentena de archivos externos, si el release admite uploads de ese origen.
 
 ## 2. Preparación
 
@@ -15,6 +16,10 @@ El `Dockerfile` instala exclusivamente `requirements/production.lock` con
 un `.txt` sin regenerar, auditar y probar el lock. Las imágenes externas de Compose
 están fijadas por digest; una renovación debe registrar el nuevo digest y repetir
 los gates descritos en `docs/seguridad-avanzada/11-cadena-suministro.md`.
+
+Para cada candidato regenere el SBOM, ejecute `pip-audit` sobre el lock y Trivy
+sobre las imágenes construidas. La evidencia local no sustituye el digest del
+artefacto publicado ni su firma/attestation en el registro autorizado.
 
 ```bash
 cp .env.production.example .env
@@ -213,7 +218,12 @@ Con Redis y Workers activos:
 python manage.py check_release_readiness --database --with-celery --strict
 ```
 
-La comprobación valida configuración y conectividad, pero no sustituye la prueba visual, el ensayo de restauración ni el monitoreo posterior al despliegue.
+La comprobación valida configuración y conectividad, pero no sustituye la prueba
+visual, el ensayo de restauración ni el monitoreo posterior al despliegue.
+Mantenga la política Staff en `off` hasta probar redes/VPN, dos aprobadores con
+2FA, expiración/revocación y recuperación. Verifique también rechazo/aceptación
+granular de cookies, bloqueo previo de MapTiler/analítica, cuarentena/antivirus y
+restricciones de dominio de claves públicas.
 
 ## QA empresarial
 

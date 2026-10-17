@@ -20,8 +20,8 @@ ownership y controles de seguridad empresariales propios.
 - SRI, recordatorios automáticos de mantenimiento e importación histórica LITE:
   fuera del alcance actual.
 - Estado de release: **no declarado production ready**. Faltan staging/TLS,
-  proveedores reales, reconstrucción con dependencias corregidas y revisiones
-  humanas.
+  proveedores reales, restore medido, antivirus/CDR, revisión legal y beta
+  humana.
 
 El estado demostrado y sus límites están en
 [`docs/ESTADO_ACTUAL.md`](docs/ESTADO_ACTUAL.md).
@@ -29,11 +29,11 @@ El estado demostrado y sus límites están en
 ## Capacidades
 
 - autenticación por usuario/correo, recuperación, sesiones, 2FA y contraseñas;
-- empresa, sucursales/instituciones públicas, mapa y configuración visual;
+- empresa, sucursales/instituciones públicas con foto/website, mapa consentido y configuración visual;
 - RBAC global o por sucursal, vigencia temporal y auditoría;
 - expediente cliente y portal privado con ownership;
 - catálogo/gestión de vehículos, multimedia, códigos y garaje;
-- inventario por sucursal, movimientos, transferencias y mínimos;
+- inventario por sucursal, movimientos, transferencias, mínimos y catálogo público de repuestos;
 - CRM/leads, cotizaciones, reservas, ventas, pagos y facturación interna;
 - postventa manual bajo feature flag;
 - documentos privados, manuales, notificaciones y campañas;
@@ -136,10 +136,18 @@ Consulte [`docs/ROLES_PERMISOS.md`](docs/ROLES_PERMISOS.md) y la
 
 ## Seguridad
 
-PRO aplica CSRF, autoescape/CSP, cookies endurecidas en producción, rate limits,
-RBAC, ownership, storage privado, validación de uploads, protección SSRF,
-transacciones, logs redactados y auditoría encadenada. Son controles probados,
-no una afirmación de seguridad absoluta.
+PRO aplica CSRF, autoescape, CSP con nonce, cookies `__Host-`, rotación y
+revocación de sesiones, rate limits, RBAC, ownership, acceso Staff adaptativo,
+consentimiento previo, storage privado, límites ZIP/import/archive, protección
+SSRF con destino DNS fijado, transacciones, logs redactados y auditoría
+encadenada. La política Staff se entrega en modo `off` y no debe activarse en
+`enforce` sin redes, aprobadores, 2FA y recuperación probados.
+
+La trazabilidad ASVS 5.0, el modelo CIA/STRIDE, privacidad, cookies, cadena de
+suministro y riesgos residuales están indexados en la
+[documentación de seguridad avanzada](docs/seguridad-avanzada/ESTADO_ACTIVO.md).
+Son controles probados localmente, no una afirmación de seguridad absoluta ni
+de cumplimiento legal definitivo.
 
 Hallazgos y riesgos: [auditoría B5](docs/auditoria-integral/05-ciberseguridad.md).
 
@@ -151,6 +159,7 @@ $env:VINOVA_QA_IGNORE_PROJECT_ENV='1'
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python -m ruff check .
+python scripts/audit_bilingual_documentation.py --strict
 python -m pytest -q
 ```
 
@@ -161,8 +170,9 @@ Las pruebas humanas se preparan con el [índice maestro de testeo beta](docs/tes
 ## Despliegue, backups y recuperación
 
 Producción publica únicamente Nginx; web, PostgreSQL, Redis, worker y beat
-permanecen en red interna. Antes de desplegar se exige backup verificado,
-migrations/checks, smoke, TLS real y rollback.
+permanecen en red interna. El build usa el lock con hashes y las imágenes
+externas fijadas por digest. Antes de desplegar se exige backup verificado,
+migrations/checks, SBOM/escaneo del candidato, smoke, TLS real y rollback.
 
 - [Producción](docs/PRODUCCION.md)
 - [Backups](docs/BACKUPS.md)

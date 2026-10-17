@@ -70,12 +70,41 @@ Los módulos opcionales se resuelven en backend y navegación. Cuando postventa
 está OFF, GET, POST y URL directa responden 404. Los flags no deben dejar tareas,
 exports o APIs laterales activas.
 
+El catálogo público de repuestos reutiliza `InventoryItem`, `InventoryCategory`
+y `BranchStock`; no crea un inventario paralelo. Su selector proyecta solo
+campos públicos y disponibilidad cualitativa, y el flag
+`VINOVA_PUBLIC_PARTS_CATALOG_ENABLED` bloquea navegación y URL directa.
+
+## Perímetros de seguridad y privacidad
+
+El middleware de acceso Staff evalúa red, sesión y una señal mínima de
+navegador antes de paneles y APIs privilegiadas. Los modos `off`, `monitor` y
+`enforce` viven en `SecurityPolicy`; una excepción es temporal, contextual,
+auditada y requiere otra cuenta de rango superior con 2FA y
+`security.approve_staff_access`. No asigna roles ni reemplaza RBAC.
+
+Las tecnologías opcionales siguen un gate previo al renderizado:
+
+```text
+petición → cookie firmada/versionada → categoría permitida
+         → contexto mínimo → JavaScript/proveedor opcional
+```
+
+Sin consentimiento no se renderizan MapTiler/MapLibre ni se registra analítica
+de catálogo. Sesión y CSRF siguen siendo tecnologías necesarias y conservan
+sus controles independientes.
+
 ## Datos y archivos
 
 PostgreSQL 16 es el motor operativo. Redis soporta caché, throttling y Celery.
 Los documentos privados no están bajo el árbol público de media; las descargas
 pasan por autorización y auditoría. S3-compatible y Cloudinary son adaptadores
 opcionales con fallback controlado, no requisitos implícitos.
+
+Los validadores inspeccionan contenido y contenedores antes de persistir. ZIP,
+Office, CSV/XLSX y TAR de continuidad tienen límites configurables de miembros,
+filas, columnas y expansión; esto reduce agotamiento de recursos, pero no
+sustituye el antivirus/CDR pendiente para archivos externos.
 
 Detalle: [base de datos](BASE_DATOS.md), [API](API.md) y
 [estado actual](ESTADO_ACTUAL.md).

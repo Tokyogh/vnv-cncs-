@@ -64,12 +64,24 @@ Assume attacker can forge HTTP,change IDs,replay/concurrently send requests,send
 ## Estado comprobado
 
 Esta guía define el contrato de ingeniería. La implementación actual comprobada
-incluye CSRF, autoescape/CSP, cookies seguras de producción, scopes RBAC,
-ownership, throttling, validación de archivos, storage privado, rechazo de
-redirects webhooks, auditoría encadenada y redacción de secretos.
+incluye CSRF, autoescape, CSP con nonce, cookies productivas `__Host-`, rotación
+y revocación de sesiones, scopes RBAC, ownership, throttling, acceso Staff
+adaptativo, consentimiento previo, validación/límites de archivos, storage
+privado, destino DNS fijado para webhooks, auditoría encadenada y redacción de
+secretos.
 
-No todos los controles son gates cerrados: quedan como riesgos residuales el
-DNS rebinding teórico de webhooks, antivirus/CDR externo, lockfile con hashes,
-`style-src 'unsafe-inline'` y proveedores/TLS reales. El detalle, severidad,
-correcciones y evidencia están en
-[`auditoria-integral/05-ciberseguridad.md`](auditoria-integral/05-ciberseguridad.md).
+La evaluación usa CIA y STRIDE para amenazas, OWASP ASVS 5.0 con objetivo L2
+para trazabilidad y OWASP Top 10/API Top 10/CWE como referencias
+complementarias. La [matriz ASVS](seguridad-avanzada/04-matriz-asvs.md) conserva
+estados `Cumple verificado`, `Parcial`, `No cumple` y `No aplica`; ningún control
+se considera cerrado por documentación solamente.
+
+Se cerraron localmente los riesgos antes registrados de DNS rebinding entre
+validación y envío, ausencia de lock con hashes y `style-src 'unsafe-inline'`.
+Permanece una excepción acotada en `style-src-attr`, y siguen pendientes
+antivirus/CDR, egreso de red, vault/HSM, firma/attestation del artefacto,
+proveedores, DNS/TLS y restauración real. El índice de evidencia vigente está en
+[`seguridad-avanzada/ESTADO_ACTIVO.md`](seguridad-avanzada/ESTADO_ACTIVO.md).
+
+Estos controles no demuestran seguridad absoluta ni cumplimiento legal
+definitivo.
