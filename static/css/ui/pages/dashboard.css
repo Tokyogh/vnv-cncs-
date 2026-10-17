@@ -333,6 +333,8 @@
   font-size: var(--fs-14);
 }
 
+/* ES: Las reglas de «.dashboard-welcome__actions» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.dashboard-welcome__actions» rules define visual state and adaptation without changing semantics. */
 .dashboard-welcome__actions {
   display: flex;
   flex-wrap: wrap;

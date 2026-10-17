@@ -9,6 +9,8 @@
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'continuity:backup_list' %}">Historial de backups</a>{% if request.user.can_manage_continuity %}<a class="btn btn-secondary" href="{% url 'continuity:policy' %}">Política</a>{% endif %}
 {% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="metric-grid">
     <article class="metric-card">
       <span>En cola</span><strong>{{ metrics.queued }}</strong>
@@ -37,6 +39,8 @@
         </div>
       </div>
       {% if request.user.can_manage_continuity %}
+        {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+        {# EN: The following form renders server errors; browser checks do not replace server validation. #}
         <form method="post" action="{% url 'continuity:backup_create' %}" class="stacked-form">
           {% csrf_token %}
           {% for field in backup_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}<button class="btn btn-primary">Enviar backup a Celery</button>

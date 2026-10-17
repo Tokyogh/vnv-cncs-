@@ -6,19 +6,20 @@ Base de continuidad: `9f04aaf`
 
 ## Fase actual
 
-F13 — documentación bilingüe integral en curso; Python, templates, CSS y JavaScript completados. Pendiente operación/configuración e inspección interna final.
+F14 — actualización canónica de README y documentación afectada. F13 quedó completada con cobertura bilingüe reproducible de código, interfaz y operación.
 
 ## Último bloque completado
 
-- 575 módulos Python, 211 templates, 53 CSS y 7 JavaScript tienen cabeceras ES→EN.
-- 146 símbolos productivos complejos tienen docstring bajo el umbral de 60 líneas o 10 decisiones.
-- La auditoría documental reproducible, AST, Ruff, Django, templates y JavaScript están verdes para el primer bloque.
+- 575 módulos Python, 211 templates, 53 CSS, 7 JavaScript y 61 archivos operativos tienen cabeceras ES→EN.
+- 148 símbolos productivos complejos tienen docstring bajo el umbral de 60 líneas o 10 decisiones.
+- Templates, CSS, JavaScript y operación de mayor tamaño tienen secciones internas bilingües; cero faltantes bajo los umbrales documentados.
+- AST, Ruff, Django, 9 regresiones, JavaScript, 20 PowerShell, Bash y cinco composiciones Docker están verdes.
 
 ## Evidencia
 
 - `docs/seguridad-avanzada/13-documentacion-bilingue.md`.
-- `python scripts/audit_bilingual_documentation.py --strict`: cobertura completa del bloque Python/web.
-- 9 regresiones de imports/assets/templates aprobadas y sintaxis de 7 JavaScript válida.
+- `python scripts/audit_bilingual_documentation.py --strict`: cobertura completa Python/web/operación e interna.
+- 9 regresiones de imports/assets/templates aprobadas; `check_release_readiness --strict` aprobó 9 controles.
 
 ## Pruebas pendientes
 
@@ -46,11 +47,12 @@ F13 — documentación bilingüe integral en curso; Python, templates, CSS y Jav
 - `7eb68ae`: privacidad y borradores legales.
 - `43a9aeb`: lock, SBOM y cadena de suministro.
 - `57ff7a1`: límites de disponibilidad, archivos y restore.
-- F13a: cabeceras y docstrings Python/web (hash pendiente hasta crear el commit).
+- `5c25843`: cabeceras y docstrings Python/web.
+- F13b: operación y cobertura interna bilingüe (hash pendiente hasta crear el commit).
 
 ## Próxima acción exacta
 
-Completar F13 sobre Docker, Nginx, shell, PowerShell, CMD/BAT y Compose; revisar secciones internas complejas y validar parsers sin cambiar comportamiento.
+Ejecutar F14: contrastar README y documentación canónica con los mecanismos y evidencias F1–F13, corrigiendo únicamente contenido afectado y evitando duplicaciones.
 
 ## Historial compacto
 
@@ -67,3 +69,4 @@ Completar F13 sobre Docker, Nginx, shell, PowerShell, CMD/BAT y Compose; revisar
 - F10: borradores legales, registro de tratamientos y procedimientos de derechos/incidentes integrados sin declarar cumplimiento definitivo.
 - F11: lock con hashes, digests, SBOM y gates de imagen; se eliminó LITE/certificados del contexto y se corrigieron diez CVE Nginx.
 - F12: límites ZIP/import/archive y preflight de restore; continuidad y storages revalidados; antivirus/CDR y restore real siguen externos.
+- F13: cobertura bilingüe ES→EN en código e interfaz elegibles, operación/configuración y secciones internas extensas; auditoría estricta reproducible.

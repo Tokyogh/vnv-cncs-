@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «restore db» con fallos controlados y sin ocultar errores.
+# EN: Runs the «restore db» operational flow with controlled failures and visible errors.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then

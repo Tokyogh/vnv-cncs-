@@ -39,6 +39,8 @@
 }
 
 .portal-notification-copy,
+/* ES: Las reglas de «.portal-notification-detail» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.portal-notification-detail» rules define visual state and adaptation without changing semantics. */
 .portal-notification-detail {
   display: grid;
   gap: .75rem;

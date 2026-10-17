@@ -9,6 +9,8 @@
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Volver a analítica</a>{% if request.user.can_manage_users %}<a class="btn btn-light" href="{% url 'accounts:user_detail' advisor.pk %}">Administrar usuario</a>{% endif %}
 {% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="profile-executive-hero panel-card">
     <div class="customer-avatar">{{ advisor.username|first|upper }}</div>
     <div>
@@ -72,6 +74,8 @@
       </div>
     </div>
     <div class="table-scroll">
+      {# ES: La tabla siguiente presenta datos previamente filtrados por permisos y alcance. #}
+      {# EN: The following table renders data already filtered by permissions and scope. #}
       <table class="data-table">
         <thead>
           <tr>

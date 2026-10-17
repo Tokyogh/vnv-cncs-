@@ -108,6 +108,8 @@
   line-height: 1.62;
 }
 
+/* ES: Las reglas de «.login-visual-foot» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.login-visual-foot» rules define visual state and adaptation without changing semantics. */
 .login-visual-foot {
   position: relative;
   z-index: var(--z-base);

@@ -14,6 +14,8 @@ WORKDIR /build
 COPY requirements ./requirements
 RUN python -m pip wheel --require-hashes --wheel-dir /wheels -r "requirements/${REQUIREMENTS_FILE}"
 
+# ES: La etapa siguiente separa dependencias, artefactos y privilegios del runtime.
+# EN: The following stage separates dependencies, artifacts, and runtime privileges.
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS runtime
 
 ARG APP_UID=10001

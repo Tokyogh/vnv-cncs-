@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «CREAR ADMIN STAGING» con fallos controlados y sin ocultar errores.
+# EN: Runs the «CREAR ADMIN STAGING» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)][string]$ProjectRoot = "",

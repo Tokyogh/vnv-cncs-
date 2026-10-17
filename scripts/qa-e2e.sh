@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «qa e2e» con fallos controlados y sin ocultar errores.
+# EN: Runs the «qa e2e» operational flow with controlled failures and visible errors.
 set -Eeuo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,6 +16,8 @@ FAIL_FAST="auto"
 SCENARIOS=()
 ALLOWED=" public auth vehicles customers inventory sales documents security roles accessibility portal all "
 
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 after_failure() {
   local phase="$1" message="$2" code="${3:-1}"
   mkdir -p "$HOST_OUTPUT"

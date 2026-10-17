@@ -86,6 +86,8 @@ input.is-valid, select.is-valid, textarea.is-valid,
   background: var(--control-success-bg);
 }
 input.is-valid:focus-visible, select.is-valid:focus-visible, textarea.is-valid:focus-visible,
+/* ES: Las reglas de «.form-control.is-valid:focus-visible» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.form-control.is-valid:focus-visible» rules define visual state and adaptation without changing semantics. */
 .form-control.is-valid:focus-visible {
   box-shadow: var(--control-success-ring);
 }

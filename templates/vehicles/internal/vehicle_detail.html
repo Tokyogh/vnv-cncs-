@@ -9,6 +9,8 @@
   {% if request.user.can_manage_vehicles %}<a class="btn btn-primary" href="{% url 'vehicles_internal:update' vehicle.pk %}">Editar</a>{% endif %}
 {% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="detail-grid two-columns vehicle-internal-detail">
   <article class="panel-card vehicle-summary-card">
     <div class="vehicle-internal-visual">
@@ -42,6 +44,8 @@
     </dl>
     {% if request.user.can_publish_vehicles %}
       <div class="action-row wrap">
+        {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+        {# EN: The following form renders server errors; browser checks do not replace server validation. #}
         <form method="post" action="{% url 'vehicles_internal:status_action' vehicle.pk 'publish' %}">{% csrf_token %}<button class="btn btn-secondary">Publicar</button></form>
         <form method="post" action="{% url 'vehicles_internal:status_action' vehicle.pk 'hide' %}">{% csrf_token %}<button class="btn btn-light">Ocultar</button></form>
         <form method="post" action="{% url 'vehicles_internal:status_action' vehicle.pk 'archive' %}">{% csrf_token %}<button class="btn btn-danger">Archivar</button></form>

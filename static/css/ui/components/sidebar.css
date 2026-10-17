@@ -41,6 +41,8 @@
   outline-offset: 3px;
 }
 
+/* ES: Las reglas de «.sidebar-brand-copy» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.sidebar-brand-copy» rules define visual state and adaptation without changing semantics. */
 .sidebar-brand-copy {
   display: flex;
   flex-direction: column;

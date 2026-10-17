@@ -2,6 +2,8 @@
 {# EN: Renders the templates/vehicles/partials/vehicle_detail_modal interface; permissions and data are resolved server-side. #}
 {% with hero=vehicle.hero_media model3d=vehicle.active_model_3d %}
 <div class="modal-backdrop">
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section
     class="vehicle-modal"
     data-vinova-modal

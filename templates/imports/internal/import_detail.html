@@ -10,6 +10,8 @@
 {% endblock %}
 {% block content %}
 {% include 'imports/internal/_nav.html' %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="metric-grid imports-status-grid">
   <article class="metric-card"><span>Estado</span><strong>{{ batch.get_status_display }}</strong><small>{{ batch.original_filename }}</small></article>
   <article class="metric-card"><span>Filas</span><strong>{{ batch.total_rows }}</strong><small>válidas {{ batch.valid_rows }} / errores {{ batch.invalid_rows }}</small></article>
@@ -33,6 +35,8 @@
       <div><span>Confirmado</span><strong>{{ batch.confirmed_at|date:'d/m/Y H:i'|default:'Pendiente' }}</strong></div>
     </div>
     <div class="form-actions">
+      {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+      {# EN: The following form renders server errors; browser checks do not replace server validation. #}
       <form method="post" action="{% url 'imports_internal:revalidate' batch.pk %}">{% csrf_token %}<button class="btn btn-light">Revalidar</button></form>
       {% if batch.can_confirm %}
         <form method="post" action="{% url 'imports_internal:confirm' batch.pk %}" data-confirm="¿Confirmar importación? Esto aplicará cambios reales.">{% csrf_token %}<button class="btn btn-primary">Confirmar importación</button></form>

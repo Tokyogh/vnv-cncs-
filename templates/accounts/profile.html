@@ -3,6 +3,8 @@
 {% extends 'base/public.html' %}
 {% block title %}Mi perfil | Vinova Pro{% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="profile-public-hero">
   <div>
     <span class="eyebrow">Cuenta Vinova Pro</span>
@@ -23,6 +25,8 @@
       {% if request.user.is_active %}<span class="state state-ok">Cuenta activa</span>{% else %}<span class="state state-danger">Cuenta inactiva</span>{% endif %}
       {% if request.user.branch %}<span>{{ request.user.branch }}</span>{% else %}<span>Sin sucursal principal</span>{% endif %}
     </div>
+    {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+    {# EN: The following form renders server errors; browser checks do not replace server validation. #}
     <form method="post" action="{% url 'accounts:avatar_update' %}" enctype="multipart/form-data" class="avatar-form">
       {% csrf_token %}
       <div class="form-field">

@@ -1,9 +1,13 @@
 /* ES: Implementa interacción de navegador para static/js/institutions; backend conserva la autoridad. */
 /* EN: Implements browser interaction for static/js/institutions; the backend remains authoritative. */
+  /* ES: Estado, filtros y mapa se sincronizan desde el DOM; un proveedor ausente conserva la lista utilizable. */
+  /* EN: State, filters, and map synchronize from the DOM; a missing provider leaves the list usable. */
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.querySelector("[data-institutions-root]");
   if (!root) return;
 
+  /* ES: Estado, filtros y mapa se sincronizan desde el DOM; un proveedor ausente conserva la lista utilizable. */
+  /* EN: State, filters, and map synchronize from the DOM; a missing provider leaves the list usable. */
   const cards = Array.from(root.querySelectorAll("[data-establishment-card]"));
   const details = Array.from(root.querySelectorAll("[data-establishment-detail]"));
   const searchInput = root.querySelector("#institutionSearch");

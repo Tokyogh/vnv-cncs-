@@ -115,6 +115,8 @@
   mask-size: 100% 100%;
 }
 
+/* ES: Las reglas de «.hero-image img» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.hero-image img» rules define visual state and adaptation without changing semantics. */
 .hero-image img {
   position: absolute;
   inset: 0;

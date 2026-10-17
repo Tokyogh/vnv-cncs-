@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «smoke staging write» con fallos controlados y sin ocultar errores.
+# EN: Runs the «smoke staging write» operational flow with controlled failures and visible errors.
 set -euo pipefail
 BASE_URL="${1:?Uso: smoke-staging-write.sh https://staging.example.com CONFIRM_WRITE}"
 CONFIRM="${2:-}"

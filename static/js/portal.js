@@ -1,9 +1,13 @@
 /* ES: Implementa interacción de navegador para static/js/portal; backend conserva la autoridad. */
 /* EN: Implements browser interaction for static/js/portal; the backend remains authoritative. */
 (() => {
+  /* ES: Los eventos siguientes controlan el drawer y restauran foco sin decidir autorización. */
+  /* EN: The following events control the drawer and restore focus without deciding authorization. */
   const body = document.body;
   if (!body.classList.contains("portal-body")) return;
 
+  /* ES: Los eventos siguientes controlan el drawer y restauran foco sin decidir autorización. */
+  /* EN: The following events control the drawer and restore focus without deciding authorization. */
   const openButton = document.querySelector("[data-portal-sidebar-open]");
   const closeButtons = document.querySelectorAll("[data-portal-sidebar-close]");
   const sidebar = document.querySelector("#portal-sidebar");

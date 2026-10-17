@@ -45,6 +45,8 @@
 
 /* --- Paneles laterales de módulo (atención de ventas, totales, últimos movimientos) --- */
 .sales-attention-card, .invoices-ready-card, .recent-movements-panel { margin-bottom: var(--space-16); }
+/* ES: Las reglas de «.sales-total-card .panel-header» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.sales-total-card .panel-header» rules define visual state and adaptation without changing semantics. */
 .sales-total-card .panel-header {
   padding: 0 0 var(--space-12); margin-bottom: 0; border-bottom: 0;
 }

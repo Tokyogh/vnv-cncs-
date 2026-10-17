@@ -4,6 +4,8 @@
 {% block title %}{{ vehicle.brand.name }} {{ vehicle.model.name }} {{ vehicle.year }} | Vinova Pro{% endblock %}
 {% block main_class %}public-main-surface{% endblock %}
 {% block content %}
+{# ES: La navegación siguiente muestra destinos ya autorizados por el contexto de backend. #}
+{# EN: The following navigation shows destinations already authorized by backend context. #}
 <nav class="breadcrumbs" aria-label="Ruta de navegación">
   <a href="{% url 'vehicles:catalog' %}">Vehículos</a>
   <span aria-hidden="true">/</span>
@@ -12,6 +14,8 @@
   <span aria-current="page">{{ vehicle.model.name }} {{ vehicle.year }}</span>
 </nav>
 
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="vehicle-detail">
   <div class="vehicle-gallery">
     {% if gallery|length > 1 %}

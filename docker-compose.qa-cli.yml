@@ -10,6 +10,8 @@ services:
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
+# ES: La sección siguiente declara servicios, dependencias y límites de la topología operativa.
+# EN: The following section declares services, dependencies, and operational topology limits.
       test: ["CMD-SHELL", "pg_isready -U vinova_qa -d postgres"]
       interval: 5s
       timeout: 5s

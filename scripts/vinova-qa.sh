@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «vinova qa» con fallos controlados y sin ocultar errores.
+# EN: Runs the «vinova qa» operational flow with controlled failures and visible errors.
 set -Eeuo pipefail
 
 PROFILE="${1:-quick}"

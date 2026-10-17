@@ -13,7 +13,11 @@
   <a class="btn btn-light" href="{% url 'reports_internal:home' %}">Reportes</a>
 {% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="toolbar panel-card compact reports-toolbar">
+  {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+  {# EN: The following form renders server errors; browser checks do not replace server validation. #}
   <form method="get" class="search-form internal-filter-form reports-filter-form">
     {{ filter_form.start_date }} {{ filter_form.end_date }} {{ filter_form.branch }} {{ filter_form.seller }} {{ filter_form.sale_status }} {{ filter_form.vehicle }} {{ filter_form.category }} {{ filter_form.q }}
     <button class="btn btn-primary">Filtrar</button>

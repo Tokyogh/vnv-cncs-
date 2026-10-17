@@ -1,4 +1,6 @@
 #!/bin/sh
+# ES: Ejecuta el flujo operativo «entrypoint» con fallos controlados y sin ocultar errores.
+# EN: Runs the «entrypoint» operational flow with controlled failures and visible errors.
 # Renders the selected HTTP/HTTPS Nginx template from explicit environment values.
 set -eu
 
@@ -8,6 +10,8 @@ TRUSTED_PROXY_FILE=/etc/nginx/conf.d/00-trusted-proxy.conf
 rm -f "$TRUSTED_PROXY_FILE"
 if [ -n "$TRUSTED_PROXY_CIDR" ]; then
   case "$TRUSTED_PROXY_CIDR" in
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
     *[!0-9A-Fa-f:./]*)
       echo "NGINX_TRUSTED_PROXY_CIDR debe ser una IP o CIDR literal." >&2
       exit 1

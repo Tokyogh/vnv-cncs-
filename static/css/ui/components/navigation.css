@@ -113,6 +113,8 @@
 /* --- Grupos colapsables (desktop) --- */
 .side-nav-group { display: grid; gap: 2px; }
 
+/* ES: Las reglas de «.side-nav-group-toggle» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.side-nav-group-toggle» rules define visual state and adaptation without changing semantics. */
 .side-nav-group-toggle {
   display: flex;
   align-items: center;

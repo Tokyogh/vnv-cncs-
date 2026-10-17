@@ -110,6 +110,8 @@
   cursor: pointer;
 }
 
+/* ES: Las reglas de «.command-palette-option-copy» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.command-palette-option-copy» rules define visual state and adaptation without changing semantics. */
 .command-palette-option-copy { display: grid; gap: 2px; min-width: 0; }
 .command-palette-option-copy strong { font-size: var(--fs-14); font-weight: var(--fw-semibold); }
 .command-palette-option-copy small { color: var(--text-muted); font-size: var(--fs-12); }

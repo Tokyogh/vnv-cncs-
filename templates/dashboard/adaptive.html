@@ -8,6 +8,8 @@
 {% block content %}
 <div class="adaptive-dashboard" data-dashboard-profile="{{ dashboard_profile.code }}">
   {% ui_final_asset "dashboard-welcome" as dashboard_welcome_asset %}{% ui_final_srcset "dashboard-welcome" as dashboard_welcome_srcset %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="dashboard-welcome{% if dashboard_welcome_asset %} has-final-asset{% endif %}" aria-labelledby="dashboard-welcome-title">
     {% if dashboard_welcome_asset %}
       <img class="dashboard-welcome__media" src="{{ dashboard_welcome_asset }}" srcset="{{ dashboard_welcome_srcset }}" sizes="(max-width: 900px) 100vw, calc(100vw - 280px)" alt="" aria-hidden="true" width="1669" height="942" loading="eager" fetchpriority="high" decoding="async">

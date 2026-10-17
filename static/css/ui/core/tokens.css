@@ -253,6 +253,8 @@
 /* =========================================
    10. TOKENS — tema oscuro (estructura, no geometría)
    ========================================= */
+/* ES: Las reglas de «[data-theme="dark"]» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «[data-theme="dark"]» rules define visual state and adaptation without changing semantics. */
 [data-theme="dark"] {
   --primary: #3d95e0;
   --primary-hover: #63aaea;

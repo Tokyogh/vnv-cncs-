@@ -117,6 +117,8 @@
   .qa-action-grid { grid-template-columns: 1fr; }
 }
 
+/* ES: Las reglas de «@media (max-width:1100px)» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «@media (max-width:1100px)» rules define visual state and adaptation without changing semantics. */
 @media (max-width:1100px) {
   .metric-grid { grid-template-columns:repeat(2,1fr) }
   .gallery-layout { grid-template-columns:1fr }

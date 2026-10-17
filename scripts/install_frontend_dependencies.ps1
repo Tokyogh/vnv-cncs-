@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «install frontend dependencies» con fallos controlados y sin ocultar errores.
+# EN: Runs the «install frontend dependencies» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
@@ -14,6 +16,8 @@ $HtmxUrls = @(
     "https://unpkg.com/htmx.org@$HtmxVersion/dist/htmx.min.js"
 )
 
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 function Get-Sha384Base64 {
     param([Parameter(Mandatory = $true)][string]$Path)
 

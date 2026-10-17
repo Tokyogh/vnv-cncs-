@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «validate staging» con fallos controlados y sin ocultar errores.
+# EN: Runs the «validate staging» operational flow with controlled failures and visible errors.
 param(
     [string]$BaseUrl = "",
     [string]$EnvFile = ".env.staging",
@@ -10,6 +12,8 @@ Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 function Read-EnvValue([string]$Key) {
     $line = Get-Content -LiteralPath $EnvFile | Where-Object {
         $_ -match "^\s*$([regex]::Escape($Key))="

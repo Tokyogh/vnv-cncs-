@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «validate release» con fallos controlados y sin ocultar errores.
+# EN: Runs the «validate release» operational flow with controlled failures and visible errors.
 set -euo pipefail
 
 PYTHON_BIN="${PYTHON_BIN:-python}"

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «rollback staging» con fallos controlados y sin ocultar errores.
+# EN: Runs the «rollback staging» operational flow with controlled failures and visible errors.
 set -euo pipefail
 PREVIOUS_DIR="${1:?Uso: rollback-staging.sh /ruta/release-anterior .env.staging ROLLBACK_STAGING}"
 ENV_FILE="${2:-.env.staging}"

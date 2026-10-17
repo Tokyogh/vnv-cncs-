@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «smoke staging write» con fallos controlados y sin ocultar errores.
+# EN: Runs the «smoke staging write» operational flow with controlled failures and visible errors.
 param([Parameter(Mandatory=$true)][string]$BaseUrl, [Parameter(Mandatory=$true)][string]$Confirm)
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest

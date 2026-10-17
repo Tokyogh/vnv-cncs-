@@ -145,6 +145,8 @@
   font-size: .82rem; font-weight: 800; margin-bottom: 10px;
 }
 .process-grid article h3 { margin: 0 0 6px; font-size: 1rem; }
+/* ES: Las reglas de «.process-grid article p» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.process-grid article p» rules define visual state and adaptation without changing semantics. */
 .process-grid article p { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
 
   display: inline-flex; align-items: center; gap: 6px;

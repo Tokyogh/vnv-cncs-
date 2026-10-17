@@ -4,6 +4,8 @@
 {% load ui_assets %}
 {% block title %}Contacto | Vinova Pro{% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="contact-hero">
   <div class="contact-hero-inner">
     <span class="eyebrow">Contacto</span>
@@ -60,6 +62,8 @@
       </div>
     </div>
     {% if form.non_field_errors %}<div class="message message-error">{{ form.non_field_errors }}</div>{% endif %}
+    {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+    {# EN: The following form renders server errors; browser checks do not replace server validation. #}
     <form method="post" class="form-grid lead-public-form">{% csrf_token %}
       {{ form.website }}
       {% for field in form.visible_fields %}

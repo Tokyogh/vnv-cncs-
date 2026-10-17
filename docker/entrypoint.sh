@@ -1,4 +1,6 @@
 #!/bin/sh
+# ES: Ejecuta el flujo operativo «entrypoint» con fallos controlados y sin ocultar errores.
+# EN: Runs the «entrypoint» operational flow with controlled failures and visible errors.
 # Initializes writable directories and starts the selected application process.
 set -eu
 

@@ -77,6 +77,8 @@
 
 /* F12: las tablas del área interna pasan a modo tarjeta hasta 900px,
    el mismo breakpoint del drawer, para evitar scroll horizontal en tablet. */
+/* ES: Las reglas de «@media (max-width: 900px)» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «@media (max-width: 900px)» rules define visual state and adaptation without changing semantics. */
 @media (max-width: 900px) {
   .mobile-card-table { display: block; width: 100%; min-width: 0; border-collapse: separate; background: transparent; }
   .mobile-card-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }

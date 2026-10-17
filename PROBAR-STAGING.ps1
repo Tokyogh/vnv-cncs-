@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «PROBAR STAGING» con fallos controlados y sin ocultar errores.
+# EN: Runs the «PROBAR STAGING» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)][string]$ProjectRoot = "",
@@ -19,6 +21,8 @@ if (-not (Test-Path (Join-Path $ProjectRoot "manage.py") -PathType Leaf)) {
 $EnvPath = if ([System.IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $ProjectRoot $EnvFile }
 if (-not (Test-Path $EnvPath -PathType Leaf)) { throw "No existe $EnvPath" }
 
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 function Read-EnvValue([string]$Key) {
     $Line = Get-Content -LiteralPath $EnvPath | Where-Object {
         $_ -match "^\s*$([regex]::Escape($Key))="

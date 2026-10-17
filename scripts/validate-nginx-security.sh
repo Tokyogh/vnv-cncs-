@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «validate nginx security» con fallos controlados y sin ocultar errores.
+# EN: Runs the «validate nginx security» operational flow with controlled failures and visible errors.
 set -Eeuo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -8,6 +10,8 @@ TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a34
 REPORT_ROOT="${VINOVA_SECURITY_REPORT_DIR:-$PROJECT_ROOT/security-reports}"
 CACHE_VOLUME="${VINOVA_TRIVY_CACHE_VOLUME:-vinova-trivy-cache}"
 
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 command -v docker >/dev/null 2>&1 || {
     echo "Docker no está instalado o no está disponible en PATH." >&2
     exit 2

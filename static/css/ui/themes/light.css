@@ -38,6 +38,8 @@
   border: 0; background: transparent; color: var(--text-muted);
   border-radius: var(--radius-sm); padding: var(--space-8) var(--space-12);
 }
+/* ES: Las reglas de «[data-theme="light"] .modal-tabs button:hover» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «[data-theme="light"] .modal-tabs button:hover» rules define visual state and adaptation without changing semantics. */
 [data-theme="light"] .modal-tabs button:hover { background: var(--primary-soft); color: var(--primary); }
 [data-theme="light"] .modal-tabs button.active,
 [data-theme="light"] .modal-tabs button[aria-selected="true"] {

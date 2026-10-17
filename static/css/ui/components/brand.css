@@ -51,6 +51,8 @@
 .modal-header-split h2 { font-size:clamp(1.7rem,3vw,2.7rem);margin:4px 0 10px }
 .modal-header-split p { color:var(--muted);max-width:720px }
 .modal-price { text-align:right }
+/* ES: Las reglas de «.modal-price span» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.modal-price span» rules define visual state and adaptation without changing semantics. */
 .modal-price span { display:block }
 .message-stack { margin-bottom:18px }
 .message { box-shadow:0 8px 24px rgba(15,23,42,.04) }

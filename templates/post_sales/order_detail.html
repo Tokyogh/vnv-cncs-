@@ -4,6 +4,8 @@
 {% block title %}{{ order.number }} | Postventa{% endblock %}
 {% block page_title %}{{ order.number }}{% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="detail-grid two-columns">
     <article class="panel-card">
       <h2>Orden</h2>
@@ -41,6 +43,8 @@
     {% if can_manage %}
       <article class="panel-card">
         <h2>Cambiar estado</h2>
+        {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+        {# EN: The following form renders server errors; browser checks do not replace server validation. #}
         <form method="post" action="{% url 'post_sales:status' order.pk %}">
           {% csrf_token %}{{ status_form.as_p }}<button class="btn btn-primary">Actualizar</button>
         </form>

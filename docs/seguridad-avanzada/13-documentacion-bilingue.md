@@ -15,12 +15,27 @@ La herramienta reproducible `scripts/audit_bilingual_documentation.py` inventar�
 | Superficie | Cobertura |
 |---|---:|
 | módulos Python propios elegibles | 575/575 con ES y EN |
-| símbolos productivos complejos | 146/146 con docstring |
+| símbolos productivos complejos | 148/148 con docstring |
 | templates propios | 211/211 con ES y EN |
 | CSS propio | 53/53 con ES y EN |
 | JavaScript propio | 7/7 con ES y EN |
 
 Se conservaron los encabezados anteriores como contexto cuando aportaban detalle. Los docstrings complejos identifican responsabilidad y, cuando el código lo demuestra, transacción/locking, autorización, auditoría y rechazo de estados inválidos.
+
+## Bloque 2 — operación y cobertura interna
+
+Se incorporaron encabezados bilingües compatibles con parser en 61/61 archivos propios de Docker, Compose, Nginx, shell, PowerShell, CMD/BAT y ejemplos de entorno. Los shebangs permanecen en la primera línea, `param` conserva una posición válida en PowerShell y los ejemplos `.env` declaran explícitamente que no contienen secretos reales.
+
+La auditoría exige además pares ES→EN dentro de los archivos de mayor tamaño, no solo en su cabecera:
+
+| Superficie interna | Criterio | Faltantes |
+|---|---:|---:|
+| templates/HTML | 80 líneas o más | 0 |
+| CSS | 80 líneas o más | 0 |
+| JavaScript | 60 líneas o más | 0 |
+| operación/configuración | 60 líneas o más | 0 |
+
+Los comentarios internos explican componentes, formularios, navegación, tablas, estados del DOM, reglas visuales, límites operativos y propagación de errores. No sustituyen la autorización, validación ni evidencia ejecutable.
 
 Comando de control:
 
@@ -35,13 +50,15 @@ python scripts/audit_bilingual_documentation.py --strict
 - Ruff: aprobado;
 - Django check: cero incidencias;
 - 9 regresiones de imports, assets y templates de error aprobadas;
-- sintaxis JavaScript válida en 7 archivos;
+- sintaxis JavaScript válida en 8 archivos versionados;
+- sintaxis PowerShell válida en 20 archivos;
+- sintaxis Bash válida dentro de una imagen Linux aislada;
+- cinco composiciones Docker válidas: local, producción, staging, QA y QA CLI;
+- `check_release_readiness --strict`: 9 controles aprobados;
 - `diff --check`: limpio.
 
-## Pendiente dentro de F13
+La comprobación ejecutable específica de plantillas Nginx no se repitió desde el host porque no dispone de binarios locales `nginx`/`openssl`. El control estático de release sí aprobó Docker/Nginx y las plantillas solo recibieron comentarios; F16 debe repetir la validación en el contenedor o runner de release disponible.
 
-- normalizar encabezados de Docker, Nginx, shell, PowerShell, CMD/BAT y Compose compatibles;
-- revisar comentarios internos de secciones/estados en los componentes visuales y operativos de mayor tamaño;
-- revalidar Docker/Nginx/shell y ejecutar suites proporcionales antes del cierre de F13.
+## Resultado
 
-La cobertura cuantitativa no convierte un comentario genérico en evidencia funcional. La documentación debe mantenerse junto con cada cambio y se revisará de nuevo en F16.
+F13 queda completada localmente con cobertura reproducible y sin cambios funcionales en archivos de producto. La cobertura cuantitativa no convierte un comentario en evidencia funcional: debe mantenerse junto con cada cambio y se revisará de nuevo en F16.

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «generate local staging cert» con fallos controlados y sin ocultar errores.
+# EN: Runs the «generate local staging cert» operational flow with controlled failures and visible errors.
 set -euo pipefail
 HOST="${1:-localhost}"
 OUT_DIR="${2:-docker/nginx/certs}"

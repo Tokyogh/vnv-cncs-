@@ -26,6 +26,8 @@
         <button class="portal-sidebar-close" type="button" data-portal-sidebar-close aria-label="Cerrar menú">×</button>
       </div>
 
+      {# ES: La navegación siguiente muestra destinos ya autorizados por el contexto de backend. #}
+      {# EN: The following navigation shows destinations already authorized by backend context. #}
       <nav class="portal-sidebar-nav">
         <span class="portal-nav-label">Principal</span>
         <a href="{% url 'portal:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}><span aria-hidden="true">⌂</span>Inicio</a>
@@ -51,6 +53,8 @@
       <div class="portal-sidebar-footer">
         <a href="{% url 'vehicles:catalog' %}">Explorar catálogo</a>
         <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a>
+        {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+        {# EN: The following form renders server errors; browser checks do not replace server validation. #}
         <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button type="submit">Cerrar sesión</button></form>
       </div>
     </aside>

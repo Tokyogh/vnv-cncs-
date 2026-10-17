@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «qa e2e» con fallos controlados y sin ocultar errores.
+# EN: Runs the «qa e2e» operational flow with controlled failures and visible errors.
 param()
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +37,8 @@ $LegacyAliases = @{
     "test_10" = "accessibility"; "test_11" = "portal"
 }
 
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 function Write-BootstrapFailureSummary {
     param(
         [Parameter(Mandatory = $true)][string]$Message,

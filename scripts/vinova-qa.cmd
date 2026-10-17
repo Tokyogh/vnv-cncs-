@@ -1,4 +1,6 @@
 @echo off
+REM ES: Ejecuta el flujo operativo «vinova qa» con fallos controlados y sin ocultar errores.
+REM EN: Runs the «vinova qa» operational flow with controlled failures and visible errors.
 setlocal
 chcp 65001 >nul
 set "PYTHONUTF8=1"

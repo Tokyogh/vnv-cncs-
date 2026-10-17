@@ -38,6 +38,8 @@
 .portal-upcoming-list time span { margin-top: 3px; font-size: 9px; text-transform: uppercase; }
 .portal-upcoming-list > a > span { display: grid; gap: 4px; min-width: 0; }
 .portal-upcoming-list > a > span strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+/* ES: Las reglas de «.portal-upcoming-list small» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.portal-upcoming-list small» rules define visual state and adaptation without changing semantics. */
 .portal-upcoming-list small { color: var(--text-2); font-size: 11px; }
 .portal-upcoming-list .state { font-size: 9px; }
 

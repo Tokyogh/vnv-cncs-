@@ -116,6 +116,8 @@
 .filter-field-search input { padding-inline: var(--space-12); }
 
 .catalog-filter-actions { display: flex; align-items: center; gap: var(--space-8); }
+/* ES: Las reglas de «.catalog-filter-actions .btn» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.catalog-filter-actions .btn» rules define visual state and adaptation without changing semantics. */
 .catalog-filter-actions .btn { white-space: nowrap; }
 
 /* =========================================

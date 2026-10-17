@@ -12,6 +12,8 @@
   {% if request.user.can_manage_leads %}<a class="btn btn-primary" href="{% url 'leads_internal:create' %}">Nuevo lead</a>{% endif %}
 {% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="metric-grid crm-metric-grid">
     <article class="metric-card">
       <span>Total</span><strong>{{ metrics.total }}</strong>
@@ -50,6 +52,8 @@
       </div>
     </div>
     <div class="table-scroll">
+      {# ES: La tabla siguiente presenta datos previamente filtrados por permisos y alcance. #}
+      {# EN: The following table renders data already filtered by permissions and scope. #}
       <table class="data-table mobile-card-table">
         <thead>
           <tr>

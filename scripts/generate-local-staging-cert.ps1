@@ -1,4 +1,6 @@
-﻿param(
+# ES: Ejecuta el flujo operativo «generate local staging cert» con fallos controlados y sin ocultar errores.
+# EN: Runs the «generate local staging cert» operational flow with controlled failures and visible errors.
+param(
     [string]$HostName = "localhost",
     [string]$OutputDir = "docker/nginx/certs",
     [int]$Days = 30

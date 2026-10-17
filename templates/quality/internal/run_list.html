@@ -7,6 +7,8 @@
   <p class="page-lead">Validación automática, trazable y aislada antes de actualizar o publicar una versión.</p>
 {% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="metric-grid">
     <article class="metric-card">
       <span>Ejecutor</span><strong>{% if qa_execution_enabled %}Disponible{% else %}Desactivado{% endif %}</strong><small>Entorno: {{ qa_environment }}</small>
@@ -30,6 +32,8 @@
         <div class="alert alert-warning">El panel conserva el historial, pero el worker QA no está activo. Inícialo con el Compose QA antes de ejecutar.</div>
       {% endif %}
       <div class="qa-action-grid">
+        {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+        {# EN: The following form renders server errors; browser checks do not replace server validation. #}
         <form method="post" action="{% url 'quality:run_create' %}">
           {% csrf_token %}<input type="hidden" name="profile" value="quick"><button type="submit" class="btn btn-light" {% if not qa_execution_enabled %}disabled{% endif %}>Prueba rápida</button><small>Check, Ruff, migraciones, rutas y smoke tests.</small>
         </form>

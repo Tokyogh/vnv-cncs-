@@ -7,12 +7,16 @@
   <p class="page-lead">{{ backup.public_id }}</p>
 {% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'continuity:dashboard' %}">Volver</a>{% if request.user.can_manage_continuity and backup.status == 'completed' or request.user.can_manage_continuity and backup.status == 'verified' %}
+    {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+    {# EN: The following form renders server errors; browser checks do not replace server validation. #}
     <form method="post" action="{% url 'continuity:backup_verify' backup.public_id %}">
       {% csrf_token %}<button class="btn btn-secondary">Verificar</button>
     </form>
     <a class="btn btn-primary" href="{% url 'continuity:backup_download' backup.public_id %}">Descargar</a>{% endif %}
 {% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="detail-grid two-columns">
     <article class="panel-card">
       <h2>Información</h2>

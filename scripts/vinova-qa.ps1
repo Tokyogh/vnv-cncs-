@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «vinova qa» con fallos controlados y sin ocultar errores.
+# EN: Runs the «vinova qa» operational flow with controlled failures and visible errors.
 ﻿param(
     [ValidateSet("quick", "full", "release")]
     [string]$Profile = "quick"
@@ -8,6 +10,8 @@ $ErrorActionPreference = "Stop"
 $OutputEncoding = [Console]::OutputEncoding
 $env:PYTHONUTF8 = "1"
 $env:PYTHONIOENCODING = "utf-8"
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $ProjectName = if ($env:VINOVA_QA_PROJECT_NAME) { $env:VINOVA_QA_PROJECT_NAME } else { "vinova-qa-cli" }

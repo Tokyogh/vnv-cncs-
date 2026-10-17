@@ -1,3 +1,5 @@
+# ES: Declara la topología de servicios y aislamiento operativo de docker-compose.staging.yml.
+# EN: Declares the service topology and operational isolation for docker-compose.staging.yml.
 # Override de staging. Usar junto con docker-compose.prod.yml:
 # docker compose --env-file .env.staging -f docker-compose.prod.yml -f docker-compose.staging.yml up -d --build
 services:

@@ -10,6 +10,8 @@ services:
 
   celery_worker:
     environment:
+# ES: La sección siguiente declara servicios, dependencias y límites de la topología operativa.
+# EN: The following section declares services, dependencies, and operational topology limits.
       VINOVA_QA_EXECUTION_ENABLED: "True"
 
   celery_beat:

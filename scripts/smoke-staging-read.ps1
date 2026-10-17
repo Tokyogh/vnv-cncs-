@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «smoke staging read» con fallos controlados y sin ocultar errores.
+# EN: Runs the «smoke staging read» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
     [string]$BaseUrl = "",
@@ -14,6 +16,8 @@ $EnvPath = if ([System.IO.Path]::IsPathRooted($EnvFile)) {
     Join-Path $ProjectRoot $EnvFile
 }
 
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 function Read-EnvValue {
     param([Parameter(Mandatory = $true)][string]$Key)
 

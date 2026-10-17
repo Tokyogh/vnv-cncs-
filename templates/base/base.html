@@ -43,6 +43,8 @@
           {% block topbar_actions %}{% endblock %}
           {% if request.user.is_authenticated %}
             {% if request.user.can_view_internal_vehicles %}
+              {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+              {# EN: The following form renders server errors; browser checks do not replace server validation. #}
               <form class="topbar-search" method="get" action="{% url 'vehicles_internal:list' %}" role="search">
                 <label class="sr-only" for="staff-quick-search">Buscar en vehículos</label>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -91,6 +93,8 @@
         </div>
       </header>
       {% if staff_nav_crumbs %}
+        {# ES: La navegación siguiente muestra destinos ya autorizados por el contexto de backend. #}
+        {# EN: The following navigation shows destinations already authorized by backend context. #}
         <nav class="staff-breadcrumbs" aria-label="Ruta de navegación">
           <ol>
             {% for crumb in staff_nav_crumbs %}

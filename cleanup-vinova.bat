@@ -1,4 +1,6 @@
 @echo off
+REM ES: Ejecuta el flujo operativo «cleanup vinova» con fallos controlados y sin ocultar errores.
+REM EN: Runs the «cleanup vinova» operational flow with controlled failures and visible errors.
 setlocal EnableExtensions EnableDelayedExpansion
 
 rem ============================================================
@@ -158,6 +160,8 @@ echo.
 exit /b 0
 
 
+REM ES: La sección siguiente valida precondiciones y propaga códigos de error.
+REM EN: The following section validates preconditions and propagates error codes.
 :ProcessDir
 set "TARGET=%~1"
 if not exist "%TARGET%\" exit /b 0

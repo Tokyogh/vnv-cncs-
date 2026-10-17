@@ -8,6 +8,8 @@
 {% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'customers_internal:detail' customer.pk %}">Ficha operativa</a><a class="btn btn-light" href="{% url 'leads_internal:list' %}?q={{ customer.display_name|urlencode }}">Buscar en CRM</a>{% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="profile-executive-hero panel-card">
     <div class="customer-avatar">{{ customer.display_name|first|upper }}</div>
     <div>

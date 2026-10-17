@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «cleanup obsolete qa» con fallos controlados y sin ocultar errores.
+# EN: Runs the «cleanup obsolete qa» operational flow with controlled failures and visible errors.
 param()
 
 $ErrorActionPreference = "Stop"

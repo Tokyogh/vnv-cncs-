@@ -9,7 +9,11 @@
   <a class="btn btn-light" href="{% url 'dashboard:auditor_home' %}">Dashboard auditoría</a>
 {% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="toolbar panel-card compact reports-toolbar">
+  {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+  {# EN: The following form renders server errors; browser checks do not replace server validation. #}
   <form method="get" class="internal-filter-form dense-filter-form reports-filter-form">
     <label class="filter-field"><span>{{ filter_form.start_date.label }}</span>{{ filter_form.start_date }}</label>
     <label class="filter-field"><span>{{ filter_form.end_date.label }}</span>{{ filter_form.end_date }}</label>

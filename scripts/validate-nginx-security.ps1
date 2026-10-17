@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «validate nginx security» con fallos controlados y sin ocultar errores.
+# EN: Runs the «validate nginx security» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
     [string]$Image = "vinova-pro-nginx:2.0.0",
@@ -8,6 +10,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     Write-Error "Docker no está instalado o no está disponible en PATH."

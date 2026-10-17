@@ -8,12 +8,16 @@
 {% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'privacy:request_list' %}">Volver</a>{% if request.user.can_manage_privacy %}<a class="btn btn-light" href="{% url 'privacy:request_update' data_request.public_id %}">Editar</a>{% endif %}
   {% if request.user.can_export_privacy %}
+    {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+    {# EN: The following form renders server errors; browser checks do not replace server validation. #}
     <form method="post" action="{% url 'privacy:request_export' data_request.public_id %}">
       {% csrf_token %}<button class="btn btn-secondary">Generar exportación</button>
     </form>
   {% endif %}
 {% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="detail-grid two-columns">
     <article class="panel-card">
       <h2>Solicitud</h2>

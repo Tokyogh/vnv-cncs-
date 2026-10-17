@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «security scan trivy» con fallos controlados y sin ocultar errores.
+# EN: Runs the «security scan trivy» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
     [ValidateSet("filesystem", "image", "all")]
@@ -44,6 +46,8 @@ if (-not $IncludeUnfixed) {
 $ResultExitCode = 0
 $PolicyExitCode = if ($Strict) { "1" } else { "0" }
 
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 function Invoke-TrivyTarget {
     param(
         [Parameter(Mandatory = $true)]

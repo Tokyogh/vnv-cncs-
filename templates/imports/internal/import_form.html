@@ -22,6 +22,8 @@
 {% include 'imports/internal/_nav.html' %}
 
 {% if vehicle_import_mode %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="vehicle-import-steps" aria-label="Pasos para importar vehículos">
   <article class="vehicle-import-step"><span>1</span><div><strong>Descarga la plantilla</strong><p>Usa preferiblemente Excel: incluye instrucciones, valores permitidos y códigos de sucursal.</p></div></article>
   <article class="vehicle-import-step"><span>2</span><div><strong>Completa los datos</strong><p>Marca, modelo y año son obligatorios. El código interno se genera automáticamente; el VIN real del fabricante es opcional.</p></div></article>
@@ -37,6 +39,8 @@
         <p>Usa plantillas para evitar errores de columnas. La sucursal por defecto puede completar filas sin sucursal.</p>
       </div>
     </div>
+    {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+    {# EN: The following form renders server errors; browser checks do not replace server validation. #}
     <form method="post" enctype="multipart/form-data" class="form-grid enterprise-form-grid" id="import-batch-form">
       {% csrf_token %}
       {% for field in form %}

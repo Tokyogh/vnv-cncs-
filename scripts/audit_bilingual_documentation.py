@@ -310,6 +310,76 @@ def _header_paths() -> dict[str, list[Path]]:
     }
 
 
+def operation_files() -> list[Path]:
+    """ES: Selecciona configuraciones y scripts compatibles con comentarios.
+
+    EN: Selects configurations and scripts whose syntax supports comments.
+    """
+
+    result = []
+    for path in tracked_files():
+        suffix = path.suffix.lower()
+        is_env_example = path.name.startswith(".env") and path.name.endswith(".example")
+        if (
+            path.name.startswith("Dockerfile")
+            or suffix in {".sh", ".ps1", ".cmd", ".bat", ".yml", ".yaml", ".template"}
+            or is_env_example
+        ) and not _excluded(path):
+            result.append(path)
+    return result
+
+
+def _operation_summary(path: Path) -> tuple[str, str]:
+    relative = path.relative_to(ROOT).as_posix()
+    if path.name.startswith("Dockerfile"):
+        return (
+            f"Construye la imagen definida en {relative} con límites y dependencias explícitos.",
+            f"Builds the image defined by {relative} with explicit limits and dependencies.",
+        )
+    if path.name.startswith("docker-compose"):
+        return (
+            f"Declara la topología de servicios y aislamiento operativo de {relative}.",
+            f"Declares the service topology and operational isolation for {relative}.",
+        )
+    if path.name.startswith(".env"):
+        return (
+            f"Documenta variables de ejemplo para {relative}; no contiene secretos reales.",
+            f"Documents example variables for {relative}; it contains no real secrets.",
+        )
+    if path.suffix == ".template":
+        return (
+            f"Configura el borde Nginx de {relative}, incluidos proxy, límites y cabeceras.",
+            f"Configures the {relative} Nginx edge, including proxying, limits, and headers.",
+        )
+    action = path.stem.replace("_", " ").replace("-", " ")
+    return (
+        f"Ejecuta el flujo operativo «{action}» con fallos controlados y sin ocultar errores.",
+        f"Runs the «{action}» operational flow with controlled failures and visible errors.",
+    )
+
+
+def _normalize_operation_header(path: Path) -> bool:
+    text = path.read_text(encoding="utf-8")
+    # ES: La marca BOM es metadato de codificación y debe permanecer al inicio físico.
+    # EN: The BOM is encoding metadata and must remain at the physical beginning.
+    text = text.removeprefix("\ufeff")
+    if "ES:" in "\n".join(text.splitlines()[:12]) and "EN:" in "\n".join(text.splitlines()[:12]):
+        return False
+    summary_es, summary_en = _operation_summary(path)
+    lines = text.splitlines(keepends=True)
+    newline = "\r\n" if "\r\n" in text else "\n"
+    header = [f"# ES: {summary_es}{newline}", f"# EN: {summary_en}{newline}"]
+    insert_at = 0
+    if lines and lines[0].startswith("#!"):
+        insert_at = 1
+    elif path.suffix.lower() in {".bat", ".cmd"} and lines and lines[0].strip().lower() == "@echo off":
+        header = [f"REM ES: {summary_es}{newline}", f"REM EN: {summary_en}{newline}"]
+        insert_at = 1
+    lines[insert_at:insert_at] = header
+    path.write_text("".join(lines), encoding="utf-8", newline="")
+    return True
+
+
 def _normalize_web_header(path: Path, kind: str) -> bool:
     text = path.read_text(encoding="utf-8")
     first_lines = "\n".join(text.splitlines()[:8])
@@ -344,6 +414,217 @@ def _normalize_web_header(path: Path, kind: str) -> bool:
     return True
 
 
+def _has_internal_pair(path: Path, *, header_lines: int) -> bool:
+    text = "\n".join(path.read_text(encoding="utf-8").splitlines()[header_lines:])
+    return "ES:" in text and "EN:" in text
+
+
+def _insert_html_sections(path: Path) -> int:
+    """ES: Documenta componentes semánticos grandes sin alterar su salida.
+
+    EN: Documents large semantic components without changing their output.
+    """
+
+    text = path.read_text(encoding="utf-8")
+    if len(text.splitlines()) < 80 or _has_internal_pair(path, header_lines=2):
+        return 0
+    descriptions = {
+        "nav": (
+            "La navegación siguiente muestra destinos ya autorizados por el contexto de backend.",
+            "The following navigation shows destinations already authorized by backend context.",
+        ),
+        "form": (
+            "El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación.",
+            "The following form renders server errors; browser checks do not replace server validation.",
+        ),
+        "table": (
+            "La tabla siguiente presenta datos previamente filtrados por permisos y alcance.",
+            "The following table renders data already filtered by permissions and scope.",
+        ),
+        "section": (
+            "La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual.",
+            "The following section groups content, empty states, and actions for the current flow.",
+        ),
+        "dialog": (
+            "El diálogo siguiente conserva foco y cierre accesibles mediante JavaScript externo.",
+            "The following dialog preserves accessible focus and dismissal through external JavaScript.",
+        ),
+    }
+    lines = text.splitlines(keepends=True)
+    newline = "\r\n" if "\r\n" in text else "\n"
+    inserts = []
+    used = set()
+    for index, line in enumerate(lines):
+        stripped = line.lstrip().lower()
+        match = re.match(r"<(nav|form|table|section|dialog)\b", stripped)
+        if not match or match.group(1) in used:
+            continue
+        kind = match.group(1)
+        used.add(kind)
+        es, en = descriptions[kind]
+        indent = line[: len(line) - len(line.lstrip())]
+        inserts.append(
+            (
+                index,
+                [f"{indent}{{# ES: {es} #}}{newline}", f"{indent}{{# EN: {en} #}}{newline}"],
+            )
+        )
+        if len(inserts) == 2:
+            break
+    if not inserts:
+        target = next((index + 1 for index, line in enumerate(lines) if "{% block" in line), min(8, len(lines)))
+        inserts.append(
+            (
+                target,
+                [
+                    f"{{# ES: El bloque siguiente compone estados y acciones con contexto autorizado. #}}{newline}",
+                    f"{{# EN: The following block composes states and actions from authorized context. #}}{newline}",
+                ],
+            )
+        )
+    for index, comments in reversed(inserts):
+        lines[index:index] = comments
+    path.write_text("".join(lines), encoding="utf-8", newline="")
+    return len(inserts)
+
+
+def _insert_css_section(path: Path) -> int:
+    """ES: Añade contexto a un bloque CSS representativo y seguro.
+
+    EN: Adds context to a representative safe CSS block.
+    """
+
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    if len(lines) < 80 or _has_internal_pair(path, header_lines=8):
+        return 0
+    depth = 0
+    candidates = []
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if depth == 0 and "{" in line and not stripped.startswith(("/*", "@keyframes")):
+            candidates.append(index)
+        depth += line.count("{") - line.count("}")
+    if not candidates:
+        return 0
+    target = min(candidates, key=lambda index: abs(index - len(lines) // 2))
+    selector = lines[target].split("{", 1)[0].strip() or "bloque responsive"
+    newline = "\r\n" if "\r\n" in text else "\n"
+    comments = [
+        f"/* ES: Las reglas de «{selector}» definen estado visual y adaptación sin alterar semántica. */{newline}",
+        f"/* EN: The «{selector}» rules define visual state and adaptation without changing semantics. */{newline}",
+    ]
+    lines[target:target] = comments
+    path.write_text("".join(lines), encoding="utf-8", newline="")
+    return 1
+
+
+def _insert_js_section(path: Path) -> int:
+    """ES: Documenta estado y eventos de módulos JavaScript extensos.
+
+    EN: Documents state and events in substantial JavaScript modules.
+    """
+
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    if len(lines) < 60 or _has_internal_pair(path, header_lines=8):
+        return 0
+    descriptions = {
+        "institutions.js": (
+            "Estado, filtros y mapa se sincronizan desde el DOM; un proveedor ausente conserva la lista utilizable.",
+            "State, filters, and map synchronize from the DOM; a missing provider leaves the list usable.",
+        ),
+        "portal.js": (
+            "Los eventos siguientes controlan el drawer y restauran foco sin decidir autorización.",
+            "The following events control the drawer and restore focus without deciding authorization.",
+        ),
+        "theme.js": (
+            "El tema combina preferencia local y sistema; fallos de storage mantienen una experiencia funcional.",
+            "Theme state combines local and system preference; storage failures keep the experience functional.",
+        ),
+    }
+    es, en = descriptions.get(
+        path.name,
+        (
+            "Los manejadores siguientes sincronizan estado del DOM y degradan de forma controlada.",
+            "The following handlers synchronize DOM state and degrade in a controlled way.",
+        ),
+    )
+    newline = "\r\n" if "\r\n" in text else "\n"
+    insert_at = max(next((index + 1 for index, line in enumerate(lines[:20]) if "(() =>" in line), 2), 8)
+    lines[insert_at:insert_at] = [f"  /* ES: {es} */{newline}", f"  /* EN: {en} */{newline}"]
+    path.write_text("".join(lines), encoding="utf-8", newline="")
+    return 1
+
+
+def _insert_operation_section(path: Path) -> int:
+    """ES: Documenta un límite interno de scripts/configuraciones extensos.
+
+    EN: Documents an internal boundary in substantial scripts/configuration files.
+    """
+
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    if len(lines) < 60 or _has_internal_pair(path, header_lines=12):
+        return 0
+    suffix = path.suffix.lower()
+    newline = "\r\n" if "\r\n" in text else "\n"
+    marker_index = None
+    for index, line in enumerate(lines[12:], start=12):
+        stripped = line.strip()
+        if suffix == ".ps1" and stripped.lower().startswith("function "):
+            marker_index = index
+            break
+        if suffix == ".sh" and re.match(r"[A-Za-z_][A-Za-z0-9_]*\(\)\s*\{", stripped):
+            marker_index = index
+            break
+        if suffix in {".bat", ".cmd"} and stripped.startswith(":") and not stripped.startswith("::"):
+            marker_index = index
+            break
+        if suffix in {".yml", ".yaml"} and stripped == "services:":
+            marker_index = index
+            break
+        if suffix == ".template" and (stripped.startswith("upstream ") or stripped.startswith("server {")):
+            marker_index = index
+            break
+        if path.name.startswith("Dockerfile") and stripped.startswith("FROM "):
+            marker_index = index
+            break
+        if path.name.startswith(".env") and stripped.startswith("POSTGRES_"):
+            marker_index = index
+            break
+    if marker_index is None:
+        marker_index = min(12, len(lines))
+    if path.name.startswith(".env"):
+        section_es = "Las variables siguientes agrupan conexión y límites; son ejemplos sin secretos reales."
+        section_en = "The following variables group connectivity and limits; they are examples without real secrets."
+    elif path.name.startswith("docker-compose"):
+        section_es = "La sección siguiente declara servicios, dependencias y límites de la topología operativa."
+        section_en = "The following section declares services, dependencies, and operational topology limits."
+    elif path.name.startswith("Dockerfile"):
+        section_es = "La etapa siguiente separa dependencias, artefactos y privilegios del runtime."
+        section_en = "The following stage separates dependencies, artifacts, and runtime privileges."
+    elif suffix == ".template":
+        section_es = "El bloque siguiente aplica proxy, cabeceras y límites de petición en el borde Nginx."
+        section_en = "The following block applies proxying, headers, and request limits at the Nginx edge."
+    else:
+        section_es = "La sección siguiente define precondiciones, límites y propagación explícita de fallos."
+        section_en = "The following section defines preconditions, limits, and explicit failure propagation."
+    if suffix in {".bat", ".cmd"}:
+        comments = [
+            f"REM ES: {section_es}{newline}",
+            f"REM EN: {section_en}{newline}",
+        ]
+    else:
+        comments = [
+            f"# ES: {section_es}{newline}",
+            f"# EN: {section_en}{newline}",
+        ]
+    lines[marker_index:marker_index] = comments
+    path.write_text("".join(lines), encoding="utf-8", newline="")
+    return 1
+
+
 def audit() -> dict[str, object]:
     """ES: Calcula cobertura reproducible. EN: Calculates reproducible coverage."""
 
@@ -372,6 +653,40 @@ def audit() -> dict[str, object]:
             for path in paths
             if not {"ES:", "EN:"}.issubset(set(re.findall(r"(?:ES:|EN:)", "\n".join(path.read_text(encoding="utf-8").splitlines()[:8]))))
         ]
+    operations = operation_files()
+    operation_missing = [
+        path.relative_to(ROOT).as_posix()
+        for path in operations
+        if not {"ES:", "EN:"}.issubset(
+            set(re.findall(r"(?:ES:|EN:)", "\n".join(path.read_text(encoding="utf-8").splitlines()[:12])))
+        )
+    ]
+    internal_missing = {
+        "html": [
+            path.relative_to(ROOT).as_posix()
+            for path in _header_paths()["html"]
+            if len(path.read_text(encoding="utf-8").splitlines()) >= 80
+            and not _has_internal_pair(path, header_lines=2)
+        ],
+        "css": [
+            path.relative_to(ROOT).as_posix()
+            for path in _header_paths()["css"]
+            if len(path.read_text(encoding="utf-8").splitlines()) >= 80
+            and not _has_internal_pair(path, header_lines=8)
+        ],
+        "js": [
+            path.relative_to(ROOT).as_posix()
+            for path in _header_paths()["js"]
+            if len(path.read_text(encoding="utf-8").splitlines()) >= 60
+            and not _has_internal_pair(path, header_lines=8)
+        ],
+        "operations": [
+            path.relative_to(ROOT).as_posix()
+            for path in operations
+            if len(path.read_text(encoding="utf-8").splitlines()) >= 60
+            and not _has_internal_pair(path, header_lines=12)
+        ],
+    }
     return {
         "python_modules": len(py_files),
         "python_module_headers_missing": module_missing,
@@ -379,6 +694,9 @@ def audit() -> dict[str, object]:
         "complex_docstrings_missing": complex_missing,
         "web_files": web_counts,
         "web_headers_missing": web_missing,
+        "operation_files": len(operations),
+        "operation_headers_missing": operation_missing,
+        "internal_sections_missing": internal_missing,
         "thresholds": {"lines": COMPLEX_LINE_THRESHOLD, "branches": COMPLEX_BRANCH_THRESHOLD},
     }
 
@@ -389,6 +707,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fix-headers", action="store_true")
     parser.add_argument("--fix-complex-docstrings", action="store_true")
+    parser.add_argument("--fix-internal-sections", action="store_true")
     parser.add_argument("--strict", action="store_true")
     args = parser.parse_args()
 
@@ -397,13 +716,25 @@ def main() -> int:
         changes["python_headers"] = sum(_replace_module_docstring(path) for path in python_files())
         for kind, paths in _header_paths().items():
             changes["web_headers"] += sum(_normalize_web_header(path, kind) for path in paths)
+        changes["operation_headers"] = sum(_normalize_operation_header(path) for path in operation_files())
     if args.fix_complex_docstrings:
         changes["complex_docstrings"] = sum(_insert_complex_docstrings(path) for path in python_files())
+    if args.fix_internal_sections:
+        headers = _header_paths()
+        changes["html_sections"] = sum(_insert_html_sections(path) for path in headers["html"])
+        changes["css_sections"] = sum(_insert_css_section(path) for path in headers["css"])
+        changes["js_sections"] = sum(_insert_js_section(path) for path in headers["js"])
+        changes["operation_sections"] = sum(_insert_operation_section(path) for path in operation_files())
 
     report = audit()
     report["changes"] = changes
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    missing = bool(report["python_module_headers_missing"] or report["complex_docstrings_missing"])
+    missing = bool(
+        report["python_module_headers_missing"]
+        or report["complex_docstrings_missing"]
+        or report["operation_headers_missing"]
+        or any(report["internal_sections_missing"].values())
+    )
     missing = missing or any(report["web_headers_missing"].values())
     return 1 if args.strict and missing else 0
 

@@ -6,6 +6,8 @@
 {% block page_subtitle %}<p class="page-lead">Manuales por rol, ayuda contextual y checklists operativos para trabajar con seguridad.</p>{% endblock %}
 
 {% block topbar_actions %}
+{# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+{# EN: The following form renders server errors; browser checks do not replace server validation. #}
 <form method="post" action="{% url 'help_center:training_mode' %}" class="training-toggle-form">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -17,6 +19,8 @@
 {% endblock %}
 
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="panel-card help-search-hero">
   <div>
     <span class="eyebrow">Búsqueda guiada</span>

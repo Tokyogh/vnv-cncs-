@@ -4,6 +4,8 @@
 {% load ui_assets %}
 {% block title %}Vehículos disponibles | Vinova Pro{% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="catalog-hero">
   <div class="catalog-hero-inner">
     <div class="catalog-hero-text">
@@ -21,6 +23,8 @@
   </div>
 </section>
 
+{# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+{# EN: The following form renders server errors; browser checks do not replace server validation. #}
 <form method="get" id="catalog-filters" class="catalog-filters" data-catalog-filters>
   <div class="catalog-filter-grid">
     <label class="filter-field">

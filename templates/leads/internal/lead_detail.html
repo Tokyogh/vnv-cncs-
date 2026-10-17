@@ -8,6 +8,8 @@
 {% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'leads_internal:list' %}">Volver</a>{% if request.user.can_manage_leads %}<a class="btn btn-light" href="{% url 'leads_internal:update' lead.pk %}">Editar</a>{% endif %}
   {% if request.user.can_manage_leads and not lead.customer %}
+    {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+    {# EN: The following form renders server errors; browser checks do not replace server validation. #}
     <form method="post" action="{% url 'leads_internal:convert_customer' lead.pk %}">
       {% csrf_token %}<button class="btn btn-secondary">Crear cliente</button>
     </form>
@@ -19,6 +21,8 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+  {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+  {# EN: The following section groups content, empty states, and actions for the current flow. #}
   <section class="metric-grid crm-detail-metrics">
     <article class="metric-card">
       <span>Estado</span><strong class="crm-badge crm-status-{{ lead.status }}">{{ lead.get_status_display }}</strong>

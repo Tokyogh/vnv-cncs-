@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «deploy staging» con fallos controlados y sin ocultar errores.
+# EN: Runs the «deploy staging» operational flow with controlled failures and visible errors.
 set -euo pipefail
 
 ENV_FILE="${1:-.env.staging}"

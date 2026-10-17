@@ -9,6 +9,8 @@
   {% if request.user.can_manage_customers %}<a class="btn btn-primary" href="{% url 'customers_internal:update' customer.pk %}">Editar</a>{% endif %}
 {% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="detail-grid two-columns customer-detail-grid">
   <article class="panel-card customer-summary-card">
     <div class="customer-avatar">{{ customer.display_name|first|upper }}</div>
@@ -39,6 +41,8 @@
     </dl>
     {% if request.user.can_manage_customers %}
       <div class="action-row wrap">
+        {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+        {# EN: The following form renders server errors; browser checks do not replace server validation. #}
         <form method="post" action="{% url 'customers_internal:status_action' customer.pk 'activate' %}">{% csrf_token %}<button class="btn btn-secondary">Activar</button></form>
         <form method="post" action="{% url 'customers_internal:status_action' customer.pk 'archive' %}">{% csrf_token %}<button class="btn btn-danger">Archivar</button></form>
       </div>

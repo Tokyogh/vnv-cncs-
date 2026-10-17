@@ -9,6 +9,8 @@
   {% if request.user.can_manage_quotes and not sale.is_closed %}<a class="btn btn-primary" href="{% url 'sales_internal:update' sale.pk %}">Editar</a>{% endif %}
 {% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="detail-grid two-columns sales-detail-grid">
   <article class="panel-card sales-summary-card">
     <span class="eyebrow">{{ sale.get_kind_display }}</span>
@@ -31,6 +33,8 @@
     {% endif %}
     <div class="action-row wrap sales-action-row">
       {% if request.user.can_manage_reservations and sale.can_be_reserved %}
+        {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+        {# EN: The following form renders server errors; browser checks do not replace server validation. #}
         <form method="post" action="{% url 'sales_internal:action' sale.pk 'reserve' %}" class="mini-action-form">{% csrf_token %}{{ reserve_form.reserved_until }}{{ reserve_form.note }}<button class="btn btn-secondary">Reservar</button></form>
       {% endif %}
       {% if request.user.can_confirm_sales and sale.can_be_confirmed %}

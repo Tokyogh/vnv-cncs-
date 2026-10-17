@@ -73,6 +73,8 @@
     linear-gradient(165deg, var(--media-slot-from) 0%, var(--media-slot-to) 100%);
 }
 
+/* ES: Las reglas de «.vehicle-image-placeholder::before» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.vehicle-image-placeholder::before» rules define visual state and adaptation without changing semantics. */
 .vehicle-image-placeholder::before {
   content: "";
   display: block;

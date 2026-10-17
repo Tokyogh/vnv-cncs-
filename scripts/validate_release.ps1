@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «validate release» con fallos controlados y sin ocultar errores.
+# EN: Runs the «validate release» operational flow with controlled failures and visible errors.
 param(
     [string]$PythonBin = "python",
     [string]$Settings = "config.settings.test",

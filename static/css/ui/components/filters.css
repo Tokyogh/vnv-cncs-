@@ -57,6 +57,8 @@
 }
 
 /* Acciones del filtro alineadas al extremo derecho de la rejilla. */
+/* ES: Las reglas de «.filter-actions» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.filter-actions» rules define visual state and adaptation without changing semantics. */
 .filter-actions {
   display: flex; align-items: center; justify-content: flex-end;
   gap: var(--space-8); min-width: max-content;

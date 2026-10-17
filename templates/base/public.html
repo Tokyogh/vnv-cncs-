@@ -32,6 +32,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg>
         </button>
       </div>
+      {# ES: La navegación siguiente muestra destinos ya autorizados por el contexto de backend. #}
+      {# EN: The following navigation shows destinations already authorized by backend context. #}
       <nav class="public-nav" aria-label="Navegación principal">
         <a href="{% url 'vehicles:catalog' %}"{% if request.resolver_match.namespace == 'vehicles' %} aria-current="page"{% endif %}>Vehículos</a>
         {% if public_modules.parts_catalog %}<a href="{% url 'parts:catalog' %}"{% if request.resolver_match.namespace == 'parts' %} aria-current="page"{% endif %}>Repuestos</a>{% endif %}
@@ -51,6 +53,8 @@
         {% if request.user.is_authenticated %}
           <a class="public-nav-link public-nav-account" href="{% if request.user.can_access_portal %}{% url 'portal:dashboard' %}{% else %}{% url 'accounts:profile' %}{% endif %}">{% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-sm' %}<span>{% if request.user.can_access_portal %}Mi cuenta{% else %}Mi perfil{% endif %}</span></a>
           {% if request.user.can_access_internal_panel %}<a class="btn btn-primary btn-small nav-staff" href="{% url 'dashboard:staff_home' %}">Panel interno</a>{% endif %}
+          {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+          {# EN: The following form renders server errors; browser checks do not replace server validation. #}
           <form action="{% url 'accounts:logout' %}" method="post" class="public-logout-form">{% csrf_token %}<button type="submit">Salir</button></form>
         {% else %}
           <a class="btn btn-primary nav-login" href="{% url 'accounts:login' %}">Ingresar</a>

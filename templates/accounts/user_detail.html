@@ -9,6 +9,8 @@
   <a class="btn btn-secondary" href="{% url 'accounts:user_update' managed_user.pk %}">Editar usuario</a>
 {% endblock %}
 {% block content %}
+{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="detail-grid user-access-summary">
   <article class="panel-card profile-card">
     {% include 'components/avatar.html' with avatar_user=managed_user avatar_size='avatar-profile' avatar_alt='Fotografía de perfil' %}
@@ -20,6 +22,8 @@
       {% if managed_user.is_active %}<span class="state state-ok">Activo</span>{% else %}<span class="state state-danger">Inactivo</span>{% endif %}
       {% if managed_user.is_locked %}<span class="state state-warning">Bloqueado temporalmente</span>{% endif %}
     </div>
+    {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
+    {# EN: The following form renders server errors; browser checks do not replace server validation. #}
     <form method="post" action="{% url 'accounts:user_toggle_active' managed_user.pk %}" class="inline-form">
       {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
       <button class="btn {% if managed_user.is_active %}btn-danger{% else %}btn-primary{% endif %}" {% if managed_user.pk == request.user.pk %}disabled title="No puedes desactivar tu propio usuario"{% endif %}>{% if managed_user.is_active %}Desactivar{% else %}Activar{% endif %}</button>

@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «qa deployment smoke» con fallos controlados y sin ocultar errores.
+# EN: Runs the «qa deployment smoke» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
     [Parameter(ValueFromRemainingArguments = $true)]

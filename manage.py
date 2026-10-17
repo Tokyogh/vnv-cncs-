@@ -1,5 +1,8 @@
 #!/usr/bin/env python
-"""Command-line entry point for local Django administration tasks."""
+"""ES: Punto de entrada de línea de comandos para administrar el proyecto Django.
+
+EN: Command-line entry point for Django project administration.
+"""
 
 import os
 import sys

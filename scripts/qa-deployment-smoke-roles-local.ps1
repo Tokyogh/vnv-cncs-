@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «qa deployment smoke roles local» con fallos controlados y sin ocultar errores.
+# EN: Runs the «qa deployment smoke roles local» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
     [string]$BaseUrl = "http://127.0.0.1:8000",
@@ -8,6 +10,8 @@ param(
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $ProjectRoot
+# ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
+# EN: The following section defines preconditions, limits, and explicit failure propagation.
 
 $RunId = ([guid]::NewGuid().ToString("N")).Substring(0, 12)
 $ContainerManifest = "/tmp/vinova-smoke-roles-$RunId.json"

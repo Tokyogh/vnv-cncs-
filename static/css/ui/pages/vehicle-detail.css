@@ -175,6 +175,8 @@
   list-style: none;
 }
 
+/* ES: Las reglas de «.vehicle-highlight-list li» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.vehicle-highlight-list li» rules define visual state and adaptation without changing semantics. */
 .vehicle-highlight-list li {
   display: grid;
   gap: 2px;

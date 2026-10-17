@@ -1,3 +1,5 @@
+# ES: Ejecuta el flujo operativo «rollback staging» con fallos controlados y sin ocultar errores.
+# EN: Runs the «rollback staging» operational flow with controlled failures and visible errors.
 param(
   [Parameter(Mandatory=$true)][string]$PreviousRelease,
   [string]$EnvFile = ".env.staging",

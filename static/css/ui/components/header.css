@@ -112,6 +112,8 @@
 .public-logout-form button:hover { color: var(--danger); }
 
 /* --- Topbar staff --- */
+/* ES: Las reglas de «.topbar» definen estado visual y adaptación sin alterar semántica. */
+/* EN: The «.topbar» rules define visual state and adaptation without changing semantics. */
 .topbar {
   display: flex;
   justify-content: space-between;

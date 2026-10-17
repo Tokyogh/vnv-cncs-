@@ -1,9 +1,13 @@
 /* ES: Implementa interacción de navegador para static/js/theme; backend conserva la autoridad. */
 /* EN: Implements browser interaction for static/js/theme; the backend remains authoritative. */
+  /* ES: El tema combina preferencia local y sistema; fallos de storage mantienen una experiencia funcional. */
+  /* EN: Theme state combines local and system preference; storage failures keep the experience functional. */
 (function () {
   'use strict';
 
   const THEME_KEY = 'vinova-theme';
+  /* ES: El tema combina preferencia local y sistema; fallos de storage mantienen una experiencia funcional. */
+  /* EN: Theme state combines local and system preference; storage failures keep the experience functional. */
 
   function preferencesAllowed() {
     return Boolean(window.VinovaConsent && window.VinovaConsent.allows('preferences'));

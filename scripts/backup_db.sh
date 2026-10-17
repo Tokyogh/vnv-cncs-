@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ES: Ejecuta el flujo operativo «backup db» con fallos controlados y sin ocultar errores.
+# EN: Runs the «backup db» operational flow with controlled failures and visible errors.
 set -euo pipefail
 
 # Backup PostgreSQL manual desde el contenedor de base de datos.
