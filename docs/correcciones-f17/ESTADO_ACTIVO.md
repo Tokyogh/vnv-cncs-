@@ -6,7 +6,7 @@ Base: `fd51251b`
 
 ## Bloque actual
 
-F17.10 — Mapas funcionales con evidencia visual real y trazabilidad técnica.
+F17.11 — Documentación afectada y guía beta específica de las correcciones F17.
 
 ## Avances
 
@@ -21,10 +21,13 @@ F17.10 — Mapas funcionales con evidencia visual real y trazabilidad técnica.
 - F17.7: gestión de multimedia, destacados y especificaciones; identidad técnica protegida con motivo, auditoría y estados comerciales.
 - F17.8: gestión de artículos bajo `help.manage`, con vista previa, publicación, historial, restauración, escape y auditoría.
 - F17.9: drawers público/portal corregidos, topbar Staff contenida y navegación responsive verificada en Chromium.
+- F17.10: 15 mapas funcionales generados desde rutas reales con Chromium, datos sintéticos, leyendas numeradas y trazabilidad de modelos, campos, selectores, servicios, permisos y estados vacíos.
+- La evidencia cartográfica ejercitó la sede sintética de Quito y el proveedor configurado sin publicar su clave.
+- El recorrido visual detectó y corrigió dos tablas de administración vehicular que no usaban el contenedor responsive existente.
 
 ## Pendientes
 
-- Ejecutar F17.10–F17.12 por bloques probados y con commits independientes.
+- Ejecutar F17.11–F17.12 por bloques probados y con commits independientes.
 
 ## Bloqueos
 
@@ -39,14 +42,16 @@ F17.10 — Mapas funcionales con evidencia visual real y trazabilidad técnica.
 - Responsive público/accesibilidad: 19 escenarios completados; portal focal: 1 aprobada.
 - Django check, Ruff y compileall: aprobados.
 - JavaScript: 7 archivos con sintaxis válida; migraciones sin drift.
+- Mapas funcionales: escenario aislado Docker/Chromium, 1 aprobado, 0 fallos; 15 capturas verificadas.
 
 ## Commits
 
 - `ac5ff352`: validación de contacto y solicitudes comerciales.
 - `7ad5c474`: canje y administración ampliada de vehículos.
 - `d6c604a2`: gestión versionada de ayuda contextual.
-- Cuarto commit F17 pendiente de crear tras revisar el índice.
+- `151eb2e4`: navegación responsive pública, portal y Staff.
+- Quinto commit F17 pendiente de crear tras revisar el índice de mapas.
 
 ## Próxima acción exacta
 
-Generar capturas Chromium controladas y documentación trazable de pantallas, datos, servicios, permisos y estados vacíos.
+Actualizar documentación operativa y guía beta F17 sin atribuir resultados humanos aún no ejecutados.

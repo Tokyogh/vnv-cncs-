@@ -34,6 +34,7 @@ SCENARIOS = {
     "roles": ("tests/e2e/test_09_roles.py", "Roles y permisos"),
     "accessibility": ("tests/e2e/test_10_accessibility.py", "Responsive y accesibilidad"),
     "portal": ("tests/e2e/test_11_portal.py", "Portal del cliente"),
+    "maps": ("tests/e2e/test_12_functional_maps.py", "Mapas funcionales"),
 }
 
 LEGACY_ALIASES = {
@@ -48,6 +49,7 @@ LEGACY_ALIASES = {
     "test_09": "roles",
     "test_10": "accessibility",
     "test_11": "portal",
+    "test_12": "maps",
 }
 
 MODULE_BY_TEST_PREFIX = {
@@ -62,6 +64,7 @@ MODULE_BY_TEST_PREFIX = {
     "test_08": SCENARIOS["security"][1],
     "test_09": SCENARIOS["roles"][1],
     "test_10": SCENARIOS["accessibility"][1],
+    "test_12": SCENARIOS["maps"][1],
 }
 
 
@@ -217,7 +220,7 @@ def normalize_scenarios(positional: list[str], legacy_value: str) -> list[str]:
 
 def build_parser() -> SafeArgumentParser:
     parser = SafeArgumentParser(description="Ejecuta recorridos E2E aislados de Vinova Pro.")
-    parser.add_argument("scenarios", nargs="*", help="Nombres cerrados: public, auth, ..., accessibility o all")
+    parser.add_argument("scenarios", nargs="*", help="Nombres cerrados: public, auth, ..., accessibility, maps o all")
     parser.add_argument("--browsers", default="chromium", help="chromium, firefox, webkit o lista por comas")
     parser.add_argument("--output", default="run/qa/e2e")
     parser.add_argument("--record-video", action="store_true")
