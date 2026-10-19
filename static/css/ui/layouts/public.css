@@ -42,6 +42,11 @@
 [data-theme="dark"] .public-footer { background: var(--navy-2); }
 
 .user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: 220px;
   padding: var(--space-8) var(--space-12);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -50,3 +55,5 @@
   font-size: var(--fs-14);
   font-weight: var(--fw-semibold);
 }
+
+.user-pill > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

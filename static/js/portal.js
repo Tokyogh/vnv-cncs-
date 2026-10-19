@@ -11,12 +11,17 @@
   const openButton = document.querySelector("[data-portal-sidebar-open]");
   const closeButtons = document.querySelectorAll("[data-portal-sidebar-close]");
   const sidebar = document.querySelector("#portal-sidebar");
+  const sidebarMedia = window.matchMedia("(max-width: 980px)");
 
-  const setOpen = (open) => {
-    body.classList.toggle("portal-sidebar-open", open);
-    openButton?.setAttribute("aria-expanded", String(open));
-    if (open) sidebar?.querySelector("a")?.focus();
-    else openButton?.focus();
+  const setOpen = (open, restoreFocus = true) => {
+    const drawerMode = sidebarMedia.matches;
+    const effectiveOpen = drawerMode && open;
+    body.classList.toggle("portal-sidebar-open", effectiveOpen);
+    openButton?.setAttribute("aria-expanded", String(effectiveOpen));
+    if (drawerMode) sidebar?.setAttribute("aria-hidden", String(!effectiveOpen));
+    else sidebar?.removeAttribute("aria-hidden");
+    if (effectiveOpen) sidebar?.querySelector("a")?.focus();
+    else if (restoreFocus) openButton?.focus();
   };
 
   openButton?.addEventListener("click", () => setOpen(true));
@@ -24,6 +29,8 @@
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && body.classList.contains("portal-sidebar-open")) setOpen(false);
   });
+  sidebarMedia.addEventListener("change", () => setOpen(false, false));
+  setOpen(false, false);
 
   const active = sidebar?.querySelector("[aria-current='page']");
   active?.scrollIntoView({block: "nearest"});

@@ -315,16 +315,18 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
         assert menu.evaluate("element => element === document.activeElement")
 
     def test_12_public_mobile_navigation_drawer(self):
-        self.page.set_viewport_size({"width": 390, "height": 844})
-        self.page.goto(f"{self.live_server_url}/")
-        menu = self.page.get_by_role("button", name="Menú", exact=True)
-        drawer = self.page.locator("#public-nav-drawer")
+        for viewport in ({"width": 390, "height": 844}, {"width": 1024, "height": 768}):
+            self.page.set_viewport_size(viewport)
+            self.page.goto(f"{self.live_server_url}/")
+            menu = self.page.get_by_role("button", name="Menú", exact=True)
+            drawer = self.page.locator("#public-nav-drawer")
 
-        assert drawer.get_attribute("aria-hidden") == "true"
-        menu.click()
-        assert drawer.get_attribute("aria-hidden") == "false"
-        assert drawer.get_by_role("link", name="Vehículos", exact=True).is_visible()
-        self.page.keyboard.press("Escape")
-        assert drawer.get_attribute("aria-hidden") == "true"
-        assert menu.evaluate("element => element === document.activeElement")
-        assert_no_document_overflow(self.page, "/", {"width": 390, "height": 844})
+            assert menu.is_visible()
+            assert drawer.get_attribute("aria-hidden") == "true"
+            menu.click()
+            assert drawer.get_attribute("aria-hidden") == "false"
+            assert drawer.get_by_role("link", name="Vehículos", exact=True).is_visible()
+            self.page.keyboard.press("Escape")
+            assert drawer.get_attribute("aria-hidden") == "true"
+            assert menu.evaluate("element => element === document.activeElement")
+            assert_no_document_overflow(self.page, "/", viewport)

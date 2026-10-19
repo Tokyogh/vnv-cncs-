@@ -12,6 +12,43 @@
   .catalog-filter-grid .filter-field-search { grid-column: 1 / -1; }
 }
 
+/* ES: La navegación pública pasa a drawer antes de que enlaces y acciones colisionen. */
+/* EN: Public navigation becomes a drawer before links and actions collide. */
+@media (max-width: 1180px) {
+  .public-header { flex-direction: row; min-height: var(--header-h); padding-block: 8px; }
+  .public-menu-toggle { display: inline-flex; margin-left: auto; }
+  .public-nav-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 110;
+    display: flex;
+    flex-direction: column;
+    width: min(340px, calc(100vw - 40px));
+    height: 100dvh;
+    padding: 18px;
+    overflow-y: auto;
+    border-left: 1px solid var(--border);
+    visibility: hidden;
+    opacity: 0;
+    background: var(--surface);
+    box-shadow: -18px 0 48px rgba(5, 14, 25, .28);
+    pointer-events: none;
+    transition: opacity var(--t), visibility var(--t);
+  }
+  .public-nav-drawer.is-open { visibility: visible; opacity: 1; pointer-events: auto; }
+  .drawer-overlay[data-drawer-overlay="public-nav-drawer"].is-active { display: block; }
+  .public-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .public-drawer-close { display: inline-flex; }
+  .public-nav { display: grid; align-items: stretch; justify-content: stretch; gap: 4px; margin: 18px 0; }
+  .public-nav a { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; font-size: .95rem; }
+  .public-nav-actions { display: grid; align-items: stretch; justify-content: stretch; gap: 10px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--border); }
+  .public-nav-actions .theme-toggle { justify-self: start; }
+  .public-nav-actions .nav-login,
+  .public-nav-actions .nav-staff,
+  .public-nav-actions .public-nav-link,
+  .public-logout-form button { width: 100%; justify-content: center; text-align: center; }
+}
+
 @media (max-width: 1050px) {
   .help-card-grid { grid-template-columns: repeat(2, 1fr); }
   .help-article-layout { grid-template-columns: 1fr; }
@@ -116,6 +153,15 @@
   .help-card-grid, .help-checklist-grid, .help-category-stack { grid-template-columns: 1fr; }
   .crm-actions-grid, .audit-action-grid { grid-template-columns: repeat(2, 1fr); }
   .qa-action-grid { grid-template-columns: 1fr; }
+}
+
+/* ES: Limita identidades y acciones Staff para conservar el ancho del documento. */
+/* EN: Constrains Staff identities and actions to preserve document width. */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .topbar { align-items: flex-start; }
+  .topbar-heading { flex: 0 1 240px; }
+  .topbar-actions { min-width: 0; max-width: calc(100% - 220px); }
+  .topbar-actions .user-pill { max-width: 180px; }
 }
 
 /* ES: Las reglas de «@media (max-width:1100px)» definen estado visual y adaptación sin alterar semántica. */

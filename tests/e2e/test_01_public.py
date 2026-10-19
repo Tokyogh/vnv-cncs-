@@ -406,6 +406,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.locator("select[name='request_type']").select_option(Lead.RequestType.INFORMATION)
         self.page.locator("input[name='full_name']").fill("Cliente Público QA")
         self.page.locator("input[name='email']").fill("publico.qa@example.com")
+        self.page.locator("select[name='preferred_contact_method']").select_option("email")
         consent = self.page.locator("input[name='consent_data_processing']")
         if consent.count():
             consent.check()

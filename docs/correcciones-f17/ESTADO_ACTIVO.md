@@ -1,12 +1,12 @@
 # F17 — Estado activo
 
-Fecha: 2026-10-18
+Fecha: 2026-10-19
 Rama: `integration/lite-pro`
 Base: `fd51251b`
 
 ## Bloque actual
 
-F17.9 — Corrección responsive de la navegación pública, Staff y portal cliente.
+F17.10 — Mapas funcionales con evidencia visual real y trazabilidad técnica.
 
 ## Avances
 
@@ -20,10 +20,11 @@ F17.9 — Corrección responsive de la navegación pública, Staff y portal clie
 - F17.6: canje sin kilometraje del cliente; kilometraje técnico desconocido representado como `NULL`.
 - F17.7: gestión de multimedia, destacados y especificaciones; identidad técnica protegida con motivo, auditoría y estados comerciales.
 - F17.8: gestión de artículos bajo `help.manage`, con vista previa, publicación, historial, restauración, escape y auditoría.
+- F17.9: drawers público/portal corregidos, topbar Staff contenida y navegación responsive verificada en Chromium.
 
 ## Pendientes
 
-- Ejecutar F17.9–F17.12 por bloques probados y con commits independientes.
+- Ejecutar F17.10–F17.12 por bloques probados y con commits independientes.
 
 ## Bloqueos
 
@@ -35,6 +36,7 @@ F17.9 — Corrección responsive de la navegación pública, Staff y portal clie
 - Regresión de cuentas, clientes, leads, privacidad y portal: 201 aprobadas, 5 omitidas.
 - F17 vehículos focal: 58 aprobadas, 1 omitida; vehículos+portal: 113 aprobadas, 3 omitidas.
 - Centro de ayuda: 16 aprobadas.
+- Responsive público/accesibilidad: 19 escenarios completados; portal focal: 1 aprobada.
 - Django check, Ruff y compileall: aprobados.
 - JavaScript: 7 archivos con sintaxis válida; migraciones sin drift.
 
@@ -42,8 +44,9 @@ F17.9 — Corrección responsive de la navegación pública, Staff y portal clie
 
 - `ac5ff352`: validación de contacto y solicitudes comerciales.
 - `7ad5c474`: canje y administración ampliada de vehículos.
-- Tercer commit F17 pendiente de crear tras revisar el índice.
+- `d6c604a2`: gestión versionada de ayuda contextual.
+- Cuarto commit F17 pendiente de crear tras revisar el índice.
 
 ## Próxima acción exacta
 
-Corregir los estados responsive de navegación y demostrarlos con pruebas de viewport y capturas controladas.
+Generar capturas Chromium controladas y documentación trazable de pantallas, datos, servicios, permisos y estados vacíos.

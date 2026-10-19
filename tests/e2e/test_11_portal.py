@@ -108,6 +108,22 @@ class TestClientPortal(VinovaE2EBase):
                 assert_controls_are_labeled(self.page, route)
 
         self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="load")
+        self.page.set_viewport_size({"width": 768, "height": 1024})
+        self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="load")
+        portal_menu = self.page.get_by_role("button", name="Abrir menú")
+        assert portal_menu.is_visible()
+        assert self.page.locator("#portal-sidebar").get_attribute("aria-hidden") == "true"
+        portal_menu.click()
+        assert portal_menu.get_attribute("aria-expanded") == "true"
+        assert self.page.locator("#portal-sidebar").get_attribute("aria-hidden") == "false"
+        self.page.keyboard.press("Escape")
+        assert portal_menu.get_attribute("aria-expanded") == "false"
+        assert portal_menu.evaluate("element => element === document.activeElement")
+
+        self.page.set_viewport_size({"width": 1440, "height": 900})
+        self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="load")
+        assert not portal_menu.is_visible()
+        assert self.page.locator("#portal-sidebar").get_attribute("aria-hidden") is None
         assert self.page.get_by_role("heading", name="Actividad reciente").is_visible()
         assert self.page.get_by_text("Bienvenida al portal", exact=True).is_visible()
         contrast_results = self.page.evaluate(
@@ -165,6 +181,7 @@ class TestClientPortal(VinovaE2EBase):
 
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="networkidle")
+        self.page.get_by_role("button", name="Abrir menú").click()
         self.page.locator(".portal-sidebar-brand > a").focus()
         self.page.locator(".portal-sidebar-brand > a").press("Enter")
         self.page.wait_for_url(f"{self.live_server_url}/")

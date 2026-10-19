@@ -169,6 +169,11 @@ def update_vehicle(*, actor, vehicle: Vehicle, form) -> Vehicle:
 
 @transaction.atomic
 def update_vehicle_from_data(*, actor, vehicle: Vehicle, validated_data: dict) -> Vehicle:
+    """ES: Actualiza un vehículo con bloqueo, permisos y trazabilidad de su identidad técnica.
+
+    EN: Updates a vehicle with locking, permissions, and technical identity traceability.
+    """
+
     vehicle = _locked_vehicle(vehicle)
     before = _vehicle_snapshot(vehicle)
     previous_status = vehicle.status

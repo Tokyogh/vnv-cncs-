@@ -39,6 +39,11 @@ MAX_COMMERCIAL_BUDGET = Decimal("9999999999.99")
 
 
 class PublicLeadForm(forms.ModelForm):
+    """ES: Valida una solicitud comercial pública y su canal de respuesta elegido.
+
+    EN: Validates a public commercial request and its selected response channel.
+    """
+
     website = forms.CharField(required=False, widget=forms.HiddenInput(), label="No completar")
     consent_data_processing = forms.BooleanField(
         required=True,
@@ -89,6 +94,11 @@ class PublicLeadForm(forms.ModelForm):
         return ""
 
     def clean(self):
+        """ES: Exige un contacto coherente y fechas futuras sin inventar reglas comerciales.
+
+        EN: Requires coherent contact data and future dates without inventing business rules.
+        """
+
         cleaned = super().clean()
         if not (cleaned.get("email") or cleaned.get("phone") or cleaned.get("whatsapp")):
             self.add_error("phone", "Registra al menos teléfono, WhatsApp o correo.")
