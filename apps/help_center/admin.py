@@ -10,6 +10,7 @@ from django.contrib import admin
 
 from apps.help_center.models import (
     HelpArticle,
+    HelpArticleVersion,
     HelpCategory,
     HelpChecklist,
     HelpChecklistItem,
@@ -37,6 +38,23 @@ class HelpArticleAdmin(admin.ModelAdmin):
     list_filter = ("article_type", "category", "is_featured", "is_published")
     search_fields = ("title", "summary", "content", "keywords")
     prepopulated_fields = {"slug": ("title",)}
+
+
+@admin.register(HelpArticleVersion)
+class HelpArticleVersionAdmin(admin.ModelAdmin):
+    list_display = ("article", "version", "is_published", "created_by", "created_at")
+    list_filter = ("is_published", "article_type", "category")
+    search_fields = ("article__title", "title", "change_note")
+    readonly_fields = [field.name for field in HelpArticleVersion._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(HelpChecklist)

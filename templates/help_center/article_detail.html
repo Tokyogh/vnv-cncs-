@@ -7,6 +7,7 @@
 {% block topbar_actions %}
 <a class="btn btn-light" href="{% url 'help_center:home' %}">Centro de ayuda</a>
 <a class="btn btn-secondary" href="{% url 'help_center:article_print' article.slug %}" target="_blank" rel="noopener">Vista imprimible</a>
+{% if request.user.can_manage_help %}<a class="btn btn-primary" href="{% url 'help_center:manage_edit' article.pk %}">Editar artículo</a>{% endif %}
 {% endblock %}
 {% block content %}
 <div class="help-article-layout">

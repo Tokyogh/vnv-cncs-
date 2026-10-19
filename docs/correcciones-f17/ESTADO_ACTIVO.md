@@ -6,7 +6,7 @@ Base: `fd51251b`
 
 ## Bloque actual
 
-F17.8 — Gestión editable, versionada y autorizada de ayuda contextual.
+F17.9 — Corrección responsive de la navegación pública, Staff y portal cliente.
 
 ## Avances
 
@@ -19,10 +19,11 @@ F17.8 — Gestión editable, versionada y autorizada de ayuda contextual.
 - F17.5: UI y backend alineados al emisor real `VNV-XXXX-XXXX-XXXX-XXXX`.
 - F17.6: canje sin kilometraje del cliente; kilometraje técnico desconocido representado como `NULL`.
 - F17.7: gestión de multimedia, destacados y especificaciones; identidad técnica protegida con motivo, auditoría y estados comerciales.
+- F17.8: gestión de artículos bajo `help.manage`, con vista previa, publicación, historial, restauración, escape y auditoría.
 
 ## Pendientes
 
-- Ejecutar F17.8–F17.12 por bloques probados y con commits independientes.
+- Ejecutar F17.9–F17.12 por bloques probados y con commits independientes.
 
 ## Bloqueos
 
@@ -33,14 +34,16 @@ F17.8 — Gestión editable, versionada y autorizada de ayuda contextual.
 - F17 contacto/solicitudes: 10 aprobadas.
 - Regresión de cuentas, clientes, leads, privacidad y portal: 201 aprobadas, 5 omitidas.
 - F17 vehículos focal: 58 aprobadas, 1 omitida; vehículos+portal: 113 aprobadas, 3 omitidas.
+- Centro de ayuda: 16 aprobadas.
 - Django check, Ruff y compileall: aprobados.
 - JavaScript: 7 archivos con sintaxis válida; migraciones sin drift.
 
 ## Commits
 
 - `ac5ff352`: validación de contacto y solicitudes comerciales.
-- Segundo commit F17 pendiente de crear tras revisar el índice.
+- `7ad5c474`: canje y administración ampliada de vehículos.
+- Tercer commit F17 pendiente de crear tras revisar el índice.
 
 ## Próxima acción exacta
 
-Implementar CRUD, publicación, historial y restauración de artículos de ayuda bajo `help.manage`, con sanitización y auditoría.
+Corregir los estados responsive de navegación y demostrarlos con pruebas de viewport y capturas controladas.

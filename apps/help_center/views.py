@@ -12,21 +12,28 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
-from django.views.generic import TemplateView
+from django.views.generic import ListView, TemplateView
 
-from apps.help_center.forms import HelpSearchForm
-from apps.help_center.models import HelpChecklistItem
+from apps.help_center.forms import HelpArticleForm, HelpSearchForm
+from apps.help_center.models import HelpArticle, HelpArticleVersion, HelpChecklistItem
 from apps.help_center.selectors import (
     checklist_progress,
     resource_visible_to_user,
     visible_articles_for_user,
     visible_checklists_for_user,
 )
-from apps.help_center.services import set_training_mode, toggle_checklist_item
+from apps.help_center.services import (
+    create_help_article,
+    restore_help_article_version,
+    set_help_article_publication,
+    set_training_mode,
+    toggle_checklist_item,
+    update_help_article,
+)
 
 
 class HelpAccessMixin(LoginRequiredMixin):
@@ -35,6 +42,20 @@ class HelpAccessMixin(LoginRequiredMixin):
             return self.handle_no_permission()
         if not request.user.can_view_help:
             raise PermissionDenied("No tienes acceso al centro de ayuda.")
+        return super().dispatch(request, *args, **kwargs)
+
+
+class HelpManageMixin(LoginRequiredMixin):
+    """ES: Exige `help.manage`; ser Staff por sí solo no concede acceso.
+
+    EN: Requires `help.manage`; Staff status alone never grants access.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not request.user.can_manage_help:
+            raise PermissionDenied("No tienes permiso para gestionar contenido de ayuda.")
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -150,3 +171,101 @@ class ToggleTrainingModeView(HelpAccessMixin, View):
         ):
             next_url = reverse("help_center:home")
         return redirect(next_url)
+
+
+class HelpArticleManageListView(HelpManageMixin, ListView):
+    template_name = "help_center/manage/article_list.html"
+    context_object_name = "articles"
+    paginate_by = 30
+
+    def get_queryset(self):
+        return HelpArticle.objects.select_related("category", "updated_by").order_by(
+            "category__order", "order", "title"
+        )
+
+
+class HelpArticleManageFormView(HelpManageMixin, View):
+    template_name = "help_center/manage/article_form.html"
+
+    def get_article(self):
+        pk = self.kwargs.get("pk")
+        return get_object_or_404(HelpArticle, pk=pk) if pk else None
+
+    def render_form(self, request, form, article):
+        return render(
+            request,
+            self.template_name,
+            {
+                "form": form,
+                "article": article,
+                "page_heading": "Editar artículo" if article else "Crear artículo",
+            },
+        )
+
+    def get(self, request, pk=None):
+        article = self.get_article()
+        return self.render_form(request, HelpArticleForm(instance=article), article)
+
+    def post(self, request, pk=None):
+        article = self.get_article()
+        form = HelpArticleForm(request.POST, instance=article)
+        if form.is_valid():
+            if article:
+                article = update_help_article(actor=request.user, article=article, form=form)
+            else:
+                article = create_help_article(actor=request.user, form=form)
+            messages.success(request, "Artículo y versión guardados correctamente.")
+            return redirect("help_center:manage_preview", pk=article.pk)
+        return self.render_form(request, form, article)
+
+
+class HelpArticleManagePreviewView(HelpManageMixin, TemplateView):
+    template_name = "help_center/manage/article_preview.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["article"] = get_object_or_404(
+            HelpArticle.objects.select_related("category", "updated_by"), pk=self.kwargs["pk"]
+        )
+        return context
+
+
+class HelpArticlePublicationView(HelpManageMixin, View):
+    def post(self, request, pk, action):
+        article = get_object_or_404(HelpArticle, pk=pk)
+        if action not in {"publish", "unpublish"}:
+            raise Http404("Acción de publicación no encontrada.")
+        set_help_article_publication(
+            actor=request.user,
+            article=article,
+            published=action == "publish",
+        )
+        messages.success(request, "Estado de publicación actualizado.")
+        return redirect("help_center:manage_preview", pk=article.pk)
+
+
+class HelpArticleHistoryView(HelpManageMixin, ListView):
+    template_name = "help_center/manage/article_history.html"
+    context_object_name = "versions"
+    paginate_by = 30
+
+    def dispatch(self, request, *args, **kwargs):
+        self.article = get_object_or_404(HelpArticle, pk=kwargs["pk"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return self.article.versions.select_related("created_by", "category")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["article"] = self.article
+        return context
+
+
+class HelpArticleRestoreView(HelpManageMixin, View):
+    def post(self, request, pk, version_pk):
+        article = get_object_or_404(HelpArticle, pk=pk)
+        version = get_object_or_404(HelpArticleVersion, pk=version_pk, article=article)
+        restore_help_article_version(actor=request.user, article=article, version=version)
+        messages.success(request, f"Versión {version.version} restaurada como una versión nueva.")
+        return redirect("help_center:manage_history", pk=article.pk)

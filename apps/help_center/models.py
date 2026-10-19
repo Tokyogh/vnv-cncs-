@@ -78,6 +78,49 @@ class HelpArticle(TimeStampedModel):
         return self.title
 
 
+class HelpArticleVersion(TimeStampedModel):
+    """ES: Instantánea inmutable de una versión publicada o editada.
+
+    EN: Immutable snapshot of an edited or published article version.
+    """
+
+    article = models.ForeignKey(HelpArticle, on_delete=models.CASCADE, related_name="versions")
+    version = models.PositiveIntegerField()
+    title = models.CharField(max_length=180)
+    slug = models.SlugField(max_length=180)
+    summary = models.TextField(blank=True)
+    content = models.TextField()
+    article_type = models.CharField(max_length=20, choices=HelpArticle.ArticleType.choices)
+    category = models.ForeignKey(HelpCategory, on_delete=models.PROTECT, related_name="article_versions")
+    route_name = models.CharField(max_length=180, blank=True)
+    permission_code = models.CharField(max_length=120, blank=True)
+    role_codes = models.JSONField(default=list, blank=True)
+    keywords = models.CharField(max_length=500, blank=True)
+    estimated_minutes = models.PositiveSmallIntegerField(default=5)
+    order = models.PositiveSmallIntegerField(default=50)
+    is_featured = models.BooleanField(default=False)
+    is_published = models.BooleanField(default=False)
+    change_note = models.CharField(max_length=220, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="help_article_versions_created",
+    )
+
+    class Meta:
+        ordering = ["-version"]
+        constraints = [
+            models.UniqueConstraint(fields=["article", "version"], name="unique_help_article_version"),
+        ]
+        verbose_name = "Versión de artículo de ayuda"
+        verbose_name_plural = "Versiones de artículos de ayuda"
+
+    def __str__(self):
+        return f"{self.article} · v{self.version}"
+
+
 class HelpChecklist(TimeStampedModel):
     title = models.CharField(max_length=180)
     slug = models.SlugField(max_length=180, unique=True)
