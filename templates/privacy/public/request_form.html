@@ -11,7 +11,7 @@
       <form method="post" class="form-grid lead-public-form">
         {% csrf_token %}
         {% for field in form %}
-          {% if not field.is_hidden %}<label class="form-field"><span>{% if field.name == 'privacy_acknowledgement' %}Confirmo que los datos son míos y acepto ser contactado para verificar mi identidad. He leí la <a href="{% url 'privacy_public:privacy_policy' %}" target="_blank" rel="noopener">política de privacidad</a>.{% else %}{{ field.label }}{% endif %}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% else %}{{ field }}{% endif %}
+          {% if not field.is_hidden %}<label class="form-field"><span>{% if field.name == 'privacy_acknowledgement' %}Confirmo que los datos son míos y acepto ser contactado para verificar mi identidad. He leído la <a href="{% url 'privacy_public:privacy_policy' %}" target="_blank" rel="noopener">política de privacidad</a>.{% else %}{{ field.label }}{% if field.field.required %} <b aria-hidden="true">*</b><span class="sr-only"> (obligatorio)</span>{% endif %}{% endif %}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% else %}{{ field }}{% endif %}
         {% endfor %}
         <div class="form-actions span-2">
           <button class="btn btn-primary">Enviar solicitud</button>

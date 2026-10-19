@@ -10,6 +10,11 @@ from django import forms
 from django.utils import timezone
 
 from apps.accounts.scopes import accessible_users_queryset, scope_queryset_to_user_branches
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 from apps.customers.models import Customer
 from apps.privacy.models import DataSubjectRequest, RetentionPolicy
 
@@ -55,6 +60,10 @@ class PublicDataSubjectRequestForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["requester_name"].validators.append(validate_human_name)
+        self.fields["requester_phone"].validators.append(validate_phone_number)
+        self.fields["requester_phone"].widget.attrs.update({"autocomplete": "tel", "inputmode": "tel"})
+        self.fields["description"].validators.append(validate_no_unsafe_control_characters)
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
@@ -89,6 +98,11 @@ class InternalDataSubjectRequestForm(forms.ModelForm):
 
     def __init__(self, *args, user=None, permission_code="privacy.manage", **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["requester_name"].validators.append(validate_human_name)
+        self.fields["requester_phone"].validators.append(validate_phone_number)
+        self.fields["requester_phone"].widget.attrs.update({"autocomplete": "tel", "inputmode": "tel"})
+        for name in ("description", "resolution", "legal_hold_reason"):
+            self.fields[name].validators.append(validate_no_unsafe_control_characters)
         self.fields["customer"].queryset = scope_queryset_to_user_branches(
             Customer.objects.filter(is_deleted=False),
             user=user,

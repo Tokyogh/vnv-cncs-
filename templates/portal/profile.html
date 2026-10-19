@@ -30,11 +30,11 @@
   </article>
 </section>
 <section class="panel-card portal-profile-form">
-  <div class="panel-header"><div><h2>Datos de contacto</h2><p>Estos datos ayudan a coordinar atención comercial y postventa.</p></div></div>
+  <div class="panel-header"><div><h2>Datos de contacto</h2><p>Estos datos ayudan a coordinar atención comercial y postventa. Solo el dato correspondiente al canal preferido es obligatorio.</p></div></div>
   <form method="post" class="form-grid" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
-    {% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}
+    {% for field in form %}<label class="form-field"><span>{{ field.label }}{% if field.field.required %} <b aria-hidden="true">*</b><span class="sr-only"> (obligatorio)</span>{% endif %}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}
     <div class="form-actions"><button class="btn btn-primary">Guardar cambios</button></div>
   </form>
 </section>

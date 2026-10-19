@@ -8,6 +8,11 @@ Server-side forms and input validation for the portal domain.
 
 from django import forms
 
+from apps.common.validators import (
+    validate_human_name,
+    validate_no_unsafe_control_characters,
+    validate_phone_number,
+)
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
 from apps.invoices.models import InvoiceRecord
@@ -16,12 +21,37 @@ from apps.post_sales.models import ServiceOrder
 
 
 class PortalCustomerProfileForm(forms.Form):
-    phone = forms.CharField(label="Teléfono", max_length=30, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel"}))
-    whatsapp = forms.CharField(label="WhatsApp", max_length=30, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel"}))
+    """ES: Valida el contacto editable sin volver obligatorio todo el perfil.
+
+    EN: Validates editable contact data without making the entire profile mandatory.
+    """
+
+    phone = forms.CharField(label="Teléfono", max_length=30, required=False, validators=[validate_phone_number], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel", "inputmode": "tel"}))
+    whatsapp = forms.CharField(label="WhatsApp", max_length=30, required=False, validators=[validate_phone_number], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel", "inputmode": "tel"}))
     address = forms.CharField(label="Dirección", max_length=220, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "street-address"}))
     city = forms.CharField(label="Ciudad", max_length=90, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "address-level2"}))
     province = forms.CharField(label="Provincia", max_length=90, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "address-level1"}))
     preferred_contact_method = forms.ChoiceField(label="Canal de contacto preferido", choices=Customer.ContactMethod.choices, widget=forms.Select(attrs={"class": "form-control"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["address"].validators.append(validate_no_unsafe_control_characters)
+        for name in ("city", "province"):
+            self.fields[name].validators.append(validate_human_name)
+
+    def clean(self):
+        """ES: Exige solo el dato correspondiente al canal elegido.
+
+        EN: Requires only the data associated with the selected channel.
+        """
+
+        cleaned = super().clean()
+        preferred = cleaned.get("preferred_contact_method")
+        if preferred == Customer.ContactMethod.PHONE and not cleaned.get("phone"):
+            self.add_error("phone", "Registra un teléfono para usarlo como canal preferido.")
+        elif preferred == Customer.ContactMethod.WHATSAPP and not cleaned.get("whatsapp"):
+            self.add_error("whatsapp", "Registra un número de WhatsApp para usarlo como canal preferido.")
+        return cleaned
 
 
 class PortalVehicleSearchForm(forms.Form):

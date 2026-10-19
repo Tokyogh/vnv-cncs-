@@ -8,6 +8,8 @@ Server-side forms and input validation for the leads domain.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django import forms
 from django.utils import timezone
 
@@ -33,6 +35,7 @@ from apps.vehicles.models import Vehicle
 LEAD_VIEW_PERMISSION_CODES = ("leads.view",)
 LEAD_MANAGE_PERMISSION_CODES = ("leads.manage",)
 LEAD_ASSIGN_PERMISSION_CODES = ("leads.assign",)
+MAX_COMMERCIAL_BUDGET = Decimal("9999999999.99")
 
 
 class PublicLeadForm(forms.ModelForm):
@@ -73,6 +76,9 @@ class PublicLeadForm(forms.ModelForm):
         self.fields["message"].validators.append(validate_no_unsafe_control_characters)
         for name in ("budget_min", "budget_max"):
             self.fields[name].min_value = 0
+            self.fields[name].max_value = MAX_COMMERCIAL_BUDGET
+            self.fields[name].widget.attrs.update({"min": "0", "max": str(MAX_COMMERCIAL_BUDGET), "step": "0.01", "inputmode": "decimal"})
+            self.fields[name].help_text = "Valor referencial opcional en USD; usa solo números y hasta dos decimales."
         self.fields["preferred_contact_method"].widget = forms.Select(choices=[("whatsapp", "WhatsApp"), ("phone", "Teléfono"), ("email", "Correo")])
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
@@ -86,6 +92,13 @@ class PublicLeadForm(forms.ModelForm):
         cleaned = super().clean()
         if not (cleaned.get("email") or cleaned.get("phone") or cleaned.get("whatsapp")):
             self.add_error("phone", "Registra al menos teléfono, WhatsApp o correo.")
+        preferred = cleaned.get("preferred_contact_method")
+        if preferred == "phone" and not cleaned.get("phone"):
+            self.add_error("phone", "Registra un teléfono para usarlo como canal preferido.")
+        elif preferred == "whatsapp" and not cleaned.get("whatsapp"):
+            self.add_error("whatsapp", "Registra un número de WhatsApp para usarlo como canal preferido.")
+        elif preferred == "email" and not cleaned.get("email"):
+            self.add_error("email", "Registra un correo para usarlo como canal preferido.")
         expected = cleaned.get("expected_purchase_date")
         if expected and expected < timezone.localdate():
             self.add_error("expected_purchase_date", "La fecha estimada no puede estar en el pasado.")
@@ -168,6 +181,8 @@ class InternalLeadForm(forms.ModelForm):
             self.fields[name].validators.append(validate_no_unsafe_control_characters)
         for name in ("budget_min", "budget_max"):
             self.fields[name].min_value = 0
+            self.fields[name].max_value = MAX_COMMERCIAL_BUDGET
+            self.fields[name].widget.attrs.update({"min": "0", "max": str(MAX_COMMERCIAL_BUDGET), "step": "0.01", "inputmode": "decimal"})
         self.fields["preferred_contact_method"].widget = forms.Select(choices=[("whatsapp", "WhatsApp"), ("phone", "Teléfono"), ("email", "Correo")])
         self.fields["customer"].queryset = accessible_customer_queryset(
             user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
