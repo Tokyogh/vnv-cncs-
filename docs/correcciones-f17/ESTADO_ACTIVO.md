@@ -6,7 +6,7 @@ Base: `fd51251b`
 
 ## Bloque actual
 
-F17.12 — Regresión completa, revisión de seguridad y cierre trazable.
+F17.12 — cierre local completado; permanecen únicamente gates externos y ejecución beta humana.
 
 ## Avances
 
@@ -25,10 +25,12 @@ F17.12 — Regresión completa, revisión de seguridad y cierre trazable.
 - La evidencia cartográfica ejercitó la sede sintética de Quito y el proveedor configurado sin publicar su clave.
 - El recorrido visual detectó y corrigió dos tablas de administración vehicular que no usaban el contenedor responsive existente.
 - F17.11: README e índices técnicos enlazan los mapas; la guía beta F17 define 15 casos manuales con metadatos y todos permanecen `pendiente`.
+- F17.12: runner Windows reparado, host PostgreSQL QA acotado, suite/regresiones completas aprobadas e informe final emitido.
 
 ## Pendientes
 
-- Ejecutar la certificación F17.12 y documentar resultados, skips y gates externos sin declarar producción.
+- Ejecutar en infraestructura candidata los gates externos enumerados en `INFORME_FINAL.md`.
+- Ejecutar y documentar humanamente los 248 casos beta; 15 corresponden a F17.
 
 ## Bloqueos
 
@@ -45,6 +47,10 @@ F17.12 — Regresión completa, revisión de seguridad y cierre trazable.
 - JavaScript: 7 archivos con sintaxis válida; migraciones sin drift.
 - Mapas funcionales: escenario aislado Docker/Chromium, 1 aprobado, 0 fallos; 15 capturas verificadas.
 - Documentación: enlaces locales íntegros, 15 casos F17 pendientes y auditoría bilingüe estricta sin faltantes.
+- QA full PostgreSQL: 9/9 gates; 2.669 pruebas aprobadas, 35 omitidas y 0 fallos.
+- Seguridad/RBAC/ownership focal: 2.079 aprobadas y 1 omisión intencional.
+- Concurrencia PostgreSQL: 6 aprobadas; migraciones completas aplicadas en base efímera.
+- E2E Chromium: 34 aprobadas en 12 escenarios, sin fallos ni omisiones.
 
 ## Commits
 
@@ -53,8 +59,11 @@ F17.12 — Regresión completa, revisión de seguridad y cierre trazable.
 - `d6c604a2`: gestión versionada de ayuda contextual.
 - `151eb2e4`: navegación responsive pública, portal y Staff.
 - `0df9e2f2`: mapas funcionales trazados y regresión visual.
-- Sexto commit F17 pendiente de crear tras revisar la documentación afectada.
+- `150ab95b`: guía beta F17 e índices técnicos.
+- `1c1bad39`: guía F17 alineada con su auditor.
+- `23fbed0f`: wrappers Windows y salvaguarda QA corregidos.
+- Commit de cierre: informe final y checkpoint (este bloque).
 
 ## Próxima acción exacta
 
-Ejecutar checks, migraciones, lint, suite completa, seguridad/RBAC, concurrencia PostgreSQL y E2E Chromium sobre el candidato.
+No queda una acción local ejecutable dentro de F17; conservar los gates externos como pendientes reales.

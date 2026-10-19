@@ -80,6 +80,7 @@ conservan evidencia histórica; el checkpoint actual está en
 ## Evidencia vigente
 
 - [Checkpoint de correcciones F17](correcciones-f17/ESTADO_ACTIVO.md)
+- [Informe final de correcciones F17](correcciones-f17/INFORME_FINAL.md)
 - [Mapas funcionales F17](mapas-funcionales/README.md)
 - [Checkpoint de seguridad avanzada](seguridad-avanzada/ESTADO_ACTIVO.md)
 - [Checkpoint](auditoria-integral/ESTADO_ACTIVO.md)
