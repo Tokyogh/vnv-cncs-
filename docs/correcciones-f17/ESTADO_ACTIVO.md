@@ -6,7 +6,7 @@ Base: `fd51251b`
 
 ## Bloque actual
 
-F17.5–F17.7 — Formato VNV, canje sin kilometraje y gestión ampliada de vehículos.
+F17.8 — Gestión editable, versionada y autorizada de ayuda contextual.
 
 ## Avances
 
@@ -16,10 +16,13 @@ F17.5–F17.7 — Formato VNV, canje sin kilometraje y gestión ampliada de veh�
 - F17.1–F17.4: defectos de contacto reproducidos, validadores reutilizados y obligatoriedad contextual definida.
 - Solicitudes comerciales conservadas como captura pública referencial, con Decimal, límites técnicos y rate limiting existente.
 - Auditor heredado de contacto añadido como procedimiento de solo lectura y sin exposición del valor.
+- F17.5: UI y backend alineados al emisor real `VNV-XXXX-XXXX-XXXX-XXXX`.
+- F17.6: canje sin kilometraje del cliente; kilometraje técnico desconocido representado como `NULL`.
+- F17.7: gestión de multimedia, destacados y especificaciones; identidad técnica protegida con motivo, auditoría y estados comerciales.
 
 ## Pendientes
 
-- Ejecutar F17.5–F17.12 por bloques probados y con commits independientes.
+- Ejecutar F17.8–F17.12 por bloques probados y con commits independientes.
 
 ## Bloqueos
 
@@ -29,12 +32,15 @@ F17.5–F17.7 — Formato VNV, canje sin kilometraje y gestión ampliada de veh�
 
 - F17 contacto/solicitudes: 10 aprobadas.
 - Regresión de cuentas, clientes, leads, privacidad y portal: 201 aprobadas, 5 omitidas.
+- F17 vehículos focal: 58 aprobadas, 1 omitida; vehículos+portal: 113 aprobadas, 3 omitidas.
 - Django check, Ruff y compileall: aprobados.
+- JavaScript: 7 archivos con sintaxis válida; migraciones sin drift.
 
 ## Commits
 
-- Primer commit F17 pendiente de crear tras revisar el índice.
+- `ac5ff352`: validación de contacto y solicitudes comerciales.
+- Segundo commit F17 pendiente de crear tras revisar el índice.
 
 ## Próxima acción exacta
 
-Corregir el contrato real del código VNV, retirar el kilometraje del canje y completar la gestión autorizada de atributos relacionados del vehículo.
+Implementar CRUD, publicación, historial y restauración de artículos de ayuda bajo `help.manage`, con sanitización y auditoría.

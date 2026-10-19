@@ -20,7 +20,16 @@ from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
 from apps.common.db_locks import acquire_transaction_advisory_lock
 from apps.customers.models import Customer
-from apps.vehicles.models import CustomerVehicle, Vehicle, VehicleBrand, VehicleLinkCode, VehicleModel
+from apps.vehicles.models import (
+    CustomerVehicle,
+    Vehicle,
+    VehicleBrand,
+    VehicleCommercialHighlight,
+    VehicleLinkCode,
+    VehicleMedia,
+    VehicleModel,
+    VehiclePartSpecification,
+)
 
 COMMERCIAL_VEHICLE_STATUSES = {Vehicle.Status.RESERVED, Vehicle.Status.SOLD}
 PUBLISHING_VEHICLE_STATUSES = {Vehicle.Status.AVAILABLE, Vehicle.Status.HIDDEN, Vehicle.Status.ARCHIVED}
@@ -114,8 +123,12 @@ def _vehicle_snapshot(vehicle: Vehicle) -> dict:
         "internal_code": vehicle.internal_code,
         "vin": vehicle.vin,
         "plate": vehicle.plate,
+        "color": vehicle.color,
+        "mileage": vehicle.mileage,
         "status": vehicle.status,
         "price": str(vehicle.price) if vehicle.price is not None else None,
+        "short_description": vehicle.short_description,
+        "description": vehicle.description,
         "is_featured": vehicle.is_featured,
     }
 
@@ -159,6 +172,16 @@ def update_vehicle_from_data(*, actor, vehicle: Vehicle, validated_data: dict) -
     vehicle = _locked_vehicle(vehicle)
     before = _vehicle_snapshot(vehicle)
     previous_status = vehicle.status
+    validated_data = dict(validated_data)
+    change_reason = (validated_data.pop("change_reason", "") or "").strip()
+    identity_changed = any(
+        field in validated_data and validated_data[field] != getattr(vehicle, field)
+        for field in ("brand", "model", "year", "vin")
+    )
+    if identity_changed and not change_reason:
+        raise ValidationError("La modificación de identidad técnica requiere una justificación.")
+    if identity_changed and previous_status in COMMERCIAL_VEHICLE_STATUSES:
+        raise ValidationError("No se puede modificar la identidad técnica de un vehículo reservado o vendido.")
     _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
     vehicle = _apply_vehicle_data(vehicle, validated_data)
     _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
@@ -173,13 +196,16 @@ def update_vehicle_from_data(*, actor, vehicle: Vehicle, validated_data: dict) -
         vehicle.published_at = timezone.now()
     vehicle.full_clean()
     vehicle.save()
+    after = _vehicle_snapshot(vehicle)
+    if change_reason:
+        after["change_reason"] = change_reason
     audit_log(
         user=actor,
         action="vehicles.update",
         target=vehicle,
         branch=vehicle.branch,
         before=before,
-        after=_vehicle_snapshot(vehicle),
+        after=after,
     )
     return vehicle
 
@@ -256,7 +282,7 @@ def _uploaded_file_metadata(uploaded_file):
 
 @transaction.atomic
 def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
-    from apps.vehicles.models import VehicleMedia, VehicleResource
+    from apps.vehicles.models import VehicleResource
 
     vehicle = _locked_vehicle(vehicle)
     _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
@@ -298,6 +324,157 @@ def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
     return media
 
 
+@transaction.atomic
+def update_vehicle_media(*, actor, vehicle: Vehicle, media: VehicleMedia, form) -> VehicleMedia:
+    """ES: Actualiza metadatos multimedia sin reemplazar el archivo almacenado.
+
+    EN: Updates media metadata without replacing the stored file.
+    """
+
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    media = VehicleMedia.objects.select_for_update().get(pk=media.pk, vehicle=vehicle)
+    before = {field: getattr(media, field) for field in ("media_type", "title", "alt_text", "order", "is_public")}
+    for field in before:
+        setattr(media, field, form.cleaned_data[field])
+    media.full_clean()
+    media.save(update_fields=[*before, "updated_at"])
+    audit_log(
+        user=actor,
+        action="vehicles.media.update",
+        target=vehicle,
+        branch=vehicle.branch,
+        before=before,
+        after={field: getattr(media, field) for field in before},
+    )
+    return media
+
+
+@transaction.atomic
+def remove_vehicle_media(*, actor, vehicle: Vehicle, media: VehicleMedia) -> None:
+    """ES: Desvincula multimedia; conserva el recurso reutilizable y su archivo.
+
+    EN: Unlinks media while preserving its reusable resource and stored file.
+    """
+
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    media = VehicleMedia.objects.select_for_update().get(pk=media.pk, vehicle=vehicle)
+    snapshot = {"media_id": media.pk, "resource_id": media.resource_id, "media_type": media.media_type}
+    media.delete()
+    audit_log(user=actor, action="vehicles.media.unlink", target=vehicle, branch=vehicle.branch, before=snapshot)
+
+
+@transaction.atomic
+def save_vehicle_highlight(
+    *, actor, vehicle: Vehicle, form, highlight: VehicleCommercialHighlight | None = None
+) -> VehicleCommercialHighlight:
+    """ES: Crea o actualiza un destacado comercial auditado.
+
+    EN: Creates or updates an audited commercial highlight.
+    """
+
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    if highlight is None:
+        highlight = VehicleCommercialHighlight(vehicle=vehicle)
+        before = None
+        action = "vehicles.highlight.create"
+    else:
+        highlight = VehicleCommercialHighlight.objects.select_for_update().get(pk=highlight.pk, vehicle=vehicle)
+        before = {field: getattr(highlight, field) for field in ("title", "value", "icon", "order")}
+        action = "vehicles.highlight.update"
+    for field in ("title", "value", "icon", "order"):
+        setattr(highlight, field, form.cleaned_data[field])
+    highlight.full_clean()
+    highlight.save()
+    audit_log(
+        user=actor,
+        action=action,
+        target=vehicle,
+        branch=vehicle.branch,
+        before=before,
+        after={field: getattr(highlight, field) for field in ("title", "value", "icon", "order")},
+    )
+    return highlight
+
+
+@transaction.atomic
+def remove_vehicle_highlight(*, actor, vehicle: Vehicle, highlight: VehicleCommercialHighlight) -> None:
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    highlight = VehicleCommercialHighlight.objects.select_for_update().get(pk=highlight.pk, vehicle=vehicle)
+    snapshot = {"highlight_id": highlight.pk, "title": highlight.title}
+    highlight.delete()
+    audit_log(user=actor, action="vehicles.highlight.delete", target=vehicle, branch=vehicle.branch, before=snapshot)
+
+
+@transaction.atomic
+def save_vehicle_part_specification(
+    *, actor, vehicle: Vehicle, form, specification: VehiclePartSpecification | None = None
+) -> VehiclePartSpecification:
+    """ES: Crea o actualiza especificaciones técnicas del vehículo.
+
+    EN: Creates or updates vehicle technical specifications.
+    """
+
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    fields = (
+        "part_code", "title", "summary", "description", "image", "specs",
+        "hotspot_label", "hotspot_x", "hotspot_y", "hotspot_z", "order",
+    )
+    if specification is None:
+        specification = VehiclePartSpecification(vehicle=vehicle)
+        before = None
+        action = "vehicles.specification.create"
+    else:
+        specification = VehiclePartSpecification.objects.select_for_update().get(
+            pk=specification.pk, vehicle=vehicle
+        )
+        before = {
+            field: (
+                specification.image_id
+                if field == "image"
+                else str(getattr(specification, field))
+                if field.startswith("hotspot_") and getattr(specification, field) is not None
+                else getattr(specification, field)
+            )
+            for field in fields
+        }
+        action = "vehicles.specification.update"
+    for field in fields:
+        setattr(specification, field, form.cleaned_data[field])
+    specification.full_clean()
+    specification.save()
+    after = {
+        field: (
+            specification.image_id
+            if field == "image"
+            else str(getattr(specification, field))
+            if field.startswith("hotspot_") and getattr(specification, field) is not None
+            else getattr(specification, field)
+        )
+        for field in fields
+    }
+    audit_log(user=actor, action=action, target=vehicle, branch=vehicle.branch, before=before, after=after)
+    return specification
+
+
+@transaction.atomic
+def remove_vehicle_part_specification(
+    *, actor, vehicle: Vehicle, specification: VehiclePartSpecification
+) -> None:
+    vehicle = _locked_vehicle(vehicle)
+    _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
+    specification = VehiclePartSpecification.objects.select_for_update().get(
+        pk=specification.pk, vehicle=vehicle
+    )
+    snapshot = {"specification_id": specification.pk, "title": specification.title}
+    specification.delete()
+    audit_log(user=actor, action="vehicles.specification.delete", target=vehicle, branch=vehicle.branch, before=snapshot)
+
+
 def _require_link_code_permission(*, actor, branch) -> None:
     """La gestión de códigos requiere `vehicles.link_codes` en la sucursal."""
     if actor is None:
@@ -315,9 +492,11 @@ def _compact_link_code(value: str) -> str:
 
 
 def _link_code_lookup_pattern(value: str) -> str | None:
-    compact = _compact_link_code(value)
-    if not (10 <= len(compact) <= 30):
+    try:
+        canonical = VehicleLinkCode.normalize_input(value)
+    except ValidationError:
         return None
+    compact = _compact_link_code(canonical)
     separator = r"[\s\-]*"
     return "^" + separator.join(re.escape(char) for char in compact) + "$"
 
@@ -398,7 +577,7 @@ def revoke_vehicle_link_code(*, actor, link_code: VehicleLinkCode, reason: str =
 
 
 @transaction.atomic
-def redeem_link_code(*, actor=None, customer, code: str, current_mileage=None) -> CustomerVehicle:
+def redeem_link_code(*, actor=None, customer, code: str) -> CustomerVehicle:
     """Canje atómico de un código privado por parte del cliente (garaje).
 
     Serializa la operación con advisory lock sobre el código y bloquea filas
@@ -432,7 +611,7 @@ def redeem_link_code(*, actor=None, customer, code: str, current_mileage=None) -
         customer=customer,
         vehicle=vehicle,
         linked_via=code_obj,
-        initial_mileage=current_mileage if current_mileage is not None else vehicle.mileage,
+        initial_mileage=vehicle.mileage,
         snapshot_customer_name=customer.display_name,
         snapshot_identification=customer.identification_number or "",
         is_active=True,

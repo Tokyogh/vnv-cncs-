@@ -24,7 +24,7 @@
     <div class="vehicle-detail-meta">
       <span><strong>Año</strong>{{ vehicle.year }}</span>
       <span><strong>Color</strong>{{ vehicle.color|default:'N/D' }}</span>
-      <span><strong>Kilometraje</strong>{{ vehicle.mileage }} km</span>
+      <span><strong>Kilometraje</strong>{% if vehicle.mileage is not None %}{{ vehicle.mileage }} km{% else %}No registrado{% endif %}</span>
       <span><strong>Precio</strong>{% if vehicle.price %}${{ vehicle.price }}{% else %}N/D{% endif %}</span>
     </div>
   </article>
@@ -87,11 +87,31 @@
         {% endif %}
         <strong>{{ media.title|default:media.resource.title }}</strong>
         <span>{{ media.get_media_type_display }} · {% if media.is_public %}Público{% else %}Interno{% endif %}</span>
+        {% if request.user.can_manage_vehicles %}<div class="action-row wrap"><a class="btn btn-light btn-sm" href="{% url 'vehicles_internal:media_edit' vehicle.pk media.pk %}">Editar metadatos</a><form method="post" action="{% url 'vehicles_internal:media_delete' vehicle.pk media.pk %}" data-confirm="Desvincular este recurso del vehículo? El archivo reutilizable se conservará.">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Desvincular</button></form></div>{% endif %}
       </article>
     {% empty %}
       <p class="empty-inline">Este vehículo todavía no tiene multimedia cargada.</p>
     {% endfor %}
   </div>
+</section>
+
+<section class="detail-grid two-columns">
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Destacados comerciales</h2><p>Características breves visibles en las interfaces comerciales.</p></div>{% if request.user.can_manage_vehicles %}<a class="btn btn-primary btn-sm" href="{% url 'vehicles_internal:highlight_create' vehicle.pk %}">Añadir destacado</a>{% endif %}</div>
+    <div class="data-list">
+      {% for highlight in vehicle.highlights.all %}
+        <div><dt>{{ highlight.title }}</dt><dd>{{ highlight.value|default:'—' }}{% if request.user.can_manage_vehicles %}<span class="action-row wrap"><a class="btn btn-light btn-sm" href="{% url 'vehicles_internal:highlight_edit' vehicle.pk highlight.pk %}">Editar</a><form method="post" action="{% url 'vehicles_internal:highlight_delete' vehicle.pk highlight.pk %}" data-confirm="Eliminar este destacado?">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Eliminar</button></form></span>{% endif %}</dd></div>
+      {% empty %}<p class="empty-inline">No hay destacados comerciales configurados.</p>{% endfor %}
+    </div>
+  </article>
+  <article class="panel-card">
+    <div class="panel-header"><div><h2>Especificaciones técnicas</h2><p>Datos estructurados por motor, seguridad, tecnología y otras áreas existentes.</p></div>{% if request.user.can_manage_vehicles %}<a class="btn btn-primary btn-sm" href="{% url 'vehicles_internal:specification_create' vehicle.pk %}">Añadir especificación</a>{% endif %}</div>
+    <div class="data-list">
+      {% for specification in vehicle.part_specs.all %}
+        <div><dt>{{ specification.get_part_code_display }} · {{ specification.title }}</dt><dd>{{ specification.summary|default:specification.description|default:'Sin detalle' }}{% if request.user.can_manage_vehicles %}<span class="action-row wrap"><a class="btn btn-light btn-sm" href="{% url 'vehicles_internal:specification_edit' vehicle.pk specification.pk %}">Editar</a><form method="post" action="{% url 'vehicles_internal:specification_delete' vehicle.pk specification.pk %}" data-confirm="Eliminar esta especificación?">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Eliminar</button></form></span>{% endif %}</dd></div>
+      {% empty %}<p class="empty-inline">No hay especificaciones técnicas configuradas.</p>{% endfor %}
+    </div>
+  </article>
 </section>
 
 <section class="detail-grid two-columns">

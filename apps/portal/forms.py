@@ -18,6 +18,7 @@ from apps.documents.models import PrivateDocument
 from apps.invoices.models import InvoiceRecord
 from apps.notifications.models import CustomerNotificationPreference, NotificationMessage, NotificationRecipient
 from apps.post_sales.models import ServiceOrder
+from apps.vehicles.models import VehicleLinkCode
 
 
 class PortalCustomerProfileForm(forms.Form):
@@ -138,23 +139,30 @@ class PortalServiceFilterForm(forms.Form):
 class PortalVehicleRedeemForm(forms.Form):
     code = forms.CharField(
         label="Código de vinculación",
-        min_length=10,
-        max_length=30,
+        min_length=19,
+        max_length=23,
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
                 "autocomplete": "off",
-                "placeholder": "VNV-XXXX-XXXX-XXXX",
+                "autocapitalize": "characters",
+                "inputmode": "text",
+                "maxlength": "23",
+                "placeholder": "VNV-XXXX-XXXX-XXXX-XXXX",
+                "data-vnv-code": "",
+                "aria-describedby": "vnv-code-help",
             }
         ),
+        help_text="Puedes escribir o pegar el código con o sin guiones.",
     )
-    mileage = forms.IntegerField(
-        label="Kilometraje actual",
-        required=False,
-        min_value=0,
-        max_value=9_999_999,
-        widget=forms.NumberInput(attrs={"class": "form-control", "inputmode": "numeric"}),
-    )
+
+    def clean_code(self):
+        """ES: Normaliza la entrada al contrato exacto emitido por el servidor.
+
+        EN: Normalizes input to the exact contract issued by the server.
+        """
+
+        return VehicleLinkCode.normalize_input(self.cleaned_data["code"])
 
 
 class PortalNotificationPreferenceForm(forms.ModelForm):

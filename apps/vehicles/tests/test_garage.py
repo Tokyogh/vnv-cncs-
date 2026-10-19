@@ -132,9 +132,10 @@ def test_revoke_link_code(garage_user, garage_vehicle):
 @pytest.mark.django_db
 def test_redeem_link_code_creates_garage_link(garage_user, garage_vehicle, customer_one):
     code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
-    link = redeem_link_code(actor=garage_user, customer=customer_one, code=code.code, current_mileage=16000)
+    link = redeem_link_code(actor=garage_user, customer=customer_one, code=code.code)
     assert link.customer == customer_one
     assert link.vehicle == garage_vehicle
+    assert link.initial_mileage == garage_vehicle.mileage
     assert link.is_active
     code.refresh_from_db()
     assert code.status == VehicleLinkCode.Status.USED

@@ -466,6 +466,7 @@ def test_portal_redeem_uses_existing_atomic_service(
         )
 
     link = CustomerVehicle.objects.get(customer=customer, vehicle=vehicle, is_active=True)
+    assert link.initial_mileage is None
     assert response.status_code == 302
     assert response.url == reverse("portal:vehicle_detail", kwargs={"pk": link.pk})
     code.refresh_from_db()

@@ -10,7 +10,7 @@
   <form method="post" class="form-stack" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
-    {% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}
+    {% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small id="vnv-code-help">{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}
     <div class="form-actions"><button class="btn btn-primary">Vincular vehículo</button><a class="btn btn-light" href="{% url 'portal:vehicle_list' %}">Cancelar</a></div>
   </form>
 </section>

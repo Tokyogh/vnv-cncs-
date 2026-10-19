@@ -10,6 +10,7 @@ import re
 import secrets
 import unicodedata
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -105,7 +106,7 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
     vin = models.CharField(max_length=40, unique=True, db_index=True, null=True, blank=True)
     plate = models.CharField(max_length=20, blank=True, db_index=True)
     color = models.CharField(max_length=80, blank=True)
-    mileage = models.PositiveIntegerField(default=0)
+    mileage = models.PositiveIntegerField(null=True, blank=True)
     price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     status = models.CharField(max_length=30, choices=Status.choices, default=Status.AVAILABLE, db_index=True)
     short_description = models.CharField(max_length=220, blank=True)
@@ -268,6 +269,9 @@ class VehicleLinkCode(TimeStampedModel):
     _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     _CODE_GROUPS = 4
     _CODE_GROUP_LENGTH = 4
+    _COMPACT_PATTERN = re.compile(
+        rf"^VNV([{_CODE_ALPHABET}]{{{_CODE_GROUPS * _CODE_GROUP_LENGTH}}})$"
+    )
 
     vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="link_codes")
     code = models.CharField(max_length=23, unique=True, editable=False, db_index=True)
@@ -311,6 +315,24 @@ class VehicleLinkCode(TimeStampedModel):
             candidate = "VNV-" + "-".join(groups)
             if not cls.objects.filter(code=candidate).exists():
                 return candidate
+
+    @classmethod
+    def normalize_input(cls, value: str) -> str:
+        """ES: Acepta pegado flexible y devuelve el formato canónico emitido.
+
+        EN: Accepts flexible pasted input and returns the canonical issued format.
+        """
+
+        compact = re.sub(r"[^A-Z0-9]+", "", (value or "").upper())
+        match = cls._COMPACT_PATTERN.fullmatch(compact)
+        if match is None:
+            raise ValidationError("Usa un código válido con formato VNV-XXXX-XXXX-XXXX-XXXX.")
+        payload = match.group(1)
+        groups = [
+            payload[index : index + cls._CODE_GROUP_LENGTH]
+            for index in range(0, len(payload), cls._CODE_GROUP_LENGTH)
+        ]
+        return "VNV-" + "-".join(groups)
 
     @property
     def masked(self) -> str:

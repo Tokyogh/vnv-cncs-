@@ -25,8 +25,16 @@ from apps.common.validators import (
     validate_vehicle_identifier,
     validate_vehicle_plate,
     validate_vehicle_year,
+    validate_no_unsafe_control_characters,
 )
-from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+from apps.vehicles.models import (
+    Vehicle,
+    VehicleBrand,
+    VehicleCommercialHighlight,
+    VehicleMedia,
+    VehicleModel,
+    VehiclePartSpecification,
+)
 from apps.common.form_widgets import make_searchable_select
 
 
@@ -93,6 +101,14 @@ class VehicleForm(forms.ModelForm):
     EN: Groups the «vehicle form» component and its related rules in the vehicles domain.
     """
 
+    change_reason = forms.CharField(
+        label="Justificación del cambio sensible",
+        required=False,
+        max_length=220,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="Obligatoria al cambiar VIN, marca, modelo o año de un vehículo existente.",
+    )
+
     class Meta:
         model = Vehicle
         fields = [
@@ -110,6 +126,7 @@ class VehicleForm(forms.ModelForm):
             "short_description",
             "description",
             "is_featured",
+            "change_reason",
         ]
         labels = {
             "brand": "Marca",
@@ -148,6 +165,8 @@ class VehicleForm(forms.ModelForm):
         self.fields["price"].validators.append(validate_nonnegative_decimal)
         self.fields["price"].widget.attrs.setdefault("min", "0")
         self.fields["mileage"].widget.attrs.setdefault("min", "0")
+        for name in ("version", "color", "short_description", "description", "change_reason"):
+            self.fields[name].validators.append(validate_no_unsafe_control_characters)
         self.fields["brand"].queryset = VehicleBrand.objects.filter(is_active=True).order_by("name")
         self.fields["model"].queryset = VehicleModel.objects.filter(is_active=True).select_related("brand").order_by("brand__name", "name")
         self.fields["branch"].queryset = accessible_branches_queryset(
@@ -163,6 +182,8 @@ class VehicleForm(forms.ModelForm):
         make_searchable_select(self.fields["brand"], "Buscar marca...")
         make_searchable_select(self.fields["model"], "Buscar modelo...")
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
+        if not self.instance.pk:
+            self.fields.pop("change_reason")
 
     def clean(self):
         cleaned = super().clean()
@@ -170,7 +191,104 @@ class VehicleForm(forms.ModelForm):
         model = cleaned.get("model")
         if brand and model and model.brand_id != brand.id:
             self.add_error("model", "El modelo seleccionado no pertenece a la marca indicada.")
+        if self.instance.pk:
+            sensitive_changed = any(
+                field in self.changed_data for field in ("brand", "model", "year", "vin")
+            )
+            if sensitive_changed and not (cleaned.get("change_reason") or "").strip():
+                self.add_error("change_reason", "Explica por qué se modifica la identidad técnica del vehículo.")
         return cleaned
+
+class VehicleMediaMetadataForm(forms.ModelForm):
+    """ES: Edita metadatos de una asociación multimedia existente.
+
+    EN: Edits metadata for an existing media association.
+    """
+
+    class Meta:
+        model = VehicleMedia
+        fields = ["media_type", "title", "alt_text", "order", "is_public"]
+        labels = {
+            "media_type": "Tipo",
+            "title": "Título",
+            "alt_text": "Texto alternativo",
+            "order": "Orden",
+            "is_public": "Visible públicamente",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("title", "alt_text"):
+            self.fields[name].validators.append(validate_no_unsafe_control_characters)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+
+class VehicleCommercialHighlightForm(forms.ModelForm):
+    """ES: Gestiona destacados comerciales mostrados por las interfaces.
+
+    EN: Manages commercial highlights rendered by user interfaces.
+    """
+
+    class Meta:
+        model = VehicleCommercialHighlight
+        fields = ["title", "value", "icon", "order"]
+        labels = {"title": "Título", "value": "Valor", "icon": "Icono", "order": "Orden"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("title", "value", "icon"):
+            self.fields[name].validators.append(validate_no_unsafe_control_characters)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+
+class VehiclePartSpecificationForm(forms.ModelForm):
+    """ES: Gestiona características y especificaciones técnicas estructuradas.
+
+    EN: Manages structured features and technical specifications.
+    """
+
+    class Meta:
+        model = VehiclePartSpecification
+        fields = [
+            "part_code", "title", "summary", "description", "image", "specs",
+            "hotspot_label", "hotspot_x", "hotspot_y", "hotspot_z", "order",
+        ]
+        labels = {
+            "part_code": "Área",
+            "title": "Título",
+            "summary": "Resumen",
+            "description": "Descripción",
+            "image": "Imagen reutilizable",
+            "specs": "Especificaciones JSON",
+            "hotspot_label": "Etiqueta 3D",
+            "hotspot_x": "Posición X",
+            "hotspot_y": "Posición Y",
+            "hotspot_z": "Posición Z",
+            "order": "Orden",
+        }
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 4}),
+            "specs": forms.Textarea(attrs={"rows": 5}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("title", "summary", "description", "hotspot_label"):
+            self.fields[name].validators.append(validate_no_unsafe_control_characters)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+        self.fields["image"].queryset = self.fields["image"].queryset.filter(resource_type="image")
+        make_searchable_select(self.fields["image"], "Buscar imagen reutilizable...")
+
+    def clean_specs(self):
+        specs = self.cleaned_data.get("specs") or {}
+        if not isinstance(specs, dict):
+            raise forms.ValidationError("Las especificaciones deben ser un objeto JSON de clave y valor.")
+        if len(specs) > 50:
+            raise forms.ValidationError("Registra como máximo 50 especificaciones por sección.")
+        return specs
 
 
 class VehicleMediaUploadForm(forms.Form):

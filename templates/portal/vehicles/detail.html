@@ -26,7 +26,7 @@
         <div><dt>Placa</dt><dd>{{ vehicle_link.vehicle.plate|default:'No registrada' }}</dd></div>
         <div><dt>VIN protegido</dt><dd>{{ masked_vin }}</dd></div>
         <div><dt>Color</dt><dd>{{ vehicle_link.vehicle.color|default:'No registrado' }}</dd></div>
-        <div><dt>Kilometraje registrado</dt><dd>{{ vehicle_link.vehicle.mileage|default:0 }} km</dd></div>
+        <div><dt>Kilometraje registrado</dt><dd>{% if vehicle_link.vehicle.mileage is not None %}{{ vehicle_link.vehicle.mileage }} km{% else %}No registrado{% endif %}</dd></div>
         <div><dt>Sucursal</dt><dd>{{ vehicle_link.vehicle.branch.name|default:'No asignada' }}</dd></div>
         <div><dt>Vinculación</dt><dd>{{ vehicle_link.linked_at|date:'d/m/Y H:i' }}</dd></div>
       </dl>

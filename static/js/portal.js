@@ -28,6 +28,33 @@
   const active = sidebar?.querySelector("[aria-current='page']");
   active?.scrollIntoView({block: "nearest"});
 
+  /* ES: Formatea códigos emitidos sin decidir su validez ni estado de canje. */
+  /* EN: Formats issued codes without deciding their validity or redemption state. */
+  const formatVnvCode = (value) => {
+    const compact = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 19);
+    const payload = compact.startsWith("VNV") ? compact.slice(3) : compact;
+    const groups = payload.match(/.{1,4}/g) || [];
+    return ["VNV", ...groups].join("-").slice(0, 23);
+  };
+  document.querySelectorAll("[data-vnv-code]").forEach((input) => {
+    input.addEventListener("input", () => {
+      const cursor = input.selectionStart ?? input.value.length;
+      const alphanumericBeforeCursor = input.value.slice(0, cursor).replace(/[^A-Z0-9]/gi, "").length;
+      const formatted = formatVnvCode(input.value);
+      input.value = formatted;
+      let target = formatted.length;
+      let seen = 0;
+      for (let index = 0; index < formatted.length; index += 1) {
+        if (/[A-Z0-9]/.test(formatted[index])) seen += 1;
+        if (seen >= alphanumericBeforeCursor) {
+          target = index + 1;
+          break;
+        }
+      }
+      input.setSelectionRange(target, target);
+    });
+  });
+
   const dialog = document.querySelector("#portal-detail-dialog");
   const dialogBody = dialog?.querySelector("[data-portal-dialog-body]");
   const closeDialog = () => dialog?.close();

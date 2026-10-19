@@ -27,7 +27,16 @@ from apps.analytics.services import record_vehicle_interaction
 from apps.common.http import safe_next_url
 from apps.customers.models import Customer
 from apps.customers.selectors import linkable_customer_queryset
-from apps.vehicles.forms import VehicleBrandForm, VehicleForm, VehicleMediaUploadForm, VehicleModelForm, VehicleSearchForm
+from apps.vehicles.forms import (
+    VehicleBrandForm,
+    VehicleCommercialHighlightForm,
+    VehicleForm,
+    VehicleMediaMetadataForm,
+    VehicleMediaUploadForm,
+    VehicleModelForm,
+    VehiclePartSpecificationForm,
+    VehicleSearchForm,
+)
 from apps.vehicles.models import Vehicle, VehicleMedia, VehiclePartSpecification
 from apps.vehicles.selectors import (
     accessible_vehicle_queryset,
@@ -39,7 +48,27 @@ from apps.vehicles.selectors import (
     vehicle_link_codes_queryset,
     vehicle_links_queryset,
 )
-from apps.vehicles.services import archive_vehicle, create_brand, create_model, create_vehicle, generate_vehicle_link_code, hide_vehicle, publish_vehicle, redeem_link_code, revoke_vehicle_link_code, transfer_customer_vehicle, unlink_customer_vehicle, update_vehicle, upload_vehicle_media
+from apps.vehicles.services import (
+    archive_vehicle,
+    create_brand,
+    create_model,
+    create_vehicle,
+    generate_vehicle_link_code,
+    hide_vehicle,
+    publish_vehicle,
+    redeem_link_code,
+    remove_vehicle_highlight,
+    remove_vehicle_media,
+    remove_vehicle_part_specification,
+    revoke_vehicle_link_code,
+    save_vehicle_highlight,
+    save_vehicle_part_specification,
+    transfer_customer_vehicle,
+    unlink_customer_vehicle,
+    update_vehicle,
+    update_vehicle_media,
+    upload_vehicle_media,
+)
 
 
 class VehicleCatalogView(View):
@@ -446,6 +475,129 @@ class InternalVehicleMediaUploadView(PermissionCodeRequiredMixin, View):
         return redirect("vehicles_internal:detail", pk=vehicle.pk)
 
 
+class _VehicleRelatedFormView(PermissionCodeRequiredMixin, View):
+    """ES: Base con alcance para editar relaciones ordinarias del vehículo.
+
+    EN: Scope-aware base for editing ordinary vehicle relations.
+    """
+
+    permission_code = "vehicles.manage"
+    form_class = None
+    relation_name = ""
+    service = None
+    service_argument = ""
+    page_heading = "Editar dato del vehículo"
+    template_name = "vehicles/internal/vehicle_related_form.html"
+
+    def vehicle_or_404(self, request, pk):
+        return get_object_or_404(
+            vehicle_detail_queryset(request.user, permission_codes=("vehicles.manage",)),
+            pk=pk,
+        )
+
+    def related_object(self, vehicle):
+        item_pk = self.kwargs.get("item_pk")
+        if item_pk is None:
+            return None
+        return get_object_or_404(getattr(vehicle, self.relation_name).all(), pk=item_pk)
+
+    def render_form(self, request, vehicle, form):
+        return render(
+            request,
+            self.template_name,
+            {"vehicle": vehicle, "form": form, "page_heading": self.page_heading},
+        )
+
+    def get(self, request, pk, item_pk=None):
+        vehicle = self.vehicle_or_404(request, pk)
+        form = self.form_class(instance=self.related_object(vehicle))
+        return self.render_form(request, vehicle, form)
+
+    def post(self, request, pk, item_pk=None):
+        vehicle = self.vehicle_or_404(request, pk)
+        related = self.related_object(vehicle)
+        form = self.form_class(request.POST, instance=related)
+        if form.is_valid():
+            try:
+                kwargs = {
+                    "actor": request.user,
+                    "vehicle": vehicle,
+                    "form": form,
+                    self.service_argument: related,
+                }
+                self.service(**kwargs)
+            except ValidationError as exc:
+                form.add_error(None, exc.message if hasattr(exc, "message") else exc)
+            else:
+                messages.success(request, "Información del vehículo guardada correctamente.")
+                return redirect("vehicles_internal:detail", pk=vehicle.pk)
+        return self.render_form(request, vehicle, form)
+
+
+class InternalVehicleHighlightFormView(_VehicleRelatedFormView):
+    form_class = VehicleCommercialHighlightForm
+    relation_name = "highlights"
+    service = staticmethod(save_vehicle_highlight)
+    service_argument = "highlight"
+    page_heading = "Destacado comercial"
+
+
+class InternalVehicleSpecificationFormView(_VehicleRelatedFormView):
+    form_class = VehiclePartSpecificationForm
+    relation_name = "part_specs"
+    service = staticmethod(save_vehicle_part_specification)
+    service_argument = "specification"
+    page_heading = "Especificación técnica"
+
+
+class InternalVehicleMediaEditView(_VehicleRelatedFormView):
+    form_class = VehicleMediaMetadataForm
+    relation_name = "media"
+    service = staticmethod(update_vehicle_media)
+    service_argument = "media"
+    page_heading = "Metadatos multimedia"
+
+
+class _VehicleRelatedDeleteView(PermissionCodeRequiredMixin, View):
+    """ES: Elimina una relación acotada después de verificar alcance.
+
+    EN: Deletes a scoped relation after verifying authorization scope.
+    """
+
+    permission_code = "vehicles.manage"
+    relation_name = ""
+    service = None
+    service_argument = ""
+
+    def post(self, request, pk, item_pk):
+        vehicle = get_object_or_404(
+            vehicle_detail_queryset(request.user, permission_codes=("vehicles.manage",)),
+            pk=pk,
+        )
+        related = get_object_or_404(getattr(vehicle, self.relation_name).all(), pk=item_pk)
+        self.service(actor=request.user, vehicle=vehicle, **{self.service_argument: related})
+        messages.success(request, "Elemento desvinculado; la operación quedó auditada.")
+        return redirect("vehicles_internal:detail", pk=vehicle.pk)
+
+
+class InternalVehicleHighlightDeleteView(_VehicleRelatedDeleteView):
+    relation_name = "highlights"
+    service = staticmethod(remove_vehicle_highlight)
+    service_argument = "highlight"
+
+
+class InternalVehicleSpecificationDeleteView(_VehicleRelatedDeleteView):
+    relation_name = "part_specs"
+    service = staticmethod(remove_vehicle_part_specification)
+    service_argument = "specification"
+
+
+class InternalVehicleMediaDeleteView(_VehicleRelatedDeleteView):
+    relation_name = "media"
+    service = staticmethod(remove_vehicle_media)
+    service_argument = "media"
+
+
 class _VehicleLinkCodeScopedMixin:
     def vehicle_or_404(self, request, pk):
         return get_object_or_404(
@@ -570,12 +722,6 @@ class VehicleRedeemCodeView(LoginRequiredMixin, View):
             return None
         return Customer.objects.filter(account=request.user, is_deleted=False).first()
 
-    def _mileage_value(self, request):
-        raw = request.POST.get("mileage", "").strip()
-        if not raw.isdigit():
-            return None
-        return int(raw)
-
     def get(self, request):
         return redirect("portal:vehicle_redeem")
 
@@ -586,7 +732,6 @@ class VehicleRedeemCodeView(LoginRequiredMixin, View):
                 actor=request.user,
                 customer=customer,
                 code=request.POST.get("code", ""),
-                current_mileage=self._mileage_value(request),
             )
         except ValidationError as exc:
             messages.error(request, exc.message if hasattr(exc, "message") else str(exc))

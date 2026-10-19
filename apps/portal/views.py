@@ -211,7 +211,6 @@ class PortalVehicleRedeemView(PortalCustomerRequiredMixin, FormView):
                 actor=self.request.user,
                 customer=self.customer,
                 code=form.cleaned_data["code"],
-                current_mileage=form.cleaned_data.get("mileage"),
             )
         except ValidationError as exc:
             form.add_error("code", exc.message if hasattr(exc, "message") else str(exc))
