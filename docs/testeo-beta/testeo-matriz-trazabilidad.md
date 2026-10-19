@@ -25,6 +25,7 @@ La matriz enlaza capacidades reales, permisos, casos manuales y evidencia automa
 | continuidad y archivos | `continuity.*`; gate no productivo | `IC-011..IC-015`, `IC-017..IC-018` | continuity archive/transfer/release |
 | módulos ON/OFF | permiso + feature flag | `QAC-001..QAC-003` | optional module/E2E role tests |
 | QA, ayuda y responsive | `quality.*`, `help.*`; viewports | `QAC-004..QAC-010` | quality runner, help, Playwright/a11y |
+| correcciones funcionales F17 | `portal.access`, `vehicles.*`, `help.*`; ownership y viewports | `F17-001..F17-015` | regresiones F17, E2E responsive y `test_12_functional_maps.py` |
 
 ## Cobertura negativa común
 

@@ -28,6 +28,7 @@ Estas guías describen pruebas manuales sobre funciones reales de VINOVA PRO. No
 - [Plantilla individual de ejecución](testeo-plantilla-ejecucion.md)
 - [Plantilla de incidencia](testeo-plantilla-incidencia.md)
 - [Consolidación de resultados](testeo-consolidacion-resultados.md)
+- [Correcciones F17](testeo-correcciones-f17.md)
 
 ## Guías por rol
 
@@ -63,6 +64,7 @@ Estas guías describen pruebas manuales sobre funciones reales de VINOVA PRO. No
 | cookies, consentimiento, solicitudes, export, anonimización y eventos | [Privacidad y auditoría](testeo-modulo-privacidad-auditoria.md) |
 | API, webhooks, scopes, backups, restore y transferencias | [Integraciones y continuidad](testeo-modulo-integraciones-continuidad.md) |
 | módulos ON/OFF, QA, ayuda, responsive y errores | [Calidad, ayuda y configuración](testeo-modulo-calidad-ayuda-configuracion.md) |
+| validación de contacto, VNV, vehículo, ayuda, responsive y mapas F17 | [Correcciones F17](testeo-correcciones-f17.md) |
 
 ## Exclusiones y gates
 

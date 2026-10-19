@@ -166,6 +166,8 @@ python -m pytest -q
 Perfiles Docker/Playwright y gates PostgreSQL: [`docs/TESTING.md`](docs/TESTING.md).
 Los resultados históricos no sustituyen una ejecución sobre el candidato.
 Las pruebas humanas se preparan con el [índice maestro de testeo beta](docs/testeo-beta/testeo-indice-maestro.md); las guías no contienen resultados ficticios.
+Las pantallas, datos derivados y controles F17 están trazados en los
+[mapas funcionales](docs/mapas-funcionales/README.md), generados con Chromium y datos sintéticos.
 
 ## Despliegue, backups y recuperación
 

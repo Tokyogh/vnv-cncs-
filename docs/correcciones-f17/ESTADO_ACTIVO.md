@@ -6,7 +6,7 @@ Base: `fd51251b`
 
 ## Bloque actual
 
-F17.11 — Documentación afectada y guía beta específica de las correcciones F17.
+F17.12 — Regresión completa, revisión de seguridad y cierre trazable.
 
 ## Avances
 
@@ -24,10 +24,11 @@ F17.11 — Documentación afectada y guía beta específica de las correcciones 
 - F17.10: 15 mapas funcionales generados desde rutas reales con Chromium, datos sintéticos, leyendas numeradas y trazabilidad de modelos, campos, selectores, servicios, permisos y estados vacíos.
 - La evidencia cartográfica ejercitó la sede sintética de Quito y el proveedor configurado sin publicar su clave.
 - El recorrido visual detectó y corrigió dos tablas de administración vehicular que no usaban el contenedor responsive existente.
+- F17.11: README e índices técnicos enlazan los mapas; la guía beta F17 define 15 casos manuales con metadatos y todos permanecen `pendiente`.
 
 ## Pendientes
 
-- Ejecutar F17.11–F17.12 por bloques probados y con commits independientes.
+- Ejecutar la certificación F17.12 y documentar resultados, skips y gates externos sin declarar producción.
 
 ## Bloqueos
 
@@ -43,6 +44,7 @@ F17.11 — Documentación afectada y guía beta específica de las correcciones 
 - Django check, Ruff y compileall: aprobados.
 - JavaScript: 7 archivos con sintaxis válida; migraciones sin drift.
 - Mapas funcionales: escenario aislado Docker/Chromium, 1 aprobado, 0 fallos; 15 capturas verificadas.
+- Documentación: enlaces locales íntegros, 15 casos F17 pendientes y auditoría bilingüe estricta sin faltantes.
 
 ## Commits
 
@@ -50,8 +52,9 @@ F17.11 — Documentación afectada y guía beta específica de las correcciones 
 - `7ad5c474`: canje y administración ampliada de vehículos.
 - `d6c604a2`: gestión versionada de ayuda contextual.
 - `151eb2e4`: navegación responsive pública, portal y Staff.
-- Quinto commit F17 pendiente de crear tras revisar el índice de mapas.
+- `0df9e2f2`: mapas funcionales trazados y regresión visual.
+- Sexto commit F17 pendiente de crear tras revisar la documentación afectada.
 
 ## Próxima acción exacta
 
-Actualizar documentación operativa y guía beta F17 sin atribuir resultados humanos aún no ejecutados.
+Ejecutar checks, migraciones, lint, suite completa, seguridad/RBAC, concurrencia PostgreSQL y E2E Chromium sobre el candidato.

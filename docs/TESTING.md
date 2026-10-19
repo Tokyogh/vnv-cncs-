@@ -7,6 +7,7 @@
 | unit/integration | Pytest + pytest-django | reglas, servicios, vistas, API y persistencia |
 | RBAC/seguridad | D5/D7 y matriz integral | permisos, ownership, CSRF, inputs y exposición |
 | navegador | Playwright | recorridos, responsive, accesibilidad y perfiles |
+| mapas funcionales | Playwright + capturas anotadas | trazabilidad visual de rutas, datos, permisos y estados vacíos |
 | PostgreSQL | DB aislada | locks, concurrencia, idempotencia y constraints |
 | release | perfiles `quick/full/release` | gates reproducibles y evidencia privada |
 | documentación | auditoría bilingüe y enlaces | cabeceras ES→EN, bloques internos y referencias válidas |
@@ -39,6 +40,16 @@ docker-compose.qa-cli.yml ejecución standalone aislada
 
 Los E2E requieren `VINOVA_E2E_ACTIVE=1` o los scripts. Los reportes quedan en
 storage privado/runtime ignorado y deben redactar secretos.
+
+El escenario `maps` genera las 15 capturas controladas de
+[`mapas-funcionales/`](mapas-funcionales/README.md):
+
+```powershell
+.\scripts\qa-e2e.cmd maps chromium
+```
+
+Usa exclusivamente la base temporal E2E. Las leyendas se inyectan para la
+captura y no alteran la interfaz persistida.
 
 Las regresiones focales de seguridad cubren DNS/SSRF, 2FA, cookies/sesiones,
 consentimiento, acceso Staff habitual/denegado/aprobado, límites de archivos,

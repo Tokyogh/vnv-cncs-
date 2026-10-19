@@ -45,6 +45,7 @@ conservan evidencia histórica; el checkpoint actual está en
 - [API e integraciones](API.md)
 - [Power BI](POWER_BI.md)
 - [Testing y calidad](TESTING.md)
+- [Mapas funcionales y trazabilidad visual](mapas-funcionales/README.md)
 - [QA full](QA_FULL_V200.md)
 - [Dependencias frontend](DEPENDENCIAS_FRONTEND.md)
 
@@ -74,9 +75,12 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Plantilla individual de ejecución](testeo-beta/testeo-plantilla-ejecucion.md)
 - [Plantilla de incidencias](testeo-beta/testeo-plantilla-incidencia.md)
 - [Consolidación de resultados](testeo-beta/testeo-consolidacion-resultados.md)
+- [Guía beta de correcciones F17](testeo-beta/testeo-correcciones-f17.md)
 
 ## Evidencia vigente
 
+- [Checkpoint de correcciones F17](correcciones-f17/ESTADO_ACTIVO.md)
+- [Mapas funcionales F17](mapas-funcionales/README.md)
 - [Checkpoint de seguridad avanzada](seguridad-avanzada/ESTADO_ACTIVO.md)
 - [Checkpoint](auditoria-integral/ESTADO_ACTIVO.md)
 - [Inventario funcional](auditoria-integral/01-inventario-funcional.md)
