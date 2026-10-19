@@ -1,6 +1,6 @@
 # ES: Ejecuta el flujo operativo «vinova qa» con fallos controlados y sin ocultar errores.
 # EN: Runs the «vinova qa» operational flow with controlled failures and visible errors.
-﻿param(
+param(
     [ValidateSet("quick", "full", "release")]
     [string]$Profile = "quick"
 )

@@ -12,6 +12,7 @@ import pytest
 from django.core.management import CommandError, call_command
 
 from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.accounts.qa_safety import assert_non_production_database
 from apps.audit.models import AuditLog
 from apps.customers.models import Customer
 
@@ -176,3 +177,21 @@ def test_prepare_qa_client_account_is_blocked_in_production(qa_preparation_conte
         )
 
     assert not Customer.objects.filter(account=user).exists()
+
+
+def test_qa_safety_accepts_dedicated_compose_host_only_in_test_environment(settings, monkeypatch):
+    """ES: Reconoce la base efímera del stack QA sin ampliar hosts remotos.
+
+    EN: Recognizes the ephemeral QA-stack database without broadening remote hosts.
+    """
+
+    monkeypatch.setenv("VINOVA_ENVIRONMENT", "test")
+    settings.DATABASES["default"]["HOST"] = "qa_db"
+    assert_non_production_database()
+
+
+def test_qa_safety_still_rejects_remote_host_in_test_environment(settings, monkeypatch):
+    monkeypatch.setenv("VINOVA_ENVIRONMENT", "test")
+    settings.DATABASES["default"]["HOST"] = "database.example.invalid"
+    with pytest.raises(CommandError, match="no parece local"):
+        assert_non_production_database()

@@ -1,6 +1,6 @@
 # ES: Ejecuta el flujo operativo «deploy staging» con fallos controlados y sin ocultar errores.
 # EN: Runs the «deploy staging» operational flow with controlled failures and visible errors.
-﻿param(
+param(
     [string]$EnvFile = ".env.staging",
     [switch]$SkipBuild
 )

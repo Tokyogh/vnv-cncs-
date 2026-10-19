@@ -52,6 +52,24 @@ def test_windows_launcher_enables_utf8_and_scopes_execution_policy():
     assert "-ExecutionPolicy Bypass" in launcher
 
 
+def test_windows_qa_wrappers_keep_safe_preambles_without_embedded_bom():
+    """ES: Evita que CMD o PowerShell interpreten cabeceras y parámetros como comandos.
+
+    EN: Prevents CMD or PowerShell from interpreting headers and parameters as commands.
+    """
+
+    root = Path(settings.BASE_DIR) / "scripts"
+    for name in ("qa-e2e.cmd", "qa-full.cmd", "qa-release.cmd", "vinova-qa.cmd"):
+        data = (root / name).read_bytes()
+        assert data.startswith(b"@echo off")
+        assert data.splitlines()[1].isascii()
+        assert data.splitlines()[2].isascii()
+    for name in ("vinova-qa.ps1", "deploy-staging.ps1"):
+        data = (root / name).read_bytes()
+        assert b"\xef\xbb\xbf" not in data[3:]
+        assert b"\nparam(" in data[:256]
+
+
 def test_overlay_runner_is_also_standalone_but_worker_keeps_enterprise_history():
     compose = yaml.safe_load((Path(settings.BASE_DIR) / "docker-compose.qa.yml").read_text(encoding="utf-8"))
     assert "scripts/vinova_qa.py" in compose["services"]["qa_runner"]["command"]

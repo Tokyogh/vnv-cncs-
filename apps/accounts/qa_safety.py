@@ -23,7 +23,7 @@ def assert_non_production_database() -> None:
     local_environments = {"local", "development", "dev", "demo", "test"}
     allowed_environments = local_environments | {"staging"}
     host = (settings.DATABASES["default"].get("HOST") or "").strip().lower()
-    local_host = host in {"", "localhost", "127.0.0.1", "::1", "db", "postgres"}
+    local_host = host in {"", "localhost", "127.0.0.1", "::1", "db", "postgres", "qa_db"}
     environment_is_unset_local = not environment and settings.DEBUG and local_host
     if environment not in allowed_environments and not environment_is_unset_local:
         raise CommandError(
