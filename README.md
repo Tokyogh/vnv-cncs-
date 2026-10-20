@@ -1,157 +1,303 @@
-# VINOVA PRO 2.0.0
+# VINOVA PRO
 
-VINOVA PRO es una plataforma monocompañía para la operación integral de una
-empresa automotriz con múltiples sucursales. Conecta catálogo público, CRM,
-clientes, vehículos, inventario, ventas, facturación, postventa, documentos,
-notificaciones, analítica, privacidad, auditoría, integraciones y continuidad.
+Plataforma empresarial para administrar la operación comercial y operativa de
+una empresa automotriz con múltiples sucursales. VINOVA PRO integra portal
+público, portal cliente, CRM, vehículos, inventario, ventas, facturación
+interna, documentos, analítica, privacidad, auditoría e integraciones sobre una
+arquitectura Django modular.
 
-El portal cliente evolucionó desde VINOVA LITE. LITE permanece en
-`web_carros/` como referencia funcional y visual de solo lectura; PRO conserva
-su experiencia donde corresponde, pero usa modelos, servicios, permisos,
-ownership y controles de seguridad empresariales propios.
+> **Estado:** candidato apto para beta controlada según la evidencia local F16
+> y F17. No está declarado `PRODUCTION READY`; staging, TLS, proveedores,
+> restauración real, revisión jurídica y beta humana siguen siendo gates
+> externos.
 
-## Estado
+## Identidad del repositorio
 
-- Versión declarada: `2.0.0`.
-- Arquitectura: Django monolítico modular, monocompañía y multisucursal.
-- Roles canónicos: 13; permisos: 63.
-- Apps de producto: 27; modelos propios inventariados: 85.
-- Postventa: módulo opcional, deshabilitado por defecto.
-- SRI, recordatorios automáticos de mantenimiento e importación histórica LITE:
-  fuera del alcance actual.
-- Estado de release: **no declarado production ready**. Faltan staging/TLS,
-  proveedores reales, restore medido, antivirus/CDR, revisión legal y beta
-  humana.
+| Elemento | Valor |
+|---|---|
+| Producto | VINOVA PRO `2.0.0` |
+| Modelo operativo | Monocompañía con alcance por sucursal |
+| Repositorio | Desarrollo e integración |
+| Rama activa | [`integration/lite-pro`](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro) |
+| Rama de presentación | `main` |
+| Remoto | [`Tokyogh/vnv-cncs-`](https://github.com/Tokyogh/vnv-cncs-) |
+| Estado funcional | Implementado y probado localmente; beta humana pendiente |
 
-El estado demostrado y sus límites están en
-[`docs/ESTADO_ACTUAL.md`](docs/ESTADO_ACTUAL.md).
+La implementación vigente vive en `integration/lite-pro`. `main` funciona como
+superficie de presentación y no debe interpretarse como evidencia de que los
+gates de producción fueron aprobados.
 
-## Capacidades
+VINOVA PRO evolucionó desde VINOVA LITE. En este repositorio, `web_carros/`
+conserva LITE únicamente como referencia funcional y visual de solo lectura;
+no forma parte de nuevos commits ni publicaciones. PRO reutiliza la experiencia
+válida donde corresponde, pero aplica modelos, servicios, permisos, ownership,
+transacciones y controles propios.
 
-- autenticación por usuario/correo, recuperación, sesiones, 2FA y contraseñas;
-- empresa, sucursales/instituciones públicas con foto/website, mapa consentido y configuración visual;
-- RBAC global o por sucursal, vigencia temporal y auditoría;
-- expediente cliente y portal privado con ownership;
-- catálogo/gestión de vehículos, multimedia, códigos y garaje;
-- inventario por sucursal, movimientos, transferencias, mínimos y catálogo público de repuestos;
-- CRM/leads, cotizaciones, reservas, ventas, pagos y facturación interna;
-- postventa manual bajo feature flag;
-- documentos privados, manuales, notificaciones y campañas;
-- reportes, BI, privacidad, continuidad, QA e integraciones API/webhook.
+## Estado verificable
 
-El inventario completo está en
-[`docs/FUNCIONALIDADES.md`](docs/FUNCIONALIDADES.md).
+Inventario del runtime de la rama activa al 20 de octubre de 2026:
+
+| Métrica | Resultado |
+|---|---:|
+| Apps de producto | 27 |
+| Modelos propios cargados por Django | 87 |
+| Patrones URL resueltos | 1.329 |
+| Roles canónicos | 13 |
+| Permisos sembrados | 64 |
+| Migraciones numeradas | 64 |
+
+Los documentos anteriores a F17 pueden conservar cifras menores. El inventario
+de esta página fue recalculado contra el runtime actual; no representa una
+certificación externa.
+
+## Capacidades principales
+
+| Dominio | Capacidades implementadas | Condición o límite |
+|---|---|---|
+| Cuentas | Login por usuario/correo, recuperación, perfil, avatar, sesiones y 2FA/TOTP | 2FA no se fuerza globalmente por defecto |
+| Empresa y sucursales | Perfil, branding, datos de contacto, sedes, horarios, servicios, foto, website, coordenadas y publicación | Multimedia y mapas dependen del storage/proveedor configurado |
+| RBAC | Roles múltiples, permisos por código, alcance global o por sucursal, vigencia y revocación | El acceso efectivo combina cuenta, rol, permiso, vigencia y scope |
+| Clientes y portal | Expediente, ownership, perfil, preferencias, garaje, documentos, facturas y notificaciones | Los recursos privados se filtran por `Customer.account` |
+| Vehículos | Marcas/modelos, CRUD, publicación, galería, recursos, especificaciones, favoritos y códigos de vinculación | Identificadores sensibles requieren controles reforzados |
+| Inventario | Categorías, artículos, stock por sede, mínimos, movimientos, transferencias y catálogo público acotado | El catálogo público no expone costos, cantidades ni movimientos |
+| CRM | Captación limitada, pipeline, asignación, actividades, test drive, conversión y exportación | Formularios públicos mantienen rate limiting y validación backend |
+| Ventas | Cotizaciones, reservas, ventas, líneas, pagos, estados, anulaciones y aprobaciones | Las reglas financieras ambiguas requieren decisión empresarial |
+| Facturación | Comprobantes internos, secuencias, líneas, emisión, pagos, anulaciones, PDF y portal | No constituye integración fiscal operativa con el SRI |
+| Postventa | Órdenes, líneas, estados e historial | Módulo opcional, `OFF` por defecto |
+| Documentos | Biblioteca, categorías, documentos privados, manuales, lifecycle y descargas auditadas | Antivirus/CDR externo continúa pendiente |
+| Notificaciones | Bandeja, destinatarios, plantillas, preferencias y campañas | Correo real debe validarse con el proveedor elegido |
+| Importaciones | CSV/XLSX, plantillas, prevalidación, revalidación y confirmación | No autoriza importaciones históricas de LITE |
+| Reportes y BI | Reportes operativos, exportaciones y datasets comerciales versionados | Los datasets de clientes/leads omiten datos personales directos |
+| Privacidad | Consentimiento granular, solicitudes, exportación, retención y anonimización | Textos legales son borradores pendientes de revisión jurídica |
+| Auditoría | Eventos, redacción, filtros, exportación, alertas e integridad encadenada | Un sink externo e inmutable sigue recomendado |
+| API e integraciones | OpenAPI, clientes técnicos, scopes, idempotencia, webhooks HMAC y logs | Proveedores, TLS y egreso deben validarse en infraestructura candidata |
+| Continuidad y QA | Backups, verificación, restore drills, runner aislado y perfiles `quick/full/release` | Restore y capacidad reales siguen siendo gates externos |
+| Ayuda | Artículos, checklists, contexto por ruta, publicación y versionado | La gestión requiere `help.manage`; `is_staff` no basta |
+
+El inventario ampliado está en
+[`docs/FUNCIONALIDADES.md`](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/FUNCIONALIDADES.md).
+
+## Arquitectura
+
+VINOVA PRO es un monolito modular Django. Las fronteras de dominio viven en
+`apps/`; la seguridad no depende de ocultar botones ni de confiar en IDs
+proporcionados por el cliente.
+
+```mermaid
+flowchart TB
+    Public[Portal público] --> Edge[Nginx / TLS]
+    Customer[Portal cliente] --> Edge
+    Staff[Panel interno] --> Edge
+    External[Sistemas externos] --> Edge
+
+    Edge --> Django[Django + DRF]
+    Django --> Auth[Autenticación, RBAC, sucursal y ownership]
+    Auth --> Domain[Servicios y selectores de dominio]
+    Domain --> PostgreSQL[(PostgreSQL 16)]
+    Domain --> Redis[(Redis 7)]
+    Redis --> Celery[Celery Worker / Beat]
+    Domain --> Private[Storage privado local o S3-compatible]
+    Domain --> Media[Media local o Cloudinary]
+    Celery --> Providers[Correo, webhooks y observabilidad opcionales]
+```
+
+Flujo interno recomendado:
+
+```text
+URL / API / tarea
+  → middleware y feature flags
+  → autenticación + permiso + vigencia + sucursal/ownership
+  → formulario o serializer
+  → selector / servicio transaccional
+  → modelos, constraints y persistencia
+  → auditoría y efectos secundarios acotados
+```
+
+Responsabilidades por capa:
+
+- `views.py` y `api/views.py`: frontera HTTP, método, autenticación y permiso;
+- `forms.py` y serializers: tipos, formatos, relaciones y choices autorizadas;
+- `selectors.py`: lecturas filtradas por sucursal, ownership y estado;
+- `services.py`: mutaciones, transacciones, locks, idempotencia y auditoría;
+- `models.py`: relaciones, constraints y estado persistente;
+- `tasks.py`: trabajo asíncrono idempotente y acotado.
+
+Detalles: [arquitectura](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/ARQUITECTURA.md)
+y [base de datos](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/BASE_DATOS.md).
+
+## Flujos funcionales
+
+### Comercial
+
+```text
+Catálogo público → Lead → Actividad/Test drive → Cliente
+                 → Cotización/Reserva → Venta → Pago/Factura interna
+                 → Documento/Notificación → Analítica
+```
+
+### Vinculación de vehículos
+
+El personal autorizado emite un código protegido y temporal. El cliente lo
+canjea desde su portal; el servicio valida formato, vigencia, unicidad,
+ownership e idempotencia antes de vincular el vehículo. El canje no solicita ni
+inventa kilometraje.
+
+### Inventario
+
+Las existencias pertenecen a una sucursal. Entradas, salidas, ajustes y
+transferencias se ejecutan mediante servicios; los catálogos públicos usan una
+proyección separada y cualitativa.
+
+### Ayuda administrable
+
+Los artículos pueden crearse, previsualizarse, publicarse, despublicarse y
+restaurarse desde versiones inmutables. La visibilidad se filtra por estado,
+categoría, rol, permiso y ruta contextual.
+
+## Roles, sucursales y ownership
+
+Los roles base son: `superadmin`, `admin_general`, `admin_sucursal`,
+`gerente_comercial`, `jefe_inventario`, `vendedor`, `asesor_postventa`,
+`facturacion`, `bodega`, `marketing`, `soporte_cliente`, `auditor` y `cliente`.
+
+Una asignación puede ser global o pertenecer a una sucursal, y puede tener
+inicio, vencimiento o revocación. `superadmin` como rol de negocio no equivale
+automáticamente a `is_superuser` de Django. Los recursos del portal cliente
+añaden ownership a través de su expediente.
+
+Fuente y matriz: [roles y permisos](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/ROLES_PERMISOS.md)
+y [matriz RBAC](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/auditoria-integral/04-matriz-rbac.md).
+
+## API e integraciones
+
+- contrato recomendado: `/api/v1/`;
+- OpenAPI: `/api/v1/schema/`;
+- Swagger UI: `/api/v1/docs/`;
+- sesión Django para operación interna;
+- Bearer tokens de un solo secreto visible para usuarios de servicio;
+- scopes API, permisos funcionales, sucursal, vigencia, allowlist IP y rate limit;
+- idempotencia para entradas de integración;
+- webhooks firmados con HMAC-SHA256, reintentos y logs;
+- datasets BI JSON/CSV sin datos personales directos de clientes o leads.
+
+Los tokens técnicos nunca reemplazan los permisos de negocio. En producción,
+la documentación API debe permanecer restringida salvo decisión explícita.
+
+Contrato completo: [`docs/API.md`](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/API.md).
+
+## Seguridad y privacidad
+
+Controles implementados y cubiertos localmente:
+
+- CSRF, autoescape y CSP con nonce;
+- cookies productivas `__Host-`, `Secure`, `HttpOnly` y `SameSite` según uso;
+- rotación/revocación de sesiones, política de contraseñas y 2FA;
+- RBAC, mínimo privilegio, alcance por sucursal y ownership;
+- rate limiting y protección de formularios públicos;
+- validación contextual de texto, identificadores, importes, fechas y archivos;
+- límites para ZIP/Office, CSV/XLSX y archivos de continuidad;
+- descargas privadas autorizadas y auditadas;
+- protección SSRF para webhooks mediante resolución y destino fijados;
+- redacción de logs y auditoría encadenada;
+- consentimiento previo para preferencias, analítica y contenido externo;
+- acceso Staff adaptativo `off|monitor|enforce`, entregado en `off`.
+
+La referencia de control es OWASP ASVS 5.0 con objetivo L2, complementada por
+CIA/STRIDE, OWASP Top 10/API Security, NIST SSDF y OWASP SAMM. Esto expresa el
+modelo de trabajo, no una certificación ni una garantía de seguridad absoluta.
+
+Consulte el [estado de seguridad avanzada](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/seguridad-avanzada/ESTADO_ACTIVO.md)
+y el [informe F16](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/seguridad-avanzada/16-informe-final.md).
 
 ## Tecnologías verificadas
 
 | Capa | Tecnología |
 |---|---|
-| runtime | Python 3.12, Django 5.2 |
+| Runtime | Python 3.12, Django 5.2 |
 | API | Django REST Framework 3.17.2, django-filter, drf-spectacular |
-| datos | PostgreSQL 16; SQLite solo para pruebas rápidas |
-| colas/cache | Redis 7 y Celery 5 |
-| web | Gunicorn, Nginx, templates Django, HTMX/Alpine y assets locales |
-| archivos | storage local privado, S3-compatible y Cloudinary opcionales |
-| mapas | MapLibre con tiles MapTiler y fallback seguro |
-| QA | Pytest, Playwright, Ruff y runner propio |
-| operación | Docker Compose, healthchecks, backups y deployment smoke |
+| Datos | PostgreSQL 16; SQLite solo para pruebas rápidas |
+| Cache y colas | Redis 7, Celery 5 |
+| Web | Gunicorn, Nginx, templates Django y HTMX 2.0.10 local |
+| Archivos | Storage privado local o S3-compatible; media local o Cloudinary |
+| Mapas | MapLibre/MapTiler opcionales y condicionados al consentimiento |
+| QA | Pytest, pytest-django, Playwright, Ruff y runner propio |
+| Operación | Docker Compose, healthchecks, backups, smoke y rollback documentado |
 
-Los rangos mantenidos están en `requirements/*.txt`; el build productivo consume
-`requirements/production.lock`, con versiones y hashes. Las imágenes externas se
-fijan por digest en `Dockerfile` y `docker-compose*.yml`.
+Las dependencias productivas se fijan con hashes en
+`requirements/production.lock`; las imágenes externas se referencian por
+digest. Las integraciones opcionales no se consideran verificadas contra
+proveedores reales hasta ejecutar sus gates.
 
-## Arquitectura
-
-Las vistas autorizan y delegan; formularios/serializadores validan; selectores
-aplican alcance; servicios concentran mutaciones transaccionales; modelos y
-constraints preservan integridad. La API añade scopes, sucursal, vigencia,
-allowlist IP y throttling sobre los permisos de un usuario de servicio.
+## Estructura del proyecto
 
 ```text
-Navegador / API / tarea
-        ↓
-middleware + autenticación + feature flags
-        ↓
-permiso + vigencia + sucursal/ownership
-        ↓
-formulario/serializer → servicio → transacción/constraints
-        ↓
-auditoría + notificación/webhook cuando corresponde
-```
-
-Véase [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y
-[`docs/BASE_DATOS.md`](docs/BASE_DATOS.md).
-
-## Organización
-
-```text
-apps/          dominios Django, APIs y pruebas
-config/        settings, URLs, WSGI/ASGI y Gunicorn
-templates/     interfaz pública, interna y portal
-static/        CSS, JS e imágenes versionadas
-requirements/ rangos base/local y lock productivo con hashes
-scripts/       QA, backups, release, staging y operación
+apps/          dominios Django, APIs, migraciones y pruebas
+config/        settings por entorno, URLs, WSGI/ASGI y Celery
+deployment/    contratos y automatización de despliegue
 docker/        entrypoint, Nginx y runtime QA
-docs/          documentación técnica, manuales e históricos
-web_carros/    referencia VINOVA LITE de solo lectura
+docs/          documentación técnica, manuales y evidencia
+requirements/ rangos de dependencias y lock productivo
+scripts/       QA, seguridad, backups, release y operación
+static/        CSS, JavaScript, imágenes y HTMX versionado
+templates/     portal público, cliente y panel interno
+tests/         regresiones transversales, seguridad y E2E
+web_carros/    referencia LITE local de solo lectura; nunca publicar
 ```
 
-## Desarrollo local
+## Puesta en marcha local
 
-Requisitos: Docker Desktop/Engine con Compose. Copie el ejemplo y configure
-valores locales; nunca versione `.env`.
+Requisitos: Docker Desktop con WSL2 en Windows, o Docker Engine con Compose.
+Los puertos de desarrollo predeterminados son 8000, 5432, 6379, 8025 y 1025.
 
 ```bash
 cp .env.example .env
+# Configure secretos locales únicos antes de usar datos reales.
 docker compose build
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py seed_roles
 docker compose run --rm web python manage.py seed_api_scopes
 docker compose run --rm web python manage.py seed_help_center
 docker compose run --rm web python manage.py createsuperuser
-docker compose up -d
+docker compose up -d --remove-orphans
+docker compose ps
 ```
 
-Aplicación: `http://localhost:8000`. Mailpit local: `http://localhost:8025`.
-Detalle en [`docs/INSTALACION.md`](docs/INSTALACION.md).
+Accesos locales:
 
-## Variables de entorno
+| Servicio | URL |
+|---|---|
+| Aplicación | `http://localhost:8000` |
+| Swagger v1 | `http://localhost:8000/api/v1/docs/` |
+| Mailpit | `http://localhost:8025` |
 
-Los contratos sin valores reales están en `.env.example`,
-`.env.staging.example` y `.env.production.example`. Cubren identidad/hosts,
-datos/colas, correo/observabilidad, archivos, integraciones, mapas, módulos y QA.
+No ejecute comandos `seed_demo_*` sobre datos reales sin autorización.
+Instrucciones completas: [instalación](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/INSTALACION.md).
 
-`SECRET_KEY` y `VINOVA_API_TOKEN_PEPPER` deben ser secretos distintos. No use
-valores de ejemplo en staging o producción. Véase
-[`docs/CONFIGURACION.md`](docs/CONFIGURACION.md).
+## Configuración
 
-## Roles y sucursales
+Use `.env.example`, `.env.staging.example` o `.env.production.example` como
+contratos sin valores reales. Los `.env` efectivos nunca se versionan.
 
-`seed_roles` crea 13 roles y 63 permisos. Una asignación puede ser global o de
-sucursal y tener inicio, expiración o revocación. El acceso requiere permiso y
-scope; el portal añade ownership por `Customer.account`.
+Áreas principales:
 
-Consulte [`docs/ROLES_PERMISOS.md`](docs/ROLES_PERMISOS.md) y la
-[matriz auditada](docs/auditoria-integral/04-matriz-rbac.md).
+- identidad, hosts, CSRF, proxy y HTTPS;
+- PostgreSQL, Redis y Celery;
+- correo, Sentry y niveles de log;
+- storage público/privado;
+- clientes API, webhooks e idempotencia;
+- límites de uploads, ZIP, importaciones y archivos;
+- consentimiento, mapas y catálogo público de repuestos;
+- postventa, QA y backups mediante flags desactivados por defecto cuando aplica.
 
-## Seguridad
+`SECRET_KEY` y `VINOVA_API_TOKEN_PEPPER` deben ser secretos distintos. La
+política Staff se administra y audita dentro de la aplicación; no debe activarse
+en `enforce` sin red confiable, 2FA, aprobadores y recuperación probados.
 
-PRO aplica CSRF, autoescape, CSP con nonce, cookies `__Host-`, rotación y
-revocación de sesiones, rate limits, RBAC, ownership, acceso Staff adaptativo,
-consentimiento previo, storage privado, límites ZIP/import/archive, protección
-SSRF con destino DNS fijado, transacciones, logs redactados y auditoría
-encadenada. La política Staff se entrega en modo `off` y no debe activarse en
-`enforce` sin redes, aprobadores, 2FA y recuperación probados.
+Referencia: [`docs/CONFIGURACION.md`](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/CONFIGURACION.md).
 
-La trazabilidad ASVS 5.0, el modelo CIA/STRIDE, privacidad, cookies, cadena de
-suministro y riesgos residuales están indexados en la
-[documentación de seguridad avanzada](docs/seguridad-avanzada/ESTADO_ACTIVO.md).
-Son controles probados localmente, no una afirmación de seguridad absoluta ni
-de cumplimiento legal definitivo.
+## Testing y evidencia
 
-Hallazgos y riesgos: [auditoría B5](docs/auditoria-integral/05-ciberseguridad.md).
-
-## Testing y calidad
+Suite local aislada:
 
 ```powershell
 $env:DJANGO_SETTINGS_MODULE='config.settings.test'
@@ -163,30 +309,90 @@ python scripts/audit_bilingual_documentation.py --strict
 python -m pytest -q
 ```
 
-Perfiles Docker/Playwright y gates PostgreSQL: [`docs/TESTING.md`](docs/TESTING.md).
-Los resultados históricos no sustituyen una ejecución sobre el candidato.
-Las pruebas humanas se preparan con el [índice maestro de testeo beta](docs/testeo-beta/testeo-indice-maestro.md); las guías no contienen resultados ficticios.
-Las pantallas, datos derivados y controles F17 están trazados en los
-[mapas funcionales](docs/mapas-funcionales/README.md), generados con Chromium y datos sintéticos.
+Perfiles empresariales:
 
-## Despliegue, backups y recuperación
+```powershell
+.\scripts\vinova-qa.ps1 quick
+.\scripts\vinova-qa.ps1 full
+.\scripts\vinova-qa.ps1 release
+```
 
-Producción publica únicamente Nginx; web, PostgreSQL, Redis, worker y beat
-permanecen en red interna. El build usa el lock con hashes y las imágenes
-externas fijadas por digest. Antes de desplegar se exige backup verificado,
-migrations/checks, SBOM/escaneo del candidato, smoke, TLS real y rollback.
+| Evidencia | Resultado documentado | Alcance |
+|---|---|---|
+| F16, 17-oct-2026 | 2.602 pruebas Python aprobadas; 33 E2E Chromium aprobadas | Seguridad y consolidación local |
+| F17, 19-oct-2026 | 2.669 pruebas PostgreSQL aprobadas; 34 E2E Chromium aprobadas | Correcciones funcionales e integridad |
+| F17 focal | 2.079 pruebas de seguridad/RBAC/ownership aprobadas | Una omisión negativa intencional |
+| Beta manual | 248 casos preparados | Pendientes de ejecución humana |
 
-- [Producción](docs/PRODUCCION.md)
-- [Backups](docs/BACKUPS.md)
-- [Recuperación](docs/EMERGENCY_RECOVERY.md)
-- [Operación](docs/OPERACION.md)
+Estos resultados son históricos y están vinculados a los candidatos descritos
+en cada informe; no sustituyen una nueva ejecución sobre otro commit.
 
-No ejecute `docker compose down -v` durante una actualización ni incluya
-credenciales, certificados, media, storage privado o backups reales en Git.
+- [Informe F17](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/correcciones-f17/INFORME_FINAL.md)
+- [Testing](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/TESTING.md)
+- [Mapas funcionales](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/mapas-funcionales)
+- [Guías beta](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/testeo-beta/testeo-indice-maestro.md)
+
+## Despliegue y continuidad
+
+En producción, Nginx es el único servicio público. Django, PostgreSQL, Redis,
+Celery Worker y Celery Beat permanecen en redes internas. `app_init` ejecuta
+checks, migraciones y `collectstatic` una vez; los documentos privados no se
+montan en Nginx.
+
+Antes de desplegar se exige, como mínimo:
+
+1. backup verificado y plan de rollback;
+2. checks, migraciones y pruebas sobre el candidato;
+3. SBOM y escaneo de dependencias/imágenes;
+4. TLS, proxy, headers y DNS reales;
+5. smoke de aplicación, worker, storage y proveedores;
+6. restore medido sobre infraestructura candidata.
+
+No use `docker compose down -v` durante una actualización normal.
+
+- [Producción](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/PRODUCCION.md)
+- [Backups](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/BACKUPS.md)
+- [Recuperación](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/EMERGENCY_RECOVERY.md)
+- [Operación](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/OPERACION.md)
+
+## Límites y pendientes
+
+- No es SaaS ni multi-tenant.
+- No existe integración fiscal SRI operativa; la base heredada no equivale a
+  emisión o certificación tributaria.
+- No incluye recordatorios automáticos de mantenimiento.
+- No autoriza migraciones históricas desde LITE.
+- No crea datos demostrativos persistentes automáticamente.
+- Postventa está deshabilitada por defecto.
+- Antivirus/CDR, egreso de red, vault/HSM y auditoría externa inmutable siguen
+  como mejoras de infraestructura.
+- Staging, DNS/TLS, proveedores reales, restore, capacidad, revisión legal,
+  revisión visual y beta humana siguen pendientes.
 
 ## Documentación
 
-El índice canónico está en [`docs/README.md`](docs/README.md) y la comparación
-LITE→PRO en [`docs/PARIDAD_LITE_PRO.md`](docs/PARIDAD_LITE_PRO.md). Los
-directorios `docs/integracion-lite-pro/` y `docs/vinova-redesign/` son
-históricos necesarios y no representan el checkpoint actual.
+El índice canónico está en
+[`docs/README.md`](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/README.md).
+Puntos de entrada recomendados:
+
+- [estado actual](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/ESTADO_ACTUAL.md);
+- [arquitectura](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/ARQUITECTURA.md);
+- [funcionalidades](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/FUNCIONALIDADES.md);
+- [API](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/API.md);
+- [seguridad](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/SECURITY.md);
+- [manuales](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/manuals);
+- [paridad LITE → PRO](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/PARIDAD_LITE_PRO.md).
+
+## Flujo de trabajo y publicación
+
+- El desarrollo se integra en `integration/lite-pro` mediante commits pequeños
+  y verificables.
+- `main` es la rama de presentación; promover código requiere una decisión
+  explícita y no se realiza automáticamente.
+- `web_carros/`, `.env`, media, storage privado, backups, logs y evidencia local
+  no deben incluirse en commits o publicaciones.
+- No se usa force push ni se reescribe historial para ocultar hallazgos.
+
+Este repositorio no contiene un archivo `LICENSE`; no debe asumirse una licencia
+de software libre ni autorización de redistribución fuera de los permisos del
+titular.
