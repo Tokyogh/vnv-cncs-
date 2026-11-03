@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "apps.post_sales.apps.PostSalesConfig",
     "apps.portal.apps.PortalConfig",
     "apps.appointments.apps.AppointmentsConfig",
+    "apps.approvals.apps.ApprovalsConfig",
 ]
 
 MIDDLEWARE = [

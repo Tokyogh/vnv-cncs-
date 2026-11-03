@@ -175,6 +175,11 @@ class User(AbstractUser):
                 "enterprise.manage",
                 "sri.manage",
                 "approvals.manage",
+                "approvals.view",
+                "approvals.request",
+                "approvals.review",
+                "approvals.execute",
+                "approvals.configure_quorum",
                 "audit.view",
                 "audit.export",
                 "audit.manage_alerts",
@@ -318,6 +323,24 @@ class User(AbstractUser):
     @property
     def can_manage_approval_policies(self):
         return self.has_perm_code("approvals.manage")
+
+    @property
+    def can_view_critical_approvals(self):
+        """ES: Indica acceso propio o revisable. EN: Indicates owned or reviewable access."""
+
+        return any(self.has_perm_code(code) for code in ("approvals.view", "approvals.review", "approvals.request"))
+
+    @property
+    def can_review_critical_approvals(self):
+        """ES: Indica permiso nominal de revision. EN: Indicates nominal review permission."""
+
+        return self.has_perm_code("approvals.review")
+
+    @property
+    def can_configure_critical_quorum(self):
+        """ES: Indica permiso nominal de quorum. EN: Indicates nominal quorum permission."""
+
+        return self.has_perm_code("approvals.configure_quorum")
 
     @property
     def can_view_reports(self):

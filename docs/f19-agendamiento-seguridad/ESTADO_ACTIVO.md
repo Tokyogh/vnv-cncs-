@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F19.2–F19.9 implementadas en primer bloque estable; F19.10 en curso.
+- **Fase:** F19.2–F19.12 implementadas en dos bloques estables; F19.13–F19.17 en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `77233a1d53717bdcead05b5d231c1658c936b37d`.
 - **Remoto de desarrollo autorizado:** `origin` → `https://github.com/Tokyogh/vnv-cncs-.git`.
@@ -36,6 +36,10 @@ Quedan explícitamente fuera de alcance:
 - Añadida verificación telefónica OTP: hash, expiración, intentos, reenvíos limitados, invalidación por cambio y proveedor deshabilitado por defecto.
 - Reutilizada y ampliada la activación por correo con estado de entrega, reenvío uniforme anti-enumeración, rotación y límite temporal.
 - Integradas notificaciones internas idempotentes para cliente y Staff.
+- Implementado `apps.approvals` con política, contenido íntegro, decisiones independientes, quorum, caducidad, revalidación y ejecución atómica/idempotente.
+- Integrado el cambio global de Staff Access con doble aprobación; `enforce` es no reducible y `monitor/off` puede reducirse por Owner con MFA, reautenticación, motivo, auditoría y notificación.
+- Conservado sin cambios conceptuales el flujo especializado de excepciones temporales de Staff Access.
+- Inventariadas las operaciones críticas en `02-inventario-operaciones-criticas.md`; las operaciones sin política empresarial suficiente no se habilitaron.
 
 ## Pruebas ejecutadas
 
@@ -43,13 +47,15 @@ Quedan explícitamente fuera de alcance:
 - `manage.py check`: 0 incidencias.
 - `makemigrations --check --dry-run`: sin drift antes de la extensión de entrega de correo; las migraciones nuevas se generaron explícitamente.
 - Ruff focal y `compileall`: aprobados en la pasada previa; se repiten antes del commit.
+- `pytest apps/approvals/tests apps/security_center/tests`: **49 aprobadas, 1 omitida**, 0 fallos. La omitida exige PostgreSQL para disputar concurrentemente la aprobaciÃ³n final.
+- `manage.py check` y drift de migraciones tras crear `approvals.0001`: aprobados.
 
 ## Pendientes inmediatos
 
-1. Ejecutar gates estáticos finales y cerrar el commit estable de agendamiento/contacto.
-2. Implementar el motor reutilizable `approvals` con quorum, integridad de contenido, expiración y ejecución idempotente.
-3. Inventariar e integrar operaciones críticas seleccionadas, empezando por el cambio global de Staff Access.
-4. Ampliar documentación, responsive/E2E y evidencia visual.
+1. Ejecutar regresiones integradas de seguridad y cerrar el commit estable del motor de aprobaciones.
+2. Completar documentación técnica, STRIDE/ASVS, matriz de permisos y guías beta.
+3. Ejecutar E2E Chromium, capturas responsive y comprobaciones de accesibilidad disponibles.
+4. Ejecutar la certificación proporcional y redactar `INFORME_FINAL.md` con límites externos reales.
 
 ## Riesgos conocidos
 
@@ -60,8 +66,9 @@ Quedan explícitamente fuera de alcance:
 
 ## Commits F19
 
-Ninguno todavía.
+- `a814b8d3` — inventario focalizado y decisiones de arquitectura.
+- `ee774996` — agendamiento comercial, verificación de contacto y notificaciones.
 
 ## Próxima acción exacta
 
-Crear el dominio `approvals` y sus pruebas de independencia, quorum, modificación material, caducidad, permisos concurrentes y ejecución atómica.
+Ejecutar la regresión integrada de `approvals` + `security_center`, los gates estáticos y crear el commit focalizado F19.10–F19.12.

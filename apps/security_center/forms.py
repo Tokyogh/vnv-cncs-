@@ -73,6 +73,19 @@ class SecurePasswordChangeForm(forms.Form):
 
 
 class SecurityPolicyForm(forms.ModelForm):
+    """ES: Valida controles globales y separa los cambios que requieren quorum.
+
+    EN: Validates global controls and separates changes that require quorum.
+    """
+
+    staff_access_change_reason = forms.CharField(
+        label="Justificacion del cambio de modo Staff",
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+        help_text="Obligatoria al cambiar off, monitor o enforce; el cambio quedara pendiente de quorum.",
+    )
+
     class Meta:
         model = SecurityPolicy
         fields = [
@@ -128,6 +141,16 @@ class SecurityPolicyForm(forms.ModelForm):
         if not 5 <= value <= 60:
             raise forms.ValidationError("La solicitud debe durar entre 5 y 60 minutos.")
         return value
+
+    def clean(self):
+        """ES: Exige motivo para cambiar el modo global. EN: Requires a reason to change the global mode."""
+
+        cleaned = super().clean()
+        if self.instance.pk:
+            current = SecurityPolicy.objects.filter(pk=self.instance.pk).values_list("staff_access_mode", flat=True).first()
+            if current and cleaned.get("staff_access_mode") != current and not (cleaned.get("staff_access_change_reason") or "").strip():
+                self.add_error("staff_access_change_reason", "Explica por que debe cambiar la politica global de Staff Access.")
+        return cleaned
 
 
 class StaffAccessDecisionForm(forms.Form):

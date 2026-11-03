@@ -325,6 +325,15 @@ NAV_GROUPS = (
                 keywords=("seguridad", "hardening", "firewall", "2fa", "mfa"),
             ),
             NavDestination(
+                key="critical_approvals",
+                title="Aprobaciones criticas",
+                area="Control y cumplimiento",
+                url_name="approvals:list",
+                allow="can_view_critical_approvals",
+                path_prefix="/dashboard/approvals",
+                keywords=("aprobaciones", "quorum", "doble autorizacion", "operaciones criticas"),
+            ),
+            NavDestination(
                 key="quality",
                 title="QA Bot y release",
                 area="Control y cumplimiento",

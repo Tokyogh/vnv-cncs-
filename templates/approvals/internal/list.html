@@ -1,0 +1,12 @@
+{# ES: Lista operaciones propias o visibles dentro del alcance autorizado. #}
+{# EN: Lists owned operations or those visible within the authorized scope. #}
+{% extends 'base/base.html' %}
+{% block title %}Aprobaciones criticas | Vinova Pro{% endblock %}
+{% block page_title %}Aprobaciones criticas{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Quorum independiente, contenido vinculado, caducidad y ejecucion idempotente.</p>{% endblock %}
+{% block topbar_actions %}{% if request.user.can_configure_critical_quorum %}<a class="btn btn-light" href="{% url 'approvals:policies' %}">Politicas y quorum</a>{% endif %}{% endblock %}
+{% block content %}
+<section class="panel-card table-panel"><div class="responsive-table"><table class="data-table mobile-card-table"><thead><tr><th>Operacion</th><th>Solicitante</th><th>Alcance</th><th>Quorum</th><th>Caduca</th><th>Estado</th><th></th></tr></thead><tbody>
+{% for item in approval_requests %}<tr><td data-label="Operacion"><strong>{{ item.policy.name }}</strong><span class="table-subtext">{{ item.public_id }}</span></td><td data-label="Solicitante">{{ item.requester.get_full_name|default:item.requester.username }}</td><td data-label="Alcance">{{ item.branch.name|default:'Global' }}</td><td data-label="Quorum">{{ item.decisions.count }} / {{ item.required_approvals }}</td><td data-label="Caduca">{{ item.expires_at|date:'d/m/Y H:i' }}</td><td data-label="Estado"><span class="state state-{{ item.status }}">{{ item.get_status_display }}</span></td><td data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'approvals:detail' item.public_id %}">Revisar</a></td></tr>{% empty %}<tr><td colspan="7">No hay operaciones criticas dentro de tu alcance.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

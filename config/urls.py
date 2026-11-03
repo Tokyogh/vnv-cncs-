@@ -65,6 +65,7 @@ urlpatterns = [
     path("dashboard/quality/", include("apps.quality.urls")),
     path("dashboard/post-sales/", include("apps.post_sales.urls")),
     path("dashboard/citas/", include("apps.appointments.urls")),
+    path("dashboard/approvals/", include("apps.approvals.urls")),
     path("mi-cuenta/citas/", include("apps.appointments.portal_urls")),
     path("dashboard/", include("apps.common.urls")),
     path("api/schema/", VinovaSpectacularAPIView.as_view(), name="schema"),

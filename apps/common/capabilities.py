@@ -35,6 +35,7 @@ CAPABILITY_PERMISSION_CODES = {
     "can_view_continuity": ("continuity.view",),
     "can_view_privacy": ("privacy.view",),
     "can_view_security": ("security.view",),
+    "can_view_critical_approvals": ("approvals.view", "approvals.review", "approvals.request"),
     "can_view_quality": ("quality.view", "quality.run"),
     "can_view_help": ("help.view", "help.manage"),
     "can_view_post_sales": ("post_sales.view", "post_sales.manage"),

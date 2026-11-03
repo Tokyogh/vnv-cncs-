@@ -13,6 +13,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect
+from django.db import transaction
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
@@ -99,6 +100,11 @@ class SecurityDashboardView(PermissionCodeRequiredMixin, TemplateView):
 
 
 class SecurityPolicyUpdateView(PermissionCodeRequiredMixin, UpdateView):
+    """ES: Guarda ajustes ordinarios y deriva cambios Staff a aprobacion critica.
+
+    EN: Saves ordinary settings and routes Staff changes to critical approval.
+    """
+
     permission_code = "security.manage"
     form_class = SecurityPolicyForm
     template_name = "security_center/internal/policy_form.html"
@@ -112,25 +118,71 @@ class SecurityPolicyUpdateView(PermissionCodeRequiredMixin, UpdateView):
         return SecurityPolicy.current()
 
     def form_valid(self, form):
+        """ES: Persiste atomically sin aplicar el modo critico antes del quorum.
+
+        EN: Persists atomically without applying the critical mode before quorum.
+        """
+
         candidate = form.save(commit=False)
-        if candidate.staff_access_mode == SecurityPolicy.StaffAccessMode.ENFORCE:
+        persisted = SecurityPolicy.objects.get(pk=self.object.pk)
+        source_mode = persisted.staff_access_mode
+        target_mode = candidate.staff_access_mode
+        mode_changed = source_mode != target_mode
+        if mode_changed and target_mode == SecurityPolicy.StaffAccessMode.ENFORCE:
             try:
                 validate_staff_enforcement_readiness(actor=self.request.user, policy=candidate)
             except ValidationError as exc:
                 form.add_error(None, exc)
                 return self.form_invalid(form)
-        persisted = SecurityPolicy.objects.get(pk=self.object.pk)
-        before = {field: getattr(persisted, field) for field in form.fields}
-        response = super().form_valid(form)
-        audit_log(
-            user=self.request.user,
-            action="security.policy.updated",
-            target=self.object,
-            before=before,
-            after={field: getattr(self.object, field) for field in form.fields},
-        )
+        model_fields = [field for field in form._meta.fields if field != "staff_access_change_reason"]
+        before = {field: getattr(persisted, field) for field in model_fields}
+        try:
+            with transaction.atomic():
+                if mode_changed:
+                    candidate.staff_access_mode = source_mode
+                self.object = candidate
+                self.object.save()
+                audit_log(
+                    user=self.request.user,
+                    action="security.policy.updated",
+                    target=self.object,
+                    before=before,
+                    after={field: getattr(self.object, field) for field in model_fields},
+                )
+                if mode_changed:
+                    from apps.approvals.services import create_approval_request, ensure_default_critical_policies
+
+                    ensure_default_critical_policies(actor=self.request.user)
+                    operation_type = (
+                        "security-staff-access-enforce"
+                        if target_mode == SecurityPolicy.StaffAccessMode.ENFORCE
+                        else "security-staff-access-relax"
+                    )
+                    approval_request = create_approval_request(
+                        actor=self.request.user,
+                        operation_type=operation_type,
+                        payload={
+                            "policy_id": self.object.pk,
+                            "from_mode": source_mode,
+                            "to_mode": target_mode,
+                            "expected_updated_at": self.object.updated_at.isoformat(),
+                        },
+                        target_label="security.SecurityPolicy",
+                        target_id=str(self.object.pk),
+                        justification=form.cleaned_data["staff_access_change_reason"],
+                        idempotency_key=(
+                            f"security-policy:{self.object.pk}:staff-access:"
+                            f"{self.object.updated_at.isoformat()}:{target_mode}"
+                        ),
+                    )
+        except (ValidationError, PermissionDenied) as exc:
+            form.add_error(None, exc)
+            return self.form_invalid(form)
+        if mode_changed:
+            messages.warning(self.request, "El modo Staff no cambiara hasta completar el quorum independiente.")
+            return redirect("approvals:detail", public_id=approval_request.public_id)
         messages.success(self.request, "Política de seguridad actualizada.")
-        return response
+        return redirect(self.get_success_url())
 
     def get_success_url(self):
         return reverse("security_center:dashboard")
