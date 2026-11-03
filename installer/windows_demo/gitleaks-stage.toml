@@ -1,0 +1,25 @@
+# ES: Extiende las reglas predeterminadas y limita excepciones a archivos
+# públicos de metadatos/tipos distribuidos por dependencias verificadas.
+# EN: Extends default rules and limits exceptions to public metadata/type
+# files shipped by verified third-party dependencies.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Botocore public API examples shipped by the pinned wheel"
+paths = ['''runtime/python/Lib/site-packages/botocore/data/.*/examples-1\.json''']
+
+[[allowlists]]
+description = "Botocore public paginator field names misclassified as API keys"
+paths = [
+  '''runtime/python/Lib/site-packages/botocore/data/ec2/2016-11-15/paginators-1\.json''',
+  '''runtime/python/Lib/site-packages/botocore/data/redshift/2012-12-01/paginators-1\.json''',
+]
+
+[[allowlists]]
+description = "Public dependency source/type declarations misclassified as API keys"
+paths = [
+  '''runtime/python/Lib/site-packages/botocore/handlers\.py''',
+  '''runtime/python/Lib/site-packages/cryptography/hazmat/bindings/_rust/openssl/hpke\.pyi''',
+]
