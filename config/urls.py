@@ -31,6 +31,7 @@ urlpatterns = [
     path("branches/", include("apps.branches.urls")),
     path("vehicles/", include("apps.vehicles.urls")),
     path("leads/", include("apps.leads.urls")),
+    path("citas/", include("apps.appointments.public_urls")),
     path("privacy/", include("apps.privacy.public_urls")),
     path(
         "vehiculos/",
@@ -63,6 +64,8 @@ urlpatterns = [
     path("dashboard/help/", include("apps.help_center.urls")),
     path("dashboard/quality/", include("apps.quality.urls")),
     path("dashboard/post-sales/", include("apps.post_sales.urls")),
+    path("dashboard/citas/", include("apps.appointments.urls")),
+    path("mi-cuenta/citas/", include("apps.appointments.portal_urls")),
     path("dashboard/", include("apps.common.urls")),
     path("api/schema/", VinovaSpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", VinovaSpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),

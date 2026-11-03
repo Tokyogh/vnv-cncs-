@@ -21,6 +21,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.accounts.models import ClientInvitation, Role, UserRole
+from apps.accounts.contact_verification import mark_email_verified
 from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
 from apps.customers.models import Customer
@@ -68,7 +69,7 @@ def _unique_username(email: str) -> str:
     return candidate
 
 
-def _create_invitation(*, customer, email, kind, user=None, actor=None, valid_days=7):
+def _create_invitation(*, customer, email, kind, user=None, actor=None, valid_days=7, valid_for=None):
     ClientInvitation.objects.filter(
         customer=customer, status=ClientInvitation.Status.PENDING
     ).update(status=ClientInvitation.Status.REVOKED)
@@ -79,7 +80,7 @@ def _create_invitation(*, customer, email, kind, user=None, actor=None, valid_da
         email=email,
         token_digest=_token_digest(raw_token),
         kind=kind,
-        expires_at=timezone.now() + timedelta(days=valid_days),
+        expires_at=timezone.now() + (valid_for or timedelta(days=valid_days)),
         invited_by=actor,
     )
     return invitation, raw_token
@@ -153,6 +154,9 @@ def create_client_registration(*, cleaned_data: dict):
         email=email,
         user=user,
         kind=ClientInvitation.Kind.REGISTRATION_ACTIVATION,
+        valid_for=timedelta(
+            hours=max(1, min(168, int(getattr(settings, "VINOVA_EMAIL_VERIFICATION_TTL_HOURS", 24))))
+        ),
     )
     audit_log(
         user=None,
@@ -230,6 +234,7 @@ def accept_client_invitation(*, raw_token: str, password: str | None = None):
     invitation.status = ClientInvitation.Status.ACCEPTED
     invitation.accepted_at = timezone.now()
     invitation.save(update_fields=["user", "status", "accepted_at", "updated_at"])
+    mark_email_verified(user=user, email=invitation.email)
     audit_log(
         user=user,
         action="accounts.client_invitation.accept",
@@ -250,4 +255,63 @@ def send_client_access_email(*, invitation: ClientInvitation, raw_token: str, ac
         subject = "Invitación al portal de clientes de Vinova"
         intro = "La concesionaria te invitó a crear tu acceso privado como cliente."
     body = f"{intro}\n\nContinúa aquí: {accept_url}\n\nEl enlace caduca el {invitation.expires_at:%d/%m/%Y %H:%M}."
-    return send_mail(subject, body, None, [invitation.email], fail_silently=True)
+    delivered = send_mail(subject, body, None, [invitation.email], fail_silently=True)
+    invitation.delivery_status = (
+        ClientInvitation.DeliveryStatus.SENT
+        if delivered
+        else ClientInvitation.DeliveryStatus.UNAVAILABLE
+    )
+    invitation.sent_at = timezone.now() if delivered else None
+    invitation.save(update_fields=["delivery_status", "sent_at", "updated_at"])
+    return delivered
+
+
+@transaction.atomic
+def prepare_registration_activation_resend(*, email: str):
+    """ES: Rota el enlace pendiente sin revelar si el correo existe.
+
+    EN: Rotates a pending activation link without revealing whether the email exists.
+    """
+
+    normalized = (email or "").strip().lower()
+    invitation = (
+        ClientInvitation.objects.select_for_update()
+        .select_related("customer", "user")
+        .filter(
+            email__iexact=normalized,
+            kind=ClientInvitation.Kind.REGISTRATION_ACTIVATION,
+            status=ClientInvitation.Status.PENDING,
+            user__is_active=False,
+        )
+        .order_by("-created_at", "-pk")
+        .first()
+    )
+    if invitation is None:
+        return None
+    window_minutes = max(15, min(1440, int(getattr(settings, "VINOVA_EMAIL_VERIFICATION_WINDOW_MINUTES", 60))))
+    max_resends = max(1, min(10, int(getattr(settings, "VINOVA_EMAIL_VERIFICATION_MAX_RESENDS", 3))))
+    recent = ClientInvitation.objects.filter(
+        customer=invitation.customer,
+        kind=ClientInvitation.Kind.REGISTRATION_ACTIVATION,
+        created_at__gte=timezone.now() - timedelta(minutes=window_minutes),
+    ).count()
+    if recent >= max_resends + 1:
+        return None
+    replacement, raw_token = _create_invitation(
+        customer=invitation.customer,
+        email=invitation.email,
+        user=invitation.user,
+        kind=ClientInvitation.Kind.REGISTRATION_ACTIVATION,
+        valid_for=timedelta(
+            hours=max(1, min(168, int(getattr(settings, "VINOVA_EMAIL_VERIFICATION_TTL_HOURS", 24))))
+        ),
+    )
+    audit_log(
+        user=None,
+        action="accounts.email_verification.resent",
+        target=replacement,
+        customer=replacement.customer,
+        after={"expires_at": replacement.expires_at.isoformat()},
+        is_sensitive=True,
+    )
+    return replacement, raw_token

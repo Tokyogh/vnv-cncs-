@@ -9,6 +9,7 @@ HTTP views and request orchestration for the accounts domain.
 from __future__ import annotations
 
 import logging
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -32,6 +33,7 @@ from apps.accounts.client_services import (
     accept_client_invitation,
     create_client_registration,
     get_client_invitation,
+    prepare_registration_activation_resend,
     send_client_access_email,
 )
 from apps.accounts.forms import (
@@ -40,6 +42,7 @@ from apps.accounts.forms import (
     ClientActivationConfirmForm,
     ClientInvitationAcceptForm,
     ClientRegistrationForm,
+    EmailVerificationResendForm,
     InternalUserCreateForm,
     InternalUserUpdateForm,
     UserRoleAssignForm,
@@ -106,6 +109,10 @@ class VinovaLoginView(LoginView):
 
     def get_success_url(self):
         user = self.request.user
+        requested = self.request.POST.get("next") or self.request.GET.get("next")
+        if requested:
+            fallback = reverse("portal:dashboard") if user.has_perm_code("portal.access") else reverse("accounts:profile")
+            return safe_next_url(self.request, requested, fallback)
         if getattr(user, "can_access_internal_panel", False):
             return reverse("dashboard:staff_home")
         if user.has_perm_code("portal.access"):
@@ -136,6 +143,8 @@ class ClientRegistrationView(FormView):
     def dispatch(self, request, *args, **kwargs):
         if not _client_registration_enabled():
             raise Http404("El registro público de clientes no está habilitado.")
+        candidate = request.POST.get("next") or request.GET.get("next")
+        self.registration_next = safe_next_url(request, candidate, "") if candidate else ""
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
@@ -149,15 +158,66 @@ class ClientRegistrationView(FormView):
         except ValidationError as exc:
             form.add_error(None, exc.message if hasattr(exc, "message") else str(exc))
             return self.form_invalid(form)
-        accept_url = self.request.build_absolute_uri(
-            reverse("accounts:client_invitation_accept", kwargs={"token": raw_token})
-        )
+        accept_path = reverse("accounts:client_invitation_accept", kwargs={"token": raw_token})
+        if self.registration_next:
+            accept_path = f"{accept_path}?{urlencode({'next': self.registration_next})}"
+            self.request.session["vinova_post_activation_next"] = self.registration_next
+        accept_url = self.request.build_absolute_uri(accept_path)
         send_client_access_email(invitation=invitation, raw_token=raw_token, accept_url=accept_url)
         return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["registration_next"] = self.registration_next
+        return context
 
 
 class ClientRegistrationDoneView(TemplateView):
     template_name = "accounts/client_registration_done.html"
+
+
+class EmailVerificationResendView(FormView):
+    """ES: Reenvío con respuesta uniforme, rotación y límites antiabuso.
+
+    EN: Uniform-response resend with rotation and anti-abuse limits.
+    """
+
+    template_name = "accounts/email_verification_resend.html"
+    form_class = EmailVerificationResendForm
+    success_url = reverse_lazy("accounts:email_verification_resend")
+
+    def dispatch(self, request, *args, **kwargs):
+        candidate = request.POST.get("next") or request.GET.get("next")
+        self.activation_next = safe_next_url(request, candidate, "") if candidate else ""
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if public_rate_limit_exceeded(request, scope="email-verification-resend"):
+            return public_rate_limited_response()
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        prepared = prepare_registration_activation_resend(email=form.cleaned_data["email"])
+        if prepared:
+            invitation, raw_token = prepared
+            accept_path = reverse("accounts:client_invitation_accept", kwargs={"token": raw_token})
+            if self.activation_next:
+                accept_path = f"{accept_path}?{urlencode({'next': self.activation_next})}"
+            send_client_access_email(
+                invitation=invitation,
+                raw_token=raw_token,
+                accept_url=self.request.build_absolute_uri(accept_path),
+            )
+        messages.success(
+            self.request,
+            "Si existe una activación pendiente y el límite lo permite, enviaremos un enlace nuevo.",
+        )
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["activation_next"] = self.activation_next
+        return context
 
 
 class ClientInvitationAcceptView(View):
@@ -200,7 +260,12 @@ class ClientInvitationAcceptView(View):
             form.add_error(None, exc.message if hasattr(exc, "message") else str(exc))
             return render(request, self.template_name, {"invitation": self.invitation, "form": form})
         messages.success(request, "Tu cuenta quedó activa. Ya puedes iniciar sesión.")
-        return redirect("accounts:login")
+        candidate = request.GET.get("next") or request.session.pop("vinova_post_activation_next", "")
+        next_url = safe_next_url(request, candidate, "") if candidate else ""
+        login_url = reverse("accounts:login")
+        if next_url:
+            login_url = f"{login_url}?{urlencode({'next': next_url})}"
+        return redirect(login_url)
 
 
 class VinovaPasswordResetView(PasswordResetView):

@@ -1,0 +1,18 @@
+{# ES: Flujo mobile-first para solicitar una cita preferida, no confirmada. #}
+{# EN: Mobile-first flow for requesting a preferred, unconfirmed appointment. #}
+{% extends 'portal/base.html' %}
+{% block portal_title %}Solicitar cita{% endblock %}
+{% block portal_heading %}Solicitar una cita{% endblock %}
+{% block portal_lead %}La hora elegida es una preferencia. El equipo debe revisarla y confirmarla.{% endblock %}
+{% block portal_content %}
+<section class="panel-card appointment-step-card">
+  <ol class="appointment-steps" aria-label="Pasos de la solicitud"><li class="is-active">Servicio</li><li>Sucursal y vehículo</li><li>Horario</li><li>Revisión Staff</li></ol>
+  <form method="post" class="form-stack appointment-form" novalidate data-prevent-double-submit>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</label>{% endfor %}
+    <div class="appointment-disclaimer" role="note"><strong>Importante:</strong> enviar este formulario no confirma automáticamente la cita ni bloquea un cupo.</div>
+    <div class="module-actions"><button class="btn btn-primary" type="submit">Enviar solicitud</button><a class="btn btn-light" href="{% url 'appointments_portal:list' %}">Cancelar</a></div>
+  </form>
+</section>
+{% endblock %}

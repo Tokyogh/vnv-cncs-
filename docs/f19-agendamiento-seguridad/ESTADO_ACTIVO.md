@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F19.1 completada; diseño del bloque F19.2–F19.9 en curso.
+- **Fase:** F19.2–F19.9 implementadas en primer bloque estable; F19.10 en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `77233a1d53717bdcead05b5d231c1658c936b37d`.
 - **Remoto de desarrollo autorizado:** `origin` → `https://github.com/Tokyogh/vnv-cncs-.git`.
@@ -30,17 +30,26 @@ Quedan explícitamente fuera de alcance:
 - Iniciada la clasificación obligatoria: **EXISTE Y FUNCIONA**, **PARCIAL**, **NO EXISTE** o **REQUIERE PROVEEDOR**.
 - Publicado `01-informe-reutilizacion.md` con evidencias, brechas y decisiones de arquitectura.
 - Decidido reutilizar cuentas, notificaciones, auditoría, RBAC y sucursales; crear dominios independientes `appointments` y `approvals`.
+- Implementado el dominio `appointments` con tipos, disponibilidad, capacidad, solicitudes, historial y contactos humanos.
+- Añadida máquina de estados explícita, confirmación transaccional y bloqueo lógico PostgreSQL por sucursal/tipo/día.
+- Integrados descubrimiento público, continuidad segura tras login/registro, portal «Mis citas», bandeja Staff y configuración por sucursal.
+- Añadida verificación telefónica OTP: hash, expiración, intentos, reenvíos limitados, invalidación por cambio y proveedor deshabilitado por defecto.
+- Reutilizada y ampliada la activación por correo con estado de entrega, reenvío uniforme anti-enumeración, rotación y límite temporal.
+- Integradas notificaciones internas idempotentes para cliente y Staff.
 
 ## Pruebas ejecutadas
 
-Todavía ninguna prueba funcional: este checkpoint precede a los cambios de código. Se ejecutaron únicamente comprobaciones Git y búsquedas estáticas focalizadas.
+- `pytest apps/appointments/tests apps/accounts/tests/test_contact_verification_f19.py apps/accounts/tests/test_client_access.py apps/portal/tests`: **87 aprobadas, 2 omitidas**, 0 fallos.
+- `manage.py check`: 0 incidencias.
+- `makemigrations --check --dry-run`: sin drift antes de la extensión de entrega de correo; las migraciones nuevas se generaron explícitamente.
+- Ruff focal y `compileall`: aprobados en la pasada previa; se repiten antes del commit.
 
 ## Pendientes inmediatos
 
-1. Implementar modelos, restricciones, máquina de estados, servicios y selectores de `appointments`.
-2. Añadir elegibilidad basada en contacto verificado y proveedor OTP configurable.
-3. Integrar portal cliente, bandeja Staff, notificaciones y continuidad pública.
-4. Ejecutar regresiones focales y crear el primer commit estable.
+1. Ejecutar gates estáticos finales y cerrar el commit estable de agendamiento/contacto.
+2. Implementar el motor reutilizable `approvals` con quorum, integridad de contenido, expiración y ejecución idempotente.
+3. Inventariar e integrar operaciones críticas seleccionadas, empezando por el cambio global de Staff Access.
+4. Ampliar documentación, responsive/E2E y evidencia visual.
 
 ## Riesgos conocidos
 
@@ -55,4 +64,4 @@ Ninguno todavía.
 
 ## Próxima acción exacta
 
-Crear el dominio `appointments` con migración, permisos, servicios transaccionales y pruebas de estados, ownership, alcance por sucursal y capacidad concurrente.
+Crear el dominio `approvals` y sus pruebas de independencia, quorum, modificación material, caducidad, permisos concurrentes y ejecución atómica.

@@ -1,0 +1,27 @@
+{# ES: Lista privada de solicitudes y citas del cliente autenticado. #}
+{# EN: Private list of the authenticated customer's requests and appointments. #}
+{% extends 'portal/base.html' %}
+{% block portal_title %}Mis citas{% endblock %}
+{% block portal_heading %}Mis citas{% endblock %}
+{% block portal_lead %}Consulta solicitudes, propuestas y citas confirmadas sin confundir sus estados.{% endblock %}
+{% block portal_content %}
+<div class="module-actions appointment-primary-action"><a class="btn btn-primary" href="{% url 'appointments_portal:create' %}">Solicitar cita</a></div>
+<section class="appointment-card-list">
+  {% for appointment in appointments %}
+    <article class="panel-card appointment-card">
+      <div class="appointment-card-head"><div><span class="eyebrow">{{ appointment.appointment_type.name }}</span><h2>{{ appointment.branch.name }}</h2></div><span class="state state-{{ appointment.status }}">{{ appointment.get_status_display }}</span></div>
+      <dl class="appointment-summary-grid">
+        <div><dt>Horario</dt><dd>{{ appointment.display_start|date:'d/m/Y H:i' }}</dd></div>
+        <div><dt>Vehículo</dt><dd>{{ appointment.vehicle|default:'No aplica' }}</dd></div>
+        <div><dt>Solicitud</dt><dd>{{ appointment.created_at|date:'d/m/Y H:i' }}</dd></div>
+      </dl>
+      {% if appointment.status == 'pending' %}<p class="appointment-state-note">Solicitud recibida; todavía no está confirmada.</p>{% endif %}
+      {% if appointment.status == 'reschedule_proposed' %}<p class="appointment-state-note">El equipo propuso otro horario y espera tu respuesta.</p>{% endif %}
+      <a class="btn btn-secondary" href="{% url 'appointments_portal:detail' appointment.public_id %}">Ver detalle</a>
+    </article>
+  {% empty %}
+    <div class="panel-card empty-state"><h2>Aún no tienes citas</h2><p>Puedes enviar una solicitud y seguir su confirmación desde aquí.</p><a class="btn btn-primary" href="{% url 'appointments_portal:create' %}">Crear solicitud</a></div>
+  {% endfor %}
+</section>
+{% if page_obj.paginator.num_pages > 1 %}<nav class="pagination-bar" aria-label="Paginación de citas">{% if page_obj.has_previous %}<a class="btn btn-light" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="btn btn-light" href="?page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}
+{% endblock %}

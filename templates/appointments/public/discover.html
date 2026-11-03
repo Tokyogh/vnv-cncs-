@@ -1,0 +1,30 @@
+{# ES: Descubrimiento público de citas con continuidad segura tras autenticación. #}
+{# EN: Public appointment discovery with safe continuation after authentication. #}
+{% extends 'base/public.html' %}
+{% block title %}Agendar cita | Vinova Pro{% endblock %}
+{% block main_class %}appointment-public-page{% endblock %}
+{% block content %}
+<section class="appointment-public-hero">
+  <div>
+    <span class="eyebrow">Atención comercial</span>
+    <h1>Solicita una cita con el equipo de VINOVA PRO</h1>
+    <p>Elige una sucursal, el tipo de atención y un horario preferido. La solicitud no será una cita confirmada hasta que una persona autorizada revise la disponibilidad y la apruebe.</p>
+    <div class="module-actions">
+      <a class="btn btn-primary" href="{{ register_url }}">Crear cuenta</a>
+      <a class="btn btn-secondary" href="{{ login_url }}">Iniciar sesión</a>
+    </div>
+  </div>
+  <aside class="appointment-public-summary" aria-label="Cómo funciona">
+    <ol>
+      <li><strong>1. Accede</strong><span>Usa una cuenta activa y verifica tus canales de contacto.</span></li>
+      <li><strong>2. Solicita</strong><span>Indica la atención, sucursal y horario preferido.</span></li>
+      <li><strong>3. Confirma</strong><span>El equipo te contacta y confirma o propone otra hora.</span></li>
+    </ol>
+  </aside>
+</section>
+<section class="public-section appointment-trust-grid">
+  <article><h2>Sin reservas automáticas</h2><p>Una solicitud pendiente no bloquea cupo ni se muestra como confirmada.</p></article>
+  <article><h2>Disponibilidad protegida</h2><p>La confirmación final vuelve a validar capacidad para evitar dobles reservas.</p></article>
+  <article><h2>Datos mínimos</h2><p>No solicitamos biometría, fotografía de cédula ni dirección domiciliaria para agendar.</p></article>
+</section>
+{% endblock %}

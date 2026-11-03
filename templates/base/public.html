@@ -38,6 +38,7 @@
         <a href="{% url 'vehicles:catalog' %}"{% if request.resolver_match.namespace == 'vehicles' %} aria-current="page"{% endif %}>Vehículos</a>
         {% if public_modules.parts_catalog %}<a href="{% url 'parts:catalog' %}"{% if request.resolver_match.namespace == 'parts' %} aria-current="page"{% endif %}>Repuestos</a>{% endif %}
         <a href="{% url 'dashboard:services' %}#servicios"{% if request.resolver_match.view_name == 'dashboard:services' %} aria-current="page"{% endif %}>Servicios</a>
+        <a href="{% url 'appointments_public:discover' %}"{% if request.resolver_match.namespace == 'appointments_public' %} aria-current="page"{% endif %}>Agendar</a>
         <a href="{% url 'dashboard:about' %}#nosotros"{% if request.resolver_match.view_name == 'dashboard:about' %} aria-current="page"{% endif %}>Nosotros</a>
         <a href="{% url 'institutions:list' %}"{% if request.resolver_match.namespace == 'institutions' %} aria-current="page"{% endif %}>Instituciones</a>
         <a href="{% url 'leads:public_request' %}"{% if request.resolver_match.namespace == 'leads' %} aria-current="page"{% endif %}>Contacto</a>

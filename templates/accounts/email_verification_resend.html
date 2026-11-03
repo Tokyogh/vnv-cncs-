@@ -1,0 +1,7 @@
+{# ES: Reenvío de activación con respuesta anti-enumeración uniforme. #}
+{# EN: Activation resend with a uniform anti-enumeration response. #}
+{% extends 'base/public.html' %}
+{% block title %}Reenviar verificación | Vinova Pro{% endblock %}
+{% block content %}
+<section class="client-auth-shell"><article class="client-auth-card"><span class="eyebrow">Verificación de correo</span><h1>Solicitar un enlace nuevo</h1><p>La respuesta será la misma exista o no una cuenta, para proteger la privacidad.</p><form method="post" class="form-stack" novalidate>{% csrf_token %}{% if activation_next %}<input type="hidden" name="next" value="{{ activation_next }}">{% endif %}{{ form.non_field_errors }}<label>{{ form.email.label }}{{ form.email }}{{ form.email.errors }}</label><button class="btn btn-primary" type="submit">Solicitar enlace</button></form><p class="muted">Los reenvíos tienen límites temporales. Un enlace nuevo invalida el anterior.</p></article></section>
+{% endblock %}

@@ -16,7 +16,13 @@ from django.shortcuts import redirect, render
 from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
-from apps.accounts.forms import AvatarUploadForm
+from apps.accounts.contact_verification import (
+    contact_status,
+    request_phone_verification,
+    verify_phone_code,
+)
+from apps.accounts.forms import AvatarUploadForm, PhoneVerificationCodeForm
+from apps.accounts.models import PhoneVerificationChallenge
 from apps.common.modules import OptionalModuleRequiredMixin, is_module_enabled
 from apps.documents.downloads import open_private_file_or_404
 from apps.documents.services import register_asset_download, register_document_download
@@ -139,6 +145,59 @@ class PortalSettingsView(PortalCustomerRequiredMixin, FormView):
         context["security_profile"] = get_security_profile(self.request.user)
         return context
 
+
+class PortalPhoneVerificationView(PortalCustomerRequiredMixin, TemplateView):
+    """ES: Permite solicitar y consumir OTP sin exponer el código ni el número completo.
+
+    EN: Lets customers request and consume OTP without exposing the code or full number.
+    """
+
+    template_name = "portal/phone_verification.html"
+
+    def _pending(self):
+        return PhoneVerificationChallenge.objects.filter(
+            user=self.request.user,
+            status=PhoneVerificationChallenge.Status.PENDING,
+        ).order_by("-created_at", "-pk").first()
+
+    def post(self, request, *args, **kwargs):
+        action = request.POST.get("action")
+        if action == "send":
+            try:
+                request_phone_verification(user=request.user, actor=request.user)
+            except (PermissionDenied, ValidationError) as exc:
+                messages.error(request, "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc))
+            else:
+                messages.success(request, "Código solicitado. Revisa el canal telefónico configurado.")
+            return redirect("portal:phone_verification")
+        form = PhoneVerificationCodeForm(request.POST)
+        if form.is_valid():
+            try:
+                verify_phone_code(
+                    user=request.user,
+                    actor=request.user,
+                    challenge_id=form.cleaned_data["challenge_id"],
+                    code=form.cleaned_data["code"],
+                )
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
+            else:
+                messages.success(request, "Tu teléfono quedó confirmado como canal de contacto.")
+                return redirect("portal:profile")
+        else:
+            messages.error(request, "Revisa el código temporal.")
+        return self.get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        pending = self._pending()
+        context["contact_status"] = contact_status(self.request.user)
+        context["pending_challenge"] = pending
+        context["code_form"] = PhoneVerificationCodeForm(
+            initial={"challenge_id": pending.pk if pending else None}
+        )
+        context["phone_mask"] = pending.masked_phone if pending else "Número protegido"
+        return context
 
 class PortalVehicleListView(PortalCustomerRequiredMixin, ListView):
     template_name = "portal/vehicles/list.html"

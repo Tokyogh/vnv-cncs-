@@ -139,6 +139,7 @@
         </div>
         <div class="modal-commercial-actions">
           <a class="btn btn-primary" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información o cotización</a>
+          <a class="btn btn-secondary" href="{% url 'appointments_public:discover' %}?vehicle={{ vehicle.public_slug|urlencode }}{% if vehicle.branch_id %}&amp;branch={{ vehicle.branch_id }}{% endif %}">Agendar visita</a>
         </div>
       </aside>
     </div>

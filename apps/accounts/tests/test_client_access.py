@@ -89,6 +89,7 @@ def test_registration_creates_new_inactive_customer_account_and_single_use_activ
     assert not user.has_perm_code("portal.access")
     invitation = ClientInvitation.objects.get(customer=customer)
     assert invitation.kind == ClientInvitation.Kind.REGISTRATION_ACTIVATION
+    assert invitation.delivery_status == ClientInvitation.DeliveryStatus.SENT
     registration_audit = AuditLog.objects.get(action="accounts.client_registration.create")
     assert registration_audit.after["terms_accepted"] is True
     assert registration_audit.after["privacy_notice_acknowledged"] is True
@@ -105,7 +106,37 @@ def test_registration_creates_new_inactive_customer_account_and_single_use_activ
     assert user.is_active is True
     assert user.has_perm_code("portal.access")
     assert invitation.status == ClientInvitation.Status.ACCEPTED
+    assert user.contact_verification.is_email_verified
     assert client.get(activation_path).status_code == 410
+
+
+@pytest.mark.django_db
+def test_email_verification_resend_rotates_token_and_is_anti_enumeration(client, client_access_context):
+    public_settings, _ = client_access_context
+    public_settings.allow_client_registration = True
+    public_settings.save(update_fields=["allow_client_registration"])
+    client.post(reverse("accounts:client_registration"), registration_payload())
+    first_invitation = ClientInvitation.objects.get(email="nuevo@example.com")
+    first_path = re.search(r"https?://[^/]+(/accounts/invitacion/[^\s]+)", mail.outbox[-1].body).group(1)
+    mail.outbox.clear()
+
+    known = client.post(
+        reverse("accounts:email_verification_resend"),
+        {"email": "nuevo@example.com"},
+    )
+    unknown = client.post(
+        reverse("accounts:email_verification_resend"),
+        {"email": "missing@example.com"},
+    )
+
+    assert known.status_code == unknown.status_code == 302
+    assert known.url == unknown.url == reverse("accounts:email_verification_resend")
+    assert len(mail.outbox) == 1
+    first_invitation.refresh_from_db()
+    assert first_invitation.status == ClientInvitation.Status.REVOKED
+    assert client.get(first_path).status_code == 410
+    replacement = ClientInvitation.objects.get(email="nuevo@example.com", status=ClientInvitation.Status.PENDING)
+    assert replacement.token_digest != first_invitation.token_digest
 
 
 @pytest.mark.django_db

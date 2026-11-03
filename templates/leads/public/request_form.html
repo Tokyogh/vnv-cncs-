@@ -24,6 +24,7 @@
         <h3>Ventas</h3>
         {% if public_settings.public_phone %}<a class="contact-channel-link" href="tel:{{ public_settings.public_phone }}">{{ public_settings.public_phone }}</a>{% else %}<p>Atención en sucursal.</p>{% endif %}
         {% if public_settings.whatsapp %}<a class="contact-channel-link" href="https://wa.me/{{ public_settings.whatsapp|cut:'+'|cut:' ' }}" rel="noopener">WhatsApp {{ public_settings.whatsapp }}</a>{% endif %}
+        <a class="contact-channel-link" href="{% url 'appointments_public:discover' %}{% if vehicle %}?vehicle={{ vehicle.public_slug|urlencode }}{% if vehicle.branch_id %}&amp;branch={{ vehicle.branch_id }}{% endif %}{% endif %}">Solicitar cita</a>
       </div>
     </article>
 

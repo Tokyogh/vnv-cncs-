@@ -927,6 +927,24 @@
 
   document.addEventListener('submit', (event) => {
     const submittedForm = event.target.closest('form');
+    const confirmForm = event.target.closest('form[data-confirm]');
+    if (confirmForm && !window.confirm(confirmForm.dataset.confirm)) {
+      event.preventDefault();
+      return;
+    }
+    if (submittedForm && submittedForm.matches('[data-prevent-double-submit]')) {
+      if (submittedForm.dataset.submitting === 'true') {
+        event.preventDefault();
+        return;
+      }
+      submittedForm.dataset.submitting = 'true';
+      submittedForm.setAttribute('aria-busy', 'true');
+      window.setTimeout(() => {
+        submittedForm.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((button) => {
+          button.disabled = true;
+        });
+      }, 0);
+    }
     if (submittedForm) {
       try {
         const action = new URL(submittedForm.action, window.location.href);
@@ -941,8 +959,6 @@
         /* ES: El logout continúa si el storage no está disponible. EN: Logout continues if storage is unavailable. */
       }
     }
-    const form = event.target.closest('form[data-confirm]');
-    if (form && !window.confirm(form.dataset.confirm)) event.preventDefault();
   });
 
   document.addEventListener('keydown', (event) => {

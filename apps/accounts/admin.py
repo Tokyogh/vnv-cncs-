@@ -9,7 +9,15 @@ Django admin registrations for the accounts domain.
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from apps.accounts.models import ClientInvitation, PermissionCode, Role, User, UserRole
+from apps.accounts.models import (
+    ClientInvitation,
+    ContactVerification,
+    PermissionCode,
+    PhoneVerificationChallenge,
+    Role,
+    User,
+    UserRole,
+)
 
 
 class UserRoleInline(admin.TabularInline):
@@ -54,8 +62,36 @@ class UserRoleAdmin(admin.ModelAdmin):
 
 @admin.register(ClientInvitation)
 class ClientInvitationAdmin(admin.ModelAdmin):
-    list_display = ["email", "customer", "kind", "status", "expires_at", "accepted_at"]
+    list_display = ["email", "customer", "kind", "status", "delivery_status", "expires_at", "accepted_at"]
     search_fields = ["email", "customer__first_name", "customer__last_name"]
     list_filter = ["kind", "status"]
-    readonly_fields = ["token_digest", "accepted_at", "created_at", "updated_at"]
+    readonly_fields = ["token_digest", "accepted_at", "delivery_status", "sent_at", "created_at", "updated_at"]
     autocomplete_fields = ["customer", "user", "invited_by"]
+
+
+@admin.register(ContactVerification)
+class ContactVerificationAdmin(admin.ModelAdmin):
+    list_display = ["user", "email_verified_at", "phone_verified_at"]
+    search_fields = ["user__username", "user__email"]
+    readonly_fields = ["verified_email", "email_verified_at", "verified_phone", "phone_verified_at"]
+
+
+@admin.register(PhoneVerificationChallenge)
+class PhoneVerificationChallengeAdmin(admin.ModelAdmin):
+    list_display = ["user", "status", "expires_at", "attempts", "delivered_at", "consumed_at"]
+    list_filter = ["status"]
+    search_fields = ["user__username", "user__email"]
+    readonly_fields = [
+        "phone_snapshot",
+        "code_hash",
+        "status",
+        "expires_at",
+        "attempts",
+        "max_attempts",
+        "resend_sequence",
+        "delivered_at",
+        "consumed_at",
+        "provider_reference",
+        "created_at",
+        "updated_at",
+    ]

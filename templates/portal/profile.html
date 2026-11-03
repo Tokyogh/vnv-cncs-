@@ -5,6 +5,7 @@
 {% block portal_heading %}Mi perfil{% endblock %}
 {% block portal_lead %}Actualiza tus canales de contacto. La identidad del expediente solo puede cambiarla personal autorizado.{% endblock %}
 {% block portal_content %}
+<section class="panel-card"><div class="panel-header"><div><h2>Verificación de contacto</h2><p>La validez del formato no equivale a posesión confirmada.</p></div><a class="btn btn-secondary" href="{% url 'portal:phone_verification' %}">Verificar teléfono</a></div></section>
 <section class="portal-grid">
   <article class="panel-card">
     <h2>Identidad verificada</h2>

@@ -34,6 +34,10 @@
         <a href="{% url 'portal:vehicle_list' %}"{% if request.resolver_match.url_name == 'vehicle_list' or request.resolver_match.url_name == 'vehicle_detail' %} aria-current="page"{% endif %}><span aria-hidden="true">▰</span>Mis vehículos</a>
         <a href="{% url 'portal:vehicle_redeem' %}"{% if request.resolver_match.url_name == 'vehicle_redeem' %} aria-current="page"{% endif %}><span aria-hidden="true">＋</span>Agregar vehículo</a>
 
+        <span class="portal-nav-label">Citas</span>
+        <a href="{% url 'appointments_portal:list' %}"{% if request.resolver_match.namespace == 'appointments_portal' %} aria-current="page"{% endif %}><span aria-hidden="true">◫</span>Mis citas</a>
+        <a href="{% url 'appointments_portal:create' %}"{% if request.resolver_match.namespace == 'appointments_portal' and request.resolver_match.url_name == 'create' %} aria-current="page"{% endif %}><span aria-hidden="true">＋</span>Solicitar cita</a>
+
         {% if portal_modules.post_sales %}
           <span class="portal-nav-label">Servicios</span>
           <a href="{% url 'portal:service_list' %}?view=history"{% if request.resolver_match.url_name == 'service_list' and request.GET.view != 'upcoming' or request.resolver_match.url_name == 'service_detail' %} aria-current="page"{% endif %}><span aria-hidden="true">↺</span>Historial</a>
@@ -98,6 +102,7 @@
               {% elif 'invoice' in request.resolver_match.url_name %}Facturas
               {% elif 'notification' in request.resolver_match.url_name %}Notificaciones
               {% elif 'service' in request.resolver_match.url_name %}Servicios
+              {% elif request.resolver_match.namespace == 'appointments_portal' %}Citas
               {% else %}Sección privada{% endif %}
             </span>
           </nav>

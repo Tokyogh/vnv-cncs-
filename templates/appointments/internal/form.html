@@ -1,0 +1,7 @@
+{# ES: Registro Staff de solicitudes telefónicas, presenciales o internas. #}
+{# EN: Staff registration for phone, in-person, or internal requests. #}
+{% extends 'base/base.html' %}
+{% block title %}Nueva solicitud de cita{% endblock %}
+{% block page_title %}Nueva solicitud de cita{% endblock %}
+{% block page_subtitle %}<p class="page-lead">La creación interna conserva origen y trazabilidad; no confirma automáticamente.</p>{% endblock %}
+{% block content %}<section class="panel-card appointment-form-card"><form method="post" class="form-stack" novalidate>{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>{% endfor %}<div class="module-actions"><button class="btn btn-primary">Registrar solicitud</button><a class="btn btn-light" href="{% url 'appointments_internal:list' %}">Cancelar</a></div></form></section>{% endblock %}

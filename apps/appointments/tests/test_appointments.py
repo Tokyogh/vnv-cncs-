@@ -1,0 +1,300 @@
+"""ES: Regresiones de estados, ownership, sucursal, capacidad y continuidad de citas.
+
+EN: Regressions for appointment states, ownership, branch scope, capacity, and continuity.
+"""
+
+from __future__ import annotations
+
+from datetime import time, timedelta
+
+import pytest
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import ContactVerification, PermissionCode, Role, UserRole
+from apps.appointments.models import AppointmentAvailability, AppointmentHistory, AppointmentRequest, AppointmentType
+from apps.appointments.services import (
+    cancel_customer_appointment,
+    confirm_appointment,
+    create_customer_appointment,
+    propose_reschedule,
+    register_contact_attempt,
+    transition_appointment,
+)
+from apps.branches.models import Branch
+from apps.companies.models import Company
+from apps.customers.models import Customer
+from apps.notifications.models import NotificationMessage
+from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+
+
+pytestmark = pytest.mark.django_db
+
+
+def _permission(code):
+    return PermissionCode.objects.get_or_create(
+        code=code,
+        defaults={"module": code.split(".")[0], "name": code},
+    )[0]
+
+
+def _user_with_permissions(django_user_model, username, permissions, *, branch=None):
+    user = django_user_model.objects.create_user(
+        username=username,
+        email=f"{username}@example.invalid",
+        phone="0991000000",
+        password="prueba segura de citas",
+    )
+    role = Role.objects.create(code=f"role-{username}", name=username, level=20)
+    role.permissions.set([_permission(code) for code in permissions])
+    UserRole.objects.create(user=user, role=role, branch=branch)
+    return user
+
+
+def _future_slot(days=2, hour=10):
+    local = timezone.localtime(timezone.now()) + timedelta(days=days)
+    return local.replace(hour=hour, minute=0, second=0, microsecond=0)
+
+
+@pytest.fixture(name="appointment_context")
+def appointment_context_fixture(django_user_model):
+    company = Company.objects.create(
+        legal_name="VINOVA Agenda Pruebas S.A.",
+        commercial_name="VINOVA Agenda",
+        ruc="0999000001001",
+    )
+    branch_a = Branch.objects.create(company=company, name="Norte", code="agenda-norte", city="Quito")
+    branch_b = Branch.objects.create(company=company, name="Sur", code="agenda-sur", city="Quito")
+    client_user = _user_with_permissions(django_user_model, "appointment-client", ("portal.access",))
+    customer = Customer.objects.create(
+        first_name="Cliente",
+        last_name="Agenda",
+        email=client_user.email,
+        phone=client_user.phone,
+        status=Customer.Status.ACTIVE,
+        assigned_branch=branch_a,
+        account=client_user,
+    )
+    ContactVerification.objects.create(
+        user=client_user,
+        verified_email=client_user.email,
+        email_verified_at=timezone.now(),
+        verified_phone=client_user.phone,
+        phone_verified_at=timezone.now(),
+    )
+    staff = _user_with_permissions(
+        django_user_model,
+        "appointment-staff",
+        ("appointments.view", "appointments.manage", "appointments.contact", "appointments.approve"),
+        branch=branch_a,
+    )
+    other_staff = _user_with_permissions(
+        django_user_model,
+        "appointment-other-staff",
+        ("appointments.view", "appointments.manage", "appointments.contact", "appointments.approve"),
+        branch=branch_b,
+    )
+    appointment_type = AppointmentType.objects.create(
+        code="commercial-visit",
+        name="Visita comercial",
+        duration_minutes=30,
+        default_capacity=1,
+    )
+    for weekday in range(7):
+        AppointmentAvailability.objects.create(
+            branch=branch_a,
+            appointment_type=appointment_type,
+            weekday=weekday,
+            starts_at=time(8, 0),
+            ends_at=time(18, 0),
+            slot_minutes=30,
+            capacity=1,
+        )
+    brand = VehicleBrand.objects.create(name="Agenda Motors")
+    model = VehicleModel.objects.create(brand=brand, name="Modelo Seguro")
+    vehicle = Vehicle.objects.create(
+        brand=brand,
+        model=model,
+        branch=branch_a,
+        year=2026,
+        status=Vehicle.Status.AVAILABLE,
+        public_slug="modelo-seguro-agenda",
+        published_at=timezone.now(),
+    )
+    return {
+        "company": company,
+        "branch": branch_a,
+        "other_branch": branch_b,
+        "client": client_user,
+        "customer": customer,
+        "staff": staff,
+        "other_staff": other_staff,
+        "type": appointment_type,
+        "vehicle": vehicle,
+    }
+
+
+def _request(context, *, start=None, customer=None):
+    start = start or _future_slot()
+    return create_customer_appointment(
+        actor=context["client"],
+        customer=customer or context["customer"],
+        cleaned_data={
+            "appointment_type": context["type"],
+            "branch": context["branch"],
+            "vehicle": None,
+            "preferred_start": start,
+            "customer_notes": "Deseo conocer opciones disponibles.",
+        },
+    )
+
+
+def test_customer_request_is_pending_and_does_not_claim_confirmation(appointment_context):
+    appointment = _request(appointment_context)
+
+    assert appointment.status == AppointmentRequest.Status.PENDING
+    assert appointment.confirmed_start is None
+    assert AppointmentHistory.objects.filter(appointment=appointment, action="requested").exists()
+
+
+def test_unverified_customer_cannot_request_appointment(appointment_context):
+    verification = appointment_context["client"].contact_verification
+    verification.phone_verified_at = None
+    verification.save(update_fields=["phone_verified_at", "updated_at"])
+
+    with pytest.raises(ValidationError, match="teléfono"):
+        _request(appointment_context)
+
+
+def test_staff_confirmation_rechecks_capacity_and_prevents_double_booking(appointment_context):
+    start = _future_slot()
+    first = _request(appointment_context, start=start)
+    second = AppointmentRequest.objects.create(
+        customer=appointment_context["customer"],
+        requested_by=appointment_context["client"],
+        appointment_type=appointment_context["type"],
+        branch=appointment_context["branch"],
+        preferred_start=start,
+        preferred_end=start + timedelta(minutes=30),
+        created_by=appointment_context["client"],
+    )
+
+    confirm_appointment(appointment_id=first.pk, actor=appointment_context["staff"])
+    with pytest.raises(ValidationError, match="capacidad"):
+        confirm_appointment(appointment_id=second.pk, actor=appointment_context["staff"])
+
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert first.status == AppointmentRequest.Status.CONFIRMED
+    assert second.status == AppointmentRequest.Status.PENDING
+
+
+def test_branch_scoped_staff_cannot_view_or_manage_other_branch(client, appointment_context):
+    appointment = _request(appointment_context)
+    client.force_login(appointment_context["other_staff"])
+
+    assert client.get(reverse("appointments_internal:detail", args=[appointment.pk])).status_code == 404
+    with pytest.raises(PermissionDenied):
+        confirm_appointment(appointment_id=appointment.pk, actor=appointment_context["other_staff"])
+
+
+def test_customer_ownership_blocks_horizontal_actions(django_user_model, appointment_context):
+    appointment = _request(appointment_context)
+    stranger = _user_with_permissions(django_user_model, "appointment-stranger", ("portal.access",))
+
+    with pytest.raises(PermissionDenied):
+        cancel_customer_appointment(appointment_id=appointment.pk, actor=stranger, reason="No corresponde")
+
+
+def test_contact_and_explicit_state_machine_reject_arbitrary_transition(appointment_context):
+    appointment = _request(appointment_context)
+    register_contact_attempt(
+        appointment_id=appointment.pk,
+        actor=appointment_context["staff"],
+        channel="phone",
+        outcome="reached",
+        note="Cliente contactado.",
+    )
+    appointment.refresh_from_db()
+    assert appointment.status == AppointmentRequest.Status.CONTACTING
+
+    with pytest.raises(ValidationError, match="no está permitida"):
+        transition_appointment(
+            appointment_id=appointment.pk,
+            actor=appointment_context["staff"],
+            new_status=AppointmentRequest.Status.NO_SHOW,
+        )
+
+
+def test_reschedule_requires_customer_acceptance_and_revalidates_slot(appointment_context):
+    appointment = _request(appointment_context)
+    proposed = _future_slot(days=3, hour=11)
+    propose_reschedule(
+        appointment_id=appointment.pk,
+        actor=appointment_context["staff"],
+        starts_at=proposed,
+        note="Horario alternativo.",
+    )
+    appointment.refresh_from_db()
+    assert appointment.status == AppointmentRequest.Status.RESCHEDULE_PROPOSED
+    assert appointment.confirmed_start is None
+
+    confirm_appointment(
+        appointment_id=appointment.pk,
+        actor=appointment_context["client"],
+        customer_acceptance=True,
+    )
+    appointment.refresh_from_db()
+    assert appointment.status == AppointmentRequest.Status.CONFIRMED
+    assert appointment.confirmed_start == proposed
+    assert appointment.confirmed_by == appointment_context["staff"]
+
+
+def test_request_notifications_are_idempotent(appointment_context, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        appointment = _request(appointment_context)
+
+    assert NotificationMessage.objects.filter(dedup_key__startswith=f"appointment:{appointment.pk}:").count() == 1
+    assert NotificationMessage.objects.filter(dedup_key__startswith=f"appointment-staff:{appointment.pk}:").count() == 1
+
+
+def test_public_discovery_preserves_only_allowlisted_context(client, appointment_context):
+    response = client.get(
+        reverse("appointments_public:discover"),
+        {
+            "type": appointment_context["type"].code,
+            "branch": appointment_context["branch"].pk,
+            "vehicle": appointment_context["vehicle"].public_slug,
+            "email": "ignored@example.invalid",
+            "next": "https://evil.example/",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "ignored@example.invalid" not in response.content.decode()
+    assert "evil.example" not in response.context["login_url"]
+    assert "ignored@example.invalid" not in response.context["login_url"]
+    assert "vehicle%3Dmodelo-seguro-agenda" in response.context["login_url"]
+
+
+def test_login_continuation_accepts_local_and_rejects_external(client, appointment_context):
+    local = reverse("appointments_portal:create")
+    response = client.post(
+        reverse("accounts:login") + f"?next={local}",
+        {"username": appointment_context["client"].email, "password": "prueba segura de citas", "next": local},
+    )
+    assert response.status_code == 302
+    assert response.url == local
+
+    client.logout()
+    response = client.post(
+        reverse("accounts:login") + "?next=https://evil.example/",
+        {
+            "username": appointment_context["client"].email,
+            "password": "prueba segura de citas",
+            "next": "https://evil.example/",
+        },
+    )
+    assert response.status_code == 302
+    assert response.url == reverse("portal:dashboard")

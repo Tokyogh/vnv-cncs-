@@ -1,0 +1,34 @@
+{# ES: Detalle privado con acciones de ownership y respuesta a reprogramación. #}
+{# EN: Private detail with ownership-bound actions and reschedule response. #}
+{% extends 'portal/base.html' %}
+{% block portal_title %}Detalle de cita{% endblock %}
+{% block portal_heading %}{{ appointment.appointment_type.name }}{% endblock %}
+{% block portal_lead %}Estado actual: {{ appointment.get_status_display }}.{% endblock %}
+{% block portal_content %}
+<section class="detail-grid two-columns appointment-detail-grid">
+  <article class="panel-card">
+    <div class="appointment-card-head"><h2>Solicitud</h2><span class="state state-{{ appointment.status }}">{{ appointment.get_status_display }}</span></div>
+    <dl class="detail-list">
+      <dt>Sucursal</dt><dd>{{ appointment.branch.name }} · {{ appointment.branch.city }}</dd>
+      <dt>Horario preferido</dt><dd>{{ appointment.preferred_start|date:'d/m/Y H:i' }}</dd>
+      {% if appointment.proposed_start %}<dt>Horario propuesto</dt><dd>{{ appointment.proposed_start|date:'d/m/Y H:i' }}</dd>{% endif %}
+      {% if appointment.confirmed_start %}<dt>Horario confirmado</dt><dd>{{ appointment.confirmed_start|date:'d/m/Y H:i' }}</dd>{% endif %}
+      <dt>Vehículo</dt><dd>{{ appointment.vehicle|default:'No aplica' }}</dd>
+      <dt>Observación</dt><dd>{{ appointment.customer_notes|default:'Sin observación' }}</dd>
+      {% if appointment.staff_response %}<dt>Respuesta del equipo</dt><dd>{{ appointment.staff_response }}</dd>{% endif %}
+      {% if appointment.resolution_reason %}<dt>Motivo</dt><dd>{{ appointment.resolution_reason }}</dd>{% endif %}
+    </dl>
+  </article>
+  <article class="panel-card">
+    <h2>Acciones disponibles</h2>
+    {% if appointment.status == 'reschedule_proposed' %}
+      <p>Revisa el horario propuesto. Al aceptarlo se volverá a comprobar la disponibilidad antes de confirmar.</p>
+      <form method="post" action="{% url 'appointments_portal:accept_proposal' appointment.public_id %}" class="form-stack">{% csrf_token %}<button class="btn btn-primary" type="submit">Aceptar propuesta</button></form>
+      <form method="post" action="{% url 'appointments_portal:reject_proposal' appointment.public_id %}" class="form-stack">{% csrf_token %}{{ reason_form.as_p }}<button class="btn btn-secondary" type="submit">Rechazar propuesta</button></form>
+    {% elif appointment.status == 'pending' or appointment.status == 'contacting' or appointment.status == 'awaiting_customer' or appointment.status == 'confirmed' %}
+      <form method="post" action="{% url 'appointments_portal:cancel' appointment.public_id %}" class="form-stack">{% csrf_token %}{{ reason_form.as_p }}<button class="btn btn-danger" type="submit">Cancelar solicitud</button></form>
+    {% else %}<p>No hay acciones pendientes para este estado.</p>{% endif %}
+  </article>
+</section>
+<section class="panel-card"><h2>Historial</h2><ol class="appointment-timeline">{% for event in appointment.history.all %}<li><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:'d/m/Y H:i' }}</time><strong>{{ event.get_new_status_display }}</strong><span>{{ event.note|default:'Actualización registrada por el sistema o el equipo.' }}</span></li>{% empty %}<li>Sin eventos.</li>{% endfor %}</ol></section>
+{% endblock %}

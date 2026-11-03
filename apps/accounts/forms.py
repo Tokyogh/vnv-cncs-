@@ -111,6 +111,45 @@ class ClientActivationConfirmForm(forms.Form):
     confirm = forms.BooleanField(label="Confirmo que deseo activar mi cuenta", required=True)
 
 
+class EmailVerificationResendForm(forms.Form):
+    """ES: Respuesta uniforme para evitar enumeración de cuentas.
+
+    EN: Uniform-response input to prevent account enumeration.
+    """
+
+    email = forms.EmailField(
+        label="Correo de registro",
+        widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}),
+    )
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
+class PhoneVerificationCodeForm(forms.Form):
+    """ES: Valida el formato del OTP sin tratarlo como una contraseña persistente.
+
+    EN: Validates OTP format without treating it as a persistent password.
+    """
+
+    challenge_id = forms.IntegerField(widget=forms.HiddenInput())
+    code = forms.RegexField(
+        label="Código temporal",
+        regex=r"^\d{6}$",
+        max_length=6,
+        min_length=6,
+        error_messages={"invalid": "Ingresa los seis dígitos del código."},
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "inputmode": "numeric",
+                "autocomplete": "one-time-code",
+                "pattern": "[0-9]{6}",
+            }
+        ),
+    )
+
+
 class VinovaPasswordResetForm(PasswordResetForm):
     email = forms.EmailField(
         label="Correo",

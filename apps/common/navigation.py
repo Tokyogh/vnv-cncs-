@@ -110,6 +110,15 @@ NAV_GROUPS = (
                 keywords=("crm", "prospectos", "oportunidades", "pipeline"),
             ),
             NavDestination(
+                key="appointments",
+                title="Citas comerciales",
+                area="Operación",
+                url_name="appointments_internal:list",
+                allow="can_view_appointments",
+                path_prefix="/dashboard/citas",
+                keywords=("citas", "agenda", "reservas", "atención", "test drive"),
+            ),
+            NavDestination(
                 key="sales",
                 title="Ventas",
                 area="Operación",

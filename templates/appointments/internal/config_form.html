@@ -1,0 +1,6 @@
+{# ES: Formulario de configuración con validación backend. #}
+{# EN: Configuration form with server-side validation. #}
+{% extends 'base/base.html' %}
+{% block title %}Configurar citas{% endblock %}
+{% block page_title %}Configurar citas{% endblock %}
+{% block content %}<section class="panel-card appointment-form-card"><form method="post" class="form-stack" novalidate>{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</label>{% endfor %}<div class="module-actions"><button class="btn btn-primary">Guardar</button><a class="btn btn-light" href="{% url 'appointments_internal:config' %}">Cancelar</a></div></form></section>{% endblock %}

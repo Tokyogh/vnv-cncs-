@@ -9,5 +9,6 @@
   <h1>Revisa tu correo</h1>
   <p>Si el registro pudo completarse, recibirás un enlace de activación. El enlace es privado, caduca y solo puede utilizarse una vez.</p>
   <a class="btn btn-primary" href="{% url 'accounts:login' %}">Ir al inicio de sesión</a>
+  <a class="btn btn-light" href="{% url 'accounts:email_verification_resend' %}">Reenviar verificación</a>
 </section>
 {% endblock %}

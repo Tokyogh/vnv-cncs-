@@ -112,6 +112,7 @@
             {% if institution.email %}<div><dt>Correo</dt><dd>{{ institution.email }}</dd></div>{% endif %}
           </dl>
           <div class="institution-detail-actions">
+            <a class="btn btn-primary" href="{% url 'appointments_public:discover' %}?branch={{ institution.pk }}">Solicitar cita</a>
             {% if institution.phone_uri %}<a class="btn btn-primary" href="tel:{{ institution.phone_uri }}">Llamar</a>{% endif %}
             {% if institution.website_url %}<a class="btn btn-light" href="{{ institution.website_url }}" target="_blank" rel="noopener noreferrer">Sitio web</a>{% endif %}
             <a class="btn btn-light" href="https://www.google.com/maps/search/?api=1&amp;query={% if institution.has_map_coordinates %}{{ institution.latitude|unlocalize }},{{ institution.longitude|unlocalize }}{% else %}{{ institution.address|urlencode }}{% endif %}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>

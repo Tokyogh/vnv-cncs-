@@ -195,6 +195,12 @@ class User(AbstractUser):
                 "help.view",
                 "quality.view",
                 "quality.run",
+                "appointments.view",
+                "appointments.manage",
+                "appointments.contact",
+                "appointments.approve",
+                "appointments.configure",
+                "appointments.report",
             ],
         ).exists()
 
@@ -425,6 +431,25 @@ class User(AbstractUser):
     def can_manage_help(self):
         return self.has_perm_code("help.manage")
 
+    @property
+    def can_view_appointments(self):
+        return any(
+            self.has_perm_code(code)
+            for code in ("appointments.view", "appointments.manage", "appointments.approve")
+        )
+
+    @property
+    def can_manage_appointments(self):
+        return self.has_perm_code("appointments.manage")
+
+    @property
+    def can_approve_appointments(self):
+        return self.has_perm_code("appointments.approve")
+
+    @property
+    def can_configure_appointments(self):
+        return self.has_perm_code("appointments.configure")
+
 
 class UserRole(TimeStampedModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_roles")
@@ -457,6 +482,11 @@ class ClientInvitation(TimeStampedModel):
         ACCEPTED = "accepted", "Aceptada"
         REVOKED = "revoked", "Revocada"
 
+    class DeliveryStatus(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        SENT = "sent", "Aceptado por el proveedor"
+        UNAVAILABLE = "unavailable", "Proveedor no disponible"
+
     customer = models.ForeignKey(
         "customers.Customer", on_delete=models.PROTECT, related_name="client_invitations"
     )
@@ -469,6 +499,13 @@ class ClientInvitation(TimeStampedModel):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
     expires_at = models.DateTimeField(db_index=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
+    delivery_status = models.CharField(
+        max_length=20,
+        choices=DeliveryStatus.choices,
+        default=DeliveryStatus.PENDING,
+        db_index=True,
+    )
+    sent_at = models.DateTimeField(null=True, blank=True)
     invited_by = models.ForeignKey(
         User, null=True, blank=True, on_delete=models.SET_NULL, related_name="created_client_invitations"
     )
@@ -492,3 +529,99 @@ class ClientInvitation(TimeStampedModel):
 
     def __str__(self):
         return f"{self.email} · {self.get_status_display()}"
+
+
+class ContactVerification(TimeStampedModel):
+    """ES: Conserva el canal verificado y exige que aún coincida con la cuenta.
+
+    EN: Stores the verified channel and requires it to still match the account.
+    """
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="contact_verification",
+    )
+    verified_email = models.EmailField(blank=True)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    verified_phone = models.CharField(max_length=30, blank=True)
+    phone_verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Verificación de contacto"
+        verbose_name_plural = "Verificaciones de contacto"
+
+    @property
+    def is_email_verified(self):
+        return bool(
+            self.email_verified_at
+            and self.verified_email
+            and self.verified_email.casefold() == (self.user.email or "").strip().casefold()
+        )
+
+    @property
+    def is_phone_verified(self):
+        from apps.common.normalization import normalize_phone
+
+        return bool(
+            self.phone_verified_at
+            and self.verified_phone
+            and normalize_phone(self.verified_phone) == normalize_phone(self.user.phone)
+        )
+
+    def __str__(self):
+        return f"Verificación de {self.user}"
+
+
+class PhoneVerificationChallenge(TimeStampedModel):
+    """ES: Desafío OTP temporal; el código se persiste solo como hash.
+
+    EN: Temporary OTP challenge; the code is persisted only as a hash.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        VERIFIED = "verified", "Verificado"
+        EXPIRED = "expired", "Expirado"
+        LOCKED = "locked", "Bloqueado"
+        DELIVERY_FAILED = "delivery_failed", "Entrega no disponible"
+        SUPERSEDED = "superseded", "Reemplazado"
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="phone_verification_challenges",
+    )
+    phone_snapshot = models.CharField(max_length=30)
+    code_hash = models.CharField(max_length=255, editable=False)
+    status = models.CharField(max_length=24, choices=Status.choices, default=Status.PENDING, db_index=True)
+    expires_at = models.DateTimeField(db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=5)
+    resend_sequence = models.PositiveSmallIntegerField(default=1)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    provider_reference = models.CharField(max_length=160, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [models.Index(fields=["user", "status", "-created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user"],
+                condition=models.Q(status="pending"),
+                name="unique_pending_phone_verification_per_user",
+            )
+        ]
+        verbose_name = "Desafío de verificación telefónica"
+        verbose_name_plural = "Desafíos de verificación telefónica"
+
+    @property
+    def is_expired(self):
+        return self.expires_at <= timezone.now()
+
+    @property
+    def masked_phone(self):
+        digits = "".join(character for character in self.phone_snapshot if character.isdigit())
+        suffix = digits[-2:] if digits else ""
+        return f"••••••{suffix}" if suffix else "Número protegido"

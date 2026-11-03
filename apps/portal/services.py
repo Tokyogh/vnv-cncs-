@@ -10,6 +10,7 @@ from django.db import transaction
 
 from apps.audit.services import audit_log
 from apps.customers.models import Customer
+from apps.common.normalization import normalize_phone
 
 
 EDITABLE_PROFILE_FIELDS = ("phone", "whatsapp", "address", "city", "province", "preferred_contact_method")
@@ -22,6 +23,10 @@ def update_portal_customer_profile(*, actor, customer: Customer, form) -> Custom
     for field in EDITABLE_PROFILE_FIELDS:
         setattr(customer, field, form.cleaned_data[field])
     customer.save(update_fields=[*EDITABLE_PROFILE_FIELDS, "updated_at"])
+    normalized_phone = normalize_phone(customer.phone)
+    if actor.phone != normalized_phone:
+        actor.phone = normalized_phone
+        actor.save(update_fields=["phone"])
     audit_log(
         user=actor,
         action="portal.profile.update",

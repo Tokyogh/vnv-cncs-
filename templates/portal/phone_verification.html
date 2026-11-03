@@ -1,0 +1,32 @@
+{# ES: Verificación de posesión telefónica con OTP temporal y proveedor explícito. #}
+{# EN: Phone-possession verification with a temporary OTP and explicit provider. #}
+{% extends 'portal/base.html' %}
+{% block portal_title %}Verificar teléfono{% endblock %}
+{% block portal_heading %}Verificar teléfono{% endblock %}
+{% block portal_lead %}Confirma que puedes recibir códigos en tu número actual. Esto no verifica identidad legal.{% endblock %}
+{% block portal_content %}
+<section class="panel-card appointment-verification-card">
+  {% if contact_status.phone_verified %}
+    <div class="empty-state"><h2>Teléfono confirmado</h2><p>El número actual está confirmado como canal de contacto.</p></div>
+  {% else %}
+    <div class="panel-header"><div><h2>Confirmación de posesión</h2><p>El código caduca, tiene intentos limitados y solo puede utilizarse una vez.</p></div></div>
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="send">
+      <button class="btn btn-primary" type="submit">Solicitar código</button>
+    </form>
+    {% if pending_challenge %}
+      <hr>
+      <p>Se solicitó un código para {{ phone_mask }}. No compartas el código con personal de la concesionaria.</p>
+      <form method="post" class="form-stack" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="verify">
+        {{ code_form.challenge_id }}
+        <label>{{ code_form.code.label }}{{ code_form.code }}{{ code_form.code.errors }}</label>
+        <button class="btn btn-secondary" type="submit">Confirmar código</button>
+      </form>
+    {% endif %}
+  {% endif %}
+  <p class="muted">Si el proveedor telefónico no está configurado, el sistema no marcará el número como verificado.</p>
+</section>
+{% endblock %}
