@@ -12,8 +12,8 @@ Fecha de corte: 2026-11-03
 | WhatsApp Business | **ADAPTADOR LOCAL / PROVEEDOR PENDIENTE** | contrato común, preferencia, consentimiento, cola y webhook HMAC; cerrado por defecto | integrar y homologar Meta u otro proveedor autorizado sin llamadas reales en QA |
 | Validación de archivos | **EXISTE Y FUNCIONA** | extensión, tamaño, contenido contextual y storage privado | no equivale a antivirus ni CDR |
 | Antivirus/CDR | **PIPELINE F20 / GATES EXTERNOS** | cuarentena, integridad SHA-256, ClamAV INSTREAM local, reintentos y bloqueo de portal/descarga | daemon ClamAV real no probado; CDR sin proveedor homologado falla cerrado |
-| Onboarding por sucursal | **FALTANTE** | datos y permisos existen en `branches`, cuentas, inventario, vehículos, citas y SRI | selector calculado, checklist y UI sin crear datos |
-| Simulador financiero | **FALTANTE** | precios `Decimal`, catálogo, CRM y ventas existen | cálculo orientativo y registro comercial autorizado |
+| Onboarding por sucursal | **IMPLEMENTADO F20** | selector RBAC, 8 pasos requeridos y SRI opcional calculados desde datos actuales | beta humana y enlaces condicionados por permisos específicos pendientes |
+| Simulador financiero | **IMPLEMENTADO F20** | precio publicado, entrada, tasa, plazo, cuota/interés/total con `Decimal` y CTA al CRM con consentimiento | no integra ni representa condiciones de una entidad financiera |
 | Analítica comercial | **EXISTE Y FUNCIONA** | leads, ventas, pagos, funnel, sucursales, stock e interacciones | ampliar inventario vehicular, permanencia, coste y margen verificable |
 | Rentabilidad de repuestos | **PARCIAL** | `InventoryItem.price/cost`, stock y movimientos con coste unitario | indicadores protegidos y sin precios externos inventados |
 | SRI base | **PARCIAL** | configuración, establecimiento, punto, secuencia y certificado privado | módulo no está apagado por flag; faltan comprobante, XML/XSD, firma, SOAP, autorización y RIDE |

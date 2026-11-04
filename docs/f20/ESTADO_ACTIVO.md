@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0–F20.4 cerradas; comunicaciones y seguridad de archivos implementadas; módulos empresariales en curso.
+- **Fase:** F20.0–F20.9 cerradas; onboarding y simulador implementados; analítica/SRI en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -41,6 +41,13 @@
   inspección termina en error y el archivo permanece bloqueado.
 - Verificación de archivos: 45 pruebas aprobadas y una omitida; no se ejecutó
   un daemon ClamAV real ni un proveedor CDR externo.
+- Incorporado onboarding calculado por sucursal: ocho requisitos operativos,
+  SRI opcional fuera del porcentaje y selector limitado por RBAC.
+- Incorporado simulador financiero público con precio real del vehículo,
+  amortización francesa en `Decimal`, redondeo al centavo y derivación al CRM
+  existente; la simulación no se persiste ni afirma aprobación.
+- Verificación focalizada de onboarding, catálogo, finanzas, CRM y centro
+  empresarial: 33 pruebas aprobadas y 3 omitidas.
 
 ## Bloqueos y límites
 
@@ -52,5 +59,5 @@
 
 ## Próxima acción
 
-Implementar onboarding por sucursal y simulador financiero sin crear datos
-persistentes de demostración ni representar ofertas bancarias reales.
+Extender los indicadores verificables de inventario y rentabilidad, protegiendo
+costes/márgenes con el permiso de analítica vigente.

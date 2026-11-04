@@ -16,9 +16,22 @@ from django.views.generic import TemplateView, UpdateView
 
 from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
-from apps.enterprise.forms import ApprovalPolicyForm, CompanyCoreForm, LegalSettingsForm, PublicContactForm, PublicSiteForm
+from apps.enterprise.forms import (
+    ApprovalPolicyForm,
+    BranchOnboardingSelectForm,
+    CompanyCoreForm,
+    LegalSettingsForm,
+    PublicContactForm,
+    PublicSiteForm,
+)
 from apps.enterprise.models import ApprovalPolicy
-from apps.enterprise.selectors import approval_policy_queryset, get_enterprise_overview, get_primary_company, get_public_settings
+from apps.enterprise.selectors import (
+    approval_policy_queryset,
+    branch_onboarding_progress,
+    get_enterprise_overview,
+    get_primary_company,
+    get_public_settings,
+)
 from apps.enterprise.services import ensure_default_approval_policies, update_approval_policy, update_company_core, update_public_settings
 from apps.sri_integration.selectors import get_or_create_sri_configuration
 
@@ -47,6 +60,7 @@ class EnterpriseManageMixin(PermissionCodeRequiredMixin):
         ctx["sri_configuration"] = self.sri_configuration
         ctx["enterprise_nav"] = [
             ("Resumen", reverse("enterprise:home")),
+            ("Onboarding", reverse("enterprise:branch_onboarding")),
             ("Empresa", reverse("enterprise:profile")),
             ("Portada pública", reverse("enterprise:public_site")),
             ("Contacto", reverse("enterprise:contact")),
@@ -66,6 +80,26 @@ class EnterpriseHomeView(EnterpriseManageMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx.update(get_enterprise_overview())
         ctx["approval_policies"] = approval_policy_queryset(self.company)
+        return ctx
+
+
+class BranchOnboardingView(PermissionCodeRequiredMixin, TemplateView):
+    """ES: Checklist calculado y acotado por sucursal. EN: Calculated, branch-scoped checklist."""
+
+    permission_code = "branches.manage"
+    template_name = "enterprise/internal/branch_onboarding.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        form = BranchOnboardingSelectForm(self.request.GET or None, user=self.request.user)
+        branch = None
+        if form.is_valid():
+            branch = form.cleaned_data["branch"]
+        elif not self.request.GET:
+            branch = form.fields["branch"].queryset.first()
+        ctx["form"] = form
+        if branch:
+            ctx.update(branch_onboarding_progress(branch))
         return ctx
 
 

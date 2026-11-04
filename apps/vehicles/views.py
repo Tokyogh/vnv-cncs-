@@ -31,6 +31,7 @@ from apps.vehicles.forms import (
     VehicleBrandForm,
     VehicleCommercialHighlightForm,
     VehicleForm,
+    FinancingSimulatorForm,
     VehicleMediaMetadataForm,
     VehicleMediaUploadForm,
     VehicleModelForm,
@@ -38,6 +39,7 @@ from apps.vehicles.forms import (
     VehicleSearchForm,
 )
 from apps.vehicles.models import Vehicle, VehicleMedia, VehiclePartSpecification
+from apps.vehicles.financing import estimate_financing
 from apps.vehicles.selectors import (
     accessible_vehicle_queryset,
     brand_list_queryset,
@@ -301,6 +303,37 @@ class VehiclePublicDetailView(View):
         if vehicle.color:
             add("Color", vehicle.color)
         return specs
+
+
+class VehicleFinancingSimulatorView(View):
+    """ES: Simulación pública sin persistencia ni afirmación de aprobación.
+
+    EN: Public simulation without persistence or approval claims.
+    """
+
+    template_name = "vehicles/financing_simulator.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.vehicle = get_object_or_404(public_vehicle_queryset(), public_slug=kwargs["slug"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request, slug):
+        form = FinancingSimulatorForm(vehicle_price=self.vehicle.price, initial={"down_payment": "0.00"}) if self.vehicle.price else None
+        return render(request, self.template_name, {"vehicle": self.vehicle, "form": form})
+
+    def post(self, request, slug):
+        if not self.vehicle.price:
+            return render(request, self.template_name, {"vehicle": self.vehicle, "form": None}, status=400)
+        form = FinancingSimulatorForm(request.POST, vehicle_price=self.vehicle.price)
+        estimate = None
+        if form.is_valid():
+            estimate = estimate_financing(
+                vehicle_price=self.vehicle.price,
+                down_payment=form.cleaned_data["down_payment"],
+                annual_rate=form.cleaned_data["annual_rate"],
+                term_months=form.cleaned_data["term_months"],
+            )
+        return render(request, self.template_name, {"vehicle": self.vehicle, "form": form, "estimate": estimate}, status=200 if form.is_valid() else 400)
 
 
 class InternalVehicleListView(PermissionCodeRequiredMixin, ListView):

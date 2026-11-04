@@ -11,6 +11,7 @@ from django.urls import path
 from apps.enterprise.views import (
     ApprovalPolicyListView,
     ApprovalPolicyUpdateView,
+    BranchOnboardingView,
     CompanyProfileUpdateView,
     EnterpriseHomeView,
     LegalSettingsUpdateView,
@@ -22,6 +23,7 @@ app_name = "enterprise"
 
 urlpatterns = [
     path("", EnterpriseHomeView.as_view(), name="home"),
+    path("onboarding/", BranchOnboardingView.as_view(), name="branch_onboarding"),
     path("profile/", CompanyProfileUpdateView.as_view(), name="profile"),
     path("branding/", CompanyProfileUpdateView.as_view(), name="branding"),
     path("public-site/", PublicSiteUpdateView.as_view(), name="public_site"),

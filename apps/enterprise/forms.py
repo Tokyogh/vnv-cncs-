@@ -8,6 +8,8 @@ Server-side forms and input validation for the enterprise domain.
 
 from django import forms
 
+from apps.accounts.scopes import accessible_branches_queryset
+from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.common.validators import (
     validate_ec_ruc,
@@ -20,6 +22,20 @@ from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
 
 FORM_CONTROL = {"class": "form-control"}
 TEXTAREA = {"class": "form-control", "rows": 4}
+
+
+class BranchOnboardingSelectForm(forms.Form):
+    """ES: Selecciona solo sedes dentro del alcance RBAC. EN: Selects only branches inside RBAC scope."""
+
+    branch = forms.ModelChoiceField(label="Sucursal", queryset=Branch.objects.none())
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["branch"].queryset = accessible_branches_queryset(
+            user,
+            permission_codes=("branches.manage",),
+        )
+        self.fields["branch"].widget.attrs.update({"class": "form-control", "data-searchable-select": "true"})
 
 
 class CompanyCoreForm(forms.ModelForm):

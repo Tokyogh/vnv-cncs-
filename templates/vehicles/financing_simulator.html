@@ -1,0 +1,35 @@
+{# ES: Simulación financiera orientativa basada en el precio vigente. #}
+{# EN: Informational financing estimate based on the current price. #}
+{% extends 'base/public.html' %}
+{% block title %}Simulador de financiamiento | Vinova Pro{% endblock %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="{% url 'vehicles:catalog' %}">Vehículos</a><span>/</span><a href="{% url 'vehicles:detail' vehicle.public_slug %}">{{ vehicle }}</a><span>/</span><span aria-current="page">Simulación</span></nav>
+<section class="detail-grid two-columns">
+  <article class="panel-card">
+    <span class="eyebrow">Herramienta orientativa</span>
+    <h1>Simular financiamiento</h1>
+    <p>{{ vehicle }} · precio actual {% if vehicle.price %}${{ vehicle.price|floatformat:'2' }}{% else %}no disponible{% endif %}</p>
+    {% if form %}
+    <form method="post" class="form-stack" novalidate>{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}
+      <button class="btn btn-primary">Calcular estimación</button>
+    </form>
+    {% else %}<p>Este vehículo no tiene un precio publicado; no se inventa una base para el cálculo.</p>{% endif %}
+  </article>
+  <article class="panel-card">
+    <h2>Resultado</h2>
+    {% if estimate %}
+    <dl class="data-list">
+      <div><dt>Monto financiado</dt><dd>${{ estimate.financed_amount }}</dd></div>
+      <div><dt>Cuota mensual estimada</dt><dd><strong>${{ estimate.monthly_payment }}</strong></dd></div>
+      <div><dt>Intereses estimados</dt><dd>${{ estimate.estimated_interest }}</dd></div>
+      <div><dt>Total estimado con entrada</dt><dd>${{ estimate.estimated_total }}</dd></div>
+      <div><dt>Hipótesis</dt><dd>{{ estimate.term_months }} meses · {{ estimate.annual_rate }}% anual · cuotas mensuales iguales</dd></div>
+    </dl>
+    <a class="btn btn-primary full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}?type=financing">Consultar financiamiento con un asesor</a>
+    {% else %}<p>Introduce entrada, tasa referencial y plazo para calcular. No guardamos la simulación.</p>{% endif %}
+    <p class="vehicle-summary-note">Estimación matemática no vinculante. No constituye preaprobación, aprobación bancaria ni oferta de crédito. Tasas, seguros, comisiones e impuestos deben confirmarse con la entidad correspondiente.</p>
+  </article>
+</section>
+{% endblock %}

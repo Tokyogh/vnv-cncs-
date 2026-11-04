@@ -8,6 +8,7 @@ Server-side forms and input validation for the vehicles domain.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 
 from django import forms
@@ -36,6 +37,46 @@ from apps.vehicles.models import (
     VehiclePartSpecification,
 )
 from apps.common.form_widgets import make_searchable_select
+
+
+class FinancingSimulatorForm(forms.Form):
+    """ES: Hipótesis ingresadas por la persona, sin oferta bancaria.
+
+    EN: User-provided assumptions without representing a bank offer.
+    """
+
+    down_payment = forms.DecimalField(
+        label="Entrada",
+        min_value=Decimal("0.00"),
+        max_digits=12,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"min": "0", "step": "0.01", "inputmode": "decimal"}),
+    )
+    annual_rate = forms.DecimalField(
+        label="Tasa anual referencial (%)",
+        min_value=Decimal("0.00"),
+        max_value=Decimal("100.00"),
+        max_digits=5,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"min": "0", "max": "100", "step": "0.01", "inputmode": "decimal"}),
+    )
+    term_months = forms.TypedChoiceField(
+        label="Plazo",
+        coerce=int,
+        choices=[(months, f"{months} meses") for months in (6, 12, 18, 24, 36, 48, 60, 72, 84)],
+    )
+
+    def __init__(self, *args, vehicle_price: Decimal, **kwargs):
+        self.vehicle_price = vehicle_price
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+    def clean_down_payment(self):
+        value = self.cleaned_data["down_payment"]
+        if value > self.vehicle_price:
+            raise forms.ValidationError("La entrada no puede superar el precio actual del vehículo.")
+        return value
 
 
 class VehicleSearchForm(forms.Form):
