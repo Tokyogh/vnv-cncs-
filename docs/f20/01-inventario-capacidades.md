@@ -14,8 +14,8 @@ Fecha de corte: 2026-11-03
 | Antivirus/CDR | **PIPELINE F20 / GATES EXTERNOS** | cuarentena, integridad SHA-256, ClamAV INSTREAM local, reintentos y bloqueo de portal/descarga | daemon ClamAV real no probado; CDR sin proveedor homologado falla cerrado |
 | Onboarding por sucursal | **IMPLEMENTADO F20** | selector RBAC, 8 pasos requeridos y SRI opcional calculados desde datos actuales | beta humana y enlaces condicionados por permisos específicos pendientes |
 | Simulador financiero | **IMPLEMENTADO F20** | precio publicado, entrada, tasa, plazo, cuota/interés/total con `Decimal` y CTA al CRM con consentimiento | no integra ni representa condiciones de una entidad financiera |
-| Analítica comercial | **EXISTE Y FUNCIONA** | leads, ventas, pagos, funnel, sucursales, stock e interacciones | ampliar inventario vehicular, permanencia, coste y margen verificable |
-| Rentabilidad de repuestos | **PARCIAL** | `InventoryItem.price/cost`, stock y movimientos con coste unitario | indicadores protegidos y sin precios externos inventados |
+| Analítica comercial | **AMPLIADA F20** | leads, ventas, pagos, funnel, antigüedad desde alta, umbral explícito y desempeño por alcance | coste/margen vehicular sigue no disponible en el modelo |
+| Rentabilidad de repuestos | **IMPLEMENTADA COMO POTENCIAL** | precio/coste/stock reales, salidas confirmadas, margen unitario/potencial y ratio simple | no equivale a utilidad contable realizada; artículos sin coste se excluyen y contabilizan |
 | SRI base | **PARCIAL** | configuración, establecimiento, punto, secuencia y certificado privado | módulo no está apagado por flag; faltan comprobante, XML/XSD, firma, SOAP, autorización y RIDE |
 | Factura interna | **EXISTE Y FUNCIONA** | comprobantes internos, líneas, pagos, PDF y portal | debe permanecer separada del comprobante tributario |
 | Responsive | **EXISTE Y FUNCIONA PARCIALMENTE** | drawers, tablas adaptables, CSS modular y F19 en ocho anchos | ampliar cobertura de superficies F20; comparación pixel a pixel sin imagen accesible queda pendiente |

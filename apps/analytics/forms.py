@@ -21,6 +21,13 @@ class CommercialAnalyticsFilterForm(forms.Form):
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
     advisor = forms.ModelChoiceField(required=False, label="Asesor", queryset=User.objects.none())
     source = forms.ChoiceField(required=False, label="Origen", choices=[("", "Todos los orígenes")] + list(Lead.Source.choices))
+    low_rotation_days = forms.IntegerField(
+        required=False,
+        min_value=1,
+        max_value=3650,
+        label="Umbral baja rotación (días)",
+        help_text="Opcional; se interpreta como antigüedad desde el alta en VINOVA.",
+    )
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)

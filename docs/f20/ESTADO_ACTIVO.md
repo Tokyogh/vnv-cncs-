@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0–F20.9 cerradas; onboarding y simulador implementados; analítica/SRI en curso.
+- **Fase:** F20.0–F20.10 cerradas; analítica ampliada; SRI opcional en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -48,6 +48,13 @@
   existente; la simulación no se persiste ni afirma aprobación.
 - Verificación focalizada de onboarding, catálogo, finanzas, CRM y centro
   empresarial: 33 pruebas aprobadas y 3 omitidas.
+- Añadida inteligencia de inventario con antigüedad desde alta, umbral opcional
+  de baja rotación, salidas confirmadas y margen potencial de repuestos basado
+  exclusivamente en precio/coste/stock registrados y alcance por sucursal.
+- El coste vehicular no existe en el modelo y no se inventa; tampoco se consulta
+  mercado externo. El adaptador de precios permanece desactivado.
+- Verificación del bloque analítico: 5 pruebas aprobadas; Ruff y Django check
+  sin errores.
 
 ## Bloqueos y límites
 
@@ -59,5 +66,5 @@
 
 ## Próxima acción
 
-Extender los indicadores verificables de inventario y rentabilidad, protegiendo
-costes/márgenes con el permiso de analítica vigente.
+Evolucionar SRI como módulo realmente opcional y desactivado por defecto,
+priorizando contratos locales XML/XSD/clave de acceso sin emisiones oficiales.

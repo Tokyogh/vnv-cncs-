@@ -144,6 +144,27 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
             ("cities", data["cities"], ["city", "province", "leads", "won"]),
             ("sources", data["sources"], ["source", "label", "leads", "won", "conversion"]),
             ("advisors", data["advisors"], ["display", "leads", "quotes", "won", "conversion"]),
+            (
+                "vehicle_aging",
+                data["vehicle_inventory"]["rows"],
+                ["internal_code", "label", "branch", "days_in_system", "low_rotation", "price"],
+            ),
+            (
+                "stock_profitability",
+                data["inventory_profitability"]["rows"],
+                [
+                    "sku",
+                    "name",
+                    "quantity",
+                    "unit_cost",
+                    "unit_price",
+                    "unit_margin",
+                    "potential_margin",
+                    "margin_percent",
+                    "outgoing_units",
+                    "rotation_ratio",
+                ],
+            ),
         ]:
             sheet = wb.create_sheet(title)
             sheet.append(fields)

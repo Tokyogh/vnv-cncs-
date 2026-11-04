@@ -20,8 +20,26 @@
       <label class="filter-field"><span>{{ filter_form.branch.label }}</span>{{ filter_form.branch }}</label>
       <label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}</label>
       <label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}</label>
+      <label class="filter-field"><span>{{ filter_form.low_rotation_days.label }}</span>{{ filter_form.low_rotation_days }}</label>
       <div class="filter-actions"><button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a></div>
     </form>
+  </section>
+  <section class="metric-grid analytics-metric-grid">
+    <article class="metric-card"><span>Vehículos disponibles</span><strong>{{ vehicle_inventory.available }}</strong><small>Antigüedad desde alta en VINOVA</small></article>
+    <article class="metric-card"><span>Promedio hasta venta</span><strong>{% if vehicle_inventory.average_sold_days != None %}{{ vehicle_inventory.average_sold_days }} días{% else %}N/D{% endif %}</strong><small>Solo ventas con trazabilidad temporal</small></article>
+    <article class="metric-card"><span>Baja rotación</span><strong>{% if vehicle_inventory.low_rotation != None %}{{ vehicle_inventory.low_rotation }}{% else %}Sin clasificar{% endif %}</strong><small>{% if vehicle_inventory.threshold_days %}Umbral elegido: {{ vehicle_inventory.threshold_days }} días{% else %}Define un umbral para clasificar{% endif %}</small></article>
+    <article class="metric-card"><span>Margen potencial de repuestos</span><strong>${{ inventory_profitability.potential_margin_total }}</strong><small>Sin coste registrado: {{ inventory_profitability.missing_cost }}</small></article>
+  </section>
+  <section class="detail-grid two-columns">
+    <article class="panel-card table-panel">
+      <div class="panel-header"><div><h2>Antigüedad de vehículos disponibles</h2><p>Tiempo desde el alta en VINOVA; no se presenta como fecha física de ingreso.</p></div></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Vehículo</th><th>Sucursal</th><th>Días</th><th>Indicador</th></tr></thead><tbody>{% for row in vehicle_inventory.rows %}<tr><td>{{ row.label }}<span class="table-subtext">{{ row.internal_code }}</span></td><td>{{ row.branch }}</td><td>{{ row.days_in_system }}</td><td>{% if vehicle_inventory.threshold_days %}{% if row.low_rotation %}<span class="state">Supera umbral</span>{% else %}Dentro del umbral{% endif %}{% else %}Sin umbral{% endif %}</td></tr>{% empty %}<tr><td colspan="4">No hay vehículos disponibles dentro del alcance.</td></tr>{% endfor %}</tbody></table></div>
+      <p class="table-subtext">No se calcula margen vehicular: VINOVA no registra todavía un coste de adquisición verificable por vehículo.</p>
+    </article>
+    <article class="panel-card table-panel">
+      <div class="panel-header"><div><h2>Rentabilidad potencial de inventario</h2><p>{{ inventory_profitability.basis }}</p></div></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Artículo</th><th>Stock</th><th>Margen/u.</th><th>Margen potencial</th><th>Salidas</th><th>Rotación</th></tr></thead><tbody>{% for row in inventory_profitability.rows %}<tr><td>{{ row.name }}<span class="table-subtext">{{ row.sku }}</span></td><td>{{ row.quantity }}</td><td>${{ row.unit_margin }}{% if row.margin_percent != None %}<span class="table-subtext">{{ row.margin_percent }}%</span>{% endif %}</td><td>${{ row.potential_margin }}</td><td>{{ row.outgoing_units }}</td><td>{% if row.rotation_ratio != None %}{{ row.rotation_ratio }}×{% else %}N/D{% endif %}</td></tr>{% empty %}<tr><td colspan="6">No hay artículos con coste verificable dentro del alcance.</td></tr>{% endfor %}</tbody></table></div>
+    </article>
   </section>
   <section class="metric-grid analytics-metric-grid">
     <article class="metric-card">

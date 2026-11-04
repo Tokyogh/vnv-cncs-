@@ -17,10 +17,11 @@ from django.utils import timezone
 from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.analytics.models import VehicleInteraction
 from apps.customers.models import Customer
-from apps.inventory.models import BranchStock
+from apps.inventory.models import BranchStock, InventoryItem, StockMovement
 from apps.leads.models import Lead, LeadActivity
 from apps.leads.selectors import scoped_lead_queryset
 from apps.sales.models import SalePayment, SaleRecord
+from apps.vehicles.models import Vehicle
 
 
 def _apply_range(qs, cleaned, field="created_at"):
@@ -92,6 +93,123 @@ def _period_filters(cleaned):
     end = cleaned.get("end_date") or timezone.localdate()
     start = cleaned.get("start_date") or end.replace(day=1)
     return {**cleaned, "start_date": start, "end_date": end}
+
+
+def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.view",)):
+    """ES: Calcula antigüedad y margen potencial sin inventar coste vehicular.
+
+    EN: Calculates aging and potential margin without inventing vehicle acquisition cost.
+    """
+
+    vehicles = scope_queryset_to_user_branches(
+        Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "branch"),
+        user=user,
+        permission_codes=permission_codes,
+    )
+    stock = scope_queryset_to_user_branches(
+        BranchStock.objects.select_related("item", "branch"),
+        user=user,
+        permission_codes=permission_codes,
+    )
+    movements = scope_queryset_to_user_branches(
+        StockMovement.objects.filter(status=StockMovement.Status.CONFIRMED),
+        user=user,
+        permission_codes=permission_codes,
+    )
+    if cleaned.get("branch"):
+        vehicles = vehicles.filter(branch=cleaned["branch"])
+        stock = stock.filter(branch=cleaned["branch"])
+        movements = movements.filter(branch=cleaned["branch"])
+
+    sold_dates = {}
+    sold_rows = (
+        SaleRecord.objects.filter(
+            vehicle__in=vehicles,
+            status=SaleRecord.Status.SOLD,
+            is_deleted=False,
+        )
+        .order_by("vehicle_id", "-closed_at", "-updated_at")
+        .values("vehicle_id", "closed_at", "updated_at")
+    )
+    for row in sold_rows:
+        sold_dates.setdefault(row["vehicle_id"], row["closed_at"] or row["updated_at"])
+    now = timezone.now()
+    aging_rows = []
+    sold_days = []
+    threshold = cleaned.get("low_rotation_days")
+    for vehicle in vehicles:
+        end_at = sold_dates.get(vehicle.pk, now)
+        days = max((end_at - vehicle.created_at).days, 0)
+        if vehicle.status == Vehicle.Status.SOLD and vehicle.pk in sold_dates:
+            sold_days.append(days)
+        if vehicle.status == Vehicle.Status.AVAILABLE:
+            aging_rows.append(
+                {
+                    "vehicle_id": vehicle.pk,
+                    "label": str(vehicle),
+                    "internal_code": vehicle.internal_code,
+                    "branch": vehicle.branch.name if vehicle.branch else "Sin sucursal",
+                    "days_in_system": days,
+                    "low_rotation": bool(threshold and days >= threshold),
+                    "price": vehicle.price,
+                }
+            )
+    aging_rows.sort(key=lambda row: (-row["days_in_system"], row["internal_code"]))
+
+    outgoing = _apply_range(
+        movements.filter(movement_type__in=[StockMovement.MovementType.SALE, StockMovement.MovementType.OUT]),
+        cleaned,
+        "confirmed_at",
+    ).values("item_id").annotate(units=Sum("quantity"))
+    outgoing_by_item = {row["item_id"]: row["units"] or Decimal("0") for row in outgoing}
+    stock_by_item = {}
+    for row in stock:
+        stock_by_item[row.item_id] = stock_by_item.get(row.item_id, Decimal("0")) + row.quantity
+    items = InventoryItem.objects.filter(pk__in=stock_by_item, is_deleted=False).order_by("name")
+    profitability = []
+    missing_cost = 0
+    for item in items:
+        quantity = stock_by_item[item.pk]
+        if item.cost is None:
+            missing_cost += 1
+            continue
+        unit_margin = item.price - item.cost
+        potential_margin = (unit_margin * quantity).quantize(Decimal("0.01"))
+        margin_percent = (unit_margin / item.price * Decimal("100")).quantize(Decimal("0.1")) if item.price else None
+        outgoing_units = outgoing_by_item.get(item.pk, Decimal("0"))
+        rotation_ratio = (outgoing_units / quantity).quantize(Decimal("0.01")) if quantity > 0 else None
+        profitability.append(
+            {
+                "item_id": item.pk,
+                "sku": item.sku,
+                "name": item.name,
+                "quantity": quantity,
+                "unit_cost": item.cost,
+                "unit_price": item.price,
+                "unit_margin": unit_margin,
+                "potential_margin": potential_margin,
+                "margin_percent": margin_percent,
+                "outgoing_units": outgoing_units,
+                "rotation_ratio": rotation_ratio,
+            }
+        )
+    profitability.sort(key=lambda row: (-row["potential_margin"], row["sku"]))
+    return {
+        "vehicle_inventory": {
+            "available": len(aging_rows),
+            "low_rotation": sum(row["low_rotation"] for row in aging_rows) if threshold else None,
+            "threshold_days": threshold,
+            "average_sold_days": round(sum(sold_days) / len(sold_days), 1) if sold_days else None,
+            "rows": aging_rows[:20],
+            "cost_available": False,
+        },
+        "inventory_profitability": {
+            "rows": profitability[:20],
+            "missing_cost": missing_cost,
+            "potential_margin_total": sum((row["potential_margin"] for row in profitability), Decimal("0.00")),
+            "basis": "Margen potencial del stock actual usando precio y coste registrados; no es utilidad contable realizada.",
+        },
+    }
 
 
 def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.view",)):
@@ -207,6 +325,7 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     previous_sales = filtered_sales(user, previous, permission_codes=permission_codes).filter(status=SaleRecord.Status.SOLD)
     previous_total = previous_sales.aggregate(total=Coalesce(Sum("total"), Decimal("0.00")))["total"]
     sales_change = round((sales_summary["total"] - previous_total) / previous_total * 100, 1) if previous_total else None
+    inventory_data = inventory_intelligence_data(user, cleaned, permission_codes=permission_codes)
     return {
         "metrics": {
             "total": total, "open": lead_summary["open"], "won": won, "lost": lost, "conversion": conversion,
@@ -221,4 +340,5 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         "funnel": funnel, "vehicles": vehicles, "cities": cities, "sources": sources, "advisors": advisors,
         "sales_trend": sales_trend, "branch_performance": branch_performance,
         "recent_leads": leads[:10], "recent_activity": activities.select_related("lead", "created_by")[:10],
+        **inventory_data,
     }
