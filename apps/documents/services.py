@@ -12,6 +12,7 @@ import hashlib
 import logging
 from pathlib import Path
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -99,6 +100,9 @@ def create_reusable_asset(*, actor, form) -> ReusableAsset:
     asset.uploaded_by = actor if getattr(actor, "is_authenticated", False) else None
     try:
         asset.save()
+        from apps.documents.security import register_file_security_inspection
+
+        register_file_security_inspection(target=asset, actor=actor)
         audit_log(user=actor, action="documents.asset.create", target=asset, after=_asset_snapshot(asset))
     except Exception:
         _delete_storage_object(asset.file.storage, asset.file.name, context="recurso nuevo")
@@ -120,6 +124,10 @@ def update_reusable_asset(*, actor, asset: ReusableAsset, form) -> ReusableAsset
             setattr(asset, key, value)
     try:
         asset.save()
+        if replacement:
+            from apps.documents.security import register_file_security_inspection
+
+            register_file_security_inspection(target=asset, actor=actor)
         audit_log(
             user=actor, action="documents.asset.update", target=asset, before=before, after=_asset_snapshot(asset)
         )
@@ -161,11 +169,18 @@ def create_private_document(*, actor, form) -> PrivateDocument:
     document.uploaded_by = actor if getattr(actor, "is_authenticated", False) else None
     try:
         document.save()
+        from apps.documents.security import register_file_security_inspection
+
+        register_file_security_inspection(target=document, actor=actor)
         audit_log(user=actor, action="documents.private.create", target=document, after=_document_snapshot(document))
     except Exception:
         _delete_storage_object(document.file.storage, document.file.name, context="documento nuevo")
         raise
-    if document.customer_id and document.document_type != PrivateDocument.DocumentType.INVOICE:
+    if (
+        document.customer_id
+        and document.document_type != PrivateDocument.DocumentType.INVOICE
+        and not settings.VINOVA_FILE_INSPECTION_REQUIRED
+    ):
         from apps.notifications.services import schedule_customer_event_notification
 
         try:
@@ -201,6 +216,10 @@ def update_private_document(*, actor, document: PrivateDocument, form) -> Privat
             setattr(document, key, value)
     try:
         document.save()
+        if replacement:
+            from apps.documents.security import register_file_security_inspection
+
+            register_file_security_inspection(target=document, actor=actor)
         audit_log(
             user=actor,
             action="documents.private.update",

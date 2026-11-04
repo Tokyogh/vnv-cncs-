@@ -9,6 +9,17 @@
   {% if request.user.can_manage_documents %}<a class="btn btn-primary" href="{% url 'documents_internal:update' document.pk %}">Editar</a>{% endif %}
 {% endblock %}
 {% block content %}
+{% if document.security_inspection %}
+<section class="panel-card compact">
+  <div class="panel-header"><div><h2>Seguridad del archivo</h2><p>La validación de formato no sustituye la inspección antivirus.</p></div></div>
+  <dl class="data-list">
+    <div><dt>Estado</dt><dd><span class="state">{{ document.security_inspection.get_overall_status_display }}</span></dd></div>
+    <div><dt>Antivirus</dt><dd>{{ document.security_inspection.get_antivirus_status_display }}</dd></div>
+    <div><dt>CDR</dt><dd>{{ document.security_inspection.get_cdr_status_display }}</dd></div>
+    <div><dt>Motor</dt><dd>{{ document.security_inspection.engine|default:'Pendiente' }}</dd></div>
+  </dl>
+</section>
+{% endif %}
 <section class="detail-grid two-columns documents-detail-grid">
   <article class="panel-card documents-summary-card">
     <span class="eyebrow">{{ document.get_document_type_display }}</span>

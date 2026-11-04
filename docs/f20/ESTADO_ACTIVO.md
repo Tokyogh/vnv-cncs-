@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0–F20.2 cerradas; comunicaciones F20.3 implementadas y verificadas; seguridad de archivos en curso.
+- **Fase:** F20.0–F20.4 cerradas; comunicaciones y seguridad de archivos implementadas; módulos empresariales en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -34,6 +34,13 @@
   el adaptador en memoria; no se contactaron destinatarios ni proveedores reales.
 - Verificación focalizada: 27 pruebas aprobadas y una omitida por condición de
   entorno; `manage.py check`, migraciones y Ruff sin errores.
+- Añadida cuarentena opt-in para documentos y recursos, verificación de
+  integridad, adaptador ClamAV limitado a loopback, reintentos y bloqueo de
+  liberación mientras no exista evidencia limpia.
+- CDR no se simula: si la política lo exige sin proveedor homologado, la
+  inspección termina en error y el archivo permanece bloqueado.
+- Verificación de archivos: 45 pruebas aprobadas y una omitida; no se ejecutó
+  un daemon ClamAV real ni un proveedor CDR externo.
 
 ## Bloqueos y límites
 
@@ -45,5 +52,5 @@
 
 ## Próxima acción
 
-Implementar la cuarentena e inspección modular de archivos sin reemplazar las
-validaciones existentes ni liberar contenido pendiente o fallido.
+Implementar onboarding por sucursal y simulador financiero sin crear datos
+persistentes de demostración ni representar ofertas bancarias reales.

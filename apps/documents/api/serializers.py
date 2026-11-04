@@ -9,6 +9,7 @@ REST serializers and API validation for the documents domain.
 from rest_framework import serializers
 
 from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
+from apps.documents.security import is_file_release_allowed
 
 
 class DocumentCategorySerializer(serializers.ModelSerializer):
@@ -30,7 +31,7 @@ class ReusableAssetSerializer(serializers.ModelSerializer):
         read_only_fields = ["file_hash", "original_name", "mime_type", "size_bytes", "extension", "uploaded_by"]
 
     def get_file_url(self, obj) -> str | None:
-        return obj.file.url if obj.file else None
+        return obj.file.url if obj.file and is_file_release_allowed(obj) else None
 
 
 class PrivateDocumentSerializer(serializers.ModelSerializer):

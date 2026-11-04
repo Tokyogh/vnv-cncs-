@@ -20,6 +20,7 @@ from django.views.generic import CreateView, DetailView, ListView
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.documents.forms import AssetSearchForm, DocumentCategoryForm, DocumentSearchForm, PrivateDocumentForm, ReusableAssetForm
 from apps.documents.models import PrivateDocument, ReusableAsset
+from apps.documents.security import FileSecurityBlocked, assert_file_release_allowed
 from apps.documents.selectors import (
     document_dashboard_metrics,
     document_categories_queryset,
@@ -152,6 +153,11 @@ class PrivateDocumentDownloadView(PermissionCodeRequiredMixin, View):
         document = get_object_or_404(private_documents_queryset(user=request.user), pk=pk)
         if not document.file:
             raise Http404("El documento no tiene archivo asociado.")
+        try:
+            assert_file_release_allowed(document)
+        except FileSecurityBlocked:
+            messages.warning(request, "El archivo continúa en cuarentena o no superó la inspección.")
+            return redirect("documents_internal:detail", pk=document.pk)
         try:
             handle = document.file.open("rb")
         except Exception as exc:  # noqa: BLE001 - fallo externo controlado y sin detalles sensibles

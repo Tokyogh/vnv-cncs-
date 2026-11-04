@@ -320,6 +320,9 @@ def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> Priva
     try:
         document.file.save(filename, ContentFile(payload), save=False)
         document.save()
+        from apps.documents.security import mark_generated_file_trusted
+
+        mark_generated_file_trusted(target=document, actor=actor)
         locked.linked_document = document
         locked.save(update_fields=["linked_document", "updated_at"])
         audit_log(

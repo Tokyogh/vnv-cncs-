@@ -11,7 +11,7 @@ Fecha de corte: 2026-11-03
 | Citas y avisos | **EXISTE Y FUNCIONA** | F19 cubre ownership, estados, capacidad, contacto humano y avisos internos idempotentes | Correo QA de todo el ciclo y casos negativos integrados pendientes |
 | WhatsApp Business | **ADAPTADOR LOCAL / PROVEEDOR PENDIENTE** | contrato común, preferencia, consentimiento, cola y webhook HMAC; cerrado por defecto | integrar y homologar Meta u otro proveedor autorizado sin llamadas reales en QA |
 | Validación de archivos | **EXISTE Y FUNCIONA** | extensión, tamaño, contenido contextual y storage privado | no equivale a antivirus ni CDR |
-| Antivirus/CDR | **FALTANTE / PROVEEDOR** | no hay cuarentena, estado de inspección ni motor ClamAV/CDR | pipeline fail-closed y adaptadores opcionales |
+| Antivirus/CDR | **PIPELINE F20 / GATES EXTERNOS** | cuarentena, integridad SHA-256, ClamAV INSTREAM local, reintentos y bloqueo de portal/descarga | daemon ClamAV real no probado; CDR sin proveedor homologado falla cerrado |
 | Onboarding por sucursal | **FALTANTE** | datos y permisos existen en `branches`, cuentas, inventario, vehículos, citas y SRI | selector calculado, checklist y UI sin crear datos |
 | Simulador financiero | **FALTANTE** | precios `Decimal`, catálogo, CRM y ventas existen | cálculo orientativo y registro comercial autorizado |
 | Analítica comercial | **EXISTE Y FUNCIONA** | leads, ventas, pagos, funnel, sucursales, stock e interacciones | ampliar inventario vehicular, permanencia, coste y margen verificable |

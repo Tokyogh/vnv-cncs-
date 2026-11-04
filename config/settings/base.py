@@ -228,6 +228,17 @@ VINOVA_NOTIFICATION_ALLOW_SIMULATED_PROVIDER = env.bool(
 VINOVA_NOTIFICATION_MAX_ATTEMPTS = env.int("VINOVA_NOTIFICATION_MAX_ATTEMPTS", default=3)
 VINOVA_NOTIFICATION_WEBHOOK_SECRET = env("VINOVA_NOTIFICATION_WEBHOOK_SECRET", default="")
 
+# ES: La inspección se activa explícitamente y bloquea archivos hasta resultado limpio.
+# EN: Inspection is explicitly enabled and blocks files until a clean result exists.
+VINOVA_FILE_INSPECTION_REQUIRED = env.bool("VINOVA_FILE_INSPECTION_REQUIRED", default=False)
+VINOVA_FILE_ANTIVIRUS_PROVIDER = env("VINOVA_FILE_ANTIVIRUS_PROVIDER", default="disabled")
+VINOVA_FILE_ALLOW_SIMULATED_SCANNER = env.bool("VINOVA_FILE_ALLOW_SIMULATED_SCANNER", default=False)
+VINOVA_FILE_SCAN_MAX_ATTEMPTS = env.int("VINOVA_FILE_SCAN_MAX_ATTEMPTS", default=3)
+VINOVA_FILE_CDR_REQUIRED = env.bool("VINOVA_FILE_CDR_REQUIRED", default=False)
+VINOVA_CLAMAV_HOST = env("VINOVA_CLAMAV_HOST", default="127.0.0.1")
+VINOVA_CLAMAV_PORT = env.int("VINOVA_CLAMAV_PORT", default=3310)
+VINOVA_CLAMAV_TIMEOUT = env.int("VINOVA_CLAMAV_TIMEOUT", default=20)
+
 REDIS_URL = env("REDIS_URL")
 CACHES = {
     "default": {
@@ -261,6 +272,8 @@ CELERY_TASK_ROUTES = {
     "apps.quality.tasks.run_quality_profile_task": {"queue": CELERY_QA_QUEUE},
     "apps.notifications.tasks.process_notification_delivery": {"queue": CELERY_WEBHOOK_QUEUE},
     "apps.notifications.tasks.process_due_notification_deliveries": {"queue": CELERY_WEBHOOK_QUEUE},
+    "apps.documents.tasks.process_file_security_inspection": {"queue": CELERY_QA_QUEUE},
+    "apps.documents.tasks.process_due_file_security_inspections": {"queue": CELERY_QA_QUEUE},
 }
 CELERY_BROKER_TRANSPORT_OPTIONS = {
     "visibility_timeout": env.int("CELERY_VISIBILITY_TIMEOUT", default=14400),
@@ -286,6 +299,10 @@ CELERY_BEAT_SCHEDULE = {
     "vinova-notification-delivery-recovery": {
         "task": "apps.notifications.tasks.process_due_notification_deliveries",
         "schedule": env.int("VINOVA_NOTIFICATION_RECOVERY_INTERVAL", default=60),
+    },
+    "vinova-file-inspection-recovery": {
+        "task": "apps.documents.tasks.process_due_file_security_inspections",
+        "schedule": env.int("VINOVA_FILE_INSPECTION_RECOVERY_INTERVAL", default=60),
     },
     "vinova-sales-expiry-scheduler": {
         "task": "apps.sales.tasks.expire_overdue_sales",

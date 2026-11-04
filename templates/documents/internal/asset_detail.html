@@ -6,6 +6,17 @@
 {% block page_subtitle %}<p class="page-lead">Detalle de recurso reutilizable.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'documents_internal:assets' %}">Volver</a>{% if request.user.can_manage_documents %}<a class="btn btn-primary" href="{% url 'documents_internal:asset_update' asset.pk %}">Editar</a>{% endif %}{% endblock %}
 {% block content %}
+{% if asset.security_inspection %}
+<section class="panel-card compact">
+  <div class="panel-header"><div><h2>Seguridad del archivo</h2><p>Los recursos no se liberan mientras la política de inspección esté pendiente o fallida.</p></div></div>
+  <dl class="data-list">
+    <div><dt>Estado</dt><dd><span class="state">{{ asset.security_inspection.get_overall_status_display }}</span></dd></div>
+    <div><dt>Antivirus</dt><dd>{{ asset.security_inspection.get_antivirus_status_display }}</dd></div>
+    <div><dt>CDR</dt><dd>{{ asset.security_inspection.get_cdr_status_display }}</dd></div>
+    <div><dt>Motor</dt><dd>{{ asset.security_inspection.engine|default:'Pendiente' }}</dd></div>
+  </dl>
+</section>
+{% endif %}
 <section class="detail-grid two-columns documents-detail-grid">
   <article class="panel-card documents-summary-card">
     <div class="asset-preview large">

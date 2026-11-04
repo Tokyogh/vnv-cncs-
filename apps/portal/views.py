@@ -25,6 +25,7 @@ from apps.accounts.forms import AvatarUploadForm, PhoneVerificationCodeForm
 from apps.accounts.models import PhoneVerificationChallenge
 from apps.common.modules import OptionalModuleRequiredMixin, is_module_enabled
 from apps.documents.downloads import open_private_file_or_404
+from apps.documents.security import FileSecurityBlocked, assert_file_release_allowed
 from apps.documents.services import register_asset_download, register_document_download
 from apps.invoices.services import ensure_invoice_pdf
 from apps.portal.forms import (
@@ -355,6 +356,10 @@ class PortalPrivateDocumentDownloadView(PortalCustomerRequiredMixin, View):
         document = portal_private_document_detail(customer=self.customer, document_pk=pk)
         if not document.file:
             raise Http404("El documento no tiene archivo asociado.")
+        try:
+            assert_file_release_allowed(document)
+        except FileSecurityBlocked as exc:
+            raise Http404("El archivo no está disponible.") from exc
         handle = open_private_file_or_404(document.file, context="documento privado del portal")
         register_document_download(actor=request.user, document=document, customer=self.customer)
         filename = document.original_name or Path(document.file.name).name
@@ -371,6 +376,10 @@ class PortalManualDownloadView(PortalCustomerRequiredMixin, View):
         manual = portal_manual_detail(customer=self.customer, asset_pk=pk)
         if not manual.file:
             raise Http404("El manual no tiene archivo asociado.")
+        try:
+            assert_file_release_allowed(manual)
+        except FileSecurityBlocked as exc:
+            raise Http404("El archivo no está disponible.") from exc
         handle = open_private_file_or_404(manual.file, context="manual privado del portal")
         register_asset_download(actor=request.user, asset=manual, customer=self.customer)
         filename = manual.original_name or Path(manual.file.name).name
@@ -414,6 +423,10 @@ class PortalInvoiceDownloadView(PortalCustomerRequiredMixin, View):
     def get(self, request, pk):
         invoice = portal_invoice_detail(customer=self.customer, invoice_pk=pk)
         document = ensure_invoice_pdf(actor=request.user, invoice=invoice, customer=self.customer)
+        try:
+            assert_file_release_allowed(document)
+        except FileSecurityBlocked as exc:
+            raise Http404("El archivo no está disponible.") from exc
         handle = open_private_file_or_404(document.file, context="PDF de factura del portal")
         register_document_download(actor=request.user, document=document, customer=self.customer)
         filename = document.original_name or Path(document.file.name).name

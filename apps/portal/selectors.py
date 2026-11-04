@@ -8,6 +8,7 @@ Read queries and authorization-aware selectors for the portal domain.
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.db.models import CharField, Count, F, IntegerField, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
@@ -259,6 +260,8 @@ def portal_private_documents_queryset(customer: Customer, *, query="", document_
         .distinct()
         .order_by("-created_at", "-id")
     )
+    if settings.VINOVA_FILE_INSPECTION_REQUIRED:
+        queryset = queryset.filter(security_inspection__overall_status="clean")
     text = clean_search_query(query)
     if text:
         queryset = queryset.filter(
@@ -291,7 +294,7 @@ def portal_manuals_queryset(customer: Customer):
         else:
             match &= Q(branch__isnull=True)
         model_scope |= match
-    return (
+    queryset = (
         ReusableAsset.objects.filter(
             model_scope,
             is_deleted=False,
@@ -302,6 +305,9 @@ def portal_manuals_queryset(customer: Customer):
         .select_related("vehicle_model", "vehicle_model__brand", "branch")
         .order_by("vehicle_model__brand__name", "vehicle_model__name", "vehicle_year", "title")
     )
+    if settings.VINOVA_FILE_INSPECTION_REQUIRED:
+        queryset = queryset.filter(security_inspection__overall_status="clean")
+    return queryset
 
 
 def portal_manual_detail(*, customer: Customer, asset_pk: int) -> ReusableAsset:

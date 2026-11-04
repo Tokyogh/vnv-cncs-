@@ -8,7 +8,7 @@ Django admin registrations for the documents domain.
 
 from django.contrib import admin
 
-from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
+from apps.documents.models import DocumentCategory, FileSecurityInspection, PrivateDocument, ReusableAsset
 
 
 @admin.register(DocumentCategory)
@@ -32,3 +32,11 @@ class PrivateDocumentAdmin(admin.ModelAdmin):
     list_filter = ("document_type", "status", "branch", "is_confidential")
     search_fields = ("title", "original_name", "file_hash", "customer__first_name", "customer__last_name", "customer__business_name", "vehicle__vin", "vehicle__plate")
     readonly_fields = ("file_hash", "original_name", "mime_type", "size_bytes", "extension", "uploaded_by", "last_downloaded_at")
+
+
+@admin.register(FileSecurityInspection)
+class FileSecurityInspectionAdmin(admin.ModelAdmin):
+    list_display = ("target", "overall_status", "antivirus_status", "cdr_status", "engine", "attempt_count", "created_at")
+    list_filter = ("overall_status", "antivirus_status", "cdr_status", "engine")
+    search_fields = ("private_document__title", "reusable_asset__title", "file_hash", "signature", "error_code")
+    readonly_fields = tuple(field.name for field in FileSecurityInspection._meta.fields)

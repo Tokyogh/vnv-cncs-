@@ -160,3 +160,87 @@ class PrivateDocument(TimeStampedModel, SoftDeleteModel):
 
     def __str__(self):
         return self.title
+
+
+class FileSecurityInspection(TimeStampedModel):
+    """ES: Estado fail-closed de inspección para un único archivo administrado.
+
+    EN: Fail-closed inspection state for exactly one managed file.
+    """
+
+    class StageStatus(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        CLEAN = "clean", "Limpio"
+        INFECTED = "infected", "Amenaza detectada"
+        NOT_REQUIRED = "not_required", "No requerido"
+        ERROR = "error", "Error"
+
+    class OverallStatus(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        PROCESSING = "processing", "Procesando"
+        CLEAN = "clean", "Liberado"
+        REJECTED = "rejected", "Rechazado"
+        ERROR = "error", "Error"
+
+    private_document = models.OneToOneField(
+        PrivateDocument,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="security_inspection",
+    )
+    reusable_asset = models.OneToOneField(
+        ReusableAsset,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="security_inspection",
+    )
+    overall_status = models.CharField(
+        max_length=20,
+        choices=OverallStatus.choices,
+        default=OverallStatus.PENDING,
+        db_index=True,
+    )
+    antivirus_status = models.CharField(
+        max_length=20,
+        choices=StageStatus.choices,
+        default=StageStatus.PENDING,
+        db_index=True,
+    )
+    cdr_status = models.CharField(
+        max_length=20,
+        choices=StageStatus.choices,
+        default=StageStatus.NOT_REQUIRED,
+        db_index=True,
+    )
+    engine = models.CharField(max_length=80, blank=True)
+    signature = models.CharField(max_length=160, blank=True)
+    file_hash = models.CharField(max_length=128, db_index=True)
+    attempt_count = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=3)
+    next_attempt_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    error_code = models.CharField(max_length=80, blank=True)
+    error_detail = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(private_document__isnull=False, reusable_asset__isnull=True)
+                | models.Q(private_document__isnull=True, reusable_asset__isnull=False)),
+                name="file_inspection_exactly_one_target",
+            )
+        ]
+        indexes = [models.Index(fields=["overall_status", "next_attempt_at"])]
+        verbose_name = "Inspección de seguridad de archivo"
+        verbose_name_plural = "Inspecciones de seguridad de archivos"
+
+    @property
+    def target(self):
+        return self.private_document or self.reusable_asset
+
+    def __str__(self):
+        return f"{self.target} · {self.get_overall_status_display()}"
