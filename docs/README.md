@@ -50,6 +50,7 @@ conservan evidencia histórica; el checkpoint de trabajo actual está en
 ### Consolidación F20
 
 - [Checkpoint F20](f20/ESTADO_ACTIVO.md)
+- [Informe final F20](f20/INFORME_FINAL.md)
 - [Inventario y clasificación](f20/01-inventario-capacidades.md)
 - [Comunicaciones seguras](f20/03-comunicaciones-seguras.md)
 - [Seguridad de archivos](f20/04-seguridad-archivos.md)
@@ -105,6 +106,7 @@ conservan evidencia histórica; el checkpoint de trabajo actual está en
 ## Evidencia vigente
 
 - [Checkpoint F20](f20/ESTADO_ACTIVO.md)
+- [Informe final F20](f20/INFORME_FINAL.md)
 - [Mapa funcional F20](mapas-funcionales/06-f20-consolidacion.md)
 - [Checkpoint F19](f19-agendamiento-seguridad/ESTADO_ACTIVO.md)
 - [Informe final F19](f19-agendamiento-seguridad/INFORME_FINAL.md)

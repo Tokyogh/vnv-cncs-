@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0–F20.12 cerradas localmente; documentación y gates de cierre en curso.
+- **Fase:** F20.0–F20.13 cerradas localmente; perfil QA `full` aprobado.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -82,6 +82,14 @@
 - Creada la guía operativa `CONFIGURAR-SRI-VINOVA.md`, actualizadas arquitectura,
   módulos, configuración, permisos e índices, y añadido un mapa F20 con captura
   real del onboarding por sucursal.
+- El primer perfil `full` reprodujo locks PostgreSQL inválidos sobre relaciones
+  anulables, 30 consultas N+1 en analítica y expectativas obsoletas del arnés.
+  Se corrigieron locks, etiqueta precargada, conteo de escenarios, diagnóstico
+  responsive y expectativa SRI OFF.
+- Regresión focal PostgreSQL: 37 aprobadas. E2E focal roles/F19: 4 aprobadas.
+- Perfil `full` final: 9/9 pasos; 2.791 pruebas PostgreSQL aprobadas, 38
+  omitidas y 2 advertencias de un test negativo; 37 E2E Chromium aprobadas.
+  Duración total: 1.181,658 s.
 
 ## Bloqueos y límites
 
@@ -93,5 +101,5 @@
 
 ## Próxima acción
 
-Ejecutar los gates de cierre, incluido PostgreSQL y suite completa, sin afirmar
-proveedores externos no probados.
+Revisar el rango final, escanear secretos y publicar fast-forward únicamente en
+`origin/integration/lite-pro`, preservando los cambios locales del propietario.

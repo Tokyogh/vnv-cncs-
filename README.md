@@ -347,7 +347,7 @@ Perfiles empresariales:
 | F17, 19-oct-2026 | 2.669 pruebas PostgreSQL aprobadas; 34 E2E Chromium aprobadas | Correcciones funcionales e integridad |
 | F17 focal | 2.079 pruebas de seguridad/RBAC/ownership aprobadas | Una omisión negativa intencional |
 | F19, 3-nov-2026 | 2.743 pruebas Python locales; 25 de citas/aprobaciones PostgreSQL; 2 E2E PostgreSQL/Chromium | Agendamiento, contacto verificable, doble autorización y responsive |
-| F20 focal, 4-nov-2026 | 72 capturas responsive en 128 combinaciones; 2 E2E F19; suites unitarias por bloque | Comunicaciones QA, archivos, onboarding, finanzas, inventario y base SRI; gate integral en ejecución |
+| F20, 4-nov-2026 | 2.791 pruebas PostgreSQL y 37 E2E Chromium aprobadas; perfil `full` 9/9 | Comunicaciones QA, archivos, onboarding, finanzas, inventario, base SRI y responsive |
 | Beta manual | 248 casos preparados | Pendientes de ejecución humana |
 | Beta manual F19 | 19 casos preparados | Pendientes de ejecución humana |
 
@@ -357,6 +357,7 @@ en cada informe; no sustituyen una nueva ejecución sobre otro commit.
 - [Informe F17](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/correcciones-f17/INFORME_FINAL.md)
 - [Informe F19](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f19-agendamiento-seguridad/INFORME_FINAL.md)
 - [Estado F20](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f20/ESTADO_ACTIVO.md)
+- [Informe final F20](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f20/INFORME_FINAL.md)
 - [Configurar la base SRI](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/CONFIGURAR-SRI-VINOVA.md)
 - [Testing](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/TESTING.md)
 - [Mapas funcionales](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/mapas-funcionales)
