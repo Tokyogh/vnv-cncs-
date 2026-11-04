@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0–F20.11 con base local cerrada; gates externos SRI pendientes; responsive y cierre en curso.
+- **Fase:** F20.0–F20.11 cerradas localmente; responsive integral verificado; cierre documental/QA en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -64,6 +64,14 @@
   XML sin firma con huella SHA-256.
 - Verificación focalizada SRI/alcance global: 12 pruebas aprobadas; check,
   migraciones y Ruff sin errores.
+- Añadida matriz Chromium F20 sobre 16 rutas públicas, cliente, Staff y
+  administración en 320, 360, 375, 390, 430, 768, 1024 y 1440 px.
+- Corregido el desbordamiento real de la bandeja de notificaciones del portal a
+  320 px; cabecera, filtros, acciones y metadatos ahora se apilan sin ampliar el
+  lienzo.
+- La ejecución final recorrió 128 combinaciones y generó 72 capturas limpias:
+  una prueba E2E aprobada en 140,09 s, sin overflow, controles sin etiqueta,
+  targets táctiles menores a 24 px, pérdida de foco ni errores JS.
 
 ## Bloqueos y límites
 
@@ -75,5 +83,5 @@
 
 ## Próxima acción
 
-Completar el barrido responsive F20 en ocho anchos y cerrar la matriz documental
-sin afirmar firma, XSD, SOAP, autorización o RIDE no verificados.
+Verificar el ciclo de citas/notificaciones con correo QA, ampliar documentación
+y ejecutar los gates de cierre sin afirmar proveedores externos no probados.

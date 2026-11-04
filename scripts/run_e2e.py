@@ -36,6 +36,7 @@ SCENARIOS = {
     "portal": ("tests/e2e/test_11_portal.py", "Portal del cliente"),
     "maps": ("tests/e2e/test_12_functional_maps.py", "Mapas funcionales"),
     "f19": ("tests/e2e/test_13_f19_scheduling_approvals.py", "F19 citas y aprobaciones"),
+    "f20": ("tests/e2e/test_14_f20_responsive.py", "F20 responsive integral"),
 }
 
 LEGACY_ALIASES = {
@@ -52,6 +53,7 @@ LEGACY_ALIASES = {
     "test_11": "portal",
     "test_12": "maps",
     "test_13": "f19",
+    "test_14": "f20",
 }
 
 MODULE_BY_TEST_PREFIX = {
@@ -69,6 +71,8 @@ MODULE_BY_TEST_PREFIX = {
     "test_12": SCENARIOS["maps"][1],
     "test_13": SCENARIOS["f19"][1],
     "test_f19": SCENARIOS["f19"][1],
+    "test_14": SCENARIOS["f20"][1],
+    "test_f20": SCENARIOS["f20"][1],
 }
 
 

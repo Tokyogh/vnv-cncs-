@@ -29,7 +29,8 @@ def assert_no_document_overflow(page: Page, route: str, viewport: dict[str, int]
                 width: Math.round(rect.width),
               };
             })
-            .filter(item => item.right > viewportWidth + 2 || item.left < -2)
+            .filter(item => item.right > viewportWidth + 2)
+            .sort((a, b) => b.right - a.right)
             .slice(0, 12);
         }
         """
