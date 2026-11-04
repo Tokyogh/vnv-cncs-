@@ -1,8 +1,8 @@
 # Documentación de VINOVA PRO 2.0.0
 
 Este es el índice canónico. `integracion-lite-pro/` y `vinova-redesign/`
-conservan evidencia histórica; el checkpoint actual está en
-`f19-agendamiento-seguridad/ESTADO_ACTIVO.md`.
+conservan evidencia histórica; el checkpoint de trabajo actual está en
+`f20/ESTADO_ACTIVO.md`.
 
 ## Producto y estado
 
@@ -47,6 +47,20 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Matriz de permisos](f19-agendamiento-seguridad/05-matriz-permisos.md)
 - [Mapa funcional F19](mapas-funcionales/05-f19-agendamiento-aprobaciones.md)
 
+### Consolidación F20
+
+- [Checkpoint F20](f20/ESTADO_ACTIVO.md)
+- [Inventario y clasificación](f20/01-inventario-capacidades.md)
+- [Comunicaciones seguras](f20/03-comunicaciones-seguras.md)
+- [Seguridad de archivos](f20/04-seguridad-archivos.md)
+- [Onboarding y financiamiento](f20/05-onboarding-financiamiento.md)
+- [Inteligencia de inventario](f20/06-inteligencia-inventario.md)
+- [Base SRI segura](f20/07-sri-base-segura.md)
+- [Guía para configurar SRI](CONFIGURAR-SRI-VINOVA.md)
+- [Responsive integral](f20/08-responsive-integral.md)
+- [Citas y correo QA](f20/09-citas-correo-qa.md)
+- [Mapa funcional F20](mapas-funcionales/06-f20-consolidacion.md)
+
 ## Desarrollo, APIs y calidad
 
 - [Instalación](INSTALACION.md)
@@ -86,9 +100,12 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Consolidación de resultados](testeo-beta/testeo-consolidacion-resultados.md)
 - [Guía beta de correcciones F17](testeo-beta/testeo-correcciones-f17.md)
 - [Guía beta F19 de agendamiento y aprobaciones](testeo-beta/testeo-f19-agendamiento-aprobaciones.md)
+- [Guía beta F20 de consolidación](testeo-beta/testeo-f20-consolidacion.md)
 
 ## Evidencia vigente
 
+- [Checkpoint F20](f20/ESTADO_ACTIVO.md)
+- [Mapa funcional F20](mapas-funcionales/06-f20-consolidacion.md)
 - [Checkpoint F19](f19-agendamiento-seguridad/ESTADO_ACTIVO.md)
 - [Informe final F19](f19-agendamiento-seguridad/INFORME_FINAL.md)
 - [Mapa funcional F19](mapas-funcionales/05-f19-agendamiento-aprobaciones.md)

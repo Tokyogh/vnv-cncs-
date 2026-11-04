@@ -27,6 +27,20 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
 - `VINOVA_PUBLIC_FORM_MAX_SUBMISSIONS` y `VINOVA_PUBLIC_FORM_WINDOW_SECONDS`: límites de formularios públicos.
 - `VINOVA_PUBLIC_PARTS_CATALOG_ENABLED`: habilita o bloquea navegación y URL del catálogo público de repuestos.
 - `VINOVA_COOKIE_CONSENT_NAME` y `VINOVA_COOKIE_CONSENT_AGE`: nombre y vigencia de la preferencia firmada; producción exige prefijo `__Host-`.
+- `VINOVA_MODULE_SRI_ENABLED`: base SRI global, cerrada por defecto; no habilita
+  producción ni proveedores.
+- `VINOVA_SRI_SCHEMA_VERSION`: versión declarada para el borrador local; no
+  sustituye validación contra el paquete oficial.
+- `VINOVA_SRI_SIGNING_PROVIDER` y `VINOVA_SRI_TRANSPORT_PROVIDER`: deben
+  permanecer en `disabled` mientras no existan adaptadores homologados.
+- `VINOVA_NOTIFICATION_EMAIL_PROVIDER` y
+  `VINOVA_NOTIFICATION_WHATSAPP_PROVIDER`: `disabled` por defecto; `memory` es
+  solo QA y exige `VINOVA_NOTIFICATION_ALLOW_SIMULATED_PROVIDER=True`.
+- `VINOVA_NOTIFICATION_MAX_ATTEMPTS`: límite de reintentos externos.
+- `VINOVA_NOTIFICATION_WEBHOOK_SECRET`: secreto independiente para callbacks;
+  no reutilice `SECRET_KEY`.
+- `VINOVA_CLAMAV_HOST`, `VINOVA_CLAMAV_PORT` y `VINOVA_CLAMAV_TIMEOUT`:
+  adaptador opcional de cuarentena; el host se restringe a loopback.
 
 ## HTTPS, proxy y servidor
 

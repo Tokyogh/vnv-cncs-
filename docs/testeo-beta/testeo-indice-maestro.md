@@ -29,6 +29,7 @@ Estas guías describen pruebas manuales sobre funciones reales de VINOVA PRO. No
 - [Plantilla de incidencia](testeo-plantilla-incidencia.md)
 - [Consolidación de resultados](testeo-consolidacion-resultados.md)
 - [Correcciones F17](testeo-correcciones-f17.md)
+- [Consolidación F20](testeo-f20-consolidacion.md)
 
 ## Guías por rol
 
@@ -66,7 +67,12 @@ Estas guías describen pruebas manuales sobre funciones reales de VINOVA PRO. No
 | módulos ON/OFF, QA, ayuda, responsive y errores | [Calidad, ayuda y configuración](testeo-modulo-calidad-ayuda-configuracion.md) |
 | validación de contacto, VNV, vehículo, ayuda, responsive y mapas F17 | [Correcciones F17](testeo-correcciones-f17.md) |
 | agendamiento, continuidad segura, contacto verificado, confirmación humana y doble autorización F19 | [Agendamiento y aprobaciones críticas](testeo-f19-agendamiento-aprobaciones.md) |
+| comunicaciones, cuarentena, onboarding, financiamiento, inventario, base SRI y responsive F20 | [Consolidación F20](testeo-f20-consolidacion.md) |
 
 ## Exclusiones y gates
 
-No probar como funcionalidad habilitada: SRI operativo, recordatorios automáticos de mantenimiento, importación histórica LITE, SaaS o multiempresa. Proveedores externos reales, DNS/TLS, almacenamiento productivo, restauraciones reales, revisión legal y aprobación visual humana son gates separados.
+No probar como funcionalidad habilitada: SRI operativo, firma XAdES,
+autorización tributaria, recordatorios automáticos de mantenimiento, importación
+histórica LITE, SaaS o multiempresa. Proveedores externos reales, DNS/TLS,
+almacenamiento productivo, restauraciones reales, revisión legal y aprobación
+visual humana son gates separados.

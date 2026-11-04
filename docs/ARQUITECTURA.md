@@ -12,11 +12,15 @@ Roles base: superadmin, admin_general, admin_sucursal, gerente_comercial, jefe_i
 
 El vehículo soporta galería de fotos, modelo 3D opcional, fallback visual cuando no hay 3D, recursos reutilizables y especificaciones por partes con imagen propia.
 
-## CRM y analítica
+## CRM, analítica y onboarding
 
 `apps/leads/` contiene modelos, formularios, selectores, servicios, vistas, API, pruebas y comando demo del pipeline comercial.
 
-`apps/analytics/` conserva interacciones del catálogo y genera agregados comerciales. La lógica de lectura está separada en selectores y no modifica ventas ni leads.
+`apps/analytics/` conserva interacciones del catálogo y genera agregados
+comerciales. F20 añade antigüedad y rotación calculadas desde los datos
+registrados, con alcance de sucursal. No inventa coste vehicular ni consulta un
+mercado externo. El onboarding se calcula por sucursal desde ocho condiciones
+operativas; no persiste un porcentaje manipulable.
 
 Flujo principal:
 
@@ -66,8 +70,9 @@ permiso en vista/servicio, y conocer un ID no evita el selector scoped.
 
 ## Configuración modular
 
-Los módulos opcionales se resuelven en backend y navegación. Cuando postventa
-está OFF, GET, POST y URL directa responden 404. Los flags no deben dejar tareas,
+Los módulos opcionales se resuelven en backend y navegación. Cuando postventa o
+SRI están OFF, navegación, GET, POST, URL directa y API permanecen cerrados. El
+SRI requiere además activación por empresa. Los flags no deben dejar tareas,
 exports o APIs laterales activas.
 
 El catálogo público de repuestos reutiliza `InventoryItem`, `InventoryCategory`
@@ -103,8 +108,27 @@ opcionales con fallback controlado, no requisitos implícitos.
 
 Los validadores inspeccionan contenido y contenedores antes de persistir. ZIP,
 Office, CSV/XLSX y TAR de continuidad tienen límites configurables de miembros,
-filas, columnas y expansión; esto reduce agotamiento de recursos, pero no
-sustituye el antivirus/CDR pendiente para archivos externos.
+filas, columnas y expansión. F20 añade una cuarentena opt-in, huella de
+integridad, estados de inspección y un adaptador ClamAV limitado a loopback. Sin
+evidencia limpia el archivo no se libera. CDR sigue pendiente; si una política
+lo exige sin proveedor homologado, la inspección falla cerrada.
+
+## Comunicaciones externas
+
+La notificación interna y su entrega externa son registros distintos. Una
+entrega captura canal, proveedor, idempotencia, intentos y estado. El cliente
+puede retirar su preferencia antes de que el worker invoque el adaptador. Los
+callbacks cambian estado únicamente tras verificar HMAC y replay; una
+aceptación local no equivale a entrega final. Correo y WhatsApp están
+deshabilitados por defecto y el adaptador en memoria existe solo en QA.
+
+## Base SRI separada
+
+`InvoiceRecord` conserva la factura comercial interna. `SriElectronicDocument`
+modela por separado clave de acceso, secuencial, huella del XML y estado
+tributario. F20 solo genera XML sin firma ni validación XSD. Firma XAdES,
+transporte SOAP, autorización y RIDE no están implementados; producción está
+bloqueada. Consulte [Configurar SRI](CONFIGURAR-SRI-VINOVA.md).
 
 Detalle: [base de datos](BASE_DATOS.md), [API](API.md) y
 [estado actual](ESTADO_ACTUAL.md).

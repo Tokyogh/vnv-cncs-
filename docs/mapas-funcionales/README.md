@@ -1,9 +1,10 @@
 # Mapas funcionales de VINOVA PRO
 
-Fecha de actualización: 2026-11-03
+Fecha de actualización: 2026-11-04
 
 Escenarios automatizados: `tests/e2e/test_12_functional_maps.py` y
-`tests/e2e/test_13_f19_scheduling_approvals.py`
+`tests/e2e/test_13_f19_scheduling_approvals.py` y
+`tests/e2e/test_14_f20_responsive.py`
 
 Entorno: servidor Django temporal, base de datos E2E aislada y Chromium controlado
 
@@ -34,6 +35,7 @@ La evidencia no contiene credenciales, tokens, claves de proveedores ni datos pe
 | [14 — Ayuda contextual](capturas/14-ayuda-contextual.png) | `/dashboard/help/` | Búsqueda y biblioteca filtradas por publicación y permisos. |
 | [F19-01 a F19-06 — Citas cliente](05-f19-agendamiento-aprobaciones.md#recorrido-cliente) | `/citas/` y `/mi-cuenta/citas/` | Descubrimiento, continuidad, contacto verificado, solicitud y ownership. |
 | [F19-07 a F19-10 — Staff y Owner](05-f19-agendamiento-aprobaciones.md#recorrido-staff-y-owner) | `/dashboard/appointments/` y `/dashboard/approvals/` | Confirmación humana, doble autorización y políticas de quorum. |
+| [F20-01 — Onboarding por sucursal](capturas/f20-01-onboarding-sucursal.png) | `/dashboard/company/onboarding/` | Estado calculado de ocho requisitos operativos, sin porcentaje editable. |
 
 ## Lectura técnica
 
@@ -42,6 +44,7 @@ La evidencia no contiene credenciales, tokens, claves de proveedores ni datos pe
 - [Operación Staff](03-operacion-staff.md): dashboard, inventario, ventas y administración vehicular.
 - [Ayuda y método de evidencia](04-ayuda-y-metodo.md): visibilidad, versionado, permisos y reproducción.
 - [F19 — Agendamiento y aprobaciones](05-f19-agendamiento-aprobaciones.md): continuidad segura, contacto, estados, permisos, quorum y evidencia responsive.
+- [F20 — Consolidación](06-f20-consolidacion.md): onboarding, comunicaciones, archivos, analítica, SRI opcional y matriz responsive.
 
 ## Reproducción
 
@@ -56,6 +59,12 @@ aislado:
 
 ```powershell
 .\scripts\qa-e2e.cmd f19 chromium
+```
+
+La matriz responsive F20 se reproduce con:
+
+```powershell
+.\scripts\qa-e2e.cmd f20 chromium
 ```
 
 El runner conserva artefactos técnicos en `private/qa_reports/`; las imágenes aprobadas de esta documentación se escriben en `docs/mapas-funcionales/capturas/`. No debe ejecutarse contra producción ni con información empresarial real.

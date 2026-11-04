@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0–F20.11 cerradas localmente; responsive integral verificado; cierre documental/QA en curso.
+- **Fase:** F20.0–F20.12 cerradas localmente; documentación y gates de cierre en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -79,6 +79,9 @@
   cuatro correos en `locmem`; el proveedor queda en aceptado, nunca entregado.
 - Suite focal citas/notificaciones/portal: 24 aprobadas y 2 omitidas localmente
   por requerir PostgreSQL concurrente. E2E Chromium F19: 2 aprobadas en 74,90 s.
+- Creada la guía operativa `CONFIGURAR-SRI-VINOVA.md`, actualizadas arquitectura,
+  módulos, configuración, permisos e índices, y añadido un mapa F20 con captura
+  real del onboarding por sucursal.
 
 ## Bloqueos y límites
 
@@ -90,5 +93,5 @@
 
 ## Próxima acción
 
-Ampliar documentación y ejecutar los gates de cierre, incluido PostgreSQL y
-suite completa, sin afirmar proveedores externos no probados.
+Ejecutar los gates de cierre, incluido PostgreSQL y suite completa, sin afirmar
+proveedores externos no probados.

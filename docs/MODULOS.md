@@ -21,6 +21,21 @@ QA usa infraestructura y base aisladas; nunca debe apuntar a la base empresarial
 
 ## SRI
 
-El módulo SRI es preparatorio y permanece en estado `NOT_CONFIGURED` sin credenciales. No emite comprobantes automáticamente ni es requisito para operar Vinova Pro.
+`VINOVA_MODULE_SRI_ENABLED=False` por defecto. OFF cierra navegación, vistas y
+API. ON requiere además activación explícita por empresa y `sri.manage` global.
+F20 reserva secuencias y genera XML local sin firma ni validación XSD; no firma,
+transmite, autoriza ni produce RIDE. Producción permanece bloqueada. Consulte
+[Configurar SRI](CONFIGURAR-SRI-VINOVA.md).
+
+## Catálogo público de repuestos
+
+`VINOVA_PUBLIC_PARTS_CATALOG_ENABLED=True` controla navegación y URL pública.
+La proyección no expone costes, cantidades exactas ni movimientos internos.
+
+## Proveedores de notificaciones
+
+Correo y WhatsApp se entregan con sus proveedores en `disabled` por defecto.
+El proveedor `memory` solo se admite bajo configuración de QA explícita. Una
+aceptación del proveedor no equivale a entrega confirmada.
 
 Todo cambio de flags debe probarse primero en staging y acompañarse de `docker compose exec web python manage.py check`.

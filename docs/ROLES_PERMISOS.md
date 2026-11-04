@@ -70,6 +70,25 @@ motivo puede reducir una política expresamente reducible dentro de su mínimo.
 La matriz focal está en
 [`f19-agendamiento-seguridad/05-matriz-permisos.md`](f19-agendamiento-seguridad/05-matriz-permisos.md).
 
+## Capacidades F20
+
+- `sri.manage` es global y permite administrar únicamente la base SRI cuando
+  el flag de instalación está activo; no habilita firma, transporte ni
+  producción.
+- `notifications.view`, `notifications.send` y
+  `notifications.manage_templates` separan lectura, envío y administración de
+  plantillas. El worker revalida preferencia y alcance antes de salir.
+- `analytics.view` y `analytics.export` conservan el alcance de sucursal para
+  indicadores de inventario; exportar no permite modificar stock.
+- `branches.manage` habilita la lectura del onboarding calculado para las sedes
+  accesibles, no concede permisos sobre cada módulo faltante.
+- `documents.manage` permite iniciar el ciclo documental, pero una descarga
+  privada continúa exigiendo el permiso correspondiente y una inspección
+  liberada cuando la política de cuarentena aplica.
+
+Los datos tributarios y las comunicaciones externas son sensibles: pertenecer
+a Staff o ver un enlace no sustituye estos permisos ni su alcance.
+
 La matriz exhaustiva rol × permiso × operación × módulo × recurso × sucursal,
 incluidas pruebas y ambigüedades conservadas, está en
 [`auditoria-integral/04-matriz-rbac.md`](auditoria-integral/04-matriz-rbac.md).

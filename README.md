@@ -7,7 +7,7 @@ interna, documentos, analítica, privacidad, auditoría e integraciones sobre un
 arquitectura Django modular.
 
 > **Estado:** candidato apto para beta controlada según la evidencia local F16
-> y F17. No está declarado `PRODUCTION READY`; staging, TLS, proveedores,
+> a F20. No está declarado `PRODUCTION READY`; staging, TLS, proveedores,
 > restauración real, revisión jurídica y beta humana siguen siendo gates
 > externos.
 
@@ -35,16 +35,16 @@ transacciones y controles propios.
 
 ## Estado verificable
 
-Inventario del runtime de la rama activa al 3 de noviembre de 2026:
+Inventario del runtime de la rama activa al 4 de noviembre de 2026:
 
 | Métrica | Resultado |
 |---|---:|
 | Apps de producto | 29 |
-| Modelos propios cargados por Django | 97 |
-| Patrones URL resueltos | 1.415 |
+| Modelos propios cargados por Django | 101 |
+| Patrones URL resueltos | 1.442 |
 | Roles canónicos | 13 |
 | Permisos sembrados | 75 |
-| Migraciones numeradas | 68 |
+| Migraciones numeradas | 72 |
 
 Los documentos anteriores a F17 pueden conservar cifras menores. El inventario
 de esta página fue recalculado contra el runtime actual; no representa una
@@ -63,10 +63,12 @@ certificación externa.
 | CRM | Captación limitada, pipeline, asignación, actividades, test drive, conversión y exportación | Formularios públicos mantienen rate limiting y validación backend |
 | Agendamiento | Descubrimiento público, continuidad tras autenticación, disponibilidad, solicitud, contacto humano, confirmación y reprogramación | Solicitar no reserva capacidad; la confirmación Staff la revalida transaccionalmente |
 | Ventas | Cotizaciones, reservas, ventas, líneas, pagos, estados, anulaciones y aprobaciones | Las reglas financieras ambiguas requieren decisión empresarial |
-| Facturación | Comprobantes internos, secuencias, líneas, emisión, pagos, anulaciones, PDF y portal | No constituye integración fiscal operativa con el SRI |
+| Facturación y base SRI | Comprobantes internos; SRI opcional con secuencia transaccional, clave y XML local separado | No firma, valida XSD, transmite, autoriza ni genera RIDE; producción bloqueada |
 | Postventa | Órdenes, líneas, estados e historial | Módulo opcional, `OFF` por defecto |
-| Documentos | Biblioteca, categorías, documentos privados, manuales, lifecycle y descargas auditadas | Antivirus/CDR externo continúa pendiente |
-| Notificaciones | Bandeja, destinatarios, plantillas, preferencias y campañas | Correo real debe validarse con el proveedor elegido |
+| Documentos | Biblioteca, documentos privados, cuarentena opt-in, integridad, ClamAV loopback opcional y descargas auditadas | Daemon ClamAV y CDR externo no se verificaron; CDR requerido falla cerrado |
+| Notificaciones | Bandeja, plantillas, preferencias, campañas y entregas externas idempotentes con callbacks HMAC | Proveedores deshabilitados por defecto; correo solo probado en memoria QA y WhatsApp real pendiente |
+| Onboarding y finanzas | Checklist calculado por sucursal y simulador francés en `Decimal` enlazado al CRM | La simulación no persiste ni representa aprobación o una oferta contractual |
+| Inteligencia de inventario | Antigüedad, baja rotación y margen potencial de repuestos desde datos registrados | No inventa coste vehicular ni consulta precios de mercado |
 | Importaciones | CSV/XLSX, plantillas, prevalidación, revalidación y confirmación | No autoriza importaciones históricas de LITE |
 | Reportes y BI | Reportes operativos, exportaciones y datasets comerciales versionados | Los datasets de clientes/leads omiten datos personales directos |
 | Privacidad | Consentimiento granular, solicitudes, exportación, retención y anonimización | Textos legales son borradores pendientes de revisión jurídica |
@@ -214,6 +216,8 @@ Controles implementados y cubiertos localmente:
 - rate limiting y protección de formularios públicos;
 - validación contextual de texto, identificadores, importes, fechas y archivos;
 - límites para ZIP/Office, CSV/XLSX y archivos de continuidad;
+- cuarentena opt-in, huella de integridad y liberación cerrada para archivos
+  sujetos a inspección, con ClamAV loopback opcional;
 - descargas privadas autorizadas y auditadas;
 - protección SSRF para webhooks mediante resolución y destino fijados;
 - redacción de logs y auditoría encadenada;
@@ -343,6 +347,7 @@ Perfiles empresariales:
 | F17, 19-oct-2026 | 2.669 pruebas PostgreSQL aprobadas; 34 E2E Chromium aprobadas | Correcciones funcionales e integridad |
 | F17 focal | 2.079 pruebas de seguridad/RBAC/ownership aprobadas | Una omisión negativa intencional |
 | F19, 3-nov-2026 | 2.743 pruebas Python locales; 25 de citas/aprobaciones PostgreSQL; 2 E2E PostgreSQL/Chromium | Agendamiento, contacto verificable, doble autorización y responsive |
+| F20 focal, 4-nov-2026 | 72 capturas responsive en 128 combinaciones; 2 E2E F19; suites unitarias por bloque | Comunicaciones QA, archivos, onboarding, finanzas, inventario y base SRI; gate integral en ejecución |
 | Beta manual | 248 casos preparados | Pendientes de ejecución humana |
 | Beta manual F19 | 19 casos preparados | Pendientes de ejecución humana |
 
@@ -351,6 +356,8 @@ en cada informe; no sustituyen una nueva ejecución sobre otro commit.
 
 - [Informe F17](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/correcciones-f17/INFORME_FINAL.md)
 - [Informe F19](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f19-agendamiento-seguridad/INFORME_FINAL.md)
+- [Estado F20](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f20/ESTADO_ACTIVO.md)
+- [Configurar la base SRI](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/CONFIGURAR-SRI-VINOVA.md)
 - [Testing](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/TESTING.md)
 - [Mapas funcionales](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/mapas-funcionales)
 - [Guías beta](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/testeo-beta/testeo-indice-maestro.md)
@@ -381,14 +388,14 @@ No use `docker compose down -v` durante una actualización normal.
 ## Límites y pendientes
 
 - No es SaaS ni multi-tenant.
-- No existe integración fiscal SRI operativa; la base heredada no equivale a
-  emisión o certificación tributaria.
+- La base SRI F20 es opcional y cerrada: genera XML local sin firma ni validar;
+  no equivale a emisión, autorización o certificación tributaria.
 - No incluye recordatorios automáticos de mantenimiento.
 - No autoriza migraciones históricas desde LITE.
 - No crea datos demostrativos persistentes automáticamente.
 - Postventa está deshabilitada por defecto.
-- Antivirus/CDR, egreso de red, vault/HSM y auditoría externa inmutable siguen
-  como mejoras de infraestructura.
+- Un daemon ClamAV real, CDR homologado, egreso de red, vault/HSM y auditoría
+  externa inmutable siguen como gates de infraestructura.
 - Staging, DNS/TLS, proveedores reales, restore, capacidad, revisión legal,
   revisión visual y beta humana siguen pendientes.
 
