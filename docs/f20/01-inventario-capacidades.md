@@ -1,0 +1,46 @@
+# F20 — Inventario focalizado de capacidades
+
+Fecha de corte: 2026-11-03
+
+## Clasificación
+
+| Área | Estado inicial | Evidencia real | Brecha autorizada F20 |
+|---|---|---|---|
+| Mensajes Staff → cliente | **PARCIAL** | `NotificationMessageForm`, destinatarios por scope, plantillas, bandeja, preferencias e idempotencia interna | No existe cola/proveedor externo con intentos, aceptación, entrega y fallo diferenciados |
+| Campañas | **EXISTE Y FUNCIONA** para canal interno | segmentación, consentimiento vigente, snapshot, revisión, confirmación y auditoría | `Campaign.Channel` solo admite `in_app`; no afirmar entrega externa |
+| Citas y avisos | **EXISTE Y FUNCIONA** | F19 cubre ownership, estados, capacidad, contacto humano y avisos internos idempotentes | Correo QA de todo el ciclo y casos negativos integrados pendientes |
+| WhatsApp Business | **FALTANTE / PROVEEDOR** | hay teléfonos/WhatsApp en cliente, pero no adaptador de Meta ni webhook de estados | contrato modular, desactivado, sin llamadas reales |
+| Validación de archivos | **EXISTE Y FUNCIONA** | extensión, tamaño, contenido contextual y storage privado | no equivale a antivirus ni CDR |
+| Antivirus/CDR | **FALTANTE / PROVEEDOR** | no hay cuarentena, estado de inspección ni motor ClamAV/CDR | pipeline fail-closed y adaptadores opcionales |
+| Onboarding por sucursal | **FALTANTE** | datos y permisos existen en `branches`, cuentas, inventario, vehículos, citas y SRI | selector calculado, checklist y UI sin crear datos |
+| Simulador financiero | **FALTANTE** | precios `Decimal`, catálogo, CRM y ventas existen | cálculo orientativo y registro comercial autorizado |
+| Analítica comercial | **EXISTE Y FUNCIONA** | leads, ventas, pagos, funnel, sucursales, stock e interacciones | ampliar inventario vehicular, permanencia, coste y margen verificable |
+| Rentabilidad de repuestos | **PARCIAL** | `InventoryItem.price/cost`, stock y movimientos con coste unitario | indicadores protegidos y sin precios externos inventados |
+| SRI base | **PARCIAL** | configuración, establecimiento, punto, secuencia y certificado privado | módulo no está apagado por flag; faltan comprobante, XML/XSD, firma, SOAP, autorización y RIDE |
+| Factura interna | **EXISTE Y FUNCIONA** | comprobantes internos, líneas, pagos, PDF y portal | debe permanecer separada del comprobante tributario |
+| Responsive | **EXISTE Y FUNCIONA PARCIALMENTE** | drawers, tablas adaptables, CSS modular y F19 en ocho anchos | ampliar cobertura de superficies F20; comparación pixel a pixel sin imagen accesible queda pendiente |
+| Strix | **DEPENDIENTE DE HERRAMIENTA/PROVEEDOR** | Docker local disponible; herramienta externa no instalada | no hay clave LLM suministrada ni autorización de transferencia a proveedor; solo factibilidad documental |
+
+## Decisiones de reutilización
+
+1. Extender `notifications` para entregas externas; no crear un segundo centro de mensajes.
+2. Integrar WhatsApp como adaptador del mismo contrato de entrega.
+3. Crear seguridad de archivos como servicio transversal y enlazar documentos
+   privados/importaciones/certificados gradualmente, sin confundir validación con
+   inspección.
+4. Calcular onboarding desde los modelos vigentes de cada sucursal.
+5. Ubicar simulación financiera en el dominio comercial, separada de ventas y
+   sin representar una oferta bancaria.
+6. Extender `analytics`/`inventory`; no introducir datos de mercado.
+7. Evolucionar `sri_integration` y protegerlo con feature flag; no mezclar sus
+   estados con `InvoiceRecord`.
+
+## Límites inmediatos
+
+- Ningún proveedor externo se invoca en QA.
+- SMTP/API aceptado no se registra como “entregado” sin callback o evidencia.
+- Un documento pendiente o fallido no se libera cuando la política exige
+  inspección.
+- El ambiente oficial SRI y sus endpoints quedan excluidos de las pruebas.
+- Strix no se ejecuta hasta disponer de clave QA autorizada, política de datos y
+  target efímero explícito.

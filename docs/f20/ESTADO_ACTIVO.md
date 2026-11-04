@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0 consolidación y F20.1 publicación segura en curso.
+- **Fase:** F20.0 y F20.1 cerradas; F20.2 inventario completado; implementación funcional en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -21,19 +21,22 @@
 - Creado respaldo local ignorado del `AGENTS.md` previo a F20.
 - Consolidada la versión compacta del propietario con SRI opcional, formato VNV
   real, línea base F16–F19 y rotación de credenciales históricas.
+- Publicación fast-forward completada en `origin/integration/lite-pro`; local y
+  remoto quedaron sincronizados en `a4e179f1743dc9be726828a8d5e1fd3362f0a9c0`.
+- Clasificadas comunicaciones, citas, WhatsApp, archivos, onboarding, finanzas,
+  inventario, SRI, responsive y Strix en `01-inventario-capacidades.md`.
+- Revisada Strix 1.7.0 (Apache-2.0): no se ejecuta sin credencial LLM QA,
+  proveedor aprobado y política explícita de transferencia de datos.
 
 ## Bloqueos y límites
 
 - Las credenciales anotadas históricamente deben rotarse; un commit de borrado
   no elimina blobs de commits anteriores.
-- El push F19 permanece condicionado a commitear el retiro de `nd.txt`, repetir
-  Gitleaks y comprobar fast-forward.
 - La referencia visual móvil no está disponible como imagen independiente en
   el contexto actual; la comparación exacta queda pendiente si no aparece un
   recurso accesible durante el inventario.
 
 ## Próxima acción
 
-Revisar y commitear la consolidación F20.0 junto con el saneamiento del árbol,
-repetir el gate de secretos y publicar por fast-forward en
-`origin/integration/lite-pro` si continúa seguro.
+Implementar primero comunicaciones/WhatsApp y seguridad de archivos mediante
+adaptadores cerrados por defecto, con pruebas sin proveedores reales.
