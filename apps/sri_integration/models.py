@@ -8,6 +8,7 @@ Persistent domain models and database constraints for the sri integration domain
 
 from __future__ import annotations
 
+from django.core.validators import MinLengthValidator
 from django.db import models
 
 from apps.common.models import TimeStampedModel
@@ -39,6 +40,11 @@ class SriConfiguration(TimeStampedModel):
         ERROR = "error", "Con errores"
 
     company = models.OneToOneField("companies.Company", on_delete=models.CASCADE, related_name="sri_configuration")
+    is_enabled = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="Activa la preparación tributaria de esta empresa únicamente dentro del ambiente permitido.",
+    )
     ruc = models.CharField(max_length=13, db_index=True)
     legal_name = models.CharField(max_length=180)
     commercial_name = models.CharField(max_length=140, blank=True)
@@ -76,6 +82,67 @@ class SriConfiguration(TimeStampedModel):
 
     def __str__(self):
         return f"SRI {self.company.commercial_name} ({self.get_environment_display()})"
+
+
+class SriElectronicDocument(TimeStampedModel):
+    """ES: Estado tributario separado de la factura comercial interna.
+
+    EN: Tax workflow state kept separate from the internal commercial invoice.
+
+    No almacena XML ni respuestas SOAP en claro. Esos artefactos pueden contener
+    datos personales y solo deben persistirse mediante almacenamiento privado.
+    """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Borrador"
+        XML_GENERATED = "xml_generated", "XML generado (sin validar)"
+        XSD_VALIDATED = "xsd_validated", "Validado con XSD oficial"
+        SIGN_PENDING = "sign_pending", "Firma pendiente"
+        SIGNED = "signed", "Firmado"
+        RECEIVED = "received", "Recibido por SRI"
+        AUTHORIZATION_PENDING = "authorization_pending", "Autorización pendiente"
+        AUTHORIZED = "authorized", "Autorizado por SRI"
+        REJECTED = "rejected", "Rechazado por SRI"
+        ERROR = "error", "Error"
+
+    invoice = models.OneToOneField(
+        "invoices.InvoiceRecord", on_delete=models.PROTECT, related_name="sri_electronic_document"
+    )
+    configuration = models.ForeignKey(
+        SriConfiguration, on_delete=models.PROTECT, related_name="electronic_documents"
+    )
+    establishment = models.ForeignKey(
+        "SriEstablishment", on_delete=models.PROTECT, related_name="electronic_documents"
+    )
+    status = models.CharField(max_length=32, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    environment = models.CharField(max_length=20, choices=SriConfiguration.Environment.choices, db_index=True)
+    schema_version = models.CharField(max_length=12, default="2.1.0")
+    sequential_number = models.PositiveIntegerField()
+    access_key = models.CharField(max_length=49, unique=True, validators=[MinLengthValidator(49)])
+    idempotency_key = models.CharField(max_length=64, unique=True)
+    xml_sha256 = models.CharField(max_length=64, blank=True)
+    authorization_number = models.CharField(max_length=80, blank=True, db_index=True)
+    authorized_at = models.DateTimeField(null=True, blank=True)
+    last_error_code = models.CharField(max_length=80, blank=True)
+    last_error_detail = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="created_sri_documents",
+    )
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["configuration", "status"]),
+            models.Index(fields=["environment", "status"]),
+        ]
+        verbose_name = "Documento electrónico SRI"
+        verbose_name_plural = "Documentos electrónicos SRI"
+
+    def __str__(self):
+        return f"{self.access_key} · {self.get_status_display()}"
 
 
 class SriEstablishment(TimeStampedModel):

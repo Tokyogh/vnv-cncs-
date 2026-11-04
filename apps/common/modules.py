@@ -14,6 +14,7 @@ from django.http import Http404
 
 OPTIONAL_MODULE_SETTINGS = {
     "post_sales": "VINOVA_MODULE_POST_SALES_ENABLED",
+    "sri": "VINOVA_MODULE_SRI_ENABLED",
 }
 
 

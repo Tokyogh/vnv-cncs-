@@ -6,12 +6,24 @@ Contexto existente / Existing context:
 Regression coverage for sri base in the sri_integration domain.
 """
 
+from decimal import Decimal
+
 import pytest
+from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.branches.models import Branch
 from apps.companies.models import Company
-from apps.sri_integration.models import SriConfiguration, SriEstablishment, SriSequence
+from apps.invoices.models import InvoiceLine, InvoiceRecord
+from apps.sri_integration.models import SriConfiguration, SriElectronicDocument, SriEstablishment, SriSequence
 from apps.sri_integration.selectors import get_or_create_sri_configuration
+from apps.sri_integration.services import build_unsigned_invoice_xml, prepare_electronic_invoice
+
+
+@pytest.fixture(autouse=True)
+def enable_sri_module(settings):
+    settings.VINOVA_MODULE_SRI_ENABLED = True
 
 
 @pytest.fixture
@@ -26,7 +38,13 @@ def sri_admin(django_user_model):
 
 @pytest.fixture
 def company():
-    return Company.objects.create(legal_name="Vinova Demo Motors S.A.", commercial_name="Vinova Demo", ruc="1799999999001", is_active=True)
+    return Company.objects.create(
+        legal_name="Vinova Demo Motors S.A.",
+        commercial_name="Vinova Demo",
+        ruc="1799999999001",
+        address="Matriz Quito",
+        is_active=True,
+    )
 
 
 @pytest.mark.django_db
@@ -47,7 +65,6 @@ def test_sri_admin_can_update_configuration(client, sri_admin, company):
             "commercial_name": company.commercial_name,
             "matrix_address": "Matriz Quito",
             "environment": SriConfiguration.Environment.TEST,
-            "status": SriConfiguration.Status.READY_FOR_TESTS,
             "emission_type": "1",
             "taxpayer_regime": "General",
             "technical_contact_name": "TI",
@@ -57,7 +74,10 @@ def test_sri_admin_can_update_configuration(client, sri_admin, company):
     )
     assert response.status_code == 302
     config = SriConfiguration.objects.get(company=company)
-    assert config.status == SriConfiguration.Status.READY_FOR_TESTS
+    assert config.status == SriConfiguration.Status.DRAFT
+    from apps.sri_integration.forms import SriConfigurationForm
+
+    assert "status" not in SriConfigurationForm().fields
 
 
 @pytest.mark.django_db
@@ -91,9 +111,123 @@ def test_sri_form_rejects_non_numeric_or_wrong_length_ruc():
             "commercial_name": "Empresa técnica",
             "matrix_address": "Quito",
             "environment": SriConfiguration.Environment.TEST,
-            "status": SriConfiguration.Status.NOT_CONFIGURED,
             "emission_type": "1",
         }
     )
     assert not form.is_valid()
     assert "ruc" in form.errors
+
+
+@pytest.mark.django_db
+def test_sri_routes_are_closed_when_global_module_is_disabled(client, sri_admin, company, settings):
+    before_count = SriConfiguration.objects.filter(company=company).count()
+    settings.VINOVA_MODULE_SRI_ENABLED = False
+    client.force_login(sri_admin)
+    assert client.get("/dashboard/company/sri/").status_code == 404
+    assert SriConfiguration.objects.filter(company=company).count() == before_count
+
+
+@pytest.mark.django_db
+def test_production_environment_is_rejected_without_external_gate(company):
+    from apps.sri_integration.forms import SriConfigurationForm
+
+    form = SriConfigurationForm(
+        instance=get_or_create_sri_configuration(company),
+        data={
+            "is_enabled": True,
+            "ruc": company.ruc,
+            "legal_name": company.legal_name,
+            "commercial_name": company.commercial_name,
+            "matrix_address": company.address,
+            "environment": SriConfiguration.Environment.PRODUCTION,
+            "emission_type": "1",
+        },
+    )
+    assert not form.is_valid()
+    assert "environment" in form.errors
+
+
+@pytest.fixture
+def sri_invoice(company, sri_admin):
+    branch = Branch.objects.create(company=company, name="Matriz", code="matriz", city="Quito")
+    invoice = InvoiceRecord.objects.create(
+        number="FAC-MATRIZ-000001",
+        company=company,
+        branch=branch,
+        customer_name="Cliente QA",
+        customer_document="0911111111",
+        issue_date=timezone.localdate(),
+        subtotal=Decimal("100.00"),
+        tax_total=Decimal("15.00"),
+        total=Decimal("115.00"),
+        balance_due=Decimal("115.00"),
+        created_by=sri_admin,
+    )
+    line = InvoiceLine.objects.create(
+        invoice=invoice,
+        description="Servicio QA",
+        quantity=Decimal("1.00"),
+        unit_price=Decimal("100.00"),
+        tax_rate=Decimal("15.00"),
+    )
+    line.calculate_totals()
+    line.save()
+    config = get_or_create_sri_configuration(company)
+    config.is_enabled = True
+    config.matrix_address = company.address
+    config.save(update_fields=["is_enabled", "matrix_address", "updated_at"])
+    establishment = SriEstablishment.objects.create(
+        configuration=config,
+        establishment_code="001",
+        emission_point_code="002",
+        name="Matriz",
+        address=company.address,
+        branch=branch,
+        is_default=True,
+    )
+    SriSequence.objects.create(
+        establishment=establishment,
+        document_type=SriSequence.DocumentType.INVOICE,
+        current_number=0,
+    )
+    return invoice
+
+
+@pytest.mark.django_db
+def test_prepare_invoice_is_idempotent_and_keeps_internal_invoice_separate(sri_invoice, sri_admin):
+    document = prepare_electronic_invoice(actor=sri_admin, invoice=sri_invoice)
+    repeated = prepare_electronic_invoice(actor=sri_admin, invoice=sri_invoice)
+    assert repeated.pk == document.pk
+    assert len(document.access_key) == 49
+    assert document.access_key.isdigit()
+    assert document.status == SriElectronicDocument.Status.DRAFT
+    assert sri_invoice.access_key == ""
+    sequence = SriSequence.objects.get(establishment=document.establishment)
+    assert sequence.current_number == 1
+
+
+@pytest.mark.django_db
+def test_unsigned_xml_is_explicitly_not_xsd_validated(sri_invoice, sri_admin):
+    document = prepare_electronic_invoice(actor=sri_admin, invoice=sri_invoice)
+    xml_bytes = build_unsigned_invoice_xml(document=document)
+    document.refresh_from_db()
+    assert b'<factura id="comprobante" version="2.1.0">' in xml_bytes
+    assert document.status == SriElectronicDocument.Status.XML_GENERATED
+    assert document.status != SriElectronicDocument.Status.XSD_VALIDATED
+    assert len(document.xml_sha256) == 64
+
+
+@pytest.mark.django_db
+def test_prepare_invoice_rejects_company_without_per_company_activation(company, sri_admin):
+    branch = Branch.objects.create(company=company, name="Norte", code="norte", city="Quito")
+    invoice = InvoiceRecord.objects.create(
+        number="FAC-NORTE-000001",
+        company=company,
+        branch=branch,
+        customer_name="Cliente QA",
+        customer_document="0911111111",
+        total=Decimal("1.00"),
+    )
+    get_or_create_sri_configuration(company)
+    with pytest.raises(ValidationError, match="no habilitó"):
+        prepare_electronic_invoice(actor=sri_admin, invoice=invoice)

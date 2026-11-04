@@ -16,6 +16,7 @@ from django.views.generic import TemplateView, UpdateView
 
 from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.common.modules import is_module_enabled
 from apps.enterprise.forms import (
     ApprovalPolicyForm,
     BranchOnboardingSelectForm,
@@ -49,7 +50,7 @@ class EnterpriseManageMixin(PermissionCodeRequiredMixin):
             messages.warning(request, "Primero debes crear la empresa principal de esta instalación.")
             return redirect("companies:create")
         self.public_settings = get_public_settings(self.company)
-        self.sri_configuration = get_or_create_sri_configuration(self.company)
+        self.sri_configuration = get_or_create_sri_configuration(self.company) if is_module_enabled("sri") else None
         ensure_default_approval_policies(company=self.company)
         return super().dispatch(request, *args, **kwargs)
 
@@ -65,11 +66,14 @@ class EnterpriseManageMixin(PermissionCodeRequiredMixin):
             ("Portada pública", reverse("enterprise:public_site")),
             ("Contacto", reverse("enterprise:contact")),
             ("Legal y datos", reverse("enterprise:legal")),
-            ("SRI base", reverse("sri_integration:configuration")),
-            ("Establecimientos SRI", reverse("sri_integration:establishments")),
-            ("Secuenciales", reverse("sri_integration:sequences")),
             ("Aprobaciones", reverse("enterprise:approval_policies")),
         ]
+        if is_module_enabled("sri"):
+            ctx["enterprise_nav"][7:7] = [
+                ("SRI base", reverse("sri_integration:configuration")),
+                ("Establecimientos SRI", reverse("sri_integration:establishments")),
+                ("Secuenciales", reverse("sri_integration:sequences")),
+            ]
         return ctx
 
 

@@ -16,7 +16,7 @@ Fecha de corte: 2026-11-03
 | Simulador financiero | **IMPLEMENTADO F20** | precio publicado, entrada, tasa, plazo, cuota/interés/total con `Decimal` y CTA al CRM con consentimiento | no integra ni representa condiciones de una entidad financiera |
 | Analítica comercial | **AMPLIADA F20** | leads, ventas, pagos, funnel, antigüedad desde alta, umbral explícito y desempeño por alcance | coste/margen vehicular sigue no disponible en el modelo |
 | Rentabilidad de repuestos | **IMPLEMENTADA COMO POTENCIAL** | precio/coste/stock reales, salidas confirmadas, margen unitario/potencial y ratio simple | no equivale a utilidad contable realizada; artículos sin coste se excluyen y contabilizan |
-| SRI base | **PARCIAL** | configuración, establecimiento, punto, secuencia y certificado privado | módulo no está apagado por flag; faltan comprobante, XML/XSD, firma, SOAP, autorización y RIDE |
+| SRI base | **BASE LOCAL F20 / GATES EXTERNOS** | doble activación, estado calculado, secuencial transaccional, clave de acceso, borrador tributario separado y XML sin firma | faltan validación con XSD oficial, XAdES-BES, SOAP, autorización real y RIDE; producción bloqueada |
 | Factura interna | **EXISTE Y FUNCIONA** | comprobantes internos, líneas, pagos, PDF y portal | debe permanecer separada del comprobante tributario |
 | Responsive | **EXISTE Y FUNCIONA PARCIALMENTE** | drawers, tablas adaptables, CSS modular y F19 en ocho anchos | ampliar cobertura de superficies F20; comparación pixel a pixel sin imagen accesible queda pendiente |
 | Strix | **DEPENDIENTE DE HERRAMIENTA/PROVEEDOR** | Docker local disponible; herramienta externa no instalada | no hay clave LLM suministrada ni autorización de transferencia a proveedor; solo factibilidad documental |

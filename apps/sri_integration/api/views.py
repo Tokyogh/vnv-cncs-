@@ -10,13 +10,14 @@ from rest_framework.permissions import BasePermission
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from apps.accounts.scopes import has_global_permission
+from apps.common.modules import is_module_enabled
 from apps.sri_integration.api.serializers import SriConfigurationSerializer, SriEstablishmentSerializer, SriSequenceSerializer
 from apps.sri_integration.models import SriConfiguration, SriEstablishment, SriSequence
 
 
 class SriApiPermission(BasePermission):
     def has_permission(self, request, view):
-        return has_global_permission(request.user, "sri.manage")
+        return is_module_enabled("sri") and has_global_permission(request.user, "sri.manage")
 
 
 class SriConfigurationViewSet(ReadOnlyModelViewSet):

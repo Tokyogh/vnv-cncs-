@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0–F20.10 cerradas; analítica ampliada; SRI opcional en curso.
+- **Fase:** F20.0–F20.11 con base local cerrada; gates externos SRI pendientes; responsive y cierre en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -55,6 +55,15 @@
   mercado externo. El adaptador de precios permanece desactivado.
 - Verificación del bloque analítico: 5 pruebas aprobadas; Ruff y Django check
   sin errores.
+- Cerrado SRI por defecto a nivel de instalación y empresa; oculto en la
+  navegación y denegado por URL/API mientras está OFF.
+- Eliminada la edición del estado SRI desde el formulario. El backend calcula
+  borrador/listo para pruebas y producción permanece bloqueada por defecto.
+- Añadidos borrador tributario separado de `InvoiceRecord`, reserva
+  transaccional e idempotente del secuencial, clave de acceso de 49 dígitos y
+  XML sin firma con huella SHA-256.
+- Verificación focalizada SRI/alcance global: 12 pruebas aprobadas; check,
+  migraciones y Ruff sin errores.
 
 ## Bloqueos y límites
 
@@ -66,5 +75,5 @@
 
 ## Próxima acción
 
-Evolucionar SRI como módulo realmente opcional y desactivado por defecto,
-priorizando contratos locales XML/XSD/clave de acceso sin emisiones oficiales.
+Completar el barrido responsive F20 en ocho anchos y cerrar la matriz documental
+sin afirmar firma, XSD, SOAP, autorización o RIDE no verificados.

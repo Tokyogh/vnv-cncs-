@@ -23,26 +23,23 @@ class SriConfigurationForm(forms.ModelForm):
     class Meta:
         model = SriConfiguration
         fields = [
+            "is_enabled",
             "ruc",
             "legal_name",
             "commercial_name",
             "matrix_address",
             "environment",
-            "status",
             "emission_type",
             "accounting_required",
             "special_taxpayer_resolution",
             "withholding_agent_resolution",
             "taxpayer_regime",
-            "electronic_signature_provider",
-            "certificate_file",
-            "certificate_password_reference",
-            "certificate_expires_at",
             "technical_contact_name",
             "technical_contact_email",
             "notes",
         ]
         labels = {
+            "is_enabled": "Habilitar preparación SRI para esta empresa",
             "ruc": "RUC",
             "legal_name": "Razón social SRI",
             "commercial_name": "Nombre comercial SRI",
@@ -86,6 +83,15 @@ class SriConfigurationForm(forms.ModelForm):
         if len(ruc) != 13 or not ruc.isdigit():
             raise forms.ValidationError("El RUC debe contener exactamente 13 dígitos.")
         return ruc
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("environment") == SriConfiguration.Environment.PRODUCTION:
+            self.add_error(
+                "environment",
+                "Producción permanece bloqueada hasta completar y aprobar las pruebas externas.",
+            )
+        return cleaned
 
 
 class SriEstablishmentForm(forms.ModelForm):

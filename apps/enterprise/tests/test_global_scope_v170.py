@@ -22,6 +22,11 @@ from apps.sri_integration.selectors import get_or_create_sri_configuration
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture(autouse=True)
+def enable_sri_module(settings):
+    settings.VINOVA_MODULE_SRI_ENABLED = True
+
+
 def make_enterprise_user(django_user_model, *, branch=None):
     permissions = [
         PermissionCode.objects.create(module=module, code=code, name=code)

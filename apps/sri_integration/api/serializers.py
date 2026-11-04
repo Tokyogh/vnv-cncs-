@@ -21,6 +21,7 @@ class SriConfigurationSerializer(serializers.ModelSerializer):
             "id",
             "company",
             "company_name",
+            "is_enabled",
             "ruc",
             "legal_name",
             "commercial_name",
@@ -36,7 +37,7 @@ class SriConfigurationSerializer(serializers.ModelSerializer):
             "technical_contact_email",
             "updated_at",
         ]
-        read_only_fields = ["company_name", "certificate_configured", "updated_at"]
+        read_only_fields = ["company_name", "is_enabled", "status", "certificate_configured", "updated_at"]
 
     def get_certificate_configured(self, obj) -> bool:
         return bool(obj.certificate_file)

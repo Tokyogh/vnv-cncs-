@@ -10,12 +10,14 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import CreateView, TemplateView, UpdateView
 
 from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.common.modules import OptionalModuleRequiredMixin, is_module_enabled
 from apps.enterprise.selectors import get_primary_company, get_public_settings
 from apps.enterprise.services import ensure_default_approval_policies
 from apps.sri_integration.forms import SriConfigurationForm, SriEstablishmentForm, SriSequenceForm
@@ -24,10 +26,13 @@ from apps.sri_integration.selectors import get_or_create_sri_configuration, sri_
 from apps.sri_integration.services import create_or_update_establishment, create_or_update_sequence, update_sri_configuration
 
 
-class SriManageMixin(PermissionCodeRequiredMixin):
+class SriManageMixin(OptionalModuleRequiredMixin, PermissionCodeRequiredMixin):
+    module_code = "sri"
     permission_code = "sri.manage"
 
     def dispatch(self, request, *args, **kwargs):
+        if not is_module_enabled(self.module_code):
+            raise Http404("Módulo no disponible.")
         if not request.user.is_authenticated:
             return self.handle_no_permission()
         if not has_global_permission(request.user, self.permission_code):
