@@ -80,4 +80,3 @@ La excepción temporal `StaffAccessRequest` continúa ligada a sesión, IP, señ
 | OTP teléfono | outbox en memoria explícita | `disabled` por defecto; webhook HTTPS autorizado |
 | notificaciones | bandeja interna idempotente | operativa sin afirmar entrega externa |
 | concurrencia | SQLite para regresión rápida | dos carreras reales verificadas sobre PostgreSQL: capacidad y quorum final |
-

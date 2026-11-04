@@ -1,7 +1,7 @@
 # F19 — Informe final de agendamiento y doble autorización
 
-Fecha de cierre técnico local: 2026-11-03  
-Rama: `integration/lite-pro`  
+Fecha de cierre técnico local: 2026-11-03
+Rama: `integration/lite-pro`
 HEAD de implementación ejecutable: `0ebeeafe`
 
 ## Resultado

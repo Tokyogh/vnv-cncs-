@@ -129,4 +129,3 @@ No se encontró una dependencia de SMS ni un calendario frontend. F19 no añadir
 - El teléfono verificado debe invalidarse al cambiar el valor normalizado.
 - Las aprobaciones deben fallar cerradas si cambia el contenido, caduca una decisión, se pierde un permiso o no se conserva MFA reciente.
 - Activar Staff Access `enforce` no se ejecutará durante QA; solo se probará sobre estados aislados y mocks/servicios controlados.
-

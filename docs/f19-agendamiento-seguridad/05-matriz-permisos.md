@@ -35,4 +35,3 @@ La creación del cliente no omite verificación de contacto. Aprobar una cita or
 - la política define permiso del solicitante y permiso de los aprobadores;
 - permisos, cuenta activa y alcance se revalidan antes de ejecutar;
 - el Owner solo puede reducir políticas con `is_reducible_by_owner=True` y nunca por debajo de `owner_minimum`.
-

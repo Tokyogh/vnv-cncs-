@@ -49,4 +49,3 @@ La tabla es trazabilidad de implementación, no certificación ASVS:
 3. El sink de auditoría externo e inmutable sigue pendiente.
 4. Safari iOS y Chrome Android físicos no estuvieron disponibles; solo se emularon viewports en Chromium.
 5. La aprobación visual humana y la beta de roles permanecen pendientes.
-
