@@ -101,5 +101,6 @@
 
 ## Próxima acción
 
-Revisar el rango final, escanear secretos y publicar fast-forward únicamente en
-`origin/integration/lite-pro`, preservando los cambios locales del propietario.
+Conservar este candidato en `integration/lite-pro` y cerrar los gates externos
+antes de cualquier promoción: proveedores, SRI oficial, CDR/ClamAV, perfil
+`release`, staging, revisión jurídica, aprobación visual y beta humana.
