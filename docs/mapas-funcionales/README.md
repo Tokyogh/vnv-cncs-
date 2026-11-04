@@ -1,8 +1,9 @@
 # Mapas funcionales de VINOVA PRO
 
-Fecha de generación: 2026-10-19
+Fecha de actualización: 2026-11-03
 
-Escenario automatizado: `tests/e2e/test_12_functional_maps.py`
+Escenarios automatizados: `tests/e2e/test_12_functional_maps.py` y
+`tests/e2e/test_13_f19_scheduling_approvals.py`
 
 Entorno: servidor Django temporal, base de datos E2E aislada y Chromium controlado
 
@@ -31,6 +32,8 @@ La evidencia no contiene credenciales, tokens, claves de proveedores ni datos pe
 | [12 — Ventas](capturas/12-ventas.png) | `/dashboard/sales/` | Pipeline y operaciones comerciales accesibles. |
 | [13 — Administración de vehículo](capturas/13-administracion-vehiculo.png) | `/dashboard/vehicles/<id>/` | Identidad, estado, multimedia, ficha, garaje y códigos. |
 | [14 — Ayuda contextual](capturas/14-ayuda-contextual.png) | `/dashboard/help/` | Búsqueda y biblioteca filtradas por publicación y permisos. |
+| [F19-01 a F19-06 — Citas cliente](05-f19-agendamiento-aprobaciones.md#recorrido-cliente) | `/citas/` y `/mi-cuenta/citas/` | Descubrimiento, continuidad, contacto verificado, solicitud y ownership. |
+| [F19-07 a F19-10 — Staff y Owner](05-f19-agendamiento-aprobaciones.md#recorrido-staff-y-owner) | `/dashboard/appointments/` y `/dashboard/approvals/` | Confirmación humana, doble autorización y políticas de quorum. |
 
 ## Lectura técnica
 
@@ -38,6 +41,7 @@ La evidencia no contiene credenciales, tokens, claves de proveedores ni datos pe
 - [Instituciones públicas](02-instituciones-publicas.md): publicación, coordenadas, filtros y proveedor cartográfico.
 - [Operación Staff](03-operacion-staff.md): dashboard, inventario, ventas y administración vehicular.
 - [Ayuda y método de evidencia](04-ayuda-y-metodo.md): visibilidad, versionado, permisos y reproducción.
+- [F19 — Agendamiento y aprobaciones](05-f19-agendamiento-aprobaciones.md): continuidad segura, contacto, estados, permisos, quorum y evidencia responsive.
 
 ## Reproducción
 
@@ -45,6 +49,13 @@ El escenario se ejecuta con el perfil E2E de Chromium:
 
 ```powershell
 .\scripts\qa-e2e.ps1 maps chromium
+```
+
+El recorrido F19 se reproduce con el wrapper que propaga argumentos al perfil
+aislado:
+
+```powershell
+.\scripts\qa-e2e.cmd f19 chromium
 ```
 
 El runner conserva artefactos técnicos en `private/qa_reports/`; las imágenes aprobadas de esta documentación se escriben en `docs/mapas-funcionales/capturas/`. No debe ejecutarse contra producción ni con información empresarial real.

@@ -35,16 +35,16 @@ transacciones y controles propios.
 
 ## Estado verificable
 
-Inventario del runtime de la rama activa al 20 de octubre de 2026:
+Inventario del runtime de la rama activa al 3 de noviembre de 2026:
 
 | Métrica | Resultado |
 |---|---:|
-| Apps de producto | 27 |
-| Modelos propios cargados por Django | 87 |
-| Patrones URL resueltos | 1.329 |
+| Apps de producto | 29 |
+| Modelos propios cargados por Django | 97 |
+| Patrones URL resueltos | 1.415 |
 | Roles canónicos | 13 |
-| Permisos sembrados | 64 |
-| Migraciones numeradas | 64 |
+| Permisos sembrados | 75 |
+| Migraciones numeradas | 68 |
 
 Los documentos anteriores a F17 pueden conservar cifras menores. El inventario
 de esta página fue recalculado contra el runtime actual; no representa una
@@ -54,13 +54,14 @@ certificación externa.
 
 | Dominio | Capacidades implementadas | Condición o límite |
 |---|---|---|
-| Cuentas | Login por usuario/correo, recuperación, perfil, avatar, sesiones y 2FA/TOTP | 2FA no se fuerza globalmente por defecto |
+| Cuentas | Login por usuario/correo, recuperación, perfil, avatar, sesiones, 2FA/TOTP y verificación de correo/teléfono | 2FA no se fuerza globalmente; entrega real exige proveedores configurados |
 | Empresa y sucursales | Perfil, branding, datos de contacto, sedes, horarios, servicios, foto, website, coordenadas y publicación | Multimedia y mapas dependen del storage/proveedor configurado |
 | RBAC | Roles múltiples, permisos por código, alcance global o por sucursal, vigencia y revocación | El acceso efectivo combina cuenta, rol, permiso, vigencia y scope |
 | Clientes y portal | Expediente, ownership, perfil, preferencias, garaje, documentos, facturas y notificaciones | Los recursos privados se filtran por `Customer.account` |
 | Vehículos | Marcas/modelos, CRUD, publicación, galería, recursos, especificaciones, favoritos y códigos de vinculación | Identificadores sensibles requieren controles reforzados |
 | Inventario | Categorías, artículos, stock por sede, mínimos, movimientos, transferencias y catálogo público acotado | El catálogo público no expone costos, cantidades ni movimientos |
 | CRM | Captación limitada, pipeline, asignación, actividades, test drive, conversión y exportación | Formularios públicos mantienen rate limiting y validación backend |
+| Agendamiento | Descubrimiento público, continuidad tras autenticación, disponibilidad, solicitud, contacto humano, confirmación y reprogramación | Solicitar no reserva capacidad; la confirmación Staff la revalida transaccionalmente |
 | Ventas | Cotizaciones, reservas, ventas, líneas, pagos, estados, anulaciones y aprobaciones | Las reglas financieras ambiguas requieren decisión empresarial |
 | Facturación | Comprobantes internos, secuencias, líneas, emisión, pagos, anulaciones, PDF y portal | No constituye integración fiscal operativa con el SRI |
 | Postventa | Órdenes, líneas, estados e historial | Módulo opcional, `OFF` por defecto |
@@ -70,6 +71,7 @@ certificación externa.
 | Reportes y BI | Reportes operativos, exportaciones y datasets comerciales versionados | Los datasets de clientes/leads omiten datos personales directos |
 | Privacidad | Consentimiento granular, solicitudes, exportación, retención y anonimización | Textos legales son borradores pendientes de revisión jurídica |
 | Auditoría | Eventos, redacción, filtros, exportación, alertas e integridad encadenada | Un sink externo e inmutable sigue recomendado |
+| Aprobaciones críticas | Políticas, contenido íntegro, quorum independiente, caducidad, revalidación y ejecución idempotente | Staff Access global exige doble autorización; otras operaciones requieren política empresarial explícita |
 | API e integraciones | OpenAPI, clientes técnicos, scopes, idempotencia, webhooks HMAC y logs | Proveedores, TLS y egreso deben validarse en infraestructura candidata |
 | Continuidad y QA | Backups, verificación, restore drills, runner aislado y perfiles `quick/full/release` | Restore y capacidad reales siguen siendo gates externos |
 | Ayuda | Artículos, checklists, contexto por ruta, publicación y versionado | La gestión requiere `help.manage`; `is_staff` no basta |
@@ -154,6 +156,20 @@ Los artículos pueden crearse, previsualizarse, publicarse, despublicarse y
 restaurarse desde versiones inmutables. La visibilidad se filtra por estado,
 categoría, rol, permiso y ruta contextual.
 
+### Citas y doble autorización
+
+El cliente descubre horarios públicos y conserva un destino interno seguro al
+registrarse o iniciar sesión. Correo y teléfono se verifican mediante retos de
+un solo uso; luego la solicitud queda pendiente hasta que Staff comprueba
+capacidad y la confirma. Las consultas del portal aplican ownership y la
+operación Staff aplica permisos y alcance de sucursal.
+
+Las operaciones empresariales registradas como críticas generan una solicitud
+con contenido protegido por HMAC, quorum congelado y caducidad. Solicitante y
+aprobadores son personas distintas; cada decisión exige permiso vigente, MFA y
+reautenticación. Completar el quorum vuelve a validar el contexto y ejecuta una
+sola vez. En F19 este motor protege el cambio global de Staff Access.
+
 ## Roles, sucursales y ownership
 
 Los roles base son: `superadmin`, `admin_general`, `admin_sucursal`,
@@ -192,7 +208,9 @@ Controles implementados y cubiertos localmente:
 - CSRF, autoescape y CSP con nonce;
 - cookies productivas `__Host-`, `Secure`, `HttpOnly` y `SameSite` según uso;
 - rotación/revocación de sesiones, política de contraseñas y 2FA;
+- activación de correo y OTP telefónico con digest/hash, expiración, límites de intento, consumo único e invalidación al cambiar el contacto;
 - RBAC, mínimo privilegio, alcance por sucursal y ownership;
+- doble autorización para cambios globales de Staff Access, sin autoaprobación y con revalidación antes de ejecutar;
 - rate limiting y protección de formularios públicos;
 - validación contextual de texto, identificadores, importes, fechas y archivos;
 - límites para ZIP/Office, CSV/XLSX y archivos de continuidad;
@@ -208,6 +226,8 @@ modelo de trabajo, no una certificación ni una garantía de seguridad absoluta.
 
 Consulte el [estado de seguridad avanzada](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/seguridad-avanzada/ESTADO_ACTIVO.md)
 y el [informe F16](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/seguridad-avanzada/16-informe-final.md).
+La arquitectura y el análisis focal F19 están en
+[`docs/f19-agendamiento-seguridad/`](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/f19-agendamiento-seguridad).
 
 ## Tecnologías verificadas
 
@@ -322,12 +342,15 @@ Perfiles empresariales:
 | F16, 17-oct-2026 | 2.602 pruebas Python aprobadas; 33 E2E Chromium aprobadas | Seguridad y consolidación local |
 | F17, 19-oct-2026 | 2.669 pruebas PostgreSQL aprobadas; 34 E2E Chromium aprobadas | Correcciones funcionales e integridad |
 | F17 focal | 2.079 pruebas de seguridad/RBAC/ownership aprobadas | Una omisión negativa intencional |
+| F19, 3-nov-2026 | 2.743 pruebas Python locales; 25 de citas/aprobaciones PostgreSQL; 2 E2E PostgreSQL/Chromium | Agendamiento, contacto verificable, doble autorización y responsive |
 | Beta manual | 248 casos preparados | Pendientes de ejecución humana |
+| Beta manual F19 | 19 casos preparados | Pendientes de ejecución humana |
 
 Estos resultados son históricos y están vinculados a los candidatos descritos
 en cada informe; no sustituyen una nueva ejecución sobre otro commit.
 
 - [Informe F17](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/correcciones-f17/INFORME_FINAL.md)
+- [Informe F19](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f19-agendamiento-seguridad/INFORME_FINAL.md)
 - [Testing](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/TESTING.md)
 - [Mapas funcionales](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/mapas-funcionales)
 - [Guías beta](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/testeo-beta/testeo-indice-maestro.md)

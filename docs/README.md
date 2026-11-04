@@ -2,7 +2,7 @@
 
 Este es el índice canónico. `integracion-lite-pro/` y `vinova-redesign/`
 conservan evidencia histórica; el checkpoint actual está en
-`seguridad-avanzada/ESTADO_ACTIVO.md`.
+`f19-agendamiento-seguridad/ESTADO_ACTIVO.md`.
 
 ## Producto y estado
 
@@ -37,6 +37,15 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Documentación canónica](seguridad-avanzada/14-documentacion-canonica.md)
 - [Guías beta actualizadas](seguridad-avanzada/15-guias-beta.md)
 - [Informe final F16](seguridad-avanzada/16-informe-final.md)
+
+### Agendamiento y aprobaciones F19
+
+- [Checkpoint F19](f19-agendamiento-seguridad/ESTADO_ACTIVO.md)
+- [Informe final F19](f19-agendamiento-seguridad/INFORME_FINAL.md)
+- [Arquitectura y flujos](f19-agendamiento-seguridad/03-arquitectura-y-flujos.md)
+- [Seguridad, privacidad y STRIDE/ASVS](f19-agendamiento-seguridad/04-seguridad-privacidad-stride-asvs.md)
+- [Matriz de permisos](f19-agendamiento-seguridad/05-matriz-permisos.md)
+- [Mapa funcional F19](mapas-funcionales/05-f19-agendamiento-aprobaciones.md)
 
 ## Desarrollo, APIs y calidad
 
@@ -76,9 +85,13 @@ conservan evidencia histórica; el checkpoint actual está en
 - [Plantilla de incidencias](testeo-beta/testeo-plantilla-incidencia.md)
 - [Consolidación de resultados](testeo-beta/testeo-consolidacion-resultados.md)
 - [Guía beta de correcciones F17](testeo-beta/testeo-correcciones-f17.md)
+- [Guía beta F19 de agendamiento y aprobaciones](testeo-beta/testeo-f19-agendamiento-aprobaciones.md)
 
 ## Evidencia vigente
 
+- [Checkpoint F19](f19-agendamiento-seguridad/ESTADO_ACTIVO.md)
+- [Informe final F19](f19-agendamiento-seguridad/INFORME_FINAL.md)
+- [Mapa funcional F19](mapas-funcionales/05-f19-agendamiento-aprobaciones.md)
 - [Checkpoint de correcciones F17](correcciones-f17/ESTADO_ACTIVO.md)
 - [Informe final de correcciones F17](correcciones-f17/INFORME_FINAL.md)
 - [Mapas funcionales F17](mapas-funcionales/README.md)

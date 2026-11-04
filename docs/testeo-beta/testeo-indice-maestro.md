@@ -65,6 +65,7 @@ Estas guías describen pruebas manuales sobre funciones reales de VINOVA PRO. No
 | API, webhooks, scopes, backups, restore y transferencias | [Integraciones y continuidad](testeo-modulo-integraciones-continuidad.md) |
 | módulos ON/OFF, QA, ayuda, responsive y errores | [Calidad, ayuda y configuración](testeo-modulo-calidad-ayuda-configuracion.md) |
 | validación de contacto, VNV, vehículo, ayuda, responsive y mapas F17 | [Correcciones F17](testeo-correcciones-f17.md) |
+| agendamiento, continuidad segura, contacto verificado, confirmación humana y doble autorización F19 | [Agendamiento y aprobaciones críticas](testeo-f19-agendamiento-aprobaciones.md) |
 
 ## Exclusiones y gates
 

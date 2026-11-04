@@ -1,7 +1,7 @@
 # Roles y permisos
 
 Fuente ejecutable: `apps/accounts/management/commands/seed_roles.py`. El corte
-actual contiene 13 roles y 63 `PermissionCode`.
+actual contiene 13 roles y 75 `PermissionCode`.
 
 Vinova Pro combina usuario, uno o más roles, sucursal, vigencia temporal, ownership, estado y permisos por código. Un permiso visible en la interfaz no sustituye la autorización del backend.
 
@@ -48,6 +48,27 @@ rango superior, con 2FA verificado y permiso global
 La política se entrega en `off`. Antes de activar `enforce` deben probarse red o
 VPN, aprobadores, expiración/revocación y el comando de recuperación documentado
 en [acceso Staff adaptativo](seguridad-avanzada/08-acceso-staff-adaptativo.md).
+
+## Agendamiento y aprobaciones críticas F19
+
+Las citas separan lectura, gestión, contacto humano, confirmación, configuración
+y reporte mediante `appointments.view`, `appointments.manage`,
+`appointments.contact`, `appointments.approve`, `appointments.configure` y
+`appointments.report`. Todos aplican alcance global o por sucursal. El cliente
+solo usa `portal.access` y ownership sobre `Customer.account`.
+
+El motor crítico añade `approvals.view`, `approvals.request`,
+`approvals.review`, `approvals.execute` y `approvals.configure_quorum`. Estos
+permisos no se intercambian: solicitar no permite aprobar, revisar no permite
+configurar quorum y ningún permiso permite autoaprobar. Cada política vuelve a
+validar su permiso específico antes de ejecutar.
+
+El cambio global de Staff Access usa `security.manage` para solicitar y
+`approvals.review` para dos decisiones independientes. Solo un `admin_general`
+global o superusuario con `approvals.configure_quorum`, MFA, contraseña actual y
+motivo puede reducir una política expresamente reducible dentro de su mínimo.
+La matriz focal está en
+[`f19-agendamiento-seguridad/05-matriz-permisos.md`](f19-agendamiento-seguridad/05-matriz-permisos.md).
 
 La matriz exhaustiva rol × permiso × operación × módulo × recurso × sucursal,
 incluidas pruebas y ambigüedades conservadas, está en
