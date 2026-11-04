@@ -1,0 +1,56 @@
+# F21 — Estado activo
+
+Fecha de inicio: 2026-11-04.
+
+## Fase
+
+- **F21.0 — inventario y gates:** en curso.
+- **Rama autorizada:** `integration/lite-pro`.
+- **HEAD inicial:** `4042bcf5b03724c5a19d3eed28332338b63e6452`.
+- **Exclusiones:** `web_carros/`, repositorio comercial, instalador F18,
+  `main`, merge y despliegue.
+
+## Línea base preservada
+
+- F20 cerró el perfil QA `full` con 2.791 pruebas PostgreSQL aprobadas y
+  37 E2E Chromium aprobadas.
+- Los cambios locales preexistentes de `.gitignore` y la eliminación de
+  `docs/ui/reference-v2.png` pertenecen al propietario y no se incorporan.
+- El módulo SRI está OFF por defecto, separa la factura interna del documento
+  tributario y bloquea producción.
+- Correo, WhatsApp y análisis de archivos externos están OFF por defecto.
+- ClamAV dispone de un adaptador `INSTREAM` limitado a loopback; CDR falla
+  cerrado cuando se exige sin proveedor.
+- Strix no forma parte del entorno instalado.
+
+## Gates constatados sin revelar valores
+
+| Gate | Estado inicial | Decisión |
+|---|---|---|
+| credenciales SMTP externo | ausentes | usar únicamente QA local controlado |
+| Meta WhatsApp Business | credenciales ausentes | contrato y mocks; ningún envío real |
+| certificado/clave SRI QA | ausentes | no firmar ni transmitir |
+| Strix/LLM | ejecutable y credencial ausentes | evaluación reproducible; no ejecutar ataque |
+| daemon ClamAV | adaptador presente, runtime por verificar | probar solo con firma EICAR de prueba si hay entorno aislado |
+| CDR homologado | ausente | mantener bloqueo fail-closed |
+
+## Referencias oficiales contrastadas
+
+- SRI publica el esquema off-line, la ficha técnica 2.34 actualizada a julio
+  de 2026 y XSD de factura hasta la versión 2.1.0.
+- ClamAV documenta `INSTREAM`, su framing por bloques y el error explícito al
+  superar `StreamMaxLength`.
+- Strix 1.7.0 declara licencia Apache-2.0, Python 3.12+, Docker, un modelo LLM
+  obligatorio y telemetría configurable; la ejecución requiere aprobar antes
+  proveedor, transferencia de datos, coste y alcance.
+- La documentación de Meta no pudo recuperarse en esta sesión por límites HTTP;
+  cualquier adaptador se mantendrá detrás de una interfaz y se validará con
+  contratos simulados hasta completar esa revisión primaria.
+
+## Próxima acción
+
+Cerrar F21.0 con inventario de dependencias, rutas y superficies HTML. Después,
+implementar por bloques independientes: SMTP QA local, contrato WhatsApp,
+ClamAV real aislado, endurecimiento SRI verificable y matriz responsive con
+manifiesto exhaustivo. Los gates externos no bloquearán los demás bloques ni
+se presentarán como aprobados.
