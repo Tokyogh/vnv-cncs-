@@ -16,7 +16,7 @@ entrega mediante proveedores externos ni sustituye la validación beta humana.
 | Evidencia | Pantalla y ruta | Origen y transformación | Autorización y actualización |
 |---|---|---|---|
 | [F19-01](capturas/f19-01-agendamiento-publico.png) | Descubrimiento público, `/citas/` | `AppointmentType` y `AppointmentAvailability` activos se filtran por sucursal, tipo y fecha | Lectura pública acotada; no expone cupos internos ni datos personales |
-| [F19-02](capturas/f19-02-registro-contextual.png) | Registro con continuidad, `/accounts/register/?next=…` | El contexto de cita se conserva como un destino local validado | El enlace solo aparece si `CompanyPublicSettings.allow_public_registration` está activo |
+| [F19-02](capturas/f19-02-registro-contextual.png) | Registro con continuidad, `/accounts/register/?next=…` | El contexto de cita se conserva como un destino local validado | El enlace solo aparece si `CompanyPublicSettings.allow_client_registration` está activo |
 | [F19-02b](capturas/f19-02b-invitado-continuidad.png) | Invitado enviado a autenticación | El destino se codifica en `next` y se rechazan destinos externos | No crea una cita anónima ni confirma disponibilidad |
 | [F19-03](capturas/f19-03-contexto-recuperado.png) | Solicitud autenticada, `/mi-cuenta/citas/nueva/` | `PortalAppointmentCreateView` reconstruye el tipo, sucursal y horario permitido | Requiere cuenta activa y `portal.access`; la mutación pasa por el servicio transaccional |
 | [F19-04](capturas/f19-04-verificacion-contacto.png) | Verificación de contacto | Estado de correo y teléfono; OTP telefónico almacenado como hash con expiración e intentos | Reenvíos limitados, invalidación al cambiar el dato y respuestas uniformes anti-enumeración |
