@@ -1,127 +1,180 @@
 ﻿# AGENTS.md — VINOVA PRO
 
-## Proyecto
-- VINOVA PRO es la evolución empresarial de VINOVA LITE.
-- PRO es monocompañía, no SaaS ni multi-tenant.
-- `web_carros/` contiene LITE y es referencia funcional y visual de solo lectura.
-- Conservar capacidades útiles de LITE y mejoras empresariales de PRO.
-- PRO mantiene su arquitectura, modelos, servicios, permisos y seguridad.
-- No duplicar modelos, servicios ni lógica innecesariamente.
-- No reintroducir SRI, SaaS ni recordatorios automáticos de mantenimiento.
+## 1. Identidad del proyecto
 
-## Autonomía
-- Trabajar autónomamente hasta completar el alcance solicitado.
-- Dividir trabajos grandes en bloques verificables.
-- No pedir confirmaciones intermedias salvo riesgos irreversibles, decisiones ambiguas o credenciales externas indispensables.
-- Usar checkpoints MD compactos con estado, pendientes, bloqueos y próxima acción.
-- Reanudar desde checkpoint y Git, sin repetir trabajo completado.
-- Evitar lecturas extensas, análisis redundantes y salidas innecesarias.
-- No inventar resultados, ocultar errores ni afirmar funciones no verificadas.
+- VINOVA PRO es una plataforma empresarial de gestión automotriz, desarrollada principalmente con Django, PostgreSQL y servicios complementarios.
+- Su arquitectura es monocompañía y multisucursal; no es SaaS ni multi-tenant.
+- Conservar la funcionalidad existente en el portal público, portal cliente, Staff, administración, CRM, ventas, vehículos, inventario, postventa, documentos, reportes e integraciones.
+- `web_carros/` contiene VINOVA LITE como referencia de solo lectura. Nunca modificarla, incluirla en commits ni publicarla.
+- Preservar la experiencia útil de LITE, respetando la arquitectura y controles de seguridad de PRO.
+- No implementar pagos web, importación histórica de LITE ni recordatorios automáticos de mantenimiento sin autorización expresa.
+- La integración SRI sí está autorizada como módulo opcional, desactivado por defecto y sujeto a configuración empresarial.
+- Las capacidades verificadas en F16–F19 son la línea base técnica vigente; no repetir su implementación ni auditorías integrales salvo regresión o cambio de alcance demostrado.
 
-## Arquitectura
-- Mantener separación entre modelos, servicios, selectores, vistas, formularios y APIs.
-- Reutilizar componentes existentes antes de crear nuevos.
-- Aplicar permisos y validaciones en backend.
-- Respetar RBAC, ownership, sucursales, transacciones y auditoría.
-- Los módulos deshabilitados no deben ser utilizables mediante URLs directas.
-- Mantener HTML, CSS y JS organizados por componentes y secciones.
-- No introducir refactorizaciones ajenas a la tarea.
+## 2. Autonomía y continuidad
 
-## Paridad LITE → PRO
-- El portal cliente debe replicar fielmente el diseño LITE: estructura, distribución, dimensiones, navegación, tarjetas, modales, tablas, gráficas e interacciones.
-- Solo cambiar colores mediante tokens corporativos de PRO, salvo instrucción expresa.
-- Mantener CSS/JS modular sin alterar la apariencia aprobada.
-- Conservar comportamiento funcional usando modelos, servicios y seguridad de PRO.
-- Comparar flujos completos: interfaz → permisos → servicio → persistencia → resultado.
-- Registrar diferencias, omisiones, mejoras y excepciones justificadas.
-- No copiar vulnerabilidades, SQL inseguro ni implementaciones obsoletas.
-- Validar con pruebas unitarias, integración, E2E y comparación visual.
-- No declarar paridad sin evidencia.
+- Ejecutar las misiones autónomamente dentro del alcance autorizado.
+- Investigar lo existente antes de crear componentes, modelos, permisos o servicios nuevos.
+- Trabajar en bloques pequeños, verificables y con commits independientes.
+- Mantener un checkpoint breve con avances, pruebas, bloqueos, commits y próxima acción.
+- Reanudar desde Git y el checkpoint, evitando repetir auditorías completas.
+- No pedir aprobación para decisiones técnicas ordinarias; detener únicamente acciones destructivas, legales, financieras, de proveedores o empresariales que requieran autorización.
+- No inventar resultados, evidencias, certificaciones ni funciones implementadas.
+- Preservar modificaciones ajenas y minimizar cambios fuera del alcance.
 
-## Diseño
-- Priorizar azules claros y celestes claros en el portal cliente.
-- Reservar azules muy oscuros para contraste puntual.
-- Conservar referencias visuales aprobadas sin reinterpretarlas.
-- El logo superior izquierdo del portal cliente debe llevar al hub/index público principal.
-- Mantener diseño responsive, accesible y profesional.
+## 3. Arquitectura e integridad
 
-## Seguridad
-- Validar y normalizar entradas según tipo y contexto.
-- Usar ORM o SQL parametrizado.
-- Aplicar escape contextual contra XSS y protección CSRF.
-- Prevenir IDOR, SSRF, path traversal, mass assignment y accesos indebidos.
-- Mantener rate limiting, autenticación segura, 2FA y gestión de sesiones.
-- Revisar CORS, CSP, cookies, cabeceras y almacenamiento privado.
-- Validar archivos, permisos, tamaño y contenido.
-- No exponer secretos ni datos personales.
-- Evitar sanitización universal destructiva.
-- Registrar y probar controles de seguridad reales.
+- Separar responsabilidades entre modelos, servicios, selectores, vistas, formularios, serializers, APIs y componentes visuales.
+- Validar y autorizar todas las operaciones en backend.
+- Mantener RBAC, ownership, alcance por sucursal, feature flags, transacciones, idempotencia y auditoría.
+- Verificar cada flujo completo: usuario → interfaz → validación → permisos → servicio → base de datos → resultado.
+- Preservar integridad de ventas, reservas, pagos, facturas, documentos, vehículos y registros históricos.
+- Utilizar `Decimal` y reglas monetarias adecuadas.
+- No sobrescribir identificadores, ventas cerradas ni registros sensibles sin procedimientos autorizados y trazables.
+- Mantener consistencia entre el catálogo, las operaciones internas y el portal cliente.
 
-## Roles y pruebas
-- Inventariar roles, permisos y alcances reales sin inventarlos.
-- Automatizar pruebas parametrizadas de RBAC, ownership y sucursales.
-- Probar permisos permitidos, denegados, revocados y expirados.
-- Mantener E2E por perfiles relevantes.
-- Verificar CRUD y flujos completos entre módulos.
-- No considerar completa una función solo porque existe una vista, botón o modelo.
-- Ejecutar lint, checks, migraciones y pruebas proporcionales al riesgo.
-- Conservar pruebas de regresión y documentar skips.
+## 4. Validación y protección de datos
 
-## Documentación
-- Mantener README.md profesional, actualizado y segmentado.
-- Documentar arquitectura, tecnologías, funcionalidades, seguridad, base de datos, roles, APIs, integraciones, despliegue y testing.
-- Explicar mecanismos, dependencias, librerías y limitaciones con evidencia del código.
-- Mantener documentación modular sin duplicaciones innecesarias.
-- Diferenciar implementado, probado, pendiente, deshabilitado y no aplicable.
-- Actualizar documentación afectada por cada cambio.
-- Usar código y pruebas como fuente técnica principal.
+- Validar todas las entradas: formularios, APIs, URLs, búsquedas, importaciones, archivos y servicios.
+- Aplicar reglas específicas por tipo, longitud, formato, rango y finalidad.
+- Permitir caracteres legítimos en nombres, direcciones, contraseñas y textos.
+- Validar teléfonos, WhatsApp, identificadores, placas, VIN, fechas, coordenadas, códigos y valores monetarios conforme al dominio.
+- No utilizar sanitización universal destructiva.
+- Definir campos obligatorios según el flujo, no indiscriminadamente.
+- Aplicar normalización y escapado contextual.
+- Probar valores válidos, inválidos, límites y persistencia.
+- No borrar automáticamente registros heredados inválidos.
+- No exponer datos personales innecesarios en respuestas, logs, errores o capturas.
 
-## Comentarios del código
-- Todo archivo fuente propio compatible debe incluir encabezado descriptivo de su propósito.
-- Comentar secciones relevantes de HTML, CSS, JS, Python, Docker y configuraciones.
-- Explicar componentes, responsive, lógica, validaciones y decisiones técnicas importantes.
-- Utilizar docstrings en funciones y clases complejas.
-- Emplear lenguaje técnico preciso, conciso y profesional.
-- Evitar comentarios triviales, redundantes, demostrativos u obsoletos.
-- Respetar sintaxis, shebang, encoding, directivas y parsers.
-- No insertar comentarios en JSON estricto, binarios ni archivos incompatibles.
-- Excluir dependencias, generados y migraciones históricas protegidas.
-- No modificar comportamiento solo para documentar.
-- Mantener comentarios sincronizados con el código.
+## 5. Ciberseguridad
 
-## Limpieza
-- Auditar MD, TXT, logs, reportes y otros archivos históricos.
-- Clasificar como vigente, reemplazable, histórico, temporal o dudoso.
-- Crear documentación actualizada antes de eliminar versiones obsoletas.
-- Comprobar referencias y dependencias antes de borrar.
-- Conservar archivos esenciales, licencias, migraciones y backups necesarios.
-- No eliminar cambios ajenos ni alterar historial Git.
-- Registrar eliminaciones relevantes y justificación.
+- Mantener confidencialidad, integridad y disponibilidad como objetivos.
+- Utilizar OWASP ASVS 5.0, STRIDE, NIST SSDF y OWASP SAMM como referencias de ingeniería, sin atribuir certificaciones inexistentes.
+- Mantener controles contra SQLi, XSS, CSRF, IDOR, SSRF, path traversal, mass assignment, open redirects y abuso de APIs.
+- Proteger autenticación, 2FA, sesiones, cookies, CSP, CORS, archivos, webhooks, documentos privados y almacenamiento.
+- Mantener controles de red, rate limiting, vigencia y revocación de permisos.
+- Auditar operaciones sensibles sin almacenar secretos.
+- Verificar dependencias, lockfiles, SBOM y vulnerabilidades según el alcance.
+- No debilitar seguridad para aprobar pruebas ni confundir simulaciones con controles activos.
 
-## Datos y presentación
-- Sustituir textos demostrativos visibles por datos configurados o textos neutrales.
-- No inventar empresas, direcciones, propietarios ni información real.
-- Conservar fixtures sintéticos identificados como pruebas.
-- No modificar datos reales sin autorización.
-- No crear cuentas, vehículos u otros registros adicionales salvo solicitud expresa.
+## 6. Staff Access y autorizaciones críticas
 
-## Testeo beta
-- Mantener guías en `docs/testeo-beta/`, con nombres `testeo-<rol-o-modulo>.md`.
-- Generarlas según roles, permisos y funciones verificadas.
-- Cada caso debe incluir ID, precondiciones, pasos, resultado esperado, estado, evidencia y observaciones.
-- Cubrir CRUD, errores, restricciones, permisos y flujos entre módulos.
-- Incluir ficha de evaluador, fecha, rol, versión, entorno y dispositivo.
-- No almacenar cédulas completas ni datos sensibles en Git público.
-- Mantener resultados individuales separados de las guías maestras.
-- Relacionar casos manuales con pruebas automatizadas cuando existan.
-- No inventar aprobaciones ni confundir beta testing con certificación oficial.
+- Conservar Staff Access adaptativo con estados `off`, `monitor` y `enforce`; mantener `off` por defecto.
+- Mantener políticas de riesgo, dispositivo y red sin confiar exclusivamente en geolocalización.
+- Utilizar un mecanismo central de autorización múltiple en operaciones críticas.
+- Exigir dos aprobadores independientes por defecto.
+- El Owner general puede reducir el quórum a uno únicamente cuando la política lo permita, con reautenticación reforzada, justificación, auditoría y notificación.
+- Impedir autoaprobación, doble contabilización de la misma persona, reutilización de aprobaciones y escalada de privilegios.
+- Vincular las aprobaciones al contenido, alcance, vigencia y versión de la operación.
+- Revalidar permisos y condiciones antes de ejecutar, protegiendo concurrencia e idempotencia.
+- Mantener operaciones prohibidas incluso con múltiples aprobaciones.
+- Conservar procedimientos seguros de recuperación administrativa.
+- No activar políticas restrictivas sobre cuentas reales sin aprobación y pruebas.
 
-## Git y cierre
-- Verificar rama, commit y cambios locales antes de trabajar.
-- Preservar modificaciones ajenas y `web_carros/`.
-- Commits independientes por bloque validado.
-- No usar force push ni reescribir historial.
-- Push solo a rama y remoto autorizados.
-- No hacer merge, despliegue ni cambios de producción sin autorización.
-- Entregar resumen breve: cambios, pruebas, commits, riesgos y pendientes.
-- No declarar PRODUCTION READY sin verificaciones operativas y aprobación requerida.
+## 7. Agendamiento y verificación de contacto
+
+- Mantener citas comerciales independientes del módulo opcional de postventa.
+- Permitir que invitados descubran la función y se registren o inicien sesión para solicitar citas.
+- Conservar el contexto de navegación de manera segura.
+- Diferenciar solicitud pendiente, contacto registrado, aprobación, rechazo, cancelación y reprogramación.
+- Las citas ordinarias requieren confirmación humana por Staff autorizado antes de quedar definitivamente agendadas.
+- Mantener disponibilidad por sucursal, prevención de doble reserva, concurrencia, antiabuso e historial.
+- Verificar correo mediante mecanismos temporales y seguros.
+- Diferenciar número válido, teléfono confirmado e identidad oficial comprobada.
+- No exigir por defecto fotografías de cédula, OCR, reconocimiento facial ni integración con Registro Civil.
+- No marcar contacto como verificado sin evidencia real del mecanismo correspondiente.
+- Respetar minimización de datos y privacidad.
+
+## 8. Vehículos, clientes y administración
+
+- Mantener edición autorizada de atributos ordinarios de vehículos, multimedia y especificaciones.
+- Aplicar restricciones reforzadas a VIN/chasis, propiedad y datos vinculados a operaciones históricas.
+- Respetar el código de vinculación real `VNV-XXXX-XXXX-XXXX-XXXX`: prefijo `VNV` seguido de cuatro bloques alfanuméricos.
+- No solicitar kilometraje al cliente durante el canje; utilizar registros técnicos autorizados.
+- Conservar protección de códigos, caducidad, ownership, uso único y concurrencia.
+- Mantener perfiles, avatares, contacto y preferencias con validación completa.
+- Mantener ayuda contextual editable, versionada y auditada únicamente mediante permisos apropiados.
+
+## 9. Comunicaciones e integraciones
+
+- Reutilizar el sistema existente de notificaciones, campañas, consentimientos y proveedores.
+- Distinguir comunicaciones internas, transaccionales, personalizadas y promocionales.
+- Aplicar permisos, alcance por sucursal, preferencias, consentimiento y auditoría.
+- Distinguir borrador, cola, envío aceptado, entrega confirmada y fallo según la evidencia real del proveedor.
+- Mantener reintentos, idempotencia y controles contra duplicaciones.
+- Preparar WhatsApp Business mediante adaptador opcional y proveedor configurable.
+- No enviar mensajes reales ni utilizar servicios de pago durante QA sin autorización.
+- Mantener integraciones externas desactivadas cuando falten credenciales o configuración.
+- No afirmar comunicación bidireccional si solo existe envío unidireccional.
+
+## 10. Facturación electrónica SRI
+
+- Mantener facturación interna y facturación tributaria como responsabilidades diferenciadas.
+- Incorporar SRI como módulo opcional y desactivado por defecto.
+- Permitir configuración empresarial protegida: RUC, razón social, establecimientos, puntos de emisión, secuenciales y certificado digital.
+- No exigir al comprador editar código cuando la configuración pueda realizarse mediante panel seguro.
+- Utilizar únicamente esquemas, fichas técnicas y servicios oficiales vigentes.
+- Implementar generación XML, validación, clave de acceso, firma electrónica, recepción, consulta de autorización, RIDE y conservación conforme al tipo de comprobante soportado.
+- Distinguir `RECIBIDA` de `AUTORIZADA`; gestionar errores, devoluciones y reintentos sin duplicación.
+- Proteger certificados y contraseñas mediante almacenamiento seguro y permisos mínimos.
+- No publicar secretos, archivos de firma ni datos tributarios reales.
+- No emitir comprobantes reales en pruebas automatizadas.
+- No declarar operativa la integración productiva sin configuración, pruebas con SRI y aprobación tributaria correspondiente.
+
+## 11. Experiencia visual y responsive
+
+- Mantener diseño profesional, moderno, mobile-first y accesible.
+- Priorizar blancos, azules claros y celestes; reservar azul oscuro para contraste y elementos específicos.
+- Mantener CSS y JavaScript modularizados.
+- Preservar funciones de escritorio en móviles mediante diseños adaptados.
+- Garantizar navbar, logo, avatar, menús, formularios, tablas, calendarios, tarjetas y modales utilizables.
+- El logo del portal cliente conserva su enlace al hub público.
+- Probar anchos 320, 360, 375, 390, 430, 768, 1024 y 1440 px.
+- Verificar foco, teclado, drawers, estados de error, overflow y contraste conforme a criterios pertinentes WCAG 2.2 AA.
+- Utilizar referencias visuales del propietario sin copiar información ficticia como datos reales.
+- No declarar compatibilidad con dispositivos físicos no probados.
+
+## 12. Funciones comerciales y protección de archivos
+
+- Incorporar nuevas capacidades mediante componentes configurables y reutilizables.
+- El onboarding por sucursal debe reflejar configuraciones reales, permisos y estados verificables.
+- El simulador financiero será orientativo, con cálculos `Decimal`, hipótesis visibles y sin afirmar preaprobación bancaria.
+- La analítica de inventario utilizará datos propios verificables y protegerá costes y márgenes.
+- No inventar promedios de mercado ni usar fuentes externas no autorizadas.
+- Los archivos externos sujetos a análisis deben pasar por validación, cuarentena y controles antivirus/CDR según disponibilidad y política.
+- Distinguir antivirus de CDR y no liberar archivos obligatoriamente inspeccionables cuando falle el control.
+
+## 13. Pentesting autorizado
+
+- Utilizar Strix u otras herramientas ofensivas solamente sobre instancias QA propias, aisladas y expresamente autorizadas.
+- Definir alcance, límites, cuentas sintéticas, procedimiento de parada y prohibición de acceso a producción y terceros.
+- Evaluar dependencias, licencia, costes y posibles transferencias de información antes de ejecutarlas.
+- No proporcionar secretos reales a agentes o servicios externos.
+- Verificar cada hallazgo mediante evidencia reproducible.
+- Corregir vulnerabilidades confirmadas y añadir pruebas de regresión.
+- No considerar el pentesting automatizado una certificación independiente.
+
+## 14. Documentación y pruebas
+
+- Mantener README profesional, arquitectura, permisos, seguridad, instalación, integraciones y documentación temática actualizados.
+- Crear mapas funcionales con capturas reales y trazabilidad de modelos, campos, servicios y permisos cuando corresponda.
+- Mantener guías beta con pasos claros y resultados humanos inicialmente pendientes.
+- Documentar encabezados y bloques internos importantes en español e inglés, primero ES y luego EN.
+- Respetar formatos incompatibles, archivos generados, dependencias externas y migraciones históricas protegidas.
+- Ejecutar checks, lint, migraciones, pruebas unitarias, integración, PostgreSQL, concurrencia, E2E y responsive según riesgo.
+- No ocultar fallos ni modificar pruebas para conseguir resultados verdes.
+- Distinguir mocks, proveedores reales y validaciones externas pendientes.
+
+## 15. Git, distribución y cierre
+
+- Desarrollo principal: `integration/lite-pro`; comercial: repositorio independiente.
+- Verificar rama, HEAD, remoto, upstream, índice y cambios locales antes de cada commit o push.
+- Preservar cambios ajenos, especialmente `AGENTS.md`, `.gitignore` y recursos no relacionados.
+- No publicar `web_carros/`, `nd.txt`, `.env` reales, credenciales, datos personales ni artefactos temporales.
+- Las credenciales que hayan aparecido en archivos históricos deben rotarse; eliminarlas del árbol actual no revoca su exposición previa.
+- Evitar promocionar historiales con secretos conocidos a nuevas ramas.
+- Publicar únicamente commits seguros en ramas autorizadas; no usar force push, merge destructivo, reescritura de historial ni despliegue.
+- Mantener la distribución portátil Windows separada, con credenciales sintéticas y dependencias verificadas.
+- No reconstruir instaladores ni sincronizar comercial automáticamente sin misión expresa.
+- Al finalizar, informar cambios, pruebas, documentación, riesgos, commits, publicaciones y bloqueos.
+- No declarar seguridad absoluta, cumplimiento legal definitivo ni `PRODUCTION READY` sin los gates correspondientes.
