@@ -143,10 +143,26 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
         if vehicle.status == Vehicle.Status.SOLD and vehicle.pk in sold_dates:
             sold_days.append(days)
         if vehicle.status == Vehicle.Status.AVAILABLE:
+            # ES: Construye la etiqueta con las relaciones ya cargadas. Usar
+            # str(vehicle) invoca VehicleModel.__str__ y consultaría su marca
+            # una vez por fila porque model__brand no forma parte del selector.
+            # EN: Build the label from the relations already loaded. Calling
+            # str(vehicle) invokes VehicleModel.__str__ and would fetch its
+            # brand once per row because model__brand is not selected here.
+            label = " ".join(
+                part
+                for part in (
+                    str(vehicle.year),
+                    vehicle.brand.name,
+                    vehicle.model.name,
+                    vehicle.version,
+                )
+                if part
+            )
             aging_rows.append(
                 {
                     "vehicle_id": vehicle.pk,
-                    "label": str(vehicle),
+                    "label": label,
                     "internal_code": vehicle.internal_code,
                     "branch": vehicle.branch.name if vehicle.branch else "Sin sucursal",
                     "days_in_system": days,

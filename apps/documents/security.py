@@ -275,10 +275,13 @@ def process_file_inspection(*, inspection_id: int) -> FileSecurityInspection:
         )
 
     with transaction.atomic():
-        inspection = FileSecurityInspection.objects.select_for_update().select_related(
-            "private_document__customer",
-            "reusable_asset",
-        ).get(pk=inspection_id)
+        # ES: ambos destinos son anulables y sus LEFT JOIN no pueden quedar
+        # bajo FOR UPDATE en PostgreSQL. El lock protege la inspección; el
+        # destino se resuelve después dentro de la misma transacción.
+        # EN: both targets are nullable and PostgreSQL cannot lock their LEFT
+        # JOIN rows. The inspection row is locked; its target is resolved next
+        # within the same transaction.
+        inspection = FileSecurityInspection.objects.select_for_update().get(pk=inspection_id)
         inspection.antivirus_status = result.status
         inspection.engine = result.engine
         inspection.signature = result.signature

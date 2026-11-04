@@ -83,7 +83,8 @@ def test_responsive_failure_reports_offending_elements():
     source = _read("tests/e2e/helpers/assertions.py")
 
     assert "const viewportWidth = document.documentElement.clientWidth" in source
-    assert "item.right > viewportWidth + 2 || item.left < -2" in source
+    assert ".filter(item => item.right > viewportWidth + 2)" in source
+    assert "item.left < -2" not in source
     assert "{offenders}" in source
 
 

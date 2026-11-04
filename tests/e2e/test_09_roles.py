@@ -44,7 +44,7 @@ class TestRoleAndPermissionBoundaries(VinovaE2EBase):
         response = self.page.goto(f"{self.live_server_url}/dashboard/quality/")
         assert response is not None and response.status == 403
 
-    @override_settings(VINOVA_MODULE_POST_SALES_ENABLED=False)
+    @override_settings(VINOVA_MODULE_POST_SALES_ENABLED=False, VINOVA_MODULE_SRI_ENABLED=False)
     def test_seeded_roles_dashboard_routes_and_branch_idor(self):
         call_command("seed_roles")
         for module, code, name in PERMISSIONS:
@@ -139,7 +139,9 @@ class TestRoleAndPermissionBoundaries(VinovaE2EBase):
                 allowed = role_code != "cliente" and any(user.has_perm_code(code) for code in required_codes)
                 if scope == "global":
                     allowed = allowed and role_code in {"superadmin", "admin_general"}
-                expected = 200 if allowed else 403
+                # ES: un permiso no atraviesa el gate de un módulo opcional.
+                # EN: a permission cannot bypass an optional-module gate.
+                expected = 404 if module == "sri" else (200 if allowed else 403)
                 assert response.status == expected, f"{role_code} → {module}: esperaba {expected}, recibió {response.status}"
 
             if any(user.has_perm_code(code) for code in ("vehicles.view", "vehicles.manage")):
