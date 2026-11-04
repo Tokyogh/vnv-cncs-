@@ -10,6 +10,7 @@ from datetime import time, timedelta
 from threading import Barrier
 
 import pytest
+from django.core import mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import close_old_connections, connection
 from django.urls import reverse
@@ -29,7 +30,8 @@ from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.enterprise.models import CompanyPublicSettings
-from apps.notifications.models import NotificationMessage
+from apps.notifications.models import CustomerNotificationPreference, NotificationDelivery, NotificationMessage
+from apps.notifications.services import process_external_delivery
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
 
@@ -306,6 +308,69 @@ def test_request_notifications_are_idempotent(appointment_context, django_captur
 
     assert NotificationMessage.objects.filter(dedup_key__startswith=f"appointment:{appointment.pk}:").count() == 1
     assert NotificationMessage.objects.filter(dedup_key__startswith=f"appointment-staff:{appointment.pk}:").count() == 1
+
+
+@pytest.mark.django_db
+def test_appointment_cycle_uses_controlled_qa_email_without_claiming_delivery(
+    appointment_context,
+    django_capture_on_commit_callbacks,
+    settings,
+):
+    """ES: Recorre eventos reales con correo locmem; no simula contacto humano.
+
+    EN: Traverses real events with locmem email; it does not simulate human contact.
+    """
+
+    settings.VINOVA_NOTIFICATION_EMAIL_PROVIDER = "django"
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    preference, _ = CustomerNotificationPreference.objects.get_or_create(customer=appointment_context["customer"])
+    preference.email_enabled = True
+    preference.save(update_fields=["email_enabled", "updated_at"])
+
+    def flush_queued():
+        for delivery_id in NotificationDelivery.objects.filter(
+            status=NotificationDelivery.Status.QUEUED
+        ).values_list("pk", flat=True):
+            process_external_delivery(delivery_id=delivery_id)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        appointment = _request(appointment_context)
+    flush_queued()
+    with django_capture_on_commit_callbacks(execute=True):
+        confirm_appointment(appointment_id=appointment.pk, actor=appointment_context["staff"])
+    flush_queued()
+    proposed = _future_slot(days=3, hour=11)
+    with django_capture_on_commit_callbacks(execute=True):
+        propose_reschedule(
+            appointment_id=appointment.pk,
+            actor=appointment_context["staff"],
+            starts_at=proposed,
+            note="Horario alternativo QA.",
+        )
+    flush_queued()
+    with django_capture_on_commit_callbacks(execute=True):
+        confirm_appointment(
+            appointment_id=appointment.pk,
+            actor=appointment_context["client"],
+            customer_acceptance=True,
+        )
+    flush_queued()
+
+    deliveries = NotificationDelivery.objects.filter(
+        recipient__notification__dedup_key__startswith=f"appointment:{appointment.pk}:"
+    ).order_by("created_at")
+    assert deliveries.count() == 4
+    assert set(deliveries.values_list("status", flat=True)) == {NotificationDelivery.Status.ACCEPTED}
+    assert all(delivery.delivered_at is None for delivery in deliveries)
+    assert len(mail.outbox) == 4
+    assert [message.subject for message in mail.outbox] == [
+        "Solicitud de cita recibida",
+        "Cita confirmada",
+        "Propuesta de reprogramación",
+        "Cita confirmada",
+    ]
+    assert all(message.to == [appointment_context["customer"].email] for message in mail.outbox)
+    assert not AppointmentHistory.objects.filter(appointment=appointment, action="contact_recorded").exists()
 
 
 def test_public_discovery_preserves_only_allowlisted_context(client, appointment_context):

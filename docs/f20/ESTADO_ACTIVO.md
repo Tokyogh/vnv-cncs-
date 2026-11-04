@@ -72,6 +72,13 @@
 - La ejecución final recorrió 128 combinaciones y generó 72 capturas limpias:
   una prueba E2E aprobada en 140,09 s, sin overflow, controles sin etiqueta,
   targets táctiles menores a 24 px, pérdida de foco ni errores JS.
+- Enlazados los eventos transaccionales de citas al canal correo respetando la
+  preferencia del cliente, la cola idempotente y el proveedor cerrado por
+  defecto.
+- Verificado el ciclo solicitud, confirmación, reprogramación y aceptación con
+  cuatro correos en `locmem`; el proveedor queda en aceptado, nunca entregado.
+- Suite focal citas/notificaciones/portal: 24 aprobadas y 2 omitidas localmente
+  por requerir PostgreSQL concurrente. E2E Chromium F19: 2 aprobadas en 74,90 s.
 
 ## Bloqueos y límites
 
@@ -83,5 +90,5 @@
 
 ## Próxima acción
 
-Verificar el ciclo de citas/notificaciones con correo QA, ampliar documentación
-y ejecutar los gates de cierre sin afirmar proveedores externos no probados.
+Ampliar documentación y ejecutar los gates de cierre, incluido PostgreSQL y
+suite completa, sin afirmar proveedores externos no probados.

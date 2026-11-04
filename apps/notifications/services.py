@@ -401,8 +401,12 @@ def create_customer_event_notification(
     related_vehicle=None,
     related_sale=None,
     related_document=None,
+    external_channels=(),
 ):
-    """Create one portal event per stable key, respecting customer preferences."""
+    """ES: Crea un evento idempotente y, si se solicita, entregas externas transaccionales.
+
+    EN: Creates an idempotent event and, when requested, transactional external deliveries.
+    """
     account = customer.account
     if account is None or not account.is_active:
         return None
@@ -441,6 +445,12 @@ def create_customer_event_notification(
         display_name_snapshot=_customer_display_name(customer),
         email_snapshot=customer.email or "",
     )
+    if external_channels:
+        schedule_external_deliveries(
+            message=message,
+            channels=external_channels,
+            purpose=NotificationDelivery.Purpose.TRANSACTIONAL,
+        )
     audit_log(
         user=actor,
         action="notifications.customer_event.create",
@@ -452,7 +462,10 @@ def create_customer_event_notification(
 
 
 def schedule_customer_event_notification(**event):
-    """Publish an in-app customer event only after its business transaction commits."""
+    """ES: Publica el evento y sus canales autorizados solo tras confirmar la transacción.
+
+    EN: Publishes the event and its authorized channels only after transaction commit.
+    """
     transaction.on_commit(
         lambda: create_customer_event_notification(**event),
         robust=True,

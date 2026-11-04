@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.core import mail
+from django.test import override_settings
 from django.utils import timezone
 
 from apps.accounts.contact_verification import mark_email_verified
@@ -19,6 +21,7 @@ from apps.accounts.phone_verification import QA_OUTBOX
 from apps.appointments.models import AppointmentAvailability, AppointmentRequest, AppointmentType
 from apps.customers.models import Customer
 from apps.enterprise.selectors import get_public_settings
+from apps.notifications.models import CustomerNotificationPreference, NotificationDelivery
 from apps.security_center.models import SecurityPolicy
 from tests.e2e.helpers.assertions import assert_controls_are_labeled, assert_no_document_overflow
 from tests.e2e.helpers.base import VinovaE2EBase
@@ -26,6 +29,7 @@ from tests.e2e.helpers.base import VinovaE2EBase
 pytestmark = pytest.mark.e2e
 
 
+@override_settings(VINOVA_NOTIFICATION_EMAIL_PROVIDER="django")
 class TestF19SchedulingAndApprovals(VinovaE2EBase):
     """ES: Recorre interfaces reales con datos QA sinteticos. EN: Traverses real interfaces with synthetic QA data."""
 
@@ -53,6 +57,10 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
             account=self.client_user,
             assigned_branch=self.branch,
             status=Customer.Status.ACTIVE,
+        )
+        CustomerNotificationPreference.objects.create(
+            customer=self.client_customer,
+            email_enabled=True,
         )
         mark_email_verified(user=self.client_user)
         self.appointment_type = AppointmentType.objects.create(
@@ -172,6 +180,7 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         appointment = AppointmentRequest.objects.get(customer=self.client_customer)
         assert appointment.status == AppointmentRequest.Status.PENDING
         assert self.page.get_by_text("Pendiente", exact=True).first.is_visible()
+        assert [message.subject for message in mail.outbox] == ["Solicitud de cita recibida"]
         self._capture("f19-06-solicitud-pendiente.png")
 
         self._assert_responsive_current("/mi-cuenta/citas/detalle")
@@ -188,6 +197,16 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         self.page.wait_for_load_state("networkidle")
         appointment.refresh_from_db()
         assert appointment.status == AppointmentRequest.Status.CONFIRMED
+        assert [message.subject for message in mail.outbox] == [
+            "Solicitud de cita recibida",
+            "Cita confirmada",
+        ]
+        deliveries = NotificationDelivery.objects.filter(
+            recipient__notification__dedup_key__startswith=f"appointment:{appointment.pk}:"
+        )
+        assert deliveries.count() == 2
+        assert set(deliveries.values_list("status", flat=True)) == {NotificationDelivery.Status.ACCEPTED}
+        assert not deliveries.filter(delivered_at__isnull=False).exists()
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.reload(wait_until="networkidle")
         self._capture("f19-08-confirmacion-humana.png")

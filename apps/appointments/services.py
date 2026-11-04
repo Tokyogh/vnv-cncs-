@@ -23,7 +23,7 @@ from apps.appointments.models import (
 from apps.audit.services import audit_log
 from apps.common.db_locks import acquire_transaction_advisory_lock
 from apps.customers.models import Customer
-from apps.notifications.models import NotificationMessage, NotificationRecipient
+from apps.notifications.models import NotificationDelivery, NotificationMessage, NotificationRecipient
 from apps.notifications.services import schedule_customer_event_notification
 
 
@@ -163,6 +163,7 @@ def _notify_customer(*, appointment, event: str, title: str, body: str, actor=No
         actor=actor,
         branch=appointment.branch,
         related_vehicle=appointment.vehicle,
+        external_channels=(NotificationDelivery.Channel.EMAIL,),
     )
 
 

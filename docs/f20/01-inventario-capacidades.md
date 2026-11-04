@@ -8,7 +8,7 @@ Fecha de corte: 2026-11-03
 |---|---|---|---|
 | Mensajes Staff → cliente | **IMPLEMENTADO F20 / PROVEEDOR PENDIENTE** | vista previa, scope, preferencias, cola Celery, idempotencia, intentos y estados separados | configurar y homologar un proveedor real fuera de QA |
 | Campañas | **EXISTE Y FUNCIONA** para canal interno | segmentación, consentimiento vigente, snapshot, revisión, confirmación y auditoría | `Campaign.Channel` solo admite `in_app`; no afirmar entrega externa |
-| Citas y avisos | **EXISTE Y FUNCIONA** | F19 cubre ownership, estados, capacidad, contacto humano y avisos internos idempotentes | Correo QA de todo el ciclo y casos negativos integrados pendientes |
+| Citas y avisos | **VERIFICADO F20** | F19 cubre ownership, estados, capacidad, contacto humano y avisos internos; F20 enlaza correo transaccional por preferencia, cola e idempotencia | proveedor SMTP real pendiente; QA usa buzón en memoria y no afirma entrega final |
 | WhatsApp Business | **ADAPTADOR LOCAL / PROVEEDOR PENDIENTE** | contrato común, preferencia, consentimiento, cola y webhook HMAC; cerrado por defecto | integrar y homologar Meta u otro proveedor autorizado sin llamadas reales en QA |
 | Validación de archivos | **EXISTE Y FUNCIONA** | extensión, tamaño, contenido contextual y storage privado | no equivale a antivirus ni CDR |
 | Antivirus/CDR | **PIPELINE F20 / GATES EXTERNOS** | cuarentena, integridad SHA-256, ClamAV INSTREAM local, reintentos y bloqueo de portal/descarga | daemon ClamAV real no probado; CDR sin proveedor homologado falla cerrado |

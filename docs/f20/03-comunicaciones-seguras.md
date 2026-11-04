@@ -38,6 +38,11 @@ Estados relevantes:
 | `VINOVA_NOTIFICATION_MAX_ATTEMPTS` | `3` | límite persistido por entrega |
 | `VINOVA_NOTIFICATION_WEBHOOK_SECRET` | vacío | sin secreto el endpoint responde como no configurado |
 
+Los eventos transaccionales de citas solicitan el canal correo, pero solo se
+crea una entrega si el cliente activó `email_enabled` y existe un destino. El
+proveedor sigue deshabilitado por defecto; la verificación F20 usa el backend
+`locmem` de Django y no realiza tráfico de red.
+
 No se incorporaron credenciales, destinatarios reales ni una llamada a Meta,
 SMTP externo u otro proveedor. La homologación de WhatsApp Business continúa
 como gate externo; el contrato local no equivale a integración certificada.
