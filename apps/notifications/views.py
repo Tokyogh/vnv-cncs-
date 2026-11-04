@@ -122,6 +122,18 @@ class InternalNotificationComposeView(PermissionCodeRequiredMixin, CreateView):
         return kwargs
 
     def form_valid(self, form):
+        if self.request.POST.get("action") == "preview":
+            self.object = None
+            context = self.get_context_data(form=form)
+            context["preview_data"] = {
+                "title": form.cleaned_data["title"],
+                "body": form.cleaned_data["body"],
+                "user_count": form.cleaned_data["recipient_users"].count(),
+                "customer_count": form.cleaned_data["recipient_customers"].count(),
+                "channels": [dict(form.fields["external_channels"].choices).get(value, value) for value in form.cleaned_data["external_channels"]],
+                "purpose": dict(form.fields["communication_purpose"].choices).get(form.cleaned_data["communication_purpose"]),
+            }
+            return self.render_to_response(context)
         try:
             self.object = create_notification_message(actor=self.request.user, form=form)
         except ValidationError as exc:
@@ -164,6 +176,13 @@ class InternalNotificationDetailView(NotificationPermissionFallbackMixin, Detail
         can_manage = notification_detail_queryset(user=self.request.user, include_personal=False).filter(pk=self.object.pk).exists()
         recipients = self.object.recipients.select_related("user", "customer")
         ctx["recipients"] = recipients if can_manage else recipients.filter(user=self.request.user)
+        ctx["external_deliveries"] = (
+            self.object.recipients.filter(deliveries__isnull=False)
+            .select_related("customer")
+            .prefetch_related("deliveries")
+            if can_manage
+            else []
+        )
         ctx["user_recipient"] = user_recipient
         return ctx
 

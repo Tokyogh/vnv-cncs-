@@ -8,9 +8,11 @@ Transactional business services for the notifications domain.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import OuterRef, Q, Subquery
@@ -20,7 +22,16 @@ from apps.audit.services import audit_log
 from apps.accounts.scopes import accessible_branch_ids, accessible_users_queryset
 from apps.common.modules import is_module_enabled
 from apps.customers.models import Customer
-from apps.notifications.models import Campaign, CampaignRecipient, CustomerNotificationPreference, NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.notifications.models import (
+    Campaign,
+    CampaignRecipient,
+    CustomerNotificationPreference,
+    NotificationDelivery,
+    NotificationMessage,
+    NotificationRecipient,
+    NotificationTemplate,
+    NotificationWebhookEvent,
+)
 from apps.privacy.models import ConsentRecord
 from apps.sales.models import SaleRecord
 
@@ -124,8 +135,235 @@ def create_notification_message(*, actor, form, dedup_key="") -> NotificationMes
             )
         )
     NotificationRecipient.objects.bulk_create(recipients, ignore_conflicts=True)
+    external_channels = form.cleaned_data.get("external_channels") or []
+    if external_channels:
+        schedule_external_deliveries(
+            message=message,
+            channels=external_channels,
+            purpose=form.cleaned_data.get("communication_purpose") or NotificationDelivery.Purpose.TRANSACTIONAL,
+        )
     audit_log(user=actor, action="notifications.message.send", target=message, after={**_message_snapshot(message), "recipients": len(recipients)})
     return message
+
+
+def _masked_destination(value: str) -> str:
+    """ES: Genera una pista operativa sin persistir el destino completo.
+
+    EN: Builds an operational hint without persisting the complete destination.
+    """
+
+    value = (value or "").strip()
+    if not value:
+        return ""
+    if "@" in value:
+        local, domain = value.rsplit("@", 1)
+        return f"{local[:2]}***@{domain[:2]}***"
+    digits = re.sub(r"\D", "", value)
+    return f"***{digits[-4:]}" if digits else "***"
+
+
+def _has_current_marketing_consent(customer: Customer) -> bool:
+    """ES: Evalúa el último estado explícito de marketing. EN: Evaluates the latest explicit marketing state."""
+
+    latest = (
+        ConsentRecord.objects.filter(customer=customer, purpose=ConsentRecord.Purpose.MARKETING)
+        .order_by("-accepted_at", "-pk")
+        .values_list("status", flat=True)
+        .first()
+    )
+    return latest == ConsentRecord.Status.GRANTED
+
+
+@transaction.atomic
+def schedule_external_deliveries(*, message: NotificationMessage, channels, purpose: str) -> list[NotificationDelivery]:
+    """ES: Registra entregas externas idempotentes y respeta preferencias/consentimiento.
+
+    EN: Registers idempotent external deliveries and honors preferences/consent.
+    """
+
+    allowed_channels = {choice for choice, _label in NotificationDelivery.Channel.choices}
+    normalized_channels = sorted(set(channels) & allowed_channels)
+    deliveries = []
+    recipients = message.recipients.select_related("customer").filter(
+        recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+        customer__isnull=False,
+    )
+    for recipient in recipients:
+        customer = recipient.customer
+        preference, _ = CustomerNotificationPreference.objects.get_or_create(customer=customer)
+        for channel in normalized_channels:
+            destination = customer.email if channel == NotificationDelivery.Channel.EMAIL else (customer.whatsapp or customer.phone)
+            preference_enabled = preference.email_enabled if channel == NotificationDelivery.Channel.EMAIL else preference.whatsapp_enabled
+            cancellation_code = ""
+            if not destination:
+                cancellation_code = "destination_missing"
+            elif not preference_enabled:
+                cancellation_code = "preference_disabled"
+            elif purpose == NotificationDelivery.Purpose.PROMOTIONAL and not _has_current_marketing_consent(customer):
+                cancellation_code = "consent_missing"
+            raw_key = f"notification:{message.pk}:recipient:{recipient.pk}:channel:{channel}:purpose:{purpose}"
+            idempotency_key = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+            delivery, _created = NotificationDelivery.objects.get_or_create(
+                idempotency_key=idempotency_key,
+                defaults={
+                    "recipient": recipient,
+                    "channel": channel,
+                    "purpose": purpose,
+                    "status": NotificationDelivery.Status.CANCELLED if cancellation_code else NotificationDelivery.Status.QUEUED,
+                    "destination_hint": _masked_destination(destination),
+                    "max_attempts": settings.VINOVA_NOTIFICATION_MAX_ATTEMPTS,
+                    "last_error_code": cancellation_code,
+                    "last_error_detail": "Entrega no programada por política local." if cancellation_code else "",
+                },
+            )
+            deliveries.append(delivery)
+            if _created and not cancellation_code:
+                from apps.notifications.tasks import process_notification_delivery
+
+                transaction.on_commit(lambda delivery_id=delivery.pk: process_notification_delivery.delay(delivery_id), robust=True)
+    audit_log(
+        user=message.created_by,
+        action="notifications.external.schedule",
+        target=message,
+        after={
+            "channels": normalized_channels,
+            "purpose": purpose,
+            "registered": len(deliveries),
+            "queued": sum(item.status == NotificationDelivery.Status.QUEUED for item in deliveries),
+        },
+    )
+    return deliveries
+
+
+def _delivery_destination(delivery: NotificationDelivery) -> str:
+    customer = delivery.recipient.customer
+    if customer is None:
+        return ""
+    if delivery.channel == NotificationDelivery.Channel.EMAIL:
+        return customer.email or ""
+    return customer.whatsapp or customer.phone or ""
+
+
+def _delivery_cancellation_code(delivery: NotificationDelivery) -> str:
+    """ES: Revalida políticas mutables antes de salir a red. EN: Revalidates mutable policy before network egress."""
+
+    customer = delivery.recipient.customer
+    if customer is None or not _delivery_destination(delivery):
+        return "destination_missing"
+    preference, _ = CustomerNotificationPreference.objects.get_or_create(customer=customer)
+    enabled = preference.email_enabled if delivery.channel == NotificationDelivery.Channel.EMAIL else preference.whatsapp_enabled
+    if not enabled:
+        return "preference_disabled"
+    if delivery.purpose == NotificationDelivery.Purpose.PROMOTIONAL and not _has_current_marketing_consent(customer):
+        return "consent_missing"
+    return ""
+
+
+@transaction.atomic
+def process_external_delivery(*, delivery_id: int) -> NotificationDelivery:
+    """ES: Procesa una entrega con bloqueo, reintentos acotados y auditoría segura.
+
+    EN: Processes a delivery with locking, bounded retries, and safe auditing.
+    """
+
+    from apps.notifications.providers import get_provider
+
+    delivery = (
+        NotificationDelivery.objects.select_for_update()
+        .select_related("recipient__notification", "recipient__customer")
+        .get(pk=delivery_id)
+    )
+    if delivery.status not in {NotificationDelivery.Status.QUEUED, NotificationDelivery.Status.RETRY}:
+        return delivery
+    if delivery.next_attempt_at and delivery.next_attempt_at > timezone.now():
+        return delivery
+    cancellation_code = _delivery_cancellation_code(delivery)
+    if cancellation_code:
+        delivery.status = NotificationDelivery.Status.CANCELLED
+        delivery.last_error_code = cancellation_code
+        delivery.last_error_detail = "Entrega cancelada por una política local vigente."
+        delivery.next_attempt_at = None
+        delivery.save(update_fields=["status", "last_error_code", "last_error_detail", "next_attempt_at", "updated_at"])
+        return delivery
+    delivery.status = NotificationDelivery.Status.PROCESSING
+    delivery.attempt_count += 1
+    delivery.save(update_fields=["status", "attempt_count", "updated_at"])
+    provider = get_provider(delivery.channel)
+    result = provider.send(delivery=delivery, destination=_delivery_destination(delivery))
+    delivery.provider = result.provider
+    delivery.provider_message_id = result.provider_message_id[:180]
+    delivery.last_error_code = result.error_code[:80]
+    delivery.last_error_detail = result.error_detail[:300]
+    delivery.next_attempt_at = None
+    now = timezone.now()
+    if result.accepted:
+        delivery.status = NotificationDelivery.Status.ACCEPTED
+        delivery.accepted_at = now
+    elif result.transient and delivery.attempt_count < delivery.max_attempts:
+        delivery.status = NotificationDelivery.Status.RETRY
+        delivery.next_attempt_at = now + timedelta(minutes=2 ** delivery.attempt_count)
+    else:
+        delivery.status = NotificationDelivery.Status.FAILED
+        delivery.failed_at = now
+    delivery.save()
+    audit_log(
+        action="notifications.external.process",
+        target=delivery,
+        customer=delivery.recipient.customer,
+        after={
+            "channel": delivery.channel,
+            "provider": delivery.provider,
+            "status": delivery.status,
+            "attempt_count": delivery.attempt_count,
+            "error_code": delivery.last_error_code,
+        },
+    )
+    return delivery
+
+
+@transaction.atomic
+def apply_delivery_webhook(*, provider: str, event_id: str, provider_message_id: str, status: str, payload_digest: str):
+    """ES: Aplica un callback autenticado una sola vez. EN: Applies an authenticated callback once."""
+
+    normalized = {
+        "delivered": NotificationDelivery.Status.DELIVERED,
+        "failed": NotificationDelivery.Status.FAILED,
+    }.get(status)
+    if not normalized:
+        raise ValidationError("Estado de entrega externo no permitido.")
+    delivery = NotificationDelivery.objects.select_for_update().filter(
+        provider=provider,
+        provider_message_id=provider_message_id,
+    ).first()
+    if delivery is None:
+        raise ValidationError("La entrega externa no existe.")
+    if delivery.status == NotificationDelivery.Status.CANCELLED:
+        raise ValidationError("La entrega fue cancelada localmente.")
+    event, created = NotificationWebhookEvent.objects.get_or_create(
+        provider=provider,
+        event_id=event_id,
+        defaults={"delivery": delivery, "payload_digest": payload_digest, "reported_status": status},
+    )
+    if not created:
+        return delivery, False
+    now = timezone.now()
+    delivery.status = normalized
+    if normalized == NotificationDelivery.Status.DELIVERED:
+        delivery.delivered_at = now
+        delivery.last_error_code = ""
+        delivery.last_error_detail = ""
+    else:
+        delivery.failed_at = now
+        delivery.last_error_code = "provider_reported_failure"
+        delivery.last_error_detail = "El proveedor reportó una entrega fallida."
+    delivery.save()
+    audit_log(
+        action="notifications.external.webhook",
+        target=delivery,
+        customer=delivery.recipient.customer,
+        after={"provider": provider, "status": delivery.status, "event_recorded": True},
+    )
+    return delivery, True
 
 
 @transaction.atomic
@@ -259,7 +497,7 @@ def update_customer_notification_preferences(*, actor, customer: Customer, form)
     preference, _ = CustomerNotificationPreference.objects.select_for_update().get_or_create(customer=customer)
     before = {
         field: getattr(preference, field)
-        for field in ("invoice_updates", "document_updates", "service_updates", "general_alerts", "email_enabled")
+        for field in ("invoice_updates", "document_updates", "service_updates", "general_alerts", "email_enabled", "whatsapp_enabled")
     }
     for field in before:
         setattr(preference, field, form.cleaned_data[field])

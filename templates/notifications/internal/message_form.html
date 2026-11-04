@@ -11,14 +11,23 @@
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="message message-error span-2">{{ form.non_field_errors }}</div>{% endif %}
     {% for field in form %}
-      <label class="form-field {% if field.name == 'body' or field.name == 'recipient_users' or field.name == 'recipient_customers' %}span-2{% endif %}">
+      <label class="form-field {% if field.name == 'body' or field.name == 'recipient_users' or field.name == 'recipient_customers' or field.name == 'external_channels' %}span-2{% endif %}">
         <span>{{ field.label }}</span>{{ field }}
         {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </label>
     {% endfor %}
+    {% if preview_data %}
+      <article class="panel-card compact span-2" aria-live="polite">
+        <span class="state">Vista previa: no enviada</span>
+        <h2>{{ preview_data.title }}</h2>
+        <p>{{ preview_data.body|linebreaksbr }}</p>
+        <p><strong>Destinatarios:</strong> {{ preview_data.user_count }} internos y {{ preview_data.customer_count }} clientes.</p>
+        <p><strong>Canales externos:</strong> {{ preview_data.channels|join:', '|default:'Ninguno' }} · {{ preview_data.purpose }}</p>
+      </article>
+    {% endif %}
     <div class="panel-card compact span-2 notifications-help-card"><strong>Consejo de uso</strong><p>Los campos de destinatarios y relaciones tienen búsqueda. Escribe parte del nombre, cédula/RUC, VIN, placa, número de venta o correo para encontrar registros sin recorrer listas enormes.</p></div>
-    <div class="form-actions"><button class="btn btn-primary">Enviar notificación</button><a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Cancelar</a></div>
+    <div class="form-actions"><button class="btn btn-light" name="action" value="preview">Vista previa</button><button class="btn btn-primary" name="action" value="send">Enviar notificación</button><a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Cancelar</a></div>
   </form>
 </section>
 {% endblock %}

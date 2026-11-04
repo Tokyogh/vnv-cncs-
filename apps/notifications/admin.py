@@ -12,9 +12,11 @@ from apps.notifications.models import (
     Campaign,
     CampaignRecipient,
     CustomerNotificationPreference,
+    NotificationDelivery,
     NotificationMessage,
     NotificationRecipient,
     NotificationTemplate,
+    NotificationWebhookEvent,
 )
 
 
@@ -43,6 +45,21 @@ class NotificationRecipientAdmin(admin.ModelAdmin):
     autocomplete_fields = ["notification", "user", "customer"]
 
 
+@admin.register(NotificationDelivery)
+class NotificationDeliveryAdmin(admin.ModelAdmin):
+    list_display = ["recipient", "channel", "purpose", "provider", "status", "attempt_count", "created_at"]
+    list_filter = ["channel", "purpose", "provider", "status"]
+    search_fields = ["recipient__display_name_snapshot", "provider_message_id", "destination_hint"]
+    readonly_fields = [field.name for field in NotificationDelivery._meta.fields]
+
+
+@admin.register(NotificationWebhookEvent)
+class NotificationWebhookEventAdmin(admin.ModelAdmin):
+    list_display = ["provider", "event_id", "delivery", "reported_status", "created_at"]
+    search_fields = ["provider", "event_id", "delivery__provider_message_id"]
+    readonly_fields = [field.name for field in NotificationWebhookEvent._meta.fields]
+
+
 @admin.register(CustomerNotificationPreference)
 class CustomerNotificationPreferenceAdmin(admin.ModelAdmin):
     list_display = [
@@ -52,6 +69,7 @@ class CustomerNotificationPreferenceAdmin(admin.ModelAdmin):
         "service_updates",
         "general_alerts",
         "email_enabled",
+        "whatsapp_enabled",
     ]
     list_filter = [
         "invoice_updates",
@@ -59,6 +77,7 @@ class CustomerNotificationPreferenceAdmin(admin.ModelAdmin):
         "service_updates",
         "general_alerts",
         "email_enabled",
+        "whatsapp_enabled",
     ]
     search_fields = ["customer__first_name", "customer__last_name", "customer__email"]
     autocomplete_fields = ["customer"]

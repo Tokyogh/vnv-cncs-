@@ -6,10 +6,10 @@ Fecha de corte: 2026-11-03
 
 | Área | Estado inicial | Evidencia real | Brecha autorizada F20 |
 |---|---|---|---|
-| Mensajes Staff → cliente | **PARCIAL** | `NotificationMessageForm`, destinatarios por scope, plantillas, bandeja, preferencias e idempotencia interna | No existe cola/proveedor externo con intentos, aceptación, entrega y fallo diferenciados |
+| Mensajes Staff → cliente | **IMPLEMENTADO F20 / PROVEEDOR PENDIENTE** | vista previa, scope, preferencias, cola Celery, idempotencia, intentos y estados separados | configurar y homologar un proveedor real fuera de QA |
 | Campañas | **EXISTE Y FUNCIONA** para canal interno | segmentación, consentimiento vigente, snapshot, revisión, confirmación y auditoría | `Campaign.Channel` solo admite `in_app`; no afirmar entrega externa |
 | Citas y avisos | **EXISTE Y FUNCIONA** | F19 cubre ownership, estados, capacidad, contacto humano y avisos internos idempotentes | Correo QA de todo el ciclo y casos negativos integrados pendientes |
-| WhatsApp Business | **FALTANTE / PROVEEDOR** | hay teléfonos/WhatsApp en cliente, pero no adaptador de Meta ni webhook de estados | contrato modular, desactivado, sin llamadas reales |
+| WhatsApp Business | **ADAPTADOR LOCAL / PROVEEDOR PENDIENTE** | contrato común, preferencia, consentimiento, cola y webhook HMAC; cerrado por defecto | integrar y homologar Meta u otro proveedor autorizado sin llamadas reales en QA |
 | Validación de archivos | **EXISTE Y FUNCIONA** | extensión, tamaño, contenido contextual y storage privado | no equivale a antivirus ni CDR |
 | Antivirus/CDR | **FALTANTE / PROVEEDOR** | no hay cuarentena, estado de inspección ni motor ClamAV/CDR | pipeline fail-closed y adaptadores opcionales |
 | Onboarding por sucursal | **FALTANTE** | datos y permisos existen en `branches`, cuentas, inventario, vehículos, citas y SRI | selector calculado, checklist y UI sin crear datos |

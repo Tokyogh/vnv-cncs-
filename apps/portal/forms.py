@@ -174,6 +174,7 @@ class PortalNotificationPreferenceForm(forms.ModelForm):
             "service_updates",
             "general_alerts",
             "email_enabled",
+            "whatsapp_enabled",
         )
         labels = {
             "invoice_updates": "Facturas y comprobantes",
@@ -181,4 +182,5 @@ class PortalNotificationPreferenceForm(forms.ModelForm):
             "service_updates": "Cambios en servicios",
             "general_alerts": "Alertas generales",
             "email_enabled": "Permitir correo cuando exista un proveedor configurado",
+            "whatsapp_enabled": "Permitir WhatsApp cuando exista un proveedor autorizado",
         }

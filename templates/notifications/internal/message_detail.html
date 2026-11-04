@@ -28,5 +28,11 @@
     <div class="panel-header"><div><h2>Destinatarios</h2><p>Lectura individual por usuario o cliente.</p></div></div>
     <div class="responsive-table"><table class="data-table compact-table"><thead><tr><th>Destinatario</th><th>Tipo</th><th>Estado</th><th>Lectura</th></tr></thead><tbody>{% for recipient in recipients %}<tr><td><strong>{{ recipient.display_name_snapshot }}</strong><span class="table-subtext">{{ recipient.email_snapshot|default:'Sin correo' }}</span></td><td>{{ recipient.get_recipient_type_display }}</td><td><span class="state state-recipient-{{ recipient.status }}">{{ recipient.get_status_display }}</span></td><td>{{ recipient.read_at|date:'d/m/Y H:i'|default:'N/D' }}</td></tr>{% empty %}<tr><td colspan="4">Sin destinatarios.</td></tr>{% endfor %}</tbody></table></div>
   </article>
+  {% if external_deliveries %}
+  <article class="panel-card table-panel span-2">
+    <div class="panel-header"><div><h2>Entregas externas</h2><p>“Aceptada” significa recibida por el proveedor; solo un callback autenticado confirma “Entregada”.</p></div></div>
+    <div class="responsive-table"><table class="data-table compact-table"><thead><tr><th>Destinatario</th><th>Canal</th><th>Finalidad</th><th>Estado</th><th>Intentos</th></tr></thead><tbody>{% for recipient in external_deliveries %}{% for delivery in recipient.deliveries.all %}<tr><td>{{ recipient.display_name_snapshot }}<span class="table-subtext">{{ delivery.destination_hint }}</span></td><td>{{ delivery.get_channel_display }}</td><td>{{ delivery.get_purpose_display }}</td><td><span class="state">{{ delivery.get_status_display }}</span>{% if delivery.last_error_code %}<span class="table-subtext">{{ delivery.last_error_detail }}</span>{% endif %}</td><td>{{ delivery.attempt_count }} / {{ delivery.max_attempts }}</td></tr>{% endfor %}{% endfor %}</tbody></table></div>
+  </article>
+  {% endif %}
 </section>
 {% endblock %}

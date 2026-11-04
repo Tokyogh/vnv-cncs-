@@ -153,6 +153,85 @@ class NotificationRecipient(TimeStampedModel):
         return self.status == self.DeliveryStatus.READ
 
 
+class NotificationDelivery(TimeStampedModel):
+    """ES: Registra una entrega externa sin confundir aceptación con entrega.
+
+    EN: Tracks an external delivery without conflating acceptance with delivery.
+    """
+
+    class Channel(models.TextChoices):
+        EMAIL = "email", "Correo"
+        WHATSAPP = "whatsapp", "WhatsApp Business"
+
+    class Purpose(models.TextChoices):
+        TRANSACTIONAL = "transactional", "Transaccional"
+        PROMOTIONAL = "promotional", "Promocional"
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "En cola"
+        PROCESSING = "processing", "Procesando"
+        ACCEPTED = "accepted", "Aceptada por proveedor"
+        DELIVERED = "delivered", "Entregada"
+        RETRY = "retry", "Pendiente de reintento"
+        FAILED = "failed", "Fallida"
+        CANCELLED = "cancelled", "Cancelada"
+
+    recipient = models.ForeignKey(NotificationRecipient, on_delete=models.CASCADE, related_name="deliveries")
+    channel = models.CharField(max_length=20, choices=Channel.choices, db_index=True)
+    purpose = models.CharField(max_length=20, choices=Purpose.choices, default=Purpose.TRANSACTIONAL, db_index=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED, db_index=True)
+    provider = models.CharField(max_length=40, default="disabled")
+    provider_message_id = models.CharField(max_length=180, blank=True, db_index=True)
+    idempotency_key = models.CharField(max_length=180, unique=True)
+    destination_hint = models.CharField(max_length=80, blank=True)
+    attempt_count = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=3)
+    next_attempt_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    failed_at = models.DateTimeField(null=True, blank=True)
+    last_error_code = models.CharField(max_length=80, blank=True)
+    last_error_detail = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "next_attempt_at"]),
+            models.Index(fields=["channel", "provider", "status"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "provider_message_id"],
+                condition=~models.Q(provider_message_id=""),
+                name="unique_notification_provider_message",
+            ),
+        ]
+        verbose_name = "Entrega de notificación"
+        verbose_name_plural = "Entregas de notificaciones"
+
+    def __str__(self):
+        return f"{self.get_channel_display()} · {self.get_status_display()} · {self.destination_hint}"
+
+
+class NotificationWebhookEvent(TimeStampedModel):
+    """ES: Conserva la huella de callbacks autenticados para evitar replay.
+
+    EN: Stores authenticated callback fingerprints to prevent replay.
+    """
+
+    provider = models.CharField(max_length=40)
+    event_id = models.CharField(max_length=180)
+    delivery = models.ForeignKey(NotificationDelivery, on_delete=models.CASCADE, related_name="webhook_events")
+    payload_digest = models.CharField(max_length=64)
+    reported_status = models.CharField(max_length=30)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["provider", "event_id"], name="unique_notification_provider_event")
+        ]
+        ordering = ["-created_at"]
+
+
 class CustomerNotificationPreference(TimeStampedModel):
     customer = models.OneToOneField(
         "customers.Customer",
@@ -166,6 +245,10 @@ class CustomerNotificationPreference(TimeStampedModel):
     email_enabled = models.BooleanField(
         default=False,
         help_text="Reserva la preferencia; no activa envíos externos sin un proveedor configurado.",
+    )
+    whatsapp_enabled = models.BooleanField(
+        default=False,
+        help_text="Reserva la preferencia; WhatsApp permanece inactivo sin proveedor y consentimiento.",
     )
 
     class Meta:

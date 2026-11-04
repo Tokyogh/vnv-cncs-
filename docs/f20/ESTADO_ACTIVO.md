@@ -2,7 +2,7 @@
 
 ## Estado inicial
 
-- **Fase:** F20.0 y F20.1 cerradas; F20.2 inventario completado; implementación funcional en curso.
+- **Fase:** F20.0–F20.2 cerradas; comunicaciones F20.3 implementadas y verificadas; seguridad de archivos en curso.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `7e8c779f491f4dd917d371a1dda66a0091b57dea`.
 - **Upstream inicial:** siete commits por detrás del HEAD local y cero commits exclusivos remotos.
@@ -27,6 +27,13 @@
   inventario, SRI, responsive y Strix en `01-inventario-capacidades.md`.
 - Revisada Strix 1.7.0 (Apache-2.0): no se ejecuta sin credencial LLM QA,
   proveedor aprobado y política explícita de transferencia de datos.
+- Extendidas las notificaciones con vista previa, entregas externas idempotentes,
+  preferencias de correo/WhatsApp, consentimiento promocional, reintentos
+  acotados, recuperación por Celery y callbacks HMAC anti-replay.
+- Correo y WhatsApp permanecen desactivados por defecto. QA utiliza únicamente
+  el adaptador en memoria; no se contactaron destinatarios ni proveedores reales.
+- Verificación focalizada: 27 pruebas aprobadas y una omitida por condición de
+  entorno; `manage.py check`, migraciones y Ruff sin errores.
 
 ## Bloqueos y límites
 
@@ -38,5 +45,5 @@
 
 ## Próxima acción
 
-Implementar primero comunicaciones/WhatsApp y seguridad de archivos mediante
-adaptadores cerrados por defecto, con pruebas sin proveedores reales.
+Implementar la cuarentena e inspección modular de archivos sin reemplazar las
+validaciones existentes ni liberar contenido pendiente o fallido.

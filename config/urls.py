@@ -20,6 +20,7 @@ urlpatterns = [
     path("health/live/", live, name="health-live"),
     path("health/ready/", ready, name="health-ready"),
     path("health/dependencies/", dependencies, name="health-dependencies"),
+    path("webhooks/notifications/", include("apps.notifications.webhook_urls")),
     path("admin/", admin.site.urls),
     path("", include("apps.dashboard.urls")),
     path("instituciones/", include("apps.branches.public_urls")),

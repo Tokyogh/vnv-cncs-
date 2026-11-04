@@ -15,7 +15,13 @@ from apps.accounts.scopes import accessible_branch_ids, accessible_branches_quer
 from apps.branches.models import Branch
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
-from apps.notifications.models import Campaign, NotificationMessage, NotificationRecipient, NotificationTemplate
+from apps.notifications.models import (
+    Campaign,
+    NotificationDelivery,
+    NotificationMessage,
+    NotificationRecipient,
+    NotificationTemplate,
+)
 from apps.sales.models import SaleRecord
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
@@ -73,6 +79,20 @@ class NotificationMessageForm(forms.ModelForm):
         widget=forms.SelectMultiple(attrs={"size": 8}),
         help_text="Busca por nombre, cédula/RUC, teléfono o correo. Puedes seleccionar varios.",
     )
+    external_channels = forms.MultipleChoiceField(
+        label="Canales externos opcionales",
+        required=False,
+        choices=NotificationDelivery.Channel.choices,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Se registran como entregas separadas. Un proveedor desactivado nunca simula un envío.",
+    )
+    communication_purpose = forms.ChoiceField(
+        label="Finalidad de canales externos",
+        required=False,
+        choices=NotificationDelivery.Purpose.choices,
+        initial=NotificationDelivery.Purpose.TRANSACTIONAL,
+        help_text="Los mensajes promocionales requieren consentimiento vigente del cliente.",
+    )
 
     class Meta:
         model = NotificationMessage
@@ -85,6 +105,8 @@ class NotificationMessageForm(forms.ModelForm):
             "branch",
             "recipient_users",
             "recipient_customers",
+            "external_channels",
+            "communication_purpose",
             "related_customer",
             "related_vehicle",
             "related_sale",
@@ -151,6 +173,10 @@ class NotificationMessageForm(forms.ModelForm):
         customers = cleaned.get("recipient_customers")
         if not users and not customers:
             raise forms.ValidationError("Selecciona al menos un destinatario interno o cliente.")
+        if cleaned.get("external_channels") and not customers:
+            self.add_error("recipient_customers", "Selecciona al menos un cliente para usar canales externos.")
+        if cleaned.get("external_channels") and not cleaned.get("communication_purpose"):
+            cleaned["communication_purpose"] = NotificationDelivery.Purpose.TRANSACTIONAL
         branch = cleaned.get("branch")
         if branch:
             for field_name, branch_attr in {"related_customer": "assigned_branch_id", "related_vehicle": "branch_id", "related_sale": "branch_id", "related_document": "branch_id"}.items():

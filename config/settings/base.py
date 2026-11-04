@@ -217,6 +217,17 @@ EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Vinova Pro <no-reply@localhost>")
 SERVER_EMAIL = env("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
 
+# ES: Canales externos cerrados por defecto; "memory" es exclusivo de QA autorizado.
+# EN: External channels are disabled by default; "memory" is restricted to authorized QA.
+VINOVA_NOTIFICATION_EMAIL_PROVIDER = env("VINOVA_NOTIFICATION_EMAIL_PROVIDER", default="disabled")
+VINOVA_NOTIFICATION_WHATSAPP_PROVIDER = env("VINOVA_NOTIFICATION_WHATSAPP_PROVIDER", default="disabled")
+VINOVA_NOTIFICATION_ALLOW_SIMULATED_PROVIDER = env.bool(
+    "VINOVA_NOTIFICATION_ALLOW_SIMULATED_PROVIDER",
+    default=False,
+)
+VINOVA_NOTIFICATION_MAX_ATTEMPTS = env.int("VINOVA_NOTIFICATION_MAX_ATTEMPTS", default=3)
+VINOVA_NOTIFICATION_WEBHOOK_SECRET = env("VINOVA_NOTIFICATION_WEBHOOK_SECRET", default="")
+
 REDIS_URL = env("REDIS_URL")
 CACHES = {
     "default": {
@@ -248,6 +259,8 @@ CELERY_TASK_ROUTES = {
     "apps.continuity.tasks.run_backup_task": {"queue": CELERY_BACKUP_QUEUE},
     "apps.api.tasks.deliver_webhook_task": {"queue": CELERY_WEBHOOK_QUEUE},
     "apps.quality.tasks.run_quality_profile_task": {"queue": CELERY_QA_QUEUE},
+    "apps.notifications.tasks.process_notification_delivery": {"queue": CELERY_WEBHOOK_QUEUE},
+    "apps.notifications.tasks.process_due_notification_deliveries": {"queue": CELERY_WEBHOOK_QUEUE},
 }
 CELERY_BROKER_TRANSPORT_OPTIONS = {
     "visibility_timeout": env.int("CELERY_VISIBILITY_TIMEOUT", default=14400),
@@ -270,6 +283,10 @@ CELERY_TASK_ANNOTATIONS = {
     },
 }
 CELERY_BEAT_SCHEDULE = {
+    "vinova-notification-delivery-recovery": {
+        "task": "apps.notifications.tasks.process_due_notification_deliveries",
+        "schedule": env.int("VINOVA_NOTIFICATION_RECOVERY_INTERVAL", default=60),
+    },
     "vinova-sales-expiry-scheduler": {
         "task": "apps.sales.tasks.expire_overdue_sales",
         "schedule": env.int("VINOVA_SALES_EXPIRY_INTERVAL", default=300),
