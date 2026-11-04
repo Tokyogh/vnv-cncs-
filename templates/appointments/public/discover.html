@@ -10,9 +10,10 @@
     <h1>Solicita una cita con el equipo de VINOVA PRO</h1>
     <p>Elige una sucursal, el tipo de atención y un horario preferido. La solicitud no será una cita confirmada hasta que una persona autorizada revise la disponibilidad y la apruebe.</p>
     <div class="module-actions">
-      <a class="btn btn-primary" href="{{ register_url }}">Crear cuenta</a>
+      {% if registration_enabled %}<a class="btn btn-primary" href="{{ register_url }}">Crear cuenta</a>{% endif %}
       <a class="btn btn-secondary" href="{{ login_url }}">Iniciar sesión</a>
     </div>
+    {% if not registration_enabled %}<p class="muted">El registro publico no esta habilitado en esta instalacion. Si ya tienes cuenta, inicia sesion; en otro caso, contacta a la concesionaria.</p>{% endif %}
   </div>
   <aside class="appointment-public-summary" aria-label="Cómo funciona">
     <ol>

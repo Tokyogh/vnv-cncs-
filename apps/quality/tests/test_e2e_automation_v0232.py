@@ -159,10 +159,10 @@ def test_product_version_is_v02325():
     assert settings.SPECTACULAR_SETTINGS["VERSION"] == settings.VINOVA_PRODUCT_VERSION
 
 
-def test_e2e_suite_has_twelve_independent_business_scenarios():
+def test_e2e_suite_has_thirteen_independent_business_scenarios():
     directory = Path(settings.BASE_DIR) / "tests" / "e2e"
     scenario_files = sorted(directory.glob("test_[0-9][0-9]_*.py"))
-    assert len(scenario_files) == 12
+    assert len(scenario_files) == 13
     combined = "\n".join(path.read_text(encoding="utf-8") for path in scenario_files)
     for module_name in (
         "vehicle_creation_flow",
@@ -173,5 +173,7 @@ def test_e2e_suite_has_twelve_independent_business_scenarios():
         "responsive_keyboard_and_accessibility_basics",
         "test_portal_responsive_keyboard_accessibility_and_module_gate",
         "test_12_generate_functional_maps",
+        "test_f19_context_contact_request_staff_confirmation_and_responsive",
+        "test_f19_critical_request_and_owner_configuration_ui",
     ):
         assert module_name in combined

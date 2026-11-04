@@ -60,6 +60,8 @@ AUTHENTICATED_ALLOWLIST = {
     "/accounts/recuperar/enviado/",
     "/accounts/recuperar/completo/",
     "/accounts/registro/revisa-tu-correo/",
+    "/accounts/registro/reenviar-verificacion/",
+    "/citas/",
     # Índice/metadatos de API: solo exponen nombres de rutas y versión.
     # Registrado como hallazgo INFO en la documentación maestra.
     "/api/",

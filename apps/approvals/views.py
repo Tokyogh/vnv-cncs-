@@ -13,7 +13,7 @@ from django.views.generic import DetailView, ListView
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.approvals.forms import CriticalApprovalDecisionForm, CriticalApprovalQuorumForm
-from apps.approvals.models import CriticalApprovalPolicy
+from apps.approvals.models import CriticalApprovalPolicy, CriticalApprovalRequest
 from apps.approvals.selectors import visible_approval_requests
 from apps.approvals.services import decide_approval_request, update_policy_quorum
 
@@ -27,7 +27,25 @@ def _session_mfa_verified(request) -> bool:
     return bool(request.session.get("vinova_2fa_verified"))
 
 
-class CriticalApprovalListView(LoginRequiredMixin, ListView):
+class CriticalApprovalAccessMixin(LoginRequiredMixin):
+    """ES: Admite solicitudes propias o revisión autorizada, nunca solo `is_staff`.
+
+    EN: Allows owned requests or authorized review, never `is_staff` alone.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not request.user.is_superuser:
+            review_scope = accessible_branch_ids(
+                request.user,
+                permission_codes=("approvals.view", "approvals.review"),
+            )
+            owns_request = CriticalApprovalRequest.objects.filter(requester=request.user).exists()
+            if review_scope is not None and not review_scope and not owns_request:
+                raise PermissionDenied("No tienes acceso a operaciones críticas.")
+        return super().dispatch(request, *args, **kwargs)
+
+
+class CriticalApprovalListView(CriticalApprovalAccessMixin, ListView):
     template_name = "approvals/internal/list.html"
     context_object_name = "approval_requests"
     paginate_by = 50
@@ -36,7 +54,7 @@ class CriticalApprovalListView(LoginRequiredMixin, ListView):
         return visible_approval_requests(self.request.user).order_by("-created_at", "-pk")
 
 
-class CriticalApprovalDetailView(LoginRequiredMixin, DetailView):
+class CriticalApprovalDetailView(CriticalApprovalAccessMixin, DetailView):
     template_name = "approvals/internal/detail.html"
     context_object_name = "approval_request"
     slug_field = "public_id"
@@ -52,7 +70,7 @@ class CriticalApprovalDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class CriticalApprovalDecisionView(LoginRequiredMixin, View):
+class CriticalApprovalDecisionView(CriticalApprovalAccessMixin, View):
     def post(self, request, public_id):
         approval_request = get_object_or_404(visible_approval_requests(request.user), public_id=public_id)
         form = CriticalApprovalDecisionForm(request.POST, user=request.user)

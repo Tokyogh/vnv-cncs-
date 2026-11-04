@@ -115,7 +115,7 @@ NAV_GROUPS = (
                 area="Operación",
                 url_name="appointments_internal:list",
                 allow="can_view_appointments",
-                path_prefix="/dashboard/citas",
+                path_prefix="/dashboard/appointments",
                 keywords=("citas", "agenda", "reservas", "atención", "test drive"),
             ),
             NavDestination(

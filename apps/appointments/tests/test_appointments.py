@@ -5,10 +5,13 @@ EN: Regressions for appointment states, ownership, branch scope, capacity, and c
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import time, timedelta
+from threading import Barrier
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import close_old_connections, connection
 from django.urls import reverse
 from django.utils import timezone
 
@@ -25,6 +28,7 @@ from apps.appointments.services import (
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
+from apps.enterprise.models import CompanyPublicSettings
 from apps.notifications.models import NotificationMessage
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
@@ -190,6 +194,51 @@ def test_staff_confirmation_rechecks_capacity_and_prevents_double_booking(appoin
     assert second.status == AppointmentRequest.Status.PENDING
 
 
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_confirmations_claim_last_capacity_once(appointment_context, django_user_model):
+    """ES: PostgreSQL concede el último cupo a una sola confirmación concurrente.
+
+    EN: PostgreSQL grants the final slot to only one concurrent confirmation.
+    """
+
+    if connection.vendor != "postgresql":
+        pytest.skip("La carrera de capacidad de citas requiere PostgreSQL.")
+    start = _future_slot()
+    first = _request(appointment_context, start=start)
+    second = AppointmentRequest.objects.create(
+        customer=appointment_context["customer"],
+        requested_by=appointment_context["client"],
+        appointment_type=appointment_context["type"],
+        branch=appointment_context["branch"],
+        preferred_start=start,
+        preferred_end=start + timedelta(minutes=30),
+        created_by=appointment_context["client"],
+    )
+    staff_id = appointment_context["staff"].pk
+    barrier = Barrier(2)
+
+    def confirm(appointment_id):
+        close_old_connections()
+        try:
+            actor = django_user_model.objects.get(pk=staff_id)
+            barrier.wait(timeout=10)
+            confirm_appointment(appointment_id=appointment_id, actor=actor)
+            return "confirmed"
+        except ValidationError:
+            return "capacity"
+        finally:
+            close_old_connections()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(confirm, [first.pk, second.pk]))
+
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert sorted(outcomes) == ["capacity", "confirmed"]
+    assert [first.status, second.status].count(AppointmentRequest.Status.CONFIRMED) == 1
+    assert [first.status, second.status].count(AppointmentRequest.Status.PENDING) == 1
+
+
 def test_branch_scoped_staff_cannot_view_or_manage_other_branch(client, appointment_context):
     appointment = _request(appointment_context)
     client.force_login(appointment_context["other_staff"])
@@ -276,6 +325,19 @@ def test_public_discovery_preserves_only_allowlisted_context(client, appointment
     assert "evil.example" not in response.context["login_url"]
     assert "ignored@example.invalid" not in response.context["login_url"]
     assert "vehicle%3Dmodelo-seguro-agenda" in response.context["login_url"]
+
+
+def test_public_discovery_never_offers_disabled_registration(client, appointment_context):
+    response = client.get(reverse("appointments_public:discover"))
+    assert response.context["registration_enabled"] is False
+    assert "Crear cuenta" not in response.content.decode()
+
+    public_settings = CompanyPublicSettings.objects.get(company=appointment_context["branch"].company)
+    public_settings.allow_client_registration = True
+    public_settings.save(update_fields=["allow_client_registration", "updated_at"])
+    response = client.get(reverse("appointments_public:discover"))
+    assert response.context["registration_enabled"] is True
+    assert "Crear cuenta" in response.content.decode()
 
 
 def test_login_continuation_accepts_local_and_rejects_external(client, appointment_context):

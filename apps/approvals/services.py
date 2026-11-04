@@ -200,6 +200,11 @@ def create_approval_request(
     idempotency_key: str,
     branch=None,
 ) -> CriticalApprovalRequest:
+    """ES: Crea o recupera una solicitud íntegra e idempotente bajo una política activa.
+
+    EN: Creates or retrieves an intact, idempotent request under an active policy.
+    """
+
     policy = CriticalApprovalPolicy.objects.select_for_update().filter(
         operation_type=operation_type,
         is_active=True,
@@ -320,7 +325,7 @@ def execute_approved_request(*, request_id: int, actor=None) -> CriticalApproval
     try:
         with transaction.atomic():
             approval_request = (
-                CriticalApprovalRequest.objects.select_for_update()
+                CriticalApprovalRequest.objects.select_for_update(of=("self",))
                 .select_related("policy", "requester", "branch")
                 .get(pk=request_id)
             )
@@ -410,7 +415,7 @@ def decide_approval_request(
     error = None
     with transaction.atomic():
         approval_request = (
-            CriticalApprovalRequest.objects.select_for_update()
+            CriticalApprovalRequest.objects.select_for_update(of=("self",))
             .select_related("policy", "requester", "branch")
             .get(pk=request_id)
         )

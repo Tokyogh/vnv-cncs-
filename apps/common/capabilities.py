@@ -15,6 +15,12 @@ CAPABILITY_PERMISSION_CODES = {
     "can_view_customers": ("customers.view", "customers.manage"),
     "can_manage_customers": ("customers.manage",),
     "can_view_leads": ("leads.view",),
+    "can_view_appointments": (
+        "appointments.view",
+        "appointments.manage",
+        "appointments.contact",
+        "appointments.approve",
+    ),
     "can_access_sales": ("sales.quote", "sales.reserve", "sales.sell"),
     "can_manage_quotes": ("sales.quote",),
     "can_view_inventory": ("inventory.view", "inventory.manage_stock"),

@@ -46,6 +46,8 @@ ROLE_PERMISSION_MAP = {
         "campaigns.send", "reports.view", "imports.manage", "data.export",
         "leads.view", "leads.manage", "leads.assign", "leads.export", "analytics.view", "analytics.export",
         "privacy.view", "privacy.manage", "privacy.export", "help.view",
+        "appointments.view", "appointments.manage", "appointments.contact", "appointments.approve",
+        "appointments.configure", "appointments.report",
     },
     "gerente_comercial": {
         "dashboard.view", "vehicles.view", "customers.view", "sales.quote", "sales.reserve", "sales.sell",
@@ -53,6 +55,8 @@ ROLE_PERMISSION_MAP = {
         "campaigns.view", "campaigns.manage", "campaigns.send",
         "reports.view", "leads.view", "leads.manage", "leads.assign", "leads.export", "analytics.view",
         "analytics.export", "help.view",
+        "appointments.view", "appointments.manage", "appointments.contact", "appointments.approve",
+        "appointments.report",
     },
     "jefe_inventario": {
         "dashboard.view", "vehicles.view", "vehicles.manage", "inventory.view", "inventory.manage_stock",
@@ -61,6 +65,7 @@ ROLE_PERMISSION_MAP = {
     "vendedor": {
         "dashboard.view", "vehicles.view", "customers.view", "customers.manage", "sales.quote", "sales.reserve",
         "documents.view", "notifications.view", "notifications.send", "leads.view", "leads.manage", "help.view",
+        "appointments.view", "appointments.manage", "appointments.contact",
     },
     "asesor_postventa": {
         "dashboard.view", "customers.view", "documents.view", "documents.download_private", "notifications.view",
@@ -80,12 +85,14 @@ ROLE_PERMISSION_MAP = {
     "soporte_cliente": {
         "dashboard.view", "customers.view", "documents.view", "notifications.view", "notifications.send",
         "leads.view", "leads.manage", "privacy.view", "privacy.manage", "help.view",
+        "appointments.view", "appointments.manage", "appointments.contact", "appointments.approve",
     },
     "auditor": {
         "dashboard.view", "vehicles.view", "inventory.view", "customers.view", "sales.quote", "invoices.view",
         "documents.view", "notifications.view", "reports.view", "data.export", "audit.view", "audit.export",
         "leads.view", "leads.export", "analytics.view", "analytics.export", "continuity.view", "privacy.view",
         "privacy.export", "security.view", "integrations.view", "quality.view", "help.view",
+        "appointments.view", "appointments.report",
     },
     "cliente": {"portal.access"},
 }

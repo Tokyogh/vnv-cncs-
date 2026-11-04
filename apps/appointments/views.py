@@ -47,6 +47,7 @@ from apps.appointments.services import (
 )
 from apps.audit.services import audit_log
 from apps.branches.models import Branch
+from apps.enterprise.selectors import get_primary_company, get_public_settings
 from apps.portal.views import PortalCustomerRequiredMixin
 from apps.vehicles.models import Vehicle
 
@@ -89,6 +90,10 @@ class PublicAppointmentDiscoveryView(TemplateView):
         next_url = _portal_create_url(self.appointment_context)
         context["login_url"] = f"{reverse('accounts:login')}?{urlencode({'next': next_url})}"
         context["register_url"] = f"{reverse('accounts:client_registration')}?{urlencode({'next': next_url})}"
+        company = get_primary_company()
+        context["registration_enabled"] = bool(
+            company and get_public_settings(company).allow_client_registration
+        )
         context["appointment_context"] = self.appointment_context
         return context
 

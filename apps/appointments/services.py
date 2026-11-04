@@ -373,7 +373,7 @@ def _lock_slot(*, appointment, starts_at, ends_at):
 
 @transaction.atomic
 def confirm_appointment(*, appointment_id: int, actor, use_proposal=False, customer_acceptance=False):
-    appointment = AppointmentRequest.objects.select_for_update().select_related(
+    appointment = AppointmentRequest.objects.select_for_update(of=("self",)).select_related(
         "appointment_type", "branch", "customer", "vehicle", "assigned_staff"
     ).get(pk=appointment_id)
     if customer_acceptance:
@@ -430,7 +430,7 @@ def confirm_appointment(*, appointment_id: int, actor, use_proposal=False, custo
 
 @transaction.atomic
 def propose_reschedule(*, appointment_id: int, actor, starts_at, note=""):
-    appointment = AppointmentRequest.objects.select_for_update().select_related(
+    appointment = AppointmentRequest.objects.select_for_update(of=("self",)).select_related(
         "appointment_type", "branch", "customer", "vehicle"
     ).get(pk=appointment_id)
     _require_staff(actor=actor, permission_code="appointments.manage", branch=appointment.branch)
@@ -520,7 +520,9 @@ def reject_reschedule(*, appointment_id: int, actor, note=""):
 
 @transaction.atomic
 def transition_appointment(*, appointment_id: int, actor, new_status: str, note=""):
-    appointment = AppointmentRequest.objects.select_for_update().select_related("branch", "customer", "vehicle").get(
+    appointment = AppointmentRequest.objects.select_for_update(of=("self",)).select_related(
+        "branch", "customer", "vehicle"
+    ).get(
         pk=appointment_id
     )
     _require_staff(actor=actor, permission_code="appointments.manage", branch=appointment.branch)
@@ -576,7 +578,9 @@ def transition_appointment(*, appointment_id: int, actor, new_status: str, note=
 
 @transaction.atomic
 def cancel_customer_appointment(*, appointment_id: int, actor, reason: str):
-    appointment = AppointmentRequest.objects.select_for_update().select_related("customer", "branch", "vehicle").get(
+    appointment = AppointmentRequest.objects.select_for_update(of=("self",)).select_related(
+        "customer", "branch", "vehicle"
+    ).get(
         pk=appointment_id
     )
     _require_customer_owner(actor=actor, appointment=appointment)
