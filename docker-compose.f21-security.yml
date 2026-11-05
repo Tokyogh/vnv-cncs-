@@ -1,0 +1,19 @@
+# ES: Motor antivirus aislado para evidencia F21; solo publica clamd en loopback.
+# EN: Isolated antivirus engine for F21 evidence; clamd is exposed on loopback only.
+services:
+  clamav_f21:
+    image: clamav/clamav:stable@sha256:6d87c712e3391e13c1ba6e05dfb074d4b1ddb5a6834b23bb9da990d2a4ef042a
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - clamav_f21_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      start_period: 90s
+      retries: 20
+    restart: "no"
+
+volumes:
+  clamav_f21_db:

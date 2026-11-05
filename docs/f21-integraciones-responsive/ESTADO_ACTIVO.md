@@ -59,9 +59,13 @@ Fecha de inicio: 2026-11-04.
   todavía OFF. Exige plantilla aprobada, E.164, endpoint permitido y
   configuración completa; challenge/firma/callbacks se verifican con mocks sin
   red. La revisión primaria de Meta sigue pendiente por HTTP 429.
+- **F21.4 ClamAV:** probado con daemon oficial 1.5.4 y firmas 28173, limitado a
+  loopback. Archivo limpio aceptado y patrón EICAR no dañino detectado; 11
+  regresiones aprobaron. El stack fue apagado ordenadamente. CDR continúa
+  bloqueado y fail-closed por falta de motor homologado.
 
 ## Próxima acción
 
-Verificar ClamAV real aislado. Después, endurecer los límites SRI verificables y
-generar el inventario/matriz responsive exhaustiva. Los gates externos no
-bloquearán los demás bloques ni se presentarán como aprobados.
+Endurecer los límites SRI verificables y generar el inventario/matriz responsive
+exhaustiva. Los gates externos no bloquearán los demás bloques ni se
+presentarán como aprobados.

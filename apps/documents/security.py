@@ -117,6 +117,13 @@ def _clamav_scan(field_file) -> ScanResult:
             engine="clamav",
             signature=_safe_signature(signature),
         )
+    if "INSTREAM size limit exceeded" in response:
+        return ScanResult(
+            status=FileSecurityInspection.StageStatus.ERROR,
+            engine="clamav",
+            error_code="scanner_stream_limit_exceeded",
+            error_detail="El archivo supera el límite configurado en el antivirus.",
+        )
     return ScanResult(
         status=FileSecurityInspection.StageStatus.ERROR,
         engine="clamav",
