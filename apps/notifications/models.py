@@ -8,6 +8,7 @@ Persistent domain models and database constraints for the notifications domain.
 
 from __future__ import annotations
 
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -33,6 +34,29 @@ class NotificationTemplate(TimeStampedModel, SoftDeleteModel):
     template_type = models.CharField(max_length=30, choices=TemplateType.choices, default=TemplateType.GENERAL, db_index=True)
     subject = models.CharField(max_length=180)
     body = models.TextField(help_text="Texto base. Puede contener variables documentadas en la interfaz.")
+    whatsapp_template_name = models.CharField(
+        max_length=512,
+        blank=True,
+        validators=[
+            RegexValidator(
+                regex=r"^[a-z0-9_]+$",
+                message="Use únicamente el nombre aprobado en minúsculas, números y guiones bajos.",
+            )
+        ],
+        help_text="Nombre exacto de la plantilla aprobada por WhatsApp Business; no es el nombre interno.",
+    )
+    whatsapp_language_code = models.CharField(
+        max_length=16,
+        blank=True,
+        default="es",
+        validators=[
+            RegexValidator(
+                regex=r"^[a-z]{2,3}(?:_[A-Z]{2})?$",
+                message="Use un código de idioma como es o es_MX.",
+            )
+        ],
+        help_text="Código de idioma aprobado por el proveedor, por ejemplo es o es_MX.",
+    )
     is_active = models.BooleanField(default=True, db_index=True)
     created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="created_notification_templates")
 

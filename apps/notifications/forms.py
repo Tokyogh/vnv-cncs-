@@ -202,8 +202,24 @@ class NotificationTemplateSearchForm(forms.Form):
 class NotificationTemplateForm(forms.ModelForm):
     class Meta:
         model = NotificationTemplate
-        fields = ["name", "template_type", "subject", "body", "is_active"]
-        labels = {"name": "Nombre interno", "template_type": "Tipo", "subject": "Título sugerido", "body": "Mensaje base", "is_active": "Plantilla activa"}
+        fields = [
+            "name",
+            "template_type",
+            "subject",
+            "body",
+            "whatsapp_template_name",
+            "whatsapp_language_code",
+            "is_active",
+        ]
+        labels = {
+            "name": "Nombre interno",
+            "template_type": "Tipo",
+            "subject": "Título sugerido",
+            "body": "Mensaje base",
+            "whatsapp_template_name": "Plantilla aprobada de WhatsApp",
+            "whatsapp_language_code": "Idioma aprobado de WhatsApp",
+            "is_active": "Plantilla activa",
+        }
         widgets = {"body": forms.Textarea(attrs={"rows": 8, "placeholder": "Texto que podrá reutilizar el equipo comercial o administrativo."})}
 
     def __init__(self, *args, **kwargs):

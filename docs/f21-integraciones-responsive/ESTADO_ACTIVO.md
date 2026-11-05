@@ -55,10 +55,13 @@ Fecha de inicio: 2026-11-04.
   HTML escapado, usa un identificador opaco estable y fue aceptado por Mailpit
   real en localhost. Ocho pruebas aprobaron; no se contactó un proveedor ni un
   destinatario externo.
+- **F21.3 WhatsApp:** contrato Meta implementado detrás del proveedor `meta`,
+  todavía OFF. Exige plantilla aprobada, E.164, endpoint permitido y
+  configuración completa; challenge/firma/callbacks se verifican con mocks sin
+  red. La revisión primaria de Meta sigue pendiente por HTTP 429.
 
 ## Próxima acción
 
-Cerrar el contrato WhatsApp sin red y verificar ClamAV real aislado. Después,
-endurecer los límites SRI verificables y generar el inventario/matriz responsive
-exhaustiva. Los gates externos no bloquearán los demás bloques ni se
-presentarán como aprobados.
+Verificar ClamAV real aislado. Después, endurecer los límites SRI verificables y
+generar el inventario/matriz responsive exhaustiva. Los gates externos no
+bloquearán los demás bloques ni se presentarán como aprobados.

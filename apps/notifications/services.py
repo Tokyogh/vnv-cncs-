@@ -51,7 +51,14 @@ def _message_snapshot(message: NotificationMessage):
 
 
 def _template_snapshot(template: NotificationTemplate):
-    return {"name": template.name, "template_type": template.template_type, "subject": template.subject, "is_active": template.is_active}
+    return {
+        "name": template.name,
+        "template_type": template.template_type,
+        "subject": template.subject,
+        "whatsapp_template_name": template.whatsapp_template_name,
+        "whatsapp_language_code": template.whatsapp_language_code,
+        "is_active": template.is_active,
+    }
 
 
 def _user_display_name(user):
@@ -328,7 +335,9 @@ def apply_delivery_webhook(*, provider: str, event_id: str, provider_message_id:
     """ES: Aplica un callback autenticado una sola vez. EN: Applies an authenticated callback once."""
 
     normalized = {
+        "sent": NotificationDelivery.Status.ACCEPTED,
         "delivered": NotificationDelivery.Status.DELIVERED,
+        "read": NotificationDelivery.Status.DELIVERED,
         "failed": NotificationDelivery.Status.FAILED,
     }.get(status)
     if not normalized:
@@ -349,8 +358,15 @@ def apply_delivery_webhook(*, provider: str, event_id: str, provider_message_id:
     if not created:
         return delivery, False
     now = timezone.now()
+    # ES: Los callbacks pueden llegar desordenados; nunca degradamos una
+    # entrega confirmada a aceptada o fallida. EN: Callbacks can arrive out of
+    # order; a confirmed delivery is never downgraded to accepted or failed.
+    if delivery.status == NotificationDelivery.Status.DELIVERED:
+        normalized = NotificationDelivery.Status.DELIVERED
     delivery.status = normalized
-    if normalized == NotificationDelivery.Status.DELIVERED:
+    if normalized == NotificationDelivery.Status.ACCEPTED:
+        delivery.accepted_at = delivery.accepted_at or now
+    elif normalized == NotificationDelivery.Status.DELIVERED:
         delivery.delivered_at = now
         delivery.last_error_code = ""
         delivery.last_error_detail = ""
