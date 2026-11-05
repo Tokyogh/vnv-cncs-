@@ -30,7 +30,9 @@
 
 <section class="toolbar panel-card compact imports-toolbar">
   <form method="get" class="search-form internal-filter-form imports-filter-form">
-    {{ filter_form.import_type }} {{ filter_form.status }} {{ filter_form.q }}
+    <label class="filter-field"><span class="sr-only">{{ filter_form.import_type.label }}</span>{{ filter_form.import_type }}</label>
+    <label class="filter-field"><span class="sr-only">{{ filter_form.status.label }}</span>{{ filter_form.status }}</label>
+    <label class="filter-field"><span class="sr-only">{{ filter_form.q.label }}</span>{{ filter_form.q }}</label>
     <button class="btn btn-primary">Filtrar</button>
     <a class="btn btn-light" href="{% url 'imports_internal:home' %}">Limpiar</a>
   </form>

@@ -4,8 +4,9 @@ Fecha de consulta y prueba: 2026-11-04.
 
 ## Fuentes
 
-- ficha técnica SRI de comprobantes electrónicos off-line 2.34, actualizada en
-  julio de 2026;
+- [portal oficial de facturación electrónica del SRI](https://www.sri.gob.ec/web/intersri/facturacion-electronica);
+- [ficha técnica SRI de comprobantes electrónicos off-line 2.34](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar/f8d9bb36-5632-4f96-b463-b9265b55338c/FICHA%20TE%CC%81CNICA%20COMPROBANTES%20ELECTRO%CC%81NICOS%20ESQUEMA%20OFFLINE%20Versio%CC%81n%202.34.pdf),
+  actualizada en julio de 2026;
 - paquete oficial `XML y XSD Factura.zip`, con factura 2.1.0;
 - esquema XMLDSIG publicado por W3C, dependencia declarada por el XSD.
 

@@ -168,6 +168,11 @@ class NotificationMessageForm(forms.ModelForm):
             _searchable(self.fields[name].widget, placeholder)
 
     def clean(self):
+        """ES: Valida destinatarios, canales externos y coherencia de sucursal.
+
+        EN: Validates recipients, external channels, and branch consistency.
+        """
+
         cleaned = super().clean()
         users = cleaned.get("recipient_users")
         customers = cleaned.get("recipient_customers")

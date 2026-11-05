@@ -24,6 +24,17 @@ El runner crea un directorio fechado en `private/qa_reports/`. El subdirectorio
 base real, no habilite proveedores externos y no copie credenciales a la
 evidencia.
 
+Incorpore luego los resultados a la matriz, indicando el `execution.json`
+concreto:
+
+```powershell
+python scripts/f21_merge_responsive_results.py `
+  private/qa_reports/<ejecucion>/chromium/responsive-f21/execution.json
+```
+
+Revise el diff: el merge no convierte rutas sin fixture en `PASS` ni publica
+la ruta privada de la evidencia.
+
 ## 3. Interpretar los estados
 
 - `PASS`: la URL exacta respondió 200 y superó las aserciones automáticas.
@@ -35,3 +46,7 @@ evidencia.
 Después de cada ejecución, conserve el resumen, hash SHA-256 del paquete de
 evidencia y defectos reproducibles. Una captura visual nunca demuestra por sí
 sola autorización, persistencia, accesibilidad completa ni corrección del flujo.
+
+Para empaquetar la colección completa, comprima únicamente el subdirectorio
+`responsive-f21`, guarde el ZIP bajo `private/qa_reports/` y calcule su hash con
+`Get-FileHash -Algorithm SHA256`. No añada el ZIP a Git.

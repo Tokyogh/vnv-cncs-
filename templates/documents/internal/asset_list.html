@@ -17,7 +17,9 @@
 </section>
 <section class="toolbar panel-card compact">
   <form method="get" class="search-form internal-filter-form documents-filter-form">
-    {{ search_form.q }} {{ search_form.asset_type }} {{ search_form.visibility }}
+    <label class="filter-field"><span class="sr-only">{{ search_form.q.label }}</span>{{ search_form.q }}</label>
+    <label class="filter-field"><span class="sr-only">{{ search_form.asset_type.label }}</span>{{ search_form.asset_type }}</label>
+    <label class="filter-field"><span class="sr-only">{{ search_form.visibility.label }}</span>{{ search_form.visibility }}</label>
     <button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'documents_internal:assets' %}">Limpiar</a>
   </form>
 </section>

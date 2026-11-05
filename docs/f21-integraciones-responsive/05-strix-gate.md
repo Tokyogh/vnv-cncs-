@@ -11,7 +11,7 @@ coste y parada.
 
 ## Evidencia de factibilidad
 
-- proyecto oficial revisado: `usestrix/strix`;
+- proyecto oficial revisado: [`usestrix/strix`](https://github.com/usestrix/strix);
 - versión observada: `strix-agent` 1.7.0;
 - licencia declarada: Apache-2.0;
 - runtime declarado: Python 3.12+ y Docker;

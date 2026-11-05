@@ -8,7 +8,7 @@
 {% block content %}
 <section class="panel-card toolbar">
   <form method="get" class="search-form help-search-form">
-    {{ form.q }}
+    <label class="filter-field"><span class="sr-only">{{ form.q.label }}</span>{{ form.q }}</label>
     <button class="btn btn-primary" type="submit">Buscar</button>
   </form>
 </section>

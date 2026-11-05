@@ -7,6 +7,9 @@ Fecha de verificación: 2026-11-04.
 Se añadió una composición QA independiente con el contenedor oficial de
 ClamAV fijado por digest:
 
+Referencias primarias: [protocolo clamd](https://docs.clamav.net/manual/Usage/ClamdProtocol.html)
+y [contenedor oficial](https://docs.clamav.net/manual/Installing/Docker.html).
+
 ```text
 clamav/clamav:stable
 sha256:6d87c712e3391e13c1ba6e05dfb074d4b1ddb5a6834b23bb9da990d2a4ef042a

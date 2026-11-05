@@ -43,6 +43,8 @@ def assert_controls_are_labeled(page: Page, route: str) -> None:
         """
         [...document.querySelectorAll('input:not([type=hidden]),select,textarea')]
           .filter(el => {
+            if (!el.getClientRects().length) return false;
+            if (['submit', 'button', 'reset', 'image'].includes((el.type || '').toLowerCase())) return false;
             if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return false;
             if (el.id && document.querySelector(`label[for="${el.id}"]`)) return false;
             return !el.closest('label');

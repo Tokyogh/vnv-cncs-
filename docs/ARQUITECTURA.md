@@ -109,8 +109,9 @@ opcionales con fallback controlado, no requisitos implícitos.
 Los validadores inspeccionan contenido y contenedores antes de persistir. ZIP,
 Office, CSV/XLSX y TAR de continuidad tienen límites configurables de miembros,
 filas, columnas y expansión. F20 añade una cuarentena opt-in, huella de
-integridad, estados de inspección y un adaptador ClamAV limitado a loopback. Sin
-evidencia limpia el archivo no se libera. CDR sigue pendiente; si una política
+integridad, estados de inspección y un adaptador ClamAV limitado a loopback. F21
+verificó ese contrato contra un daemon oficial real en QA aislado, con archivo
+benigno y patrón EICAR de prueba. Sin evidencia limpia el archivo no se libera. CDR sigue pendiente; si una política
 lo exige sin proveedor homologado, la inspección falla cerrada.
 
 ## Comunicaciones externas
@@ -120,14 +121,16 @@ entrega captura canal, proveedor, idempotencia, intentos y estado. El cliente
 puede retirar su preferencia antes de que el worker invoque el adaptador. Los
 callbacks cambian estado únicamente tras verificar HMAC y replay; una
 aceptación local no equivale a entrega final. Correo y WhatsApp están
-deshabilitados por defecto y el adaptador en memoria existe solo en QA.
+deshabilitados por defecto. F21 comprobó SMTP contra Mailpit local y mantiene
+WhatsApp detrás del contrato Meta simulado, sin credenciales ni tráfico real.
 
 ## Base SRI separada
 
 `InvoiceRecord` conserva la factura comercial interna. `SriElectronicDocument`
 modela por separado clave de acceso, secuencial, huella del XML y estado
-tributario. F20 solo genera XML sin firma ni validación XSD. Firma XAdES,
-transporte SOAP, autorización y RIDE no están implementados; producción está
+tributario. F21 añadió validación local, sin red, contra el XSD oficial 2.1.0
+configurable y persiste su evidencia. Firma XAdES, transporte SOAP,
+autorización y RIDE no están implementados; producción está
 bloqueada. Consulte [Configurar SRI](CONFIGURAR-SRI-VINOVA.md).
 
 Detalle: [base de datos](BASE_DATOS.md), [API](API.md) y

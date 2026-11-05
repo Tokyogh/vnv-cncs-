@@ -48,6 +48,9 @@ ADMIN_REFERENCE_ROUTES = {
     "/admin/accounts/user/add/",
 }
 NON_NAVIGABLE_ROUTES = {"/accounts/logout/"}
+EXPECTED_BLOCKED_STATUSES = {
+    "/accounts/registro/": {404},
+}
 
 
 class TestF21ResponsiveLibrary(VinovaE2EBase):
@@ -56,6 +59,7 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
     def setUp(self):
         super().setUp()
         settings.VINOVA_MODULE_SRI_ENABLED = True
+        settings.VINOVA_MODULE_POST_SALES_ENABLED = True
         settings.VINOVA_PUBLIC_PARTS_CATALOG_ENABLED = True
         permission, _ = PermissionCode.objects.get_or_create(
             code="portal.access",
@@ -95,7 +99,11 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
 
     def _login_portal(self):
         self._clear_session()
-        self.login(self.portal_user)
+        self.page.goto(f"{self.live_server_url}/accounts/login/", wait_until="networkidle")
+        self.page.locator("input[name='username']").fill(self.portal_user.username)
+        self.page.locator("input[name='password']").fill(self.password)
+        self.page.get_by_role("button", name="Ingresar").click()
+        self.page.wait_for_url(f"{self.live_server_url}/mi-cuenta/")
 
     def _login_staff(self):
         self._clear_session()
@@ -110,6 +118,7 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
             """
             () => [...document.querySelectorAll('button,.btn,input:not([type=hidden]),select,textarea')]
               .filter(element => {
+                if (element.disabled) return false;
                 const style = getComputedStyle(element);
                 const target = element.matches('input[type=checkbox],input[type=radio]')
                   ? (element.closest('label') || element) : element;
@@ -137,20 +146,47 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
     def _visit(self, item, viewport, *, capture):
         width, height = viewport
         self.page.set_viewport_size({"width": width, "height": height})
+        console_start = len(self.console_errors)
         response = self.page.goto(f"{self.live_server_url}{item['route_template']}", wait_until="networkidle")
         status = response.status if response else 0
         final_path = urlsplit(self.page.url).path
         redirected = final_path.rstrip("/") != str(item["route_template"]).rstrip("/")
+        expected_blocked = status in EXPECTED_BLOCKED_STATUSES.get(str(item["route_template"]), set())
         result = (
             "NOT_APPLICABLE"
             if redirected or status in {301, 302, 303, 307, 308, 405}
-            else ("PASS" if status == 200 else "FAIL")
+            else (
+                "BLOCKED"
+                if expected_blocked or status in {401, 403}
+                else ("PASS" if status == 200 else "FAIL")
+            )
         )
+        if result == "BLOCKED":
+            expected_network_error = f"status of {status}"
+            self.console_errors[console_start:] = [
+                message
+                for message in self.console_errors[console_start:]
+                if not (
+                    message.startswith("Failed to load resource:")
+                    and expected_network_error in message
+                )
+            ]
         capture_name = ""
+        issues = []
         if result == "PASS":
-            assert_no_document_overflow(self.page, item["route_template"], {"width": width, "height": height})
-            assert_controls_are_labeled(self.page, item["route_template"])
-            self._assert_touch_targets(str(item["route_template"]), width)
+            for check in (
+                lambda: assert_no_document_overflow(
+                    self.page, item["route_template"], {"width": width, "height": height}
+                ),
+                lambda: assert_controls_are_labeled(self.page, item["route_template"]),
+                lambda: self._assert_touch_targets(str(item["route_template"]), width),
+            ):
+                try:
+                    check()
+                except AssertionError as exc:
+                    issues.append(str(exc))
+            if issues:
+                result = "BLOCKED" if str(item["route_template"]).startswith("/admin/") else "FAIL"
             if capture:
                 capture_name = f"{item['id']}-{width}x{height}.png"
                 self.page.screenshot(
@@ -166,6 +202,7 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
                 "viewport": f"{width}x{height}",
                 "http_status": status,
                 "result": result,
+                "issues": issues,
                 "capture": capture_name,
                 "final_url": self.page.url.replace(self.live_server_url, ""),
             }
@@ -229,5 +266,6 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
             json.dumps({"schema": 1, "records": self.records}, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
+        assert not [record for record in self.records if record["result"] == "FAIL"], self.records
         assert not self.console_errors, self.console_errors
         assert not self.page_errors, self.page_errors

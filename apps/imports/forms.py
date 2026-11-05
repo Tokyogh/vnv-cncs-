@@ -62,6 +62,6 @@ class ImportBatchCreateForm(forms.ModelForm):
 
 
 class ImportFilterForm(forms.Form):
-    import_type = forms.ChoiceField(required=False, choices=[("", "Todos los tipos")] + list(ImportBatch.ImportType.choices), widget=forms.Select(attrs={"class": "form-control"}))
-    status = forms.ChoiceField(required=False, choices=[("", "Todos los estados")] + list(ImportBatch.Status.choices), widget=forms.Select(attrs={"class": "form-control"}))
-    q = forms.CharField(required=False, widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Buscar archivo, usuario o hash"}))
+    import_type = forms.ChoiceField(label="Tipo de importación", required=False, choices=[("", "Todos los tipos")] + list(ImportBatch.ImportType.choices), widget=forms.Select(attrs={"class": "form-control"}))
+    status = forms.ChoiceField(label="Estado", required=False, choices=[("", "Todos los estados")] + list(ImportBatch.Status.choices), widget=forms.Select(attrs={"class": "form-control"}))
+    q = forms.CharField(label="Buscar", required=False, widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Buscar archivo, usuario o hash"}))

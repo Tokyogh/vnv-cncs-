@@ -11,7 +11,7 @@
 {% endblock %}
 {% block content %}
   <section class="toolbar panel-card compact">
-    <form method="get" class="search-form internal-filter-form notifications-filter-form">{{ search_form.q }}{{ search_form.message_type }}{{ search_form.priority }}{{ search_form.branch }}<button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'notifications_internal:sent' %}">Limpiar</a>
+    <form method="get" class="search-form internal-filter-form notifications-filter-form"><label class="filter-field"><span class="sr-only">{{ search_form.q.label }}</span>{{ search_form.q }}</label><label class="filter-field"><span class="sr-only">{{ search_form.message_type.label }}</span>{{ search_form.message_type }}</label><label class="filter-field"><span class="sr-only">{{ search_form.priority.label }}</span>{{ search_form.priority }}</label><label class="filter-field"><span class="sr-only">{{ search_form.branch.label }}</span>{{ search_form.branch }}</label><button class="btn btn-primary">Filtrar</button><a class="btn btn-light" href="{% url 'notifications_internal:sent' %}">Limpiar</a>
     </form>
   </section>
   <section class="panel-card table-panel">

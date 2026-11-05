@@ -11,11 +11,19 @@
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="message message-error span-2">{{ form.non_field_errors }}</div>{% endif %}
     {% for field in form %}
+      {% if field.name == 'external_channels' %}
+      <fieldset class="form-field span-2 notifications-channel-field">
+        <legend>{{ field.label }}</legend>{{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </fieldset>
+      {% else %}
       <label class="form-field {% if field.name == 'body' or field.name == 'recipient_users' or field.name == 'recipient_customers' or field.name == 'external_channels' %}span-2{% endif %}">
         <span>{{ field.label }}</span>{{ field }}
         {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </label>
+      {% endif %}
     {% endfor %}
     {% if preview_data %}
       <article class="panel-card compact span-2" aria-live="polite">

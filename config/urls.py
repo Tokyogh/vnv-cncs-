@@ -79,6 +79,11 @@ urlpatterns = [
     path("api/v1/docs/", VinovaSpectacularSwaggerView.as_view(url_name="schema-v1"), name="swagger-ui-v1"),
     path("api/v1/", include("apps.api.v1_urls")),
     path("api/", include("apps.api.urls")),
+    path(
+        "favicon.ico",
+        RedirectView.as_view(url=f"{settings.STATIC_URL}favicon.svg", permanent=False),
+        name="favicon",
+    ),
 ]
 
 if settings.DEBUG:

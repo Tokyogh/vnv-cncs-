@@ -88,7 +88,7 @@ en una prueba automatizada.
 
 ## 5. Gates obligatorios antes de producción
 
-| Gate | Estado F20 | Evidencia necesaria |
+| Gate | Estado F21 | Evidencia necesaria |
 |---|---|---|
 | XSD oficial | Verificado local | paquete 2.1.0, dependencia XMLDSIG y pruebas positiva/negativa; falta custodia operativa del paquete |
 | Firma XAdES | No implementada | certificado QA autorizado, gestor de secretos y verificación criptográfica |
@@ -99,7 +99,8 @@ en una prueba automatizada.
 
 Ni el flag global ni la activación de empresa sustituyen estos gates. La
 responsabilidad de autorizar la operación fiscal corresponde al titular y a
-sus asesores tributarios; la evidencia local F20 solo valida la base de código.
+sus asesores tributarios; la evidencia local F21 solo valida generación y XSD
+en QA, no una emisión ni autorización oficial.
 
 ## 6. Desactivación segura
 

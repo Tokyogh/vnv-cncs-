@@ -14617,25 +14617,16 @@
       "url_name": "dashboard:preferences",
       "callback": "apps.dashboard.views.dashboard_preferences",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "dashboard",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0602",
@@ -14799,16 +14790,25 @@
       "url_name": "accounts:logout",
       "callback": "apps.accounts.views.view",
       "template": "registration/logged_out.html",
-      "kind": "post_action",
+      "kind": "html",
       "module": "accounts",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_APPLICABLE",
-      "justification": "Acción sin método GET navegable.",
-      "viewports": []
+      "result": "NOT_EXECUTED",
+      "justification": "Pantalla HTML candidata a captura.",
+      "viewports": [
+        "320x640",
+        "360x800",
+        "375x812",
+        "390x844",
+        "430x932",
+        "768x1024",
+        "1024x768",
+        "1440x900"
+      ]
     },
     {
       "id": "UI-0609",
@@ -15050,25 +15050,16 @@
       "url_name": "accounts:avatar_update",
       "callback": "apps.accounts.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "accounts",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0619",
@@ -15076,25 +15067,16 @@
       "url_name": "accounts:avatar_delete",
       "callback": "apps.accounts.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "accounts",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0620",
@@ -15206,25 +15188,16 @@
       "url_name": "accounts:user_toggle_active",
       "callback": "apps.accounts.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "accounts",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "accounts.manage_users",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0625",
@@ -15232,25 +15205,16 @@
       "url_name": "accounts:user_admin_password",
       "callback": "apps.accounts.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "accounts",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "accounts.manage_users",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0626",
@@ -15258,25 +15222,16 @@
       "url_name": "accounts:user_assign_role",
       "callback": "apps.accounts.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "accounts",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "accounts.assign_roles",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0627",
@@ -15284,25 +15239,16 @@
       "url_name": "accounts:user_remove_role",
       "callback": "apps.accounts.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "accounts",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "accounts.assign_roles",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0628",
@@ -15700,25 +15646,16 @@
       "url_name": "portal:notification_read_all",
       "callback": "apps.portal.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "portal",
       "role": "cliente",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0644",
@@ -15752,25 +15689,16 @@
       "url_name": "portal:notification_archive",
       "callback": "apps.portal.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "portal",
       "role": "cliente",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0646",
@@ -16038,25 +15966,16 @@
       "url_name": "security_center:revoke_session",
       "callback": "apps.security_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "security_center",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0657",
@@ -16090,25 +16009,16 @@
       "url_name": "security_center:staff_access_cancel",
       "callback": "apps.security_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "security_center",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0659",
@@ -16142,25 +16052,16 @@
       "url_name": "security_center:staff_access_approve",
       "callback": "apps.security_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "security_center",
       "role": "staff_segun_permiso",
       "permission": "security.approve_staff_access",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0661",
@@ -16168,25 +16069,16 @@
       "url_name": "security_center:staff_access_reject",
       "callback": "apps.security_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "security_center",
       "role": "staff_segun_permiso",
       "permission": "security.approve_staff_access",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0662",
@@ -16194,25 +16086,16 @@
       "url_name": "security_center:staff_access_revoke",
       "callback": "apps.security_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "security_center",
       "role": "staff_segun_permiso",
       "permission": "security.approve_staff_access",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0663",
@@ -16220,25 +16103,16 @@
       "url_name": "security_center:admin_reset_2fa",
       "callback": "apps.security_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "security_center",
       "role": "staff_segun_permiso",
       "permission": "security.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0664",
@@ -16714,25 +16588,16 @@
       "url_name": "privacy_public:cookie_update",
       "callback": "apps.privacy.views.view",
       "template": "privacy/public/cookie_preferences.html",
-      "kind": "html",
+      "kind": "post_action",
       "module": "privacy",
       "role": "invitado_o_autenticado_segun_vista",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0683",
@@ -16991,25 +16856,16 @@
       "url_name": "vehicles_internal:brand_create",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.manage",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0694",
@@ -17017,25 +16873,16 @@
       "url_name": "vehicles_internal:model_create",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.manage",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0695",
@@ -17095,25 +16942,16 @@
       "url_name": "vehicles_internal:media_upload",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0698",
@@ -17147,25 +16985,16 @@
       "url_name": "vehicles_internal:media_delete",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0700",
@@ -17225,25 +17054,16 @@
       "url_name": "vehicles_internal:highlight_delete",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0703",
@@ -17303,25 +17123,16 @@
       "url_name": "vehicles_internal:specification_delete",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0706",
@@ -17329,25 +17140,16 @@
       "url_name": "vehicles_internal:link_code_generate",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.link_codes",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0707",
@@ -17355,25 +17157,16 @@
       "url_name": "vehicles_internal:link_code_revoke",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.link_codes",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0708",
@@ -17381,25 +17174,16 @@
       "url_name": "vehicles_internal:garage_unlink",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.link_codes",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0709",
@@ -17407,25 +17191,16 @@
       "url_name": "vehicles_internal:garage_transfer",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.link_codes",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0710",
@@ -17433,25 +17208,16 @@
       "url_name": "vehicles_internal:status_action",
       "callback": "apps.vehicles.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "vehicles",
       "role": "staff_segun_permiso",
       "permission": "vehicles.publish",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0711",
@@ -17615,25 +17381,16 @@
       "url_name": "customers_internal:status_action",
       "callback": "apps.customers.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "customers",
       "role": "staff_segun_permiso",
       "permission": "customers.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0718",
@@ -17641,25 +17398,16 @@
       "url_name": "customers_internal:add_note",
       "callback": "apps.customers.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "customers",
       "role": "staff_segun_permiso",
       "permission": "customers.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0719",
@@ -17667,25 +17415,16 @@
       "url_name": "customers_internal:add_interest",
       "callback": "apps.customers.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "customers",
       "role": "staff_segun_permiso",
       "permission": "customers.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0720",
@@ -17693,25 +17432,16 @@
       "url_name": "customers_internal:link_account",
       "callback": "apps.customers.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "customers",
       "role": "staff_segun_permiso",
       "permission": "customers.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0721",
@@ -17719,25 +17449,16 @@
       "url_name": "customers_internal:invite_account",
       "callback": "apps.customers.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "customers",
       "role": "staff_segun_permiso",
       "permission": "customers.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0722",
@@ -17823,25 +17544,16 @@
       "url_name": "inventory_internal:category_create",
       "callback": "apps.inventory.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "inventory",
       "role": "staff_segun_permiso",
       "permission": "inventory.manage_stock",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0726",
@@ -18005,25 +17717,16 @@
       "url_name": "inventory_internal:stock_movement_create",
       "callback": "apps.inventory.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "inventory",
       "role": "staff_segun_permiso",
       "permission": "inventory.manage_stock",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0733",
@@ -18031,25 +17734,16 @@
       "url_name": "inventory_internal:stock_settings",
       "callback": "apps.inventory.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "inventory",
       "role": "staff_segun_permiso",
       "permission": "inventory.manage_stock",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0734",
@@ -18057,25 +17751,16 @@
       "url_name": "inventory_internal:status_action",
       "callback": "apps.inventory.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "inventory",
       "role": "staff_segun_permiso",
       "permission": "inventory.manage_stock",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0735",
@@ -18213,25 +17898,16 @@
       "url_name": "sales_internal:line_create",
       "callback": "apps.sales.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "sales",
       "role": "staff_segun_permiso",
       "permission": "sales.quote",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0741",
@@ -18239,25 +17915,16 @@
       "url_name": "sales_internal:payment_create",
       "callback": "apps.sales.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "sales",
       "role": "staff_segun_permiso",
       "permission": "sales.sell",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0742",
@@ -18265,25 +17932,16 @@
       "url_name": "sales_internal:payment_void",
       "callback": "apps.sales.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "sales",
       "role": "staff_segun_permiso",
       "permission": "sales.sell",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0743",
@@ -18291,25 +17949,16 @@
       "url_name": "sales_internal:action",
       "callback": "apps.sales.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "sales",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0744",
@@ -18499,25 +18148,16 @@
       "url_name": "documents_internal:asset_archive",
       "callback": "apps.documents.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "documents",
       "role": "staff_segun_permiso",
       "permission": "documents.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0752",
@@ -18594,25 +18234,16 @@
       "url_name": "documents_internal:archive",
       "callback": "apps.documents.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "documents",
       "role": "staff_segun_permiso",
       "permission": "documents.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0756",
@@ -18750,25 +18381,16 @@
       "url_name": "invoices_internal:line_create",
       "callback": "apps.invoices.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "invoices",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0762",
@@ -18776,25 +18398,16 @@
       "url_name": "invoices_internal:payment_apply",
       "callback": "apps.invoices.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "invoices",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0763",
@@ -18802,25 +18415,16 @@
       "url_name": "invoices_internal:action",
       "callback": "apps.invoices.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "invoices",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0764",
@@ -18984,25 +18588,16 @@
       "url_name": "notifications_internal:template_archive",
       "callback": "apps.notifications.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "notifications",
       "role": "staff_segun_permiso",
       "permission": "notifications.manage_templates",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0771",
@@ -19088,25 +18683,16 @@
       "url_name": "notifications_internal:campaign_calculate",
       "callback": "apps.notifications.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "notifications",
       "role": "staff_segun_permiso",
       "permission": "campaigns.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0775",
@@ -19140,25 +18726,16 @@
       "url_name": "notifications_internal:campaign_confirm",
       "callback": "apps.notifications.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "notifications",
       "role": "staff_segun_permiso",
       "permission": "campaigns.send",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0777",
@@ -19192,25 +18769,16 @@
       "url_name": "notifications_internal:archive_message",
       "callback": "apps.notifications.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "notifications",
       "role": "staff_segun_permiso",
       "permission": "notifications.send",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0779",
@@ -19218,25 +18786,16 @@
       "url_name": "notifications_internal:archive_inbox",
       "callback": "apps.notifications.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "notifications",
       "role": "staff_segun_permiso",
       "permission": "notifications.view",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0780",
@@ -19486,25 +19045,16 @@
       "url_name": "leads_internal:status",
       "callback": "apps.leads.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "leads",
       "role": "staff_segun_permiso",
       "permission": "leads.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0791",
@@ -19512,25 +19062,16 @@
       "url_name": "leads_internal:activity",
       "callback": "apps.leads.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "leads",
       "role": "staff_segun_permiso",
       "permission": "leads.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0792",
@@ -19538,25 +19079,16 @@
       "url_name": "leads_internal:assign",
       "callback": "apps.leads.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "leads",
       "role": "staff_segun_permiso",
       "permission": "leads.assign",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0793",
@@ -19564,25 +19096,16 @@
       "url_name": "leads_internal:test_drive",
       "callback": "apps.leads.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "leads",
       "role": "staff_segun_permiso",
       "permission": "leads.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0794",
@@ -19590,25 +19113,16 @@
       "url_name": "leads_internal:convert_customer",
       "callback": "apps.leads.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "leads",
       "role": "staff_segun_permiso",
       "permission": "leads.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0795",
@@ -19616,25 +19130,16 @@
       "url_name": "leads_internal:create_quote",
       "callback": "apps.leads.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "leads",
       "role": "staff_segun_permiso",
       "permission": "sales.quote",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0796",
@@ -19806,25 +19311,16 @@
       "url_name": "audit_internal:alert_update",
       "callback": "apps.audit.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "audit",
       "role": "staff_segun_permiso",
       "permission": "audit.view",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0804",
@@ -19936,25 +19432,16 @@
       "url_name": "continuity:backup_create",
       "callback": "apps.continuity.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "continuity",
       "role": "staff_segun_permiso",
       "permission": "continuity.manage",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0809",
@@ -19988,25 +19475,16 @@
       "url_name": "continuity:backup_verify",
       "callback": "apps.continuity.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "continuity",
       "role": "staff_segun_permiso",
       "permission": "continuity.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0811",
@@ -20057,25 +19535,16 @@
       "url_name": "continuity:restore_create",
       "callback": "apps.continuity.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "continuity",
       "role": "staff_segun_permiso",
       "permission": "continuity.restore",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0814",
@@ -20109,25 +19578,16 @@
       "url_name": "continuity:restore_complete",
       "callback": "apps.continuity.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "continuity",
       "role": "staff_segun_permiso",
       "permission": "continuity.restore",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0816",
@@ -20265,25 +19725,16 @@
       "url_name": "privacy:request_status",
       "callback": "apps.privacy.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "privacy",
       "role": "staff_segun_permiso",
       "permission": "privacy.view",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0822",
@@ -20308,25 +19759,16 @@
       "url_name": "privacy:request_anonymize",
       "callback": "apps.privacy.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "privacy",
       "role": "staff_segun_permiso",
       "permission": "privacy.view",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0824",
@@ -20559,25 +20001,16 @@
       "url_name": "imports_internal:revalidate",
       "callback": "apps.imports.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "imports",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0834",
@@ -20585,25 +20018,16 @@
       "url_name": "imports_internal:confirm",
       "callback": "apps.imports.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "imports",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0835",
@@ -21242,25 +20666,16 @@
       "url_name": "help_center:toggle_item",
       "callback": "apps.help_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "help_center",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0862",
@@ -21268,25 +20683,16 @@
       "url_name": "help_center:training_mode",
       "callback": "apps.help_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "help_center",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0863",
@@ -21398,25 +20804,16 @@
       "url_name": "help_center:manage_restore",
       "callback": "apps.help_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "help_center",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0868",
@@ -21450,25 +20847,16 @@
       "url_name": "help_center:manage_publication",
       "callback": "apps.help_center.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "help_center",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0870",
@@ -21502,25 +20890,16 @@
       "url_name": "quality:run_create",
       "callback": "apps.quality.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "quality",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": false,
       "state": "normal",
-      "result": "NOT_EXECUTED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0872",
@@ -21658,25 +21037,16 @@
       "url_name": "post_sales:status",
       "callback": "apps.post_sales.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "post_sales",
       "role": "staff_segun_permiso",
       "permission": "post_sales.manage",
       "feature_flag": "post_sales",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0878",
@@ -21684,25 +21054,16 @@
       "url_name": "post_sales:line_create",
       "callback": "apps.post_sales.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "post_sales",
       "role": "staff_segun_permiso",
       "permission": "post_sales.manage",
       "feature_flag": "post_sales",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0879",
@@ -21710,25 +21071,16 @@
       "url_name": "post_sales:operational_update",
       "callback": "apps.post_sales.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "post_sales",
       "role": "staff_segun_permiso",
       "permission": "post_sales.manage",
       "feature_flag": "post_sales",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0880",
@@ -21944,25 +21296,16 @@
       "url_name": "appointments_internal:contact",
       "callback": "apps.appointments.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "appointments",
       "role": "staff_segun_permiso",
       "permission": "appointments.contact",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0889",
@@ -21970,25 +21313,16 @@
       "url_name": "appointments_internal:confirm",
       "callback": "apps.appointments.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "appointments",
       "role": "staff_segun_permiso",
       "permission": "appointments.approve",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0890",
@@ -21996,25 +21330,16 @@
       "url_name": "appointments_internal:status",
       "callback": "apps.appointments.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "appointments",
       "role": "staff_segun_permiso",
       "permission": "appointments.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0891",
@@ -22022,25 +21347,16 @@
       "url_name": "appointments_internal:reschedule",
       "callback": "apps.appointments.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "appointments",
       "role": "staff_segun_permiso",
       "permission": "appointments.manage",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0892",
@@ -22100,25 +21416,16 @@
       "url_name": "approvals:policy_quorum",
       "callback": "apps.approvals.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "approvals",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0895",
@@ -22152,25 +21459,16 @@
       "url_name": "approvals:decide",
       "callback": "apps.approvals.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "approvals",
       "role": "staff_segun_permiso",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0897",
@@ -22256,25 +21554,16 @@
       "url_name": "appointments_portal:cancel",
       "callback": "apps.appointments.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "appointments",
       "role": "cliente",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0901",
@@ -22282,25 +21571,16 @@
       "url_name": "appointments_portal:accept_proposal",
       "callback": "apps.appointments.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "appointments",
       "role": "cliente",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0902",
@@ -22308,25 +21588,16 @@
       "url_name": "appointments_portal:reject_proposal",
       "callback": "apps.appointments.views.view",
       "template": "",
-      "kind": "html",
+      "kind": "post_action",
       "module": "appointments",
       "role": "cliente",
       "permission": "",
       "feature_flag": "",
       "dynamic_parameters": true,
       "state": "normal",
-      "result": "BLOCKED",
-      "justification": "Pantalla HTML candidata a captura.",
-      "viewports": [
-        "320x640",
-        "360x800",
-        "375x812",
-        "390x844",
-        "430x932",
-        "768x1024",
-        "1024x768",
-        "1440x900"
-      ]
+      "result": "NOT_APPLICABLE",
+      "justification": "Acción sin método GET navegable.",
+      "viewports": []
     },
     {
       "id": "UI-0903",
@@ -31532,6 +30803,23 @@
       "state": "normal",
       "result": "NOT_APPLICABLE",
       "justification": "Endpoint JSON/API; no es una pantalla HTML.",
+      "viewports": []
+    },
+    {
+      "id": "UI-1444",
+      "route_template": "/favicon.ico",
+      "url_name": "favicon",
+      "callback": "django.views.generic.base.view",
+      "template": "",
+      "kind": "redirect",
+      "module": "django",
+      "role": "invitado_o_autenticado_segun_vista",
+      "permission": "",
+      "feature_flag": "",
+      "dynamic_parameters": false,
+      "state": "normal",
+      "result": "NOT_APPLICABLE",
+      "justification": "Redirección técnica sin pantalla propia.",
       "viewports": []
     }
   ]

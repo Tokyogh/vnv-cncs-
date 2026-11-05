@@ -18,7 +18,8 @@
 </section>
 <section class="toolbar panel-card compact">
   <form method="get" class="search-form internal-filter-form notifications-filter-form">
-    {{ search_form.q }}{{ search_form.status }}
+    <label class="filter-field"><span class="sr-only">{{ search_form.q.label }}</span>{{ search_form.q }}</label>
+    <label class="filter-field"><span class="sr-only">{{ search_form.status.label }}</span>{{ search_form.status }}</label>
     <button class="btn btn-primary">Filtrar</button>
     <a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Limpiar</a>
   </form>

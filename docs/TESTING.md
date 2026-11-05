@@ -51,6 +51,19 @@ El escenario `maps` genera las 15 capturas controladas de
 Usa exclusivamente la base temporal E2E. Las leyendas se inyectan para la
 captura y no alteran la interfaz persistida.
 
+El escenario `f21` genera la biblioteca responsive contra Chromium y escribe
+capturas más `execution.json` en evidencia privada:
+
+```powershell
+.\scripts\qa-e2e.cmd f21
+python scripts/f21_merge_responsive_results.py `
+  private/qa_reports/<ejecucion>/chromium/responsive-f21/execution.json
+```
+
+La matriz distingue `PASS`, `FAIL`, `BLOCKED`, `NOT_APPLICABLE` y
+`NOT_EXECUTED`. Las rutas dinámicas sin fixture no se cuentan como aprobadas y
+el paquete completo de PNG no se incorpora a Git.
+
 Las regresiones focales de seguridad cubren DNS/SSRF, 2FA, cookies/sesiones,
 consentimiento, acceso Staff habitual/denegado/aprobado, límites de archivos,
 RBAC, ownership y módulos OFF. Las pruebas de PostgreSQL y Chromium deben
@@ -59,4 +72,4 @@ ejecutarse en sus perfiles reales; no se cuentan como aprobadas por pasar SQLite
 Un gate solo se aprueba si se ejecutó sobre el commit candidato. Los skips se
 clasifican; staging, TLS, proveedores y revisión humana son gates separados.
 
-Resultados actuales: [checkpoint de auditoría](auditoria-integral/ESTADO_ACTIVO.md).
+Resultados actuales: [informe F21](f21-integraciones-responsive/INFORME_FINAL.md).

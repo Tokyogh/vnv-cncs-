@@ -2,7 +2,7 @@
 
 Este es el índice canónico. `integracion-lite-pro/` y `vinova-redesign/`
 conservan evidencia histórica; el checkpoint de trabajo actual está en
-`f20/ESTADO_ACTIVO.md`.
+`f21-integraciones-responsive/ESTADO_ACTIVO.md`.
 
 ## Producto y estado
 
@@ -62,6 +62,18 @@ conservan evidencia histórica; el checkpoint de trabajo actual está en
 - [Citas y correo QA](f20/09-citas-correo-qa.md)
 - [Mapa funcional F20](mapas-funcionales/06-f20-consolidacion.md)
 
+### Integraciones y responsive F21
+
+- [Checkpoint F21](f21-integraciones-responsive/ESTADO_ACTIVO.md)
+- [Informe final F21](f21-integraciones-responsive/INFORME_FINAL.md)
+- [SMTP QA](f21-integraciones-responsive/01-correo-smtp-qa.md)
+- [WhatsApp Business](f21-integraciones-responsive/02-whatsapp-business.md)
+- [Antivirus y CDR](f21-integraciones-responsive/03-antivirus-cdr.md)
+- [SRI/XSD oficial](f21-integraciones-responsive/04-sri-xsd-oficial.md)
+- [Gate Strix](f21-integraciones-responsive/05-strix-gate.md)
+- [Biblioteca responsive](capturas-responsive/README.md)
+- [Mapa funcional F21](mapas-funcionales/07-f21-integraciones-responsive.md)
+
 ## Desarrollo, APIs y calidad
 
 - [Instalación](INSTALACION.md)
@@ -105,6 +117,10 @@ conservan evidencia histórica; el checkpoint de trabajo actual está en
 
 ## Evidencia vigente
 
+- [Checkpoint F21](f21-integraciones-responsive/ESTADO_ACTIVO.md)
+- [Informe final F21](f21-integraciones-responsive/INFORME_FINAL.md)
+- [Biblioteca responsive F21](capturas-responsive/README.md)
+- [Mapa funcional F21](mapas-funcionales/07-f21-integraciones-responsive.md)
 - [Checkpoint F20](f20/ESTADO_ACTIVO.md)
 - [Informe final F20](f20/INFORME_FINAL.md)
 - [Mapa funcional F20](mapas-funcionales/06-f20-consolidacion.md)

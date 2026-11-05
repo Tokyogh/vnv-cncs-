@@ -7,6 +7,7 @@ EN: Generates VINOVA's reproducible HTTP surface inventory.
 from __future__ import annotations
 
 import csv
+import inspect
 import json
 import os
 import sys
@@ -70,8 +71,13 @@ def _kind(route: str, callback, view_class) -> tuple[str, str]:
         return "redirect", "Redirección técnica sin pantalla propia."
     if any(token in lowered or token in name for token in ("download", "export", "schema")):
         return "binary_or_schema", "Descarga, exportación o esquema; no produce pantalla HTML estable."
-    methods = set(getattr(view_class, "http_method_names", []) if view_class else [])
-    if view_class and "get" not in methods:
+    try:
+        callback_source = inspect.getsource(callback)
+    except (OSError, TypeError):
+        callback_source = ""
+    if "@require_POST" in callback_source or '@require_http_methods(["POST"])' in callback_source:
+        return "post_action", "Acción sin método GET navegable."
+    if view_class and not callable(getattr(view_class, "get", None)):
         return "post_action", "Acción sin método GET navegable."
     return "html", "Pantalla HTML candidata a captura."
 

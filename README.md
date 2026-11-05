@@ -7,7 +7,7 @@ interna, documentos, analítica, privacidad, auditoría e integraciones sobre un
 arquitectura Django modular.
 
 > **Estado:** candidato apto para beta controlada según la evidencia local F16
-> a F20. No está declarado `PRODUCTION READY`; staging, TLS, proveedores,
+> a F21. No está declarado `PRODUCTION READY`; staging, TLS, proveedores,
 > restauración real, revisión jurídica y beta humana siguen siendo gates
 > externos.
 
@@ -41,7 +41,7 @@ Inventario del runtime de la rama activa al 4 de noviembre de 2026:
 |---|---:|
 | Apps de producto | 29 |
 | Modelos propios cargados por Django | 101 |
-| Patrones URL resueltos | 1.442 |
+| Patrones URL resueltos | 1.444 |
 | Roles canónicos | 13 |
 | Permisos sembrados | 75 |
 | Migraciones numeradas | 72 |
@@ -63,10 +63,10 @@ certificación externa.
 | CRM | Captación limitada, pipeline, asignación, actividades, test drive, conversión y exportación | Formularios públicos mantienen rate limiting y validación backend |
 | Agendamiento | Descubrimiento público, continuidad tras autenticación, disponibilidad, solicitud, contacto humano, confirmación y reprogramación | Solicitar no reserva capacidad; la confirmación Staff la revalida transaccionalmente |
 | Ventas | Cotizaciones, reservas, ventas, líneas, pagos, estados, anulaciones y aprobaciones | Las reglas financieras ambiguas requieren decisión empresarial |
-| Facturación y base SRI | Comprobantes internos; SRI opcional con secuencia transaccional, clave y XML local separado | No firma, valida XSD, transmite, autoriza ni genera RIDE; producción bloqueada |
+| Facturación y base SRI | Comprobantes internos; SRI opcional con secuencia transaccional, clave, XML local y validación contra XSD oficial configurable | No firma XAdES, transmite, autoriza ni genera RIDE; producción bloqueada |
 | Postventa | Órdenes, líneas, estados e historial | Módulo opcional, `OFF` por defecto |
-| Documentos | Biblioteca, documentos privados, cuarentena opt-in, integridad, ClamAV loopback opcional y descargas auditadas | Daemon ClamAV y CDR externo no se verificaron; CDR requerido falla cerrado |
-| Notificaciones | Bandeja, plantillas, preferencias, campañas y entregas externas idempotentes con callbacks HMAC | Proveedores deshabilitados por defecto; correo solo probado en memoria QA y WhatsApp real pendiente |
+| Documentos | Biblioteca, documentos privados, cuarentena opt-in, integridad, ClamAV loopback opcional y descargas auditadas | ClamAV real fue validado en QA aislado; CDR homologado sigue ausente y falla cerrado cuando se exige |
+| Notificaciones | Bandeja, plantillas, preferencias, campañas y entregas externas idempotentes con callbacks HMAC | SMTP local fue aceptado por Mailpit; WhatsApp conserva contrato y simulador, sin proveedor real |
 | Onboarding y finanzas | Checklist calculado por sucursal y simulador francés en `Decimal` enlazado al CRM | La simulación no persiste ni representa aprobación o una oferta contractual |
 | Inteligencia de inventario | Antigüedad, baja rotación y margen potencial de repuestos desde datos registrados | No inventa coste vehicular ni consulta precios de mercado |
 | Importaciones | CSV/XLSX, plantillas, prevalidación, revalidación y confirmación | No autoriza importaciones históricas de LITE |
@@ -348,6 +348,7 @@ Perfiles empresariales:
 | F17 focal | 2.079 pruebas de seguridad/RBAC/ownership aprobadas | Una omisión negativa intencional |
 | F19, 3-nov-2026 | 2.743 pruebas Python locales; 25 de citas/aprobaciones PostgreSQL; 2 E2E PostgreSQL/Chromium | Agendamiento, contacto verificable, doble autorización y responsive |
 | F20, 4-nov-2026 | 2.791 pruebas PostgreSQL y 37 E2E Chromium aprobadas; perfil `full` 9/9 | Comunicaciones QA, archivos, onboarding, finanzas, inventario, base SRI y responsive |
+| F21, 5-nov-2026 | 2.801 pruebas PostgreSQL y 38 E2E Chromium aprobadas; perfil `full` 9/9 | SMTP local, WhatsApp contractual, ClamAV real, XSD SRI y biblioteca responsive; gates externos pendientes |
 | Beta manual | 248 casos preparados | Pendientes de ejecución humana |
 | Beta manual F19 | 19 casos preparados | Pendientes de ejecución humana |
 
@@ -358,6 +359,8 @@ en cada informe; no sustituyen una nueva ejecución sobre otro commit.
 - [Informe F19](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f19-agendamiento-seguridad/INFORME_FINAL.md)
 - [Estado F20](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f20/ESTADO_ACTIVO.md)
 - [Informe final F20](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f20/INFORME_FINAL.md)
+- [Informe final F21](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f21-integraciones-responsive/INFORME_FINAL.md)
+- [Biblioteca responsive F21](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/capturas-responsive/README.md)
 - [Configurar la base SRI](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/CONFIGURAR-SRI-VINOVA.md)
 - [Testing](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/TESTING.md)
 - [Mapas funcionales](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/mapas-funcionales)
@@ -389,14 +392,15 @@ No use `docker compose down -v` durante una actualización normal.
 ## Límites y pendientes
 
 - No es SaaS ni multi-tenant.
-- La base SRI F20 es opcional y cerrada: genera XML local sin firma ni validar;
-  no equivale a emisión, autorización o certificación tributaria.
+- La base SRI es opcional y cerrada: puede validar XML local contra un XSD
+  oficial configurado, pero no firma ni transmite; no equivale a emisión,
+  autorización o certificación tributaria.
 - No incluye recordatorios automáticos de mantenimiento.
 - No autoriza migraciones históricas desde LITE.
 - No crea datos demostrativos persistentes automáticamente.
 - Postventa está deshabilitada por defecto.
-- Un daemon ClamAV real, CDR homologado, egreso de red, vault/HSM y auditoría
-  externa inmutable siguen como gates de infraestructura.
+- El daemon ClamAV fue probado en QA aislado; CDR homologado, egreso de red,
+  vault/HSM y auditoría externa inmutable siguen como gates de infraestructura.
 - Staging, DNS/TLS, proveedores reales, restore, capacidad, revisión legal,
   revisión visual y beta humana siguen pendientes.
 

@@ -29,7 +29,7 @@
     <p>Busca una tarea, un módulo o una palabra clave. Solo verás contenido autorizado para tu rol.</p>
   </div>
   <form action="{% url 'help_center:search' %}" method="get" class="search-form help-search-form">
-    {{ search_form.q }}
+    <label class="filter-field"><span class="sr-only">{{ search_form.q.label }}</span>{{ search_form.q }}</label>
     <button class="btn btn-primary" type="submit">Buscar ayuda</button>
   </form>
 </section>

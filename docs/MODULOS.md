@@ -23,8 +23,9 @@ QA usa infraestructura y base aisladas; nunca debe apuntar a la base empresarial
 
 `VINOVA_MODULE_SRI_ENABLED=False` por defecto. OFF cierra navegación, vistas y
 API. ON requiere además activación explícita por empresa y `sri.manage` global.
-F20 reserva secuencias y genera XML local sin firma ni validación XSD; no firma,
-transmite, autoriza ni produce RIDE. Producción permanece bloqueada. Consulte
+F20 reserva secuencias y genera XML local; F21 permite validarlo sin red contra
+el XSD oficial configurado. No firma XAdES, transmite, autoriza ni produce RIDE.
+Producción permanece bloqueada. Consulte
 [Configurar SRI](CONFIGURAR-SRI-VINOVA.md).
 
 ## Catálogo público de repuestos
@@ -36,6 +37,8 @@ La proyección no expone costes, cantidades exactas ni movimientos internos.
 
 Correo y WhatsApp se entregan con sus proveedores en `disabled` por defecto.
 El proveedor `memory` solo se admite bajo configuración de QA explícita. Una
-aceptación del proveedor no equivale a entrega confirmada.
+aceptación del proveedor no equivale a entrega confirmada. SMTP fue verificado
+solo contra Mailpit local; Meta WhatsApp conserva pruebas contractuales sin
+credenciales, tráfico ni costes reales.
 
 Todo cambio de flags debe probarse primero en staging y acompañarse de `docker compose exec web python manage.py check`.

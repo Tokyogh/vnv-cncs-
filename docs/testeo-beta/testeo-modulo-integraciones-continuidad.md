@@ -36,6 +36,10 @@ Validar clientes API, permisos API, idempotencia, webhooks, BI, backups y transf
 | IC-016 | Cambio de destino DNS | Laboratorio con hostname controlado que el responsable técnico pueda hacer resolver a una IP segura y luego a una privada. | 1. Validar el endpoint cuando resuelve al receptor QA. 2. Cambiar la resolución antes del envío. 3. Ejecutar una entrega de prueba. 4. Revisar estado y log redactado. | VINOVA no conecta a la IP nueva no permitida, no sigue redirecciones y registra un fallo controlado sin mostrar secretos. |  | pendiente |  |  |
 | IC-017 | Límites y espacio de restore | Backup/transfer sintético y destino aislado con límites QA reducidos. | 1. Verificar paquete válido. 2. Probar copia con demasiados miembros o expansión. 3. Preparar restore hacia destino sin espacio suficiente. 4. Confirmar que el destino activo no cambió. | Los tres rechazos ocurren antes de extraer o reemplazar datos; archivo/ruta activa permanece intacta. |  | pendiente |  |  |
 | IC-018 | Antivirus o cuarentena | Revisar con Operaciones si existe un motor desplegado para el candidato. | 1. Registrar proveedor, versión y flujo de cuarentena sin subir malware real. 2. Probar un archivo benigno autorizado. 3. Si no existe el control, marcar el caso `bloqueado`. 4. Adjuntar solo evidencia no sensible. | Solo se aprueba con cuarentena, resultado seguro y bloqueo previo de descarga demostrados; ausencia de motor nunca se marca aprobada. |  | pendiente |  |  |
+| IC-019 | SMTP QA | Mailpit u otro servidor QA controlado, direcciones sintéticas `.invalid` y proveedor externo deshabilitado. | 1. Enviar una notificación transaccional sintética. 2. Confirmar texto, HTML, UTF-8 y enlace en el receptor QA. 3. Contrastar estado y auditoría. 4. Verificar que no se marque entrega final. | SMTP acepta el mensaje y el historial lo registra; no se contacta un destinatario real ni se confunde aceptación con entrega. |  | pendiente |  |  |
+| IC-020 | WhatsApp contractual | Adaptador OFF, sin credenciales reales y simulador local. | 1. Probar plantilla permitida y número E.164 sintético. 2. Repetir con plantilla, firma y callback inválidos. 3. Reenviar callback para comprobar replay. 4. Revisar estados. | Solo el contrato válido progresa; firma/replay inválidos se rechazan y no existe tráfico ni coste real. |  | pendiente |  |  |
+| IC-021 | SRI/XSD local | Módulo y empresa habilitados solo en QA, XML sintético y XSD oficial custodiado fuera de Git. | 1. Generar XML. 2. Validarlo contra XSD. 3. Alterar un dato obligatorio y repetir. 4. Revisar estados y auditoría. | El válido alcanza `XSD_VALIDATED`; el inválido se rechaza y ninguno se presenta como firmado, recibido o autorizado. |  | pendiente |  |  |
+| IC-022 | CDR ausente | Política QA que exija CDR sin motor configurado. | 1. Cargar un archivo sintético permitido. 2. Ejecutar inspección. 3. Intentar acceso anticipado. 4. Revisar retención y auditoría. | La inspección falla cerrada, el archivo permanece en cuarentena y ninguna descarga queda disponible. |  | pendiente |  |  |
 
 ## Checklist
 
@@ -57,6 +61,10 @@ Validar clientes API, permisos API, idempotencia, webhooks, BI, backups y transf
 - [ ] `IC-016` ejecutado.
 - [ ] `IC-017` ejecutado.
 - [ ] `IC-018` ejecutado.
+- [ ] `IC-019` ejecutado.
+- [ ] `IC-020` ejecutado.
+- [ ] `IC-021` ejecutado.
+- [ ] `IC-022` ejecutado.
 - [ ] Validaciones de servidor comprobadas, no sólo controles visuales.
 - [ ] Aislamiento de datos propios y de otra persona o sucursal comprobado también por URL directa.
 - [ ] Responsive revisado en la pantalla principal.

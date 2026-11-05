@@ -4,7 +4,7 @@ Fecha de inicio: 2026-11-04.
 
 ## Fase
 
-- **F21.0 — inventario y gates:** en curso.
+- **F21 — integraciones, inventario y responsive:** cierre técnico local completado.
 - **Rama autorizada:** `integration/lite-pro`.
 - **HEAD inicial:** `4042bcf5b03724c5a19d3eed28332338b63e6452`.
 - **Exclusiones:** `web_carros/`, repositorio comercial, instalador F18,
@@ -31,7 +31,7 @@ Fecha de inicio: 2026-11-04.
 | Meta WhatsApp Business | credenciales ausentes | contrato y mocks; ningún envío real |
 | certificado/clave SRI QA | ausentes | no firmar ni transmitir |
 | Strix/LLM | ejecutable y credencial ausentes | evaluación reproducible; no ejecutar ataque |
-| daemon ClamAV | adaptador presente, runtime por verificar | probar solo con firma EICAR de prueba si hay entorno aislado |
+| daemon ClamAV | adaptador y runtime verificados en QA aislado | repetir en infraestructura candidata antes de producción |
 | CDR homologado | ausente | mantener bloqueo fail-closed |
 
 ## Referencias oficiales contrastadas
@@ -68,13 +68,24 @@ Fecha de inicio: 2026-11-04.
 - **F21.5 Strix:** reevaluado en versión 1.7.0. No se ejecutó: faltan binario,
   modelo/credencial LLM, aprobación de proveedor/transferencia y presupuesto.
   Se documentó el alcance aislado y el procedimiento de parada requerido.
-- **F21.6 inventario responsive:** 1.443 patrones URL clasificados; 778 son
-  candidatos HTML. La matriz contiene 6.889 filas para ocho viewports exactos,
-  distingue 430 rutas dinámicas bloqueadas y excluye justificadamente API,
+- **F21.6 inventario responsive:** 1.444 patrones URL clasificados; 697 son
+  candidatos HTML. La matriz contiene 6.323 filas para ocho viewports exactos,
+  distingue 361 rutas dinámicas bloqueadas y excluye justificadamente API,
   webhooks, health checks, descargas, redirecciones y acciones sin GET.
+- **F21.7/F21.8 Chromium:** 386 combinaciones ejecutadas sobre 145 rutas, con
+  357 `PASS`, 22 `NOT_APPLICABLE`, 7 `BLOCKED`, 0 `FAIL` y 360 capturas reales.
+  Se corrigieron filtros sin etiqueta, el grupo táctil de canales externos,
+  la etiqueta de cookies y el favicon. Los bloqueos restantes están documentados.
+- **Evidencia responsive:** paquete privado de 62.688.309 bytes, SHA-256
+  `0BC932EB794BC37CA9C623A2037C1520238C1D2124E263BC378E0AB52EDE68BE`.
+- **Perfil integral final:** 9/9 controles, 2.801 pruebas PostgreSQL aprobadas,
+  42 omitidas, 2 advertencias esperadas y 38 E2E Chromium aprobadas. La primera
+  corrida detectó una expectativa obsoleta de 14 escenarios; se actualizó a 15
+  y la repetición integral quedó verde.
+- **Evidencia integral:** paquete privado de 461.656.560 bytes, SHA-256
+  `282F074B87AEE29E2E00DF66A6C90E97909F78B47B6841D9F440EDF89202EAF9`.
 
 ## Próxima acción
 
-Ejecutar la biblioteca responsive F21 en Chromium QA, conservar evidencia
-privada y cerrar los gates de regresión. Los gates externos no se presentarán
-como aprobados.
+Crear el commit final y publicar exclusivamente la rama autorizada. Los gates
+externos permanecen pendientes y no se presentan como aprobados.

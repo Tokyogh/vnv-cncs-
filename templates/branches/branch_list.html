@@ -8,8 +8,8 @@
 {% block content %}
 <section class="toolbar panel-card compact">
   <form method="get" class="search-form">
-    {{ search_form.q }}
-    {{ search_form.branch_type }}
+    <label class="filter-field"><span class="sr-only">{{ search_form.q.label }}</span>{{ search_form.q }}</label>
+    <label class="filter-field"><span class="sr-only">{{ search_form.branch_type.label }}</span>{{ search_form.branch_type }}</label>
     <button class="btn btn-primary">Filtrar</button>
   </form>
 </section>

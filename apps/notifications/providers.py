@@ -149,6 +149,11 @@ class MetaWhatsAppProvider(BaseProvider):
     code = "meta_whatsapp"
 
     def send(self, *, delivery: NotificationDelivery, destination: str) -> ProviderResult:
+        """ES: Valida y transmite una plantilla aprobada sin exponer secretos.
+
+        EN: Validates and sends an approved template without exposing secrets.
+        """
+
         message = delivery.recipient.notification
         template = message.template
         required = {
