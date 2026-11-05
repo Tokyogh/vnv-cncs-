@@ -63,9 +63,13 @@ Fecha de inicio: 2026-11-04.
   loopback. Archivo limpio aceptado y patrón EICAR no dañino detectado; 11
   regresiones aprobaron. El stack fue apagado ordenadamente. CDR continúa
   bloqueado y fail-closed por falta de motor homologado.
+- **F21.1 SRI/XSD:** paquete oficial de factura 2.1.0 y ficha 2.34 descargados a
+  evidencia privada con hashes. El XML sintético de VINOVA validó contra el XSD
+  oficial; 12 pruebas aprobaron. Firma XAdES, SOAP, SRI QA, RIDE y producción
+  siguen bloqueados y no se presentan como implementados.
 
 ## Próxima acción
 
-Endurecer los límites SRI verificables y generar el inventario/matriz responsive
-exhaustiva. Los gates externos no bloquearán los demás bloques ni se
-presentarán como aprobados.
+Documentar el gate Strix y generar el inventario/matriz responsive exhaustiva.
+Los gates externos no bloquearán los demás bloques ni se presentarán como
+aprobados.

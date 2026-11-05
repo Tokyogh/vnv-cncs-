@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import hashlib
 from decimal import Decimal
+from pathlib import Path
 from xml.etree import ElementTree
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from lxml import etree
 
 from apps.audit.services import audit_log
 from apps.common.modules import is_module_enabled
@@ -188,6 +190,43 @@ def _money(value) -> str:
     return str(Decimal(value or 0).quantize(Decimal("0.01")))
 
 
+_VAT_PERCENTAGE_CODES = {
+    Decimal("0.00"): "0",
+    Decimal("5.00"): "5",
+    Decimal("8.00"): "8",
+    Decimal("12.00"): "2",
+    Decimal("13.00"): "10",
+    Decimal("14.00"): "3",
+    Decimal("15.00"): "4",
+}
+
+
+def _vat_percentage_code(rate) -> str:
+    normalized = Decimal(rate or 0).quantize(Decimal("0.01"))
+    try:
+        return _VAT_PERCENTAGE_CODES[normalized]
+    except KeyError as exc:
+        raise ValidationError(f"La tarifa IVA {normalized}% no está mapeada en la ficha SRI vigente.") from exc
+
+
+def _append_tax(parent, *, rate, base, value, total=False) -> None:
+    element = ElementTree.SubElement(parent, "totalImpuesto" if total else "impuesto")
+    fields = [
+        ("codigo", "2"),
+        ("codigoPorcentaje", _vat_percentage_code(rate)),
+    ]
+    if not total:
+        fields.append(("tarifa", _money(rate)))
+    fields.extend(
+        [
+            ("baseImponible", _money(base)),
+            ("valor", _money(value)),
+        ]
+    )
+    for tag, field_value in fields:
+        ElementTree.SubElement(element, tag).text = field_value
+
+
 def build_unsigned_invoice_xml(*, document: SriElectronicDocument) -> bytes:
     """ES: Genera XML sin firma; no implica validación XSD ni aceptación del SRI.
 
@@ -229,11 +268,35 @@ def build_unsigned_invoice_xml(*, document: SriElectronicDocument) -> bytes:
         ("identificacionComprador", customer_document),
         ("totalSinImpuestos", _money(invoice.subtotal - invoice.discount_total)),
         ("totalDescuento", _money(invoice.discount_total)),
+    ]
+    for tag, value in invoice_values:
+        ElementTree.SubElement(invoice_info, tag).text = str(value)
+    tax_totals: dict[Decimal, dict[str, Decimal]] = {}
+    for line in invoice.lines.all().order_by("pk"):
+        rate = Decimal(line.tax_rate or 0).quantize(Decimal("0.01"))
+        _vat_percentage_code(rate)
+        base = (Decimal(line.line_subtotal or 0) - Decimal(line.discount_amount or 0)).quantize(Decimal("0.01"))
+        tax = Decimal(line.line_tax or 0).quantize(Decimal("0.01"))
+        expected_tax = (base * rate / Decimal("100")).quantize(Decimal("0.01"))
+        if base < 0 or tax != expected_tax:
+            raise ValidationError("Los impuestos de la línea no coinciden con su base y tarifa registradas.")
+        bucket = tax_totals.setdefault(rate, {"base": Decimal("0.00"), "value": Decimal("0.00")})
+        bucket["base"] += base
+        bucket["value"] += tax
+    if not tax_totals:
+        raise ValidationError("La factura requiere al menos una línea tributaria.")
+    if sum((item["value"] for item in tax_totals.values()), Decimal("0.00")) != Decimal(
+        invoice.tax_total or 0
+    ).quantize(Decimal("0.01")):
+        raise ValidationError("El total de impuestos no coincide con las líneas de la factura.")
+    total_taxes = ElementTree.SubElement(invoice_info, "totalConImpuestos")
+    for rate, totals in sorted(tax_totals.items()):
+        _append_tax(total_taxes, rate=rate, base=totals["base"], value=totals["value"], total=True)
+    for tag, value in [
         ("propina", "0.00"),
         ("importeTotal", _money(invoice.total)),
         ("moneda", invoice.currency),
-    ]
-    for tag, value in invoice_values:
+    ]:
         ElementTree.SubElement(invoice_info, tag).text = str(value)
     details = ElementTree.SubElement(root, "detalles")
     for line in invoice.lines.all().order_by("pk"):
@@ -247,8 +310,63 @@ def build_unsigned_invoice_xml(*, document: SriElectronicDocument) -> bytes:
             ("precioTotalSinImpuesto", _money(line.line_subtotal - line.discount_amount)),
         ]:
             ElementTree.SubElement(detail, tag).text = value
+        taxes = ElementTree.SubElement(detail, "impuestos")
+        _append_tax(
+            taxes,
+            rate=line.tax_rate,
+            base=Decimal(line.line_subtotal or 0) - Decimal(line.discount_amount or 0),
+            value=line.line_tax,
+        )
     xml_bytes = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
     document.xml_sha256 = hashlib.sha256(xml_bytes).hexdigest()
     document.status = SriElectronicDocument.Status.XML_GENERATED
     document.save(update_fields=["xml_sha256", "status", "updated_at"])
     return xml_bytes
+
+
+def validate_invoice_xml_xsd(*, actor, document: SriElectronicDocument, xml_bytes: bytes) -> SriElectronicDocument:
+    """ES: Valida localmente con un XSD configurado, sin resolver red ni entidades.
+
+    EN: Validates locally with a configured XSD, without network or entity resolution.
+    """
+
+    configured_path = settings.VINOVA_SRI_XSD_PATH
+    if not configured_path:
+        raise ValidationError("No existe una ruta XSD oficial configurada.")
+    xsd_path = Path(configured_path).expanduser().resolve()
+    if not xsd_path.is_file():
+        raise ValidationError("El XSD configurado no está disponible.")
+    if document.status != SriElectronicDocument.Status.XML_GENERATED:
+        raise ValidationError("El documento debe tener un XML generado antes de validar el XSD.")
+    if hashlib.sha256(xml_bytes).hexdigest() != document.xml_sha256:
+        raise ValidationError("El XML no coincide con la huella registrada.")
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, recover=False, huge_tree=False)
+    try:
+        schema = etree.XMLSchema(etree.parse(str(xsd_path), parser))
+        xml_document = etree.fromstring(xml_bytes, parser)
+        schema.assertValid(xml_document)
+    except (etree.XMLSchemaError, etree.XMLSyntaxError, etree.DocumentInvalid) as exc:
+        SriElectronicDocument.objects.filter(pk=document.pk).update(
+            status=SriElectronicDocument.Status.ERROR,
+            last_error_code="xsd_validation_failed",
+            last_error_detail="El XML no cumple el XSD configurado.",
+        )
+        document.refresh_from_db()
+        audit_log(
+            user=actor,
+            action="sri.document.xsd_rejected",
+            target=document,
+            after={"status": document.status, "error_code": document.last_error_code},
+        )
+        raise ValidationError("El XML no cumple el XSD configurado.") from exc
+    document.status = SriElectronicDocument.Status.XSD_VALIDATED
+    document.last_error_code = ""
+    document.last_error_detail = ""
+    document.save(update_fields=["status", "last_error_code", "last_error_detail", "updated_at"])
+    audit_log(
+        user=actor,
+        action="sri.document.xsd_validated",
+        target=document,
+        after={"status": document.status, "schema_version": document.schema_version},
+    )
+    return document

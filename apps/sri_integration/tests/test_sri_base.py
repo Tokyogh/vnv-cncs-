@@ -6,6 +6,8 @@ Contexto existente / Existing context:
 Regression coverage for sri base in the sri_integration domain.
 """
 
+import hashlib
+import os
 from decimal import Decimal
 
 import pytest
@@ -18,7 +20,11 @@ from apps.companies.models import Company
 from apps.invoices.models import InvoiceLine, InvoiceRecord
 from apps.sri_integration.models import SriConfiguration, SriElectronicDocument, SriEstablishment, SriSequence
 from apps.sri_integration.selectors import get_or_create_sri_configuration
-from apps.sri_integration.services import build_unsigned_invoice_xml, prepare_electronic_invoice
+from apps.sri_integration.services import (
+    build_unsigned_invoice_xml,
+    prepare_electronic_invoice,
+    validate_invoice_xml_xsd,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -215,6 +221,47 @@ def test_unsigned_xml_is_explicitly_not_xsd_validated(sri_invoice, sri_admin):
     assert document.status == SriElectronicDocument.Status.XML_GENERATED
     assert document.status != SriElectronicDocument.Status.XSD_VALIDATED
     assert len(document.xml_sha256) == 64
+
+
+@pytest.mark.django_db
+@pytest.mark.skipif(
+    not os.getenv("VINOVA_F21_SRI_XSD_PATH"),
+    reason="requiere paquete XSD oficial descargado fuera de Git",
+)
+def test_generated_invoice_validates_against_official_xsd(settings, sri_invoice, sri_admin):
+    settings.VINOVA_SRI_XSD_PATH = os.environ["VINOVA_F21_SRI_XSD_PATH"]
+    document = prepare_electronic_invoice(actor=sri_admin, invoice=sri_invoice)
+    xml_bytes = build_unsigned_invoice_xml(document=document)
+
+    validate_invoice_xml_xsd(actor=sri_admin, document=document, xml_bytes=xml_bytes)
+
+    document.refresh_from_db()
+    assert document.status == SriElectronicDocument.Status.XSD_VALIDATED
+
+
+@pytest.mark.django_db
+def test_xsd_validation_failure_is_audited_and_fails_closed(settings, tmp_path, sri_invoice, sri_admin):
+    xsd_path = tmp_path / "reject-all.xsd"
+    xsd_path.write_text(
+        """<?xml version="1.0" encoding="UTF-8"?>
+        <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+          <xsd:element name="otro" type="xsd:string"/>
+        </xsd:schema>
+        """,
+        encoding="utf-8",
+    )
+    settings.VINOVA_SRI_XSD_PATH = str(xsd_path)
+    document = prepare_electronic_invoice(actor=sri_admin, invoice=sri_invoice)
+    xml_bytes = build_unsigned_invoice_xml(document=document)
+    document.xml_sha256 = hashlib.sha256(xml_bytes).hexdigest()
+    document.save(update_fields=["xml_sha256", "updated_at"])
+
+    with pytest.raises(ValidationError, match="no cumple"):
+        validate_invoice_xml_xsd(actor=sri_admin, document=document, xml_bytes=xml_bytes)
+
+    document.refresh_from_db()
+    assert document.status == SriElectronicDocument.Status.ERROR
+    assert document.last_error_code == "xsd_validation_failed"
 
 
 @pytest.mark.django_db

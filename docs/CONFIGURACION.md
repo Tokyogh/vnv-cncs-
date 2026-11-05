@@ -31,6 +31,8 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
   producción ni proveedores.
 - `VINOVA_SRI_SCHEMA_VERSION`: versión declarada para el borrador local; no
   sustituye validación contra el paquete oficial.
+- `VINOVA_SRI_XSD_PATH`: ruta local privada al XSD oficial y sus dependencias;
+  el validador no descarga esquemas ni resuelve entidades o red.
 - `VINOVA_SRI_SIGNING_PROVIDER` y `VINOVA_SRI_TRANSPORT_PROVIDER`: deben
   permanecer en `disabled` mientras no existan adaptadores homologados.
 - `VINOVA_NOTIFICATION_EMAIL_PROVIDER` y
@@ -39,6 +41,13 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
 - `VINOVA_NOTIFICATION_MAX_ATTEMPTS`: límite de reintentos externos.
 - `VINOVA_NOTIFICATION_WEBHOOK_SECRET`: secreto independiente para callbacks;
   no reutilice `SECRET_KEY`.
+- `VINOVA_WHATSAPP_API_VERSION`, `VINOVA_WHATSAPP_PHONE_NUMBER_ID` y
+  `VINOVA_WHATSAPP_ACCESS_TOKEN`: contrato Meta; sin los tres valores el
+  proveedor falla cerrado. El token se gestiona fuera de Git.
+- `VINOVA_WHATSAPP_APP_SECRET` y `VINOVA_WHATSAPP_VERIFY_TOKEN`: verifican la
+  firma y el challenge del webhook; deben ser secretos independientes.
+- `VINOVA_WHATSAPP_API_BASE`: solo admite Graph API oficial; un simulador en
+  loopback exige `VINOVA_WHATSAPP_ALLOW_LOCAL_SIMULATOR=True` y se limita a QA.
 - `VINOVA_CLAMAV_HOST`, `VINOVA_CLAMAV_PORT` y `VINOVA_CLAMAV_TIMEOUT`:
   adaptador opcional de cuarentena; el host se restringe a loopback.
 

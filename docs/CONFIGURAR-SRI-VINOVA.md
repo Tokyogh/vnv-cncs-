@@ -2,10 +2,10 @@
 
 Fecha de corte: 2026-11-04.
 
-Esta guía describe la base técnica disponible en F20. **No convierte VINOVA
-PRO en un emisor electrónico autorizado**. La firma XAdES, la validación con el
-XSD oficial, el transporte a los servicios del SRI, la autorización y el RIDE
-siguen sin implementar. Producción permanece bloqueada deliberadamente.
+Esta guía describe la base técnica ampliada en F21. **No convierte VINOVA PRO
+en un emisor electrónico autorizado**. La validación local contra el XSD
+oficial está implementada; firma XAdES, transporte, autorización real y RIDE
+siguen pendientes. Producción permanece bloqueada deliberadamente.
 
 ## 1. Requisitos previos
 
@@ -31,13 +31,18 @@ En un entorno aislado, parta del archivo `.env` correspondiente y establezca:
 ```dotenv
 VINOVA_MODULE_SRI_ENABLED=True
 VINOVA_SRI_SCHEMA_VERSION=2.1.0
+VINOVA_SRI_XSD_PATH=C:\ruta-privada\factura_V2.1.0.xsd
 VINOVA_SRI_SIGNING_PROVIDER=disabled
 VINOVA_SRI_TRANSPORT_PROVIDER=disabled
 ```
 
 El valor global está en `False` por defecto. Los proveedores deben conservarse
-en `disabled`: F20 no incorpora un firmador ni un transporte homologado. No
+en `disabled`: F21 no incorpora un firmador ni un transporte homologado. No
 existe una variable soportada que habilite producción.
+
+El XSD y `xmldsig-core-schema.xsd` deben proceder de las fuentes oficiales y
+permanecer fuera de Git. El validador opera sin red, no resuelve entidades y
+comprueba que el XML conserve la huella registrada.
 
 Después de reiniciar la aplicación, una persona con `sri.manage` global puede
 abrir el centro empresarial y completar, para la única compañía del despliegue:
@@ -56,13 +61,15 @@ o lista para pruebas.
 
 Desde una factura interna coherente con su empresa y sucursal, el servicio SRI
 puede reservar un secuencial de forma transaccional, crear una clave de acceso
-de 49 dígitos y generar un XML **sin firma y sin validar**. La huella SHA-256 y
+de 49 dígitos y generar un XML **sin firma** con impuestos por línea y totales.
+Después puede validarlo contra el XSD configurado. La huella SHA-256 y
 la referencia a la factura se conservan por separado en
 `SriElectronicDocument`.
 
 Repetir la operación sobre la misma factura devuelve el mismo documento y no
-consume otro secuencial. El estado resultante es `XML_GENERATED`; nunca se
-presenta como recibido, autorizado o entregado al cliente.
+consume otro secuencial. Los estados locales son `XML_GENERATED` y, tras una
+validación satisfactoria, `XSD_VALIDATED`; nunca se presentan como recibido,
+autorizado o entregado al cliente.
 
 ## 4. Comprobaciones mínimas de QA
 
@@ -83,7 +90,7 @@ en una prueba automatizada.
 
 | Gate | Estado F20 | Evidencia necesaria |
 |---|---|---|
-| XSD oficial | Pendiente | paquete oficial aprobado, validador mantenido y pruebas negativas |
+| XSD oficial | Verificado local | paquete 2.1.0, dependencia XMLDSIG y pruebas positiva/negativa; falta custodia operativa del paquete |
 | Firma XAdES | No implementada | certificado QA autorizado, gestor de secretos y verificación criptográfica |
 | Recepción/autorización | No implementada | integración contra ambiente de pruebas y respuestas reales auditadas |
 | Contingencia y reintentos | Pendiente | códigos oficiales, idempotencia y recuperación probadas |
