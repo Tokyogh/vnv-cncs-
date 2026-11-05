@@ -85,7 +85,9 @@ Fecha de inicio: 2026-11-04.
 - **Evidencia integral:** paquete privado de 461.656.560 bytes, SHA-256
   `282F074B87AEE29E2E00DF66A6C90E97909F78B47B6841D9F440EDF89202EAF9`.
 
-## Próxima acción
+## Cierre y próxima acción
 
-Crear el commit final y publicar exclusivamente la rama autorizada. Los gates
-externos permanecen pendientes y no se presentan como aprobados.
+Los ocho commits F21 hasta `91548af1` se publicaron exclusivamente en
+`origin/integration/lite-pro`, sin force push, merge ni despliegue. La próxima
+acción es atender los gates externos; permanecen pendientes y no se presentan
+como aprobados.

@@ -223,13 +223,13 @@ Commits estables ya creados antes del bloque responsive final:
 - `87b8c017` — ClamAV real en QA;
 - `5b785fa4` — validación XSD oficial SRI;
 - `8ed00dfa` — gate Strix;
-- `4d5e06a1` — inventario inicial responsive.
+- `4d5e06a1` — inventario inicial responsive;
+- `91548af1` — biblioteca responsive, regresiones y cierre técnico F21.
 
-El bloque responsive final incorpora la biblioteca, sus regresiones, la
-corrección del inventario E2E y este cierre documental. Solo se autoriza su
-publicación en `origin/integration/lite-pro`, sin force push, merge ni
-despliegue. Los cambios preexistentes del propietario permanecen fuera del
-índice.
+Los ocho commits F21 hasta `91548af1` se publicaron en
+`origin/integration/lite-pro` después de confirmar divergencia 0/8. No se usó
+force push, merge ni despliegue. Los cambios preexistentes del propietario
+permanecieron fuera del índice.
 
 ## 13. Pendientes externos y veredicto
 
