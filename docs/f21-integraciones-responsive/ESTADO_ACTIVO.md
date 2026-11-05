@@ -49,8 +49,16 @@ Fecha de inicio: 2026-11-04.
 
 ## Próxima acción
 
-Cerrar F21.0 con inventario de dependencias, rutas y superficies HTML. Después,
-implementar por bloques independientes: SMTP QA local, contrato WhatsApp,
-ClamAV real aislado, endurecimiento SRI verificable y matriz responsive con
-manifiesto exhaustivo. Los gates externos no bloquearán los demás bloques ni
-se presentarán como aprobados.
+## Avances
+
+- **F21.2 SMTP local:** implementado y probado. El adaptador genera texto y
+  HTML escapado, usa un identificador opaco estable y fue aceptado por Mailpit
+  real en localhost. Ocho pruebas aprobaron; no se contactó un proveedor ni un
+  destinatario externo.
+
+## Próxima acción
+
+Cerrar el contrato WhatsApp sin red y verificar ClamAV real aislado. Después,
+endurecer los límites SRI verificables y generar el inventario/matriz responsive
+exhaustiva. Los gates externos no bloquearán los demás bloques ni se
+presentarán como aprobados.

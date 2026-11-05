@@ -8,11 +8,14 @@ Providers never interpret provider acceptance as final delivery.
 
 from __future__ import annotations
 
+import hashlib
+import re
 from dataclasses import dataclass
 from uuid import uuid4
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
+from django.utils.html import linebreaks, urlize
 
 from apps.notifications.models import NotificationDelivery
 
@@ -64,20 +67,34 @@ class MemoryProvider(BaseProvider):
 
 
 class DjangoEmailProvider(BaseProvider):
-    """ES: Envía por el backend Django configurado. EN: Sends via the configured Django backend."""
+    """ES: Envía texto/HTML por SMTP sin confundir aceptación y entrega.
+
+    EN: Sends text/HTML over SMTP without conflating acceptance and delivery.
+    """
 
     code = "django_email"
 
     def send(self, *, delivery: NotificationDelivery, destination: str) -> ProviderResult:
         message = delivery.recipient.notification
+        opaque_id = hashlib.sha256(delivery.idempotency_key.encode("utf-8")).hexdigest()[:32]
+        domain = re.sub(r"[^A-Za-z0-9.-]", "", settings.VINOVA_EMAIL_MESSAGE_ID_DOMAIN) or "localhost"
+        email = EmailMultiAlternatives(
+            subject=message.title,
+            body=message.body,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[destination],
+            headers={
+                "Message-ID": f"<vinova-{opaque_id}@{domain}>",
+                "X-VINOVA-Delivery": str(delivery.pk),
+            },
+        )
+        # ES: El cuerpo administrable sigue siendo texto; la alternativa HTML se
+        # genera escapada y conserva enlaces detectados, sin aceptar HTML libre.
+        # EN: Managed content remains plain text; the escaped HTML alternative
+        # preserves detected links without accepting arbitrary HTML.
+        email.attach_alternative(linebreaks(urlize(message.body, autoescape=True)), "text/html")
         try:
-            sent = send_mail(
-                message.title,
-                message.body,
-                settings.DEFAULT_FROM_EMAIL,
-                [destination],
-                fail_silently=False,
-            )
+            sent = email.send(fail_silently=False)
         except Exception as exc:  # Provider/network errors are normalized at the boundary.
             return ProviderResult(
                 accepted=False,
@@ -97,7 +114,7 @@ class DjangoEmailProvider(BaseProvider):
         return ProviderResult(
             accepted=True,
             provider=self.code,
-            provider_message_id=f"email-{uuid4().hex}",
+            provider_message_id=f"email-{opaque_id}",
         )
 
 

@@ -220,6 +220,7 @@ EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Vinova Pro <no-reply@localhost>")
 SERVER_EMAIL = env("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
+VINOVA_EMAIL_MESSAGE_ID_DOMAIN = env("VINOVA_EMAIL_MESSAGE_ID_DOMAIN", default="localhost")
 
 # ES: Canales externos cerrados por defecto; "memory" es exclusivo de QA autorizado.
 # EN: External channels are disabled by default; "memory" is restricted to authorized QA.
