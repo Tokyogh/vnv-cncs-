@@ -47,8 +47,6 @@ Fecha de inicio: 2026-11-04.
   cualquier adaptador se mantendrá detrás de una interfaz y se validará con
   contratos simulados hasta completar esa revisión primaria.
 
-## Próxima acción
-
 ## Avances
 
 - **F21.2 SMTP local:** implementado y probado. El adaptador genera texto y
@@ -70,8 +68,13 @@ Fecha de inicio: 2026-11-04.
 - **F21.5 Strix:** reevaluado en versión 1.7.0. No se ejecutó: faltan binario,
   modelo/credencial LLM, aprobación de proveedor/transferencia y presupuesto.
   Se documentó el alcance aislado y el procedimiento de parada requerido.
+- **F21.6 inventario responsive:** 1.443 patrones URL clasificados; 778 son
+  candidatos HTML. La matriz contiene 6.889 filas para ocho viewports exactos,
+  distingue 430 rutas dinámicas bloqueadas y excluye justificadamente API,
+  webhooks, health checks, descargas, redirecciones y acciones sin GET.
 
 ## Próxima acción
 
-Generar el inventario/matriz responsive exhaustiva. Los gates externos no
-bloquearán los demás bloques ni se presentarán como aprobados.
+Ejecutar la biblioteca responsive F21 en Chromium QA, conservar evidencia
+privada y cerrar los gates de regresión. Los gates externos no se presentarán
+como aprobados.
