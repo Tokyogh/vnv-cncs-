@@ -67,9 +67,11 @@ Fecha de inicio: 2026-11-04.
   evidencia privada con hashes. El XML sintético de VINOVA validó contra el XSD
   oficial; 12 pruebas aprobaron. Firma XAdES, SOAP, SRI QA, RIDE y producción
   siguen bloqueados y no se presentan como implementados.
+- **F21.5 Strix:** reevaluado en versión 1.7.0. No se ejecutó: faltan binario,
+  modelo/credencial LLM, aprobación de proveedor/transferencia y presupuesto.
+  Se documentó el alcance aislado y el procedimiento de parada requerido.
 
 ## Próxima acción
 
-Documentar el gate Strix y generar el inventario/matriz responsive exhaustiva.
-Los gates externos no bloquearán los demás bloques ni se presentarán como
-aprobados.
+Generar el inventario/matriz responsive exhaustiva. Los gates externos no
+bloquearán los demás bloques ni se presentarán como aprobados.
