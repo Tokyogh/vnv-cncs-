@@ -155,6 +155,14 @@ real del SRI.
 - Actualizados `docs/MODULOS.md` y `docs/CONFIGURACION.md`: F22 añade firma,
   SOAP y RIDE solo QA; firma/transporte siguen `disabled` y producción bloqueada.
 
+## F22.9/F22.10 — Pruebas finales y congelación
+
+- Suite consolidada: **202 passed, 5 skipped, 0 FAIL**.
+- Ruff sin hallazgos; `manage.py check` sin incidencias; migraciones sin cambios;
+  auditoría bilingüe estricta en 0.
+- Congelación funcional documentada en `09-congelacion-funcional.md`.
+- Detalle de pruebas en `08-pruebas-finales.md`.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,

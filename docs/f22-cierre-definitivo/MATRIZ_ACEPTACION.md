@@ -29,8 +29,8 @@ Clasificación de evidencia: `MOCK`, `QA LOCAL`, `PROVEEDOR REAL`,
 | F22.6.1 | Seguridad/regresiones | Controles existentes | Revisión dirigida | Suite seguridad | `06-seguridad-regresiones.md` | 82 passed; RBAC, scope, sesión, rate limit y flags | Pentest/Strix | CUMPLIDO (QA LOCAL) |
 | F22.7.1 | Regresión funcional | F21 verde | Reejecutar suites focalizadas | pytest | `06-seguridad-regresiones.md` | 130 passed, 5 skipped, 0 FAIL | PostgreSQL real | CUMPLIDO (QA LOCAL) |
 | F22.8.1 | Guía empresarial | Parcial | Crear/actualizar guía | Revisión documental | `07-guia-empresarial.md`, `MODULOS.md`, `CONFIGURACION.md` | Activación ordenada, flags, SRI QA y gates documentados | Configuración real | CUMPLIDO |
-| F22.9.1 | Pruebas finales | — | Ejecutar y clasificar | Varias | Por registrar | Pendiente | Gates externos | PENDIENTE |
-| F22.10.1 | Congelación funcional | No existía | Crear alcance congelado | Revisión | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.9.1 | Pruebas finales | — | Ejecutar y clasificar | Varias | `08-pruebas-finales.md` | 202 passed, 5 skipped, 0 FAIL; Ruff, check, migraciones y bilingüe OK | Gates externos | CUMPLIDO (QA LOCAL) |
+| F22.10.1 | Congelación funcional | No existía | Crear alcance congelado | Revisión | `09-congelacion-funcional.md` | Alcance, exclusiones, reglas y rollback documentados | Ninguno | CUMPLIDO |
 | F22.11.1 | Documentación final | F21 existente | Informe final y actualizaciones | Revisión | Por registrar | Pendiente | Ninguno | PENDIENTE |
 | F22.12.1 | Commits/push | HEAD 3957a5df | Commits seguros y push fast-forward | `git log`, gitleaks | Por registrar | Pendiente | Ninguno | PENDIENTE |
 
