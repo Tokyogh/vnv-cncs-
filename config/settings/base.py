@@ -126,6 +126,21 @@ VINOVA_SRI_SCHEMA_VERSION = env("VINOVA_SRI_SCHEMA_VERSION", default="2.1.0")
 VINOVA_SRI_XSD_PATH = env("VINOVA_SRI_XSD_PATH", default="")
 VINOVA_SRI_SIGNING_PROVIDER = env("VINOVA_SRI_SIGNING_PROVIDER", default="disabled")
 VINOVA_SRI_TRANSPORT_PROVIDER = env("VINOVA_SRI_TRANSPORT_PROVIDER", default="disabled")
+# ES: La firma permanece deshabilitada salvo configuración explícita. La clave
+# del certificado se lee de entorno y nunca se persiste ni se registra.
+# EN: Signing stays disabled unless explicitly configured. The certificate
+# password is read from the environment and is never persisted or logged.
+VINOVA_SRI_SIGNATURE_ALGORITHM = env("VINOVA_SRI_SIGNATURE_ALGORITHM", default="sha1")
+VINOVA_SRI_CERTIFICATE_PASSWORD = env("VINOVA_SRI_CERTIFICATE_PASSWORD", default="")
+VINOVA_SRI_TRANSPORT_TIMEOUT = env.int("VINOVA_SRI_TRANSPORT_TIMEOUT", default=30)
+VINOVA_SRI_TRANSPORT_ALLOW_LOCAL_SIMULATOR = env.bool(
+    "VINOVA_SRI_TRANSPORT_ALLOW_LOCAL_SIMULATOR",
+    default=False,
+)
+# ES: Endpoints oficiales; un override solo se acepta para QA loopback autorizado.
+# EN: Official endpoints; an override is accepted only for authorized QA loopback.
+VINOVA_SRI_RECEPTION_URL = env("VINOVA_SRI_RECEPTION_URL", default="")
+VINOVA_SRI_AUTHORIZATION_URL = env("VINOVA_SRI_AUTHORIZATION_URL", default="")
 VINOVA_PUBLIC_PARTS_CATALOG_ENABLED = env.bool("VINOVA_PUBLIC_PARTS_CATALOG_ENABLED", default=True)
 VINOVA_VEHICLE_PLATE_PATTERN = env("VINOVA_VEHICLE_PLATE_PATTERN", default=r"^[A-Z]{2,3}[- ]?\d{3,4}$")
 VINOVA_LOGIN_MAX_ATTEMPTS = env.int("VINOVA_LOGIN_MAX_ATTEMPTS", default=5)

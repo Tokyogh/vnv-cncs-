@@ -68,6 +68,38 @@ internal_sections_missing.operations: build.ps1, Common.ps1
 - Guías de entrega/configuración y congelación funcional (F22.8, F22.10).
 - Pruebas finales clasificadas y documentación de cierre (F22.9–F22.12).
 
+## F22.1 — Capa técnica SRI (QA LOCAL)
+
+Implementado y probado sin contacto con el SRI real ni certificado productivo:
+
+- `xml_signing.py`: XAdES-BES con PKCS#12 privado, SHA-1/SHA-256, digest de
+  documento y `SignedProperties`, y verificación independiente que vuelve a
+  parsear y valida digests y firma RSA.
+- `transport.py`: SOAP de recepción/autorización con allowlist estricta
+  (`celcer/cel.sri.gob.ec` HTTPS o loopback QA explícito), sin redirecciones,
+  timeout, límite de respuesta y proveedor deshabilitado por defecto.
+- `state.py`: máquina de estados con transiciones permitidas; `AUTHORIZED` exige
+  número y fecha; `RECEIVED` no habilita autorización; `AUTHORIZED` es terminal.
+- `workflow.py`: firma, transmisión y consulta con artefactos privados y
+  auditoría; `DEVUELTA`/`NO AUTORIZADO` pasan a `REJECTED`; `EN PROCESO` queda
+  `AUTHORIZATION_PENDING`.
+- `ride.py`: RIDE HTML y PDF solo desde `AUTHORIZED`, con PDF autónomo verificable
+  por `pypdf`; sin dependencias nuevas.
+- `SriDocumentArtifact`: almacenamiento privado con SHA-256, tamaño y tipo.
+- Settings: algoritmo, contraseña por entorno, timeout, simulador local y
+  endpoints; `VINOVA_MODULE_SRI_ENABLED` y firma/transporte siguen OFF por
+  defecto y producción permanece bloqueada.
+
+```text
+python -m pytest apps/sri_integration/tests -q
+29 passed, 1 skipped
+```
+
+El `skip` corresponde a la validación con el XSD oficial (archivo fuera del
+repositorio). La firma/flujo se probó con un esquema permisivo exclusivo de QA y
+un certificado sintético; no sustituyen la validación oficial ni un certificado
+real del SRI.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,
@@ -77,5 +109,5 @@ cada bloqueo sin declararlo aprobado.
 
 ## Próxima acción
 
-Ejecutar F22.1: firma XAdES verificable, cliente SOAP con allowlist, máquina de
-estados RECIBIDA/AUTORIZADA, RIDE y almacenamiento privado, con pruebas.
+Commit de F22.1 y avance a F22.2: revalidar comunicaciones/WhatsApp y gates
+externos sin tráfico real.

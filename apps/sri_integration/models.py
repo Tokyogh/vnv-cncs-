@@ -20,6 +20,20 @@ def sri_certificate_upload_to(instance, filename):
     return f"sri/certificates/company_{instance.company_id}/{filename}"
 
 
+def sri_artifact_upload_to(instance, filename):
+    """ES: Ubica artefactos tributarios bajo la ruta privada de la empresa.
+
+    EN: Places tax artifacts under the company private path.
+    """
+
+    # ES: Ruta corta para respetar max_length y evitar rutas predecibles largas.
+    # EN: Short path to honor max_length and avoid long predictable paths.
+    return (
+        f"sri/tax/{instance.document.configuration.company_id}/"
+        f"{instance.document.access_key[-16:]}/{instance.kind}/{filename}"
+    )
+
+
 class SriConfiguration(TimeStampedModel):
     """Base de compatibilidad SRI para Ecuador.
 
@@ -143,6 +157,49 @@ class SriElectronicDocument(TimeStampedModel):
 
     def __str__(self):
         return f"{self.access_key} · {self.get_status_display()}"
+
+
+class SriDocumentArtifact(TimeStampedModel):
+    """ES: Artefacto tributario privado (XML firmado, respuestas, RIDE).
+
+    EN: Private tax artifact (signed XML, responses, RIDE).
+
+    Nunca se expone por URL pública: se resuelve mediante storage privado y
+    permisos de backend. No almacena contraseñas ni claves privadas.
+    """
+
+    class Kind(models.TextChoices):
+        SIGNED_XML = "signed_xml", "XML firmado"
+        RECEIPT_RESPONSE = "receipt_response", "Respuesta de recepción"
+        AUTHORIZATION_RESPONSE = "authorization_response", "Respuesta de autorización"
+        AUTHORIZED_XML = "authorized_xml", "XML autorizado"
+        RIDE_HTML = "ride_html", "RIDE HTML"
+        RIDE_PDF = "ride_pdf", "RIDE PDF"
+
+    document = models.ForeignKey(
+        SriElectronicDocument, on_delete=models.CASCADE, related_name="artifacts"
+    )
+    kind = models.CharField(max_length=32, choices=Kind.choices, db_index=True)
+    file = models.FileField(storage=PrivateMediaStorage(), upload_to=sri_artifact_upload_to)
+    sha256 = models.CharField(max_length=64)
+    size_bytes = models.PositiveBigIntegerField(default=0)
+    content_type = models.CharField(max_length=80, blank=True)
+    created_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="created_sri_artifacts",
+    )
+
+    class Meta:
+        indexes = [models.Index(fields=["document", "kind", "created_at"])]
+        ordering = ["-created_at", "-pk"]
+        verbose_name = "Artefacto tributario SRI"
+        verbose_name_plural = "Artefactos tributarios SRI"
+
+    def __str__(self):
+        return f"{self.document.access_key} · {self.get_kind_display()}"
 
 
 class SriEstablishment(TimeStampedModel):
