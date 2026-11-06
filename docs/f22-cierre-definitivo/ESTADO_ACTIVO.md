@@ -108,6 +108,15 @@ real del SRI.
 - SMTP y WhatsApp permanecen `disabled` por defecto; no hubo envíos reales ni
   llamadas a Meta. Detalle en `docs/f22-cierre-definitivo/02-comunicaciones.md`.
 
+## F22.3 — Archivos y CDR (QA LOCAL)
+
+- Documentos + validación de contenido: `73 passed, 1 skipped` (daemon ClamAV
+  vivo omitido).
+- Fail-closed revalidado: CDR obligatorio sin proveedor deja
+  `cdr_provider_unavailable` y no libera el archivo.
+- CDR continúa **BLOQUEADO EXTERNO**; ClamAV vivo queda **PENDIENTE EXTERNO**.
+  Detalle en `docs/f22-cierre-definitivo/03-archivos-cdr.md`.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,

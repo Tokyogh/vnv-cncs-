@@ -21,8 +21,8 @@ Clasificación de evidencia: `MOCK`, `QA LOCAL`, `PROVEEDOR REAL`,
 | F22.2.1 | SMTP | Probado local F21 | Revalidar regresiones | pytest notificaciones | `02-comunicaciones.md` | 16 passed, 2 skipped; proveedor `disabled` por defecto | SMTP comercial | CUMPLIDO (QA LOCAL) |
 | F22.2.2 | WhatsApp | Contrato F21 | Revalidar contrato y gates | pytest notificaciones | `02-comunicaciones.md` | Contrato, firma, callbacks e idempotencia revalidados; sin tráfico real | Cuenta Meta | CUMPLIDO (MOCK) |
 | F22.2.3 | Citas/flujo contacto | Implementado F19/F20 | Regresión dirigida | pytest citas | `02-comunicaciones.md` | 12 passed, 1 skipped (PostgreSQL) | Beta humana | CUMPLIDO (QA LOCAL) |
-| F22.3.1 | ClamAV | Probado F21 | Revalidar | pytest documentos | F21 docs | Pendiente revalidación | Despliegue QA | PENDIENTE |
-| F22.3.2 | CDR | Fail-closed | Documentar restricción segura | pytest CDR requerido | Por registrar | Pendiente | Motor homologado | BLOQUEADO EXTERNO |
+| F22.3.1 | ClamAV | Probado F21 | Revalidar | pytest documentos | `03-archivos-cdr.md` | 73 passed, 1 skipped (daemon vivo); fail-closed revalidado | Despliegue QA | CUMPLIDO (QA LOCAL) |
+| F22.3.2 | CDR | Fail-closed | Documentar restricción segura | pytest CDR requerido | `03-archivos-cdr.md` | `cdr_provider_unavailable` mantiene archivo bloqueado | Motor homologado | BLOQUEADO EXTERNO |
 | F22.4.1 | Responsive matriz | F21 con 7 BLOCKED | Actualizar evidencia y resolver bloqueos propios | Auditoría de biblioteca | `docs/capturas-responsive/` | Pendiente | Navegador físico | PENDIENTE |
 | F22.5.1 | Auditoría bilingüe | 2 scripts F18 pendientes | Corregir cabeceras internas F18 | `audit_bilingual_documentation.py --strict` | Por registrar | Pendiente | Ninguno | PENDIENTE |
 | F22.5.2 | Cobertura global | 638 módulos conformes | Reauditar todo el árbol | Auditor estricto | Por registrar | Pendiente | Ninguno | PENDIENTE |
