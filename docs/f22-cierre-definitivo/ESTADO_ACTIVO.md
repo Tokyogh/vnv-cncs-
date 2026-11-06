@@ -117,6 +117,18 @@ real del SRI.
 - CDR continúa **BLOQUEADO EXTERNO**; ClamAV vivo queda **PENDIENTE EXTERNO**.
   Detalle en `docs/f22-cierre-definitivo/03-archivos-cdr.md`.
 
+## F22.4 — Responsive (QA LOCAL)
+
+- F22.1–F22.3 no tocaron plantillas, CSS, JS, menús ni rutas HTML; no hay
+  superficie visual nueva.
+- Se conserva la evidencia F21: 386 combinaciones, 357 PASS, 22 N/A, 7 BLOCKED,
+  0 FAIL, 360 capturas.
+- Los 7 bloqueos son gates de configuración (registro/2FA) y controles táctiles
+  del Django Admin, no defectos propios nuevos. Detalle en
+  `docs/f22-cierre-definitivo/04-responsive.md`.
+- Regenerar el inventario devuelve filas a `NOT_EXECUTED`; no se sobrescribió
+  para no borrar evidencia.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,
