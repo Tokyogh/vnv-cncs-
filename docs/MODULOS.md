@@ -24,9 +24,14 @@ QA usa infraestructura y base aisladas; nunca debe apuntar a la base empresarial
 `VINOVA_MODULE_SRI_ENABLED=False` por defecto. OFF cierra navegación, vistas y
 API. ON requiere además activación explícita por empresa y `sri.manage` global.
 F20 reserva secuencias y genera XML local; F21 permite validarlo sin red contra
-el XSD oficial configurado. No firma XAdES, transmite, autoriza ni produce RIDE.
-Producción permanece bloqueada. Consulte
-[Configurar SRI](CONFIGURAR-SRI-VINOVA.md).
+el XSD oficial configurado. F22 añade firma XAdES-BES local, SOAP de recepción y
+autorización con allowlist, máquina de estados y RIDE HTML/PDF solo desde un
+comprobante autorizado, con artefactos en almacenamiento privado.
+
+Firma y transporte siguen `disabled` por defecto; `p12_local` y `sri_soap` son
+adaptadores de QA que solo operan en ambiente de pruebas. Producción permanece
+bloqueada y la validación/autorización oficial con certificado real es un gate
+externo. Consulte [Configurar SRI](CONFIGURAR-SRI-VINOVA.md).
 
 ## Catálogo público de repuestos
 

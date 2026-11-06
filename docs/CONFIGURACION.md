@@ -33,8 +33,15 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
   sustituye validación contra el paquete oficial.
 - `VINOVA_SRI_XSD_PATH`: ruta local privada al XSD oficial y sus dependencias;
   el validador no descarga esquemas ni resuelve entidades o red.
-- `VINOVA_SRI_SIGNING_PROVIDER` y `VINOVA_SRI_TRANSPORT_PROVIDER`: deben
-  permanecer en `disabled` mientras no existan adaptadores homologados.
+- `VINOVA_SRI_SIGNING_PROVIDER` y `VINOVA_SRI_TRANSPORT_PROVIDER`: `disabled`
+  por defecto. `p12_local` y `sri_soap` son adaptadores de QA; no habilitan
+  producción ni sustituyen la homologación oficial.
+- `VINOVA_SRI_SIGNATURE_ALGORITHM`: `sha1` por defecto, `sha256` seleccionable.
+- `VINOVA_SRI_CERTIFICATE_PASSWORD`: se lee del entorno y nunca se persiste.
+- `VINOVA_SRI_TRANSPORT_TIMEOUT`: timeout SOAP en segundos.
+- `VINOVA_SRI_TRANSPORT_ALLOW_LOCAL_SIMULATOR`: solo QA loopback autorizado.
+- `VINOVA_SRI_RECEPTION_URL` y `VINOVA_SRI_AUTHORIZATION_URL`: overrides solo
+  para simulador QA; el transporte real se limita a hosts oficiales del SRI.
 - `VINOVA_NOTIFICATION_EMAIL_PROVIDER` y
   `VINOVA_NOTIFICATION_WHATSAPP_PROVIDER`: `disabled` por defecto; `memory` es
   solo QA y exige `VINOVA_NOTIFICATION_ALLOW_SIMULATED_PROVIDER=True`.

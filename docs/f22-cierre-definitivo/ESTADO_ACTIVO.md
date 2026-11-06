@@ -148,6 +148,13 @@ real del SRI.
 - Strix/pentesting y PostgreSQL real no se ejecutaron. Detalle en
   `docs/f22-cierre-definitivo/06-seguridad-regresiones.md`.
 
+## F22.8 — Guía empresarial (CUMPLIDO)
+
+- Creada `07-guia-empresarial.md` con orden de activación, roles, flags, SRI
+  opcional, comunicaciones, archivos, verificación y gates.
+- Actualizados `docs/MODULOS.md` y `docs/CONFIGURACION.md`: F22 añade firma,
+  SOAP y RIDE solo QA; firma/transporte siguen `disabled` y producción bloqueada.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,
