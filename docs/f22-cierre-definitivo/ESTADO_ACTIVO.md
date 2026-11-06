@@ -163,6 +163,12 @@ real del SRI.
 - Congelación funcional documentada en `09-congelacion-funcional.md`.
 - Detalle de pruebas en `08-pruebas-finales.md`.
 
+## F22.11 — Informe final (CUMPLIDO)
+
+- `INFORME_FINAL.md` consolida entregables, evidencia, commits, gates y riesgos.
+- Declaración expresa: QA LOCAL, no PRODUCTION READY.
+- Próximo paso: publicar commits F22 y verificar el remoto.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,
