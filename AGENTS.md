@@ -9,7 +9,7 @@
 - Preservar la experiencia útil de LITE, respetando la arquitectura y controles de seguridad de PRO.
 - No implementar pagos web, importación histórica de LITE ni recordatorios automáticos de mantenimiento sin autorización expresa.
 - La integración SRI sí está autorizada como módulo opcional, desactivado por defecto y sujeto a configuración empresarial.
-- Las capacidades verificadas en F16–F19 son la línea base técnica vigente; no repetir su implementación ni auditorías integrales salvo regresión o cambio de alcance demostrado.
+- F22 constituye el cierre del desarrollo funcional planificado. Preservar las capacidades de F16–F22 y el alcance funcional congelado. A partir de F22, realizar únicamente correcciones, mantenimiento, seguridad, compatibilidad, activación de proveedores y validaciones necesarias para producción. No agregar funcionalidades empresariales sin autorización explícita.
 
 ## 2. Autonomía y continuidad
 
@@ -136,7 +136,7 @@
 
 ## 12. Funciones comerciales y protección de archivos
 
-- Incorporar nuevas capacidades mediante componentes configurables y reutilizables.
+- Preservar y estabilizar las capacidades existentes mediante componentes configurables y reutilizables. No introducir nuevos módulos, flujos comerciales o funcionalidades fuera del alcance congelado.
 - El onboarding por sucursal debe reflejar configuraciones reales, permisos y estados verificables.
 - El simulador financiero será orientativo, con cálculos `Decimal`, hipótesis visibles y sin afirmar preaprobación bancaria.
 - La analítica de inventario utilizará datos propios verificables y protegerá costes y márgenes.
@@ -173,8 +173,26 @@
 - No publicar `web_carros/`, `nd.txt`, `.env` reales, credenciales, datos personales ni artefactos temporales.
 - Las credenciales que hayan aparecido en archivos históricos deben rotarse; eliminarlas del árbol actual no revoca su exposición previa.
 - Evitar promocionar historiales con secretos conocidos a nuevas ramas.
-- Publicar únicamente commits seguros en ramas autorizadas; no usar force push, merge destructivo, reescritura de historial ni despliegue.
+- Publicar únicamente commits seguros en ramas autorizadas; no usar force push, merge destructivo ni reescritura de historial. Se permite preparar y desplegar entornos locales y staging aislados, exclusivamente dentro de una misión que los autorice y sin datos productivos. Todo despliegue en producción requiere aprobación explícita independiente.
 - Mantener la distribución portátil Windows separada, con credenciales sintéticas y dependencias verificadas.
 - No reconstruir instaladores ni sincronizar comercial automáticamente sin misión expresa.
 - Al finalizar, informar cambios, pruebas, documentación, riesgos, commits, publicaciones y bloqueos.
 - No declarar seguridad absoluta, cumplimiento legal definitivo ni `PRODUCTION READY` sin los gates correspondientes.
+
+## 16. Release Readiness y estabilización
+
+- F22 marca el cierre del desarrollo funcional; no iniciar nuevas fases de expansión sin autorización del propietario.
+- Gestionar la preparación productiva mediante gates R0–R5: estabilización, staging, integraciones, seguridad, beta y liberación.
+- Mantener una matriz de aceptación con evidencias y criterios PASS, FAIL, BLOCKED, SKIP y NOT APPLICABLE.
+- No confundir pruebas focalizadas con regresión completa ni mocks con proveedores operativos.
+- Resolver incompatibilidades de dependencias verificando requisitos y compatibilidad, sin reducir versiones mínimas para ocultar problemas.
+- Construir y verificar un candidato reproducible a partir de un commit identificado.
+- Utilizar entornos QA y staging aislados, con información sintética, secretos de prueba y servicios controlados.
+- No utilizar datos, certificados, credenciales o proveedores productivos durante QA sin autorización.
+- Exigir comprobaciones de despliegue, TLS, respaldos, restauración, monitorización, capacidad y seguridad antes de una promoción productiva.
+- Diferenciar integraciones obligatorias para la configuración seleccionada de integraciones opcionales desactivadas.
+- No bloquear la salida a producción por módulos opcionales deshabilitados si el sistema mantiene sus garantías de seguridad y su alcance contratado.
+- Mantener evaluación jurídica, protección de datos y aceptación humana como gates separados de las pruebas técnicas.
+- No declarar PRODUCTION READY sin superar los controles aplicables a la instalación concreta.
+- Preparar rollback, guías operativas, inventario de configuración, hashes y evidencia de liberación.
+- Preservar el alcance funcional congelado, las restricciones Git y los repositorios independientes.

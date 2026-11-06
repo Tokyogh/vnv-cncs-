@@ -32,6 +32,7 @@ def _load_e2e_script():
 def test_safe_environment_preserves_trusted_playwright_browser_store(monkeypatch, tmp_path):
     browser_store = tmp_path / "ms-playwright"
     browser_store.mkdir()
+    monkeypatch.delenv("VINOVA_QA_PLAYWRIGHT_BROWSERS_PATH", raising=False)
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(browser_store))
     monkeypatch.setenv("VINOVA_QA_RUNTIME_ROOT", str(tmp_path / "runtime"))
 

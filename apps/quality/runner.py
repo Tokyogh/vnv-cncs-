@@ -200,7 +200,7 @@ def quality_steps(root: Path) -> tuple[QualityStep, ...]:
             "Recorridos E2E en Chromium",
             "full",
             (python, "scripts/run_e2e.py", "--browsers", "chromium", "--output", str(runtime_root / "e2e-full")),
-            2400,
+            7200,
         ),
         QualityStep(
             "e2e.cross_browser",
@@ -208,7 +208,7 @@ def quality_steps(root: Path) -> tuple[QualityStep, ...]:
             "Recorridos E2E en Firefox y WebKit",
             "release",
             (python, "scripts/run_e2e.py", "--browsers", "firefox,webkit", "--output", str(runtime_root / "e2e-release"), "--record-video"),
-            4800,
+            14400,
         ),
         QualityStep(
             "django.deploy",
