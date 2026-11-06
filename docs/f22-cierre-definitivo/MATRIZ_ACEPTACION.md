@@ -32,7 +32,7 @@ Clasificación de evidencia: `MOCK`, `QA LOCAL`, `PROVEEDOR REAL`,
 | F22.9.1 | Pruebas finales | — | Ejecutar y clasificar | Varias | `08-pruebas-finales.md` | 202 passed, 5 skipped, 0 FAIL; Ruff, check, migraciones y bilingüe OK | Gates externos | CUMPLIDO (QA LOCAL) |
 | F22.10.1 | Congelación funcional | No existía | Crear alcance congelado | Revisión | `09-congelacion-funcional.md` | Alcance, exclusiones, reglas y rollback documentados | Ninguno | CUMPLIDO |
 | F22.11.1 | Documentación final | F21 existente | Informe final y actualizaciones | Revisión | `INFORME_FINAL.md` | Entregado, evidencia, commits, gates y riesgos consolidados | Ninguno | CUMPLIDO |
-| F22.12.1 | Commits/push | HEAD 3957a5df | Commits seguros y push fast-forward | `git log`, gitleaks | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.12.1 | Commits/push | HEAD 3957a5df | Commits seguros y push fast-forward | `git log`, gitleaks | `git log`, `git push` | Push `91e1ac2f..64ea34f6`; 8 commits; local=remoto verificado; sin fugas | Ninguno | CUMPLIDO |
 
 ## Regla de cierre
 

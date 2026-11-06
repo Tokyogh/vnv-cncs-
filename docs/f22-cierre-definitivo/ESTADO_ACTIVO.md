@@ -169,6 +169,14 @@ real del SRI.
 - Declaración expresa: QA LOCAL, no PRODUCTION READY.
 - Próximo paso: publicar commits F22 y verificar el remoto.
 
+## F22.12 — Publicación (CUMPLIDO)
+
+- Push fast-forward `91e1ac2f..64ea34f6` a `origin/integration/lite-pro`.
+- 8 commits seguros publicados; gitleaks sin fugas por commit.
+- `HEAD` local y remoto verificados en `64ea34f6`.
+- Cambios locales del propietario (`.gitignore`, `docs/ui/reference-v2.png`)
+  permanecen sin commit.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,
