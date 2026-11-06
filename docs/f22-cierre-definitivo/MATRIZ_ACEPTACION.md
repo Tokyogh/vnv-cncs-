@@ -1,0 +1,41 @@
+# F22 — Matriz de aceptación
+
+Leyenda de estado: `PENDIENTE`, `EN CURSO`, `CUMPLIDO`, `PARCIAL`,
+`BLOQUEADO EXTERNO`, `NO APLICA`.
+
+Clasificación de evidencia: `MOCK`, `QA LOCAL`, `PROVEEDOR REAL`,
+`PENDIENTE EXTERNO`, `PENDIENTE HUMANO`.
+
+| ID | Componente | Estado inicial | Trabajo requerido | Prueba | Evidencia | Resultado | Pendiente externo | Estado final |
+|---|---|---|---|---|---|---|---|---|
+| F22.0 | Checkpoint inicial | No existía `docs/f22-cierre-definitivo/` | Crear estado activo y matriz | `git status`, baseline pytest/auditor | `ESTADO_ACTIVO.md`, este archivo | Repo, rama y HEAD verificados | Ninguno | CUMPLIDO |
+| F22.1.1 | Configuración tributaria | Panel SRI base existente | Verificar y conservar RUC, razón social, establecimientos, secuenciales | Pruebas SRI base | `apps/sri_integration/tests/` | Pendiente revalidación | Ninguno | EN CURSO |
+| F22.1.2 | Validación XML/XSD | Validación local oficial F21 | Mantener y revalidar | pytest con XSD privado | `test_sri_base.py` | Pendiente revalidación | Paquete XSD fuera de Git | PENDIENTE |
+| F22.1.3 | Firma XAdES | No implementada | Implementar firma y verificación independiente | pytest criptográfico con certificado sintético QA | Por registrar | Pendiente | Certificado QA/producción | PENDIENTE |
+| F22.1.4 | Recepción SOAP | No implementada | Cliente con allowlist, timeout, idempotencia | pytest contractual con servidor simulado | Por registrar | Pendiente | Ambiente SRI real | PENDIENTE |
+| F22.1.5 | Autorización SOAP | No implementada | Consulta asíncrona y estados | pytest contractual | Por registrar | Pendiente | Ambiente SRI real | PENDIENTE |
+| F22.1.6 | Máquina de estados | Estados definidos, sin transiciones blindadas | Servicio de transición con reglas | pytest de transiciones inválidas | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.1.7 | RIDE | No implementado | RIDE solo desde documento autorizado | pytest de generación y gate | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.1.8 | Almacenamiento privado | Sin persistencia XML firmado | Guardar XML/respuestas en storage privado y auditoría | pytest de storage | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.1.9 | Activación productiva | Bloqueada | Mantener feature flag OFF y bloqueo de producción | pytest de flag OFF y producción | Por registrar | Pendiente | Certificado + autorización | PENDIENTE |
+| F22.2.1 | SMTP | Probado local F21 | Revalidar regresiones | pytest notificaciones | F21 docs | Pendiente revalidación | SMTP comercial | PENDIENTE |
+| F22.2.2 | WhatsApp | Contrato F21 | Revalidar contrato y gates | pytest notificaciones | F21 docs | Pendiente revalidación | Cuenta Meta | PENDIENTE |
+| F22.2.3 | Citas/flujo contacto | Implementado F19/F20 | Regresión dirigida | pytest citas | Por registrar | Pendiente | Beta humana | PENDIENTE |
+| F22.3.1 | ClamAV | Probado F21 | Revalidar | pytest documentos | F21 docs | Pendiente revalidación | Despliegue QA | PENDIENTE |
+| F22.3.2 | CDR | Fail-closed | Documentar restricción segura | pytest CDR requerido | Por registrar | Pendiente | Motor homologado | BLOQUEADO EXTERNO |
+| F22.4.1 | Responsive matriz | F21 con 7 BLOCKED | Actualizar evidencia y resolver bloqueos propios | Auditoría de biblioteca | `docs/capturas-responsive/` | Pendiente | Navegador físico | PENDIENTE |
+| F22.5.1 | Auditoría bilingüe | 2 scripts F18 pendientes | Corregir cabeceras internas F18 | `audit_bilingual_documentation.py --strict` | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.5.2 | Cobertura global | 638 módulos conformes | Reauditar todo el árbol | Auditor estricto | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.6.1 | Seguridad/regresiones | Controles existentes | Revisión dirigida | Suite seguridad | Por registrar | Pendiente | Pentest/Strix | PENDIENTE |
+| F22.7.1 | Regresión funcional | F21 verde | Reejecutar suites focalizadas | pytest | Por registrar | Pendiente | PostgreSQL real | PENDIENTE |
+| F22.8.1 | Guía empresarial | Parcial | Crear/actualizar guía | Revisión documental | Por registrar | Pendiente | Configuración real | PENDIENTE |
+| F22.9.1 | Pruebas finales | — | Ejecutar y clasificar | Varias | Por registrar | Pendiente | Gates externos | PENDIENTE |
+| F22.10.1 | Congelación funcional | No existía | Crear alcance congelado | Revisión | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.11.1 | Documentación final | F21 existente | Informe final y actualizaciones | Revisión | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.12.1 | Commits/push | HEAD 3957a5df | Commits seguros y push fast-forward | `git log`, gitleaks | Por registrar | Pendiente | Ninguno | PENDIENTE |
+
+## Regla de cierre
+
+Un requisito solo pasa a `CUMPLIDO` cuando existe código, prueba ejecutada y
+evidencia registrada. Un mock no se contabiliza como proveedor real. Un
+`RECIBIDA` del SRI no se contabiliza como `AUTORIZADA`.
