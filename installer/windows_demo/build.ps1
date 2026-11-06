@@ -14,6 +14,10 @@ $downloads = Join-Path $BuildRoot "downloads"
 $stage = Join-Path $BuildRoot "stage"
 $temporary = Join-Path $BuildRoot "temporary"
 
+# ES: Las funciones siguientes validan rutas, preparan descargas y componen el
+# paquete sin exponer secretos ni rutas no autorizadas.
+# EN: The following functions validate paths, prepare downloads, and compose the
+# package without exposing secrets or unauthorized paths.
 function Assert-SafeChildPath([string]$Path, [string]$Parent) {
     $fullPath = [IO.Path]::GetFullPath($Path).TrimEnd("\")
     $fullParent = [IO.Path]::GetFullPath($Parent).TrimEnd("\") + "\"

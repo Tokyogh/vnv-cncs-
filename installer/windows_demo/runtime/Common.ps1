@@ -69,6 +69,10 @@ function Get-VinovaDemoState {
     return Get-Content -LiteralPath $paths.StateFile -Raw -Encoding UTF8 | ConvertFrom-Json
 }
 
+# ES: La sección siguiente configura el entorno local con secretos sintéticos
+# generados por el instalador y límites de proceso explícitos.
+# EN: The following section configures the local environment with synthetic
+# installer-generated secrets and explicit process limits.
 function Set-VinovaDemoEnvironment {
     $paths = Get-VinovaDemoPaths
     $state = Get-VinovaDemoState

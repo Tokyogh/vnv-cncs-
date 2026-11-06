@@ -24,8 +24,8 @@ Clasificación de evidencia: `MOCK`, `QA LOCAL`, `PROVEEDOR REAL`,
 | F22.3.1 | ClamAV | Probado F21 | Revalidar | pytest documentos | `03-archivos-cdr.md` | 73 passed, 1 skipped (daemon vivo); fail-closed revalidado | Despliegue QA | CUMPLIDO (QA LOCAL) |
 | F22.3.2 | CDR | Fail-closed | Documentar restricción segura | pytest CDR requerido | `03-archivos-cdr.md` | `cdr_provider_unavailable` mantiene archivo bloqueado | Motor homologado | BLOQUEADO EXTERNO |
 | F22.4.1 | Responsive matriz | F21 con 7 BLOCKED | Actualizar evidencia y resolver bloqueos propios | Auditoría de biblioteca | `04-responsive.md` | Sin cambios visuales F22; 0 FAIL; 7 BLOCKED esperados y documentados | Navegador físico | CUMPLIDO (QA LOCAL) |
-| F22.5.1 | Auditoría bilingüe | 2 scripts F18 pendientes | Corregir cabeceras internas F18 | `audit_bilingual_documentation.py --strict` | Por registrar | Pendiente | Ninguno | PENDIENTE |
-| F22.5.2 | Cobertura global | 638 módulos conformes | Reauditar todo el árbol | Auditor estricto | Por registrar | Pendiente | Ninguno | PENDIENTE |
+| F22.5.1 | Auditoría bilingüe | 2 scripts F18 pendientes | Corregir cabeceras internas F18 | `audit_bilingual_documentation.py --strict` | `05-auditoria-bilingue.md` | Secciones ES/EN añadidas sin cambiar lógica; ambos scripts parsean | Ninguno | CUMPLIDO |
+| F22.5.2 | Cobertura global | 638 módulos conformes | Reauditar todo el árbol | Auditor estricto | `05-auditoria-bilingue.md` | 648 módulos, 185 símbolos complejos, 232/54/7 web, 72 operaciones; 0 omisiones | Ninguno | CUMPLIDO |
 | F22.6.1 | Seguridad/regresiones | Controles existentes | Revisión dirigida | Suite seguridad | Por registrar | Pendiente | Pentest/Strix | PENDIENTE |
 | F22.7.1 | Regresión funcional | F21 verde | Reejecutar suites focalizadas | pytest | Por registrar | Pendiente | PostgreSQL real | PENDIENTE |
 | F22.8.1 | Guía empresarial | Parcial | Crear/actualizar guía | Revisión documental | Por registrar | Pendiente | Configuración real | PENDIENTE |

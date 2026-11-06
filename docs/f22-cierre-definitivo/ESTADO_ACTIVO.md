@@ -129,6 +129,14 @@ real del SRI.
 - Regenerar el inventario devuelve filas a `NOT_EXECUTED`; no se sobrescribió
   para no borrar evidencia.
 
+## F22.5 — Auditoría bilingüe (CUMPLIDO)
+
+- `audit_bilingual_documentation.py --strict` sale con 0 y sin omisiones:
+  648 módulos, 185 símbolos complejos, 232/54/7 archivos web, 72 operaciones.
+- Se añadieron secciones internas ES/EN solo en `build.ps1` y `Common.ps1`, sin
+  cambiar lógica; ambos parsean. Detalle en
+  `docs/f22-cierre-definitivo/05-auditoria-bilingue.md`.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,
