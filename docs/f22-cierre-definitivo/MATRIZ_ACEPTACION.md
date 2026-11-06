@@ -18,9 +18,9 @@ Clasificación de evidencia: `MOCK`, `QA LOCAL`, `PROVEEDOR REAL`,
 | F22.1.7 | RIDE | No implementado | RIDE solo desde documento autorizado | pytest de generación y gate | `test_sri_transport_f22.py`, `test_sri_state_ride_f22.py` | HTML/PDF solo desde AUTHORIZED; PDF legible por pypdf; no autorizado bloqueado | Ninguno | CUMPLIDO |
 | F22.1.8 | Almacenamiento privado | Sin persistencia XML firmado | Guardar XML/respuestas en storage privado y auditoría | pytest de storage | `test_sri_signing_f22.py` | SHA-256/tamaño verificados en `PrivateMediaStorage`, ruta no pública | Ninguno | CUMPLIDO |
 | F22.1.9 | Activación productiva | Bloqueada | Mantener feature flag OFF y bloqueo de producción | pytest de flag OFF y producción | `test_sri_signing_f22.py` | Firma/transporte OFF por defecto y producción bloqueada | Certificado + autorización | CUMPLIDO |
-| F22.2.1 | SMTP | Probado local F21 | Revalidar regresiones | pytest notificaciones | F21 docs | Pendiente revalidación | SMTP comercial | PENDIENTE |
-| F22.2.2 | WhatsApp | Contrato F21 | Revalidar contrato y gates | pytest notificaciones | F21 docs | Pendiente revalidación | Cuenta Meta | PENDIENTE |
-| F22.2.3 | Citas/flujo contacto | Implementado F19/F20 | Regresión dirigida | pytest citas | Por registrar | Pendiente | Beta humana | PENDIENTE |
+| F22.2.1 | SMTP | Probado local F21 | Revalidar regresiones | pytest notificaciones | `02-comunicaciones.md` | 16 passed, 2 skipped; proveedor `disabled` por defecto | SMTP comercial | CUMPLIDO (QA LOCAL) |
+| F22.2.2 | WhatsApp | Contrato F21 | Revalidar contrato y gates | pytest notificaciones | `02-comunicaciones.md` | Contrato, firma, callbacks e idempotencia revalidados; sin tráfico real | Cuenta Meta | CUMPLIDO (MOCK) |
+| F22.2.3 | Citas/flujo contacto | Implementado F19/F20 | Regresión dirigida | pytest citas | `02-comunicaciones.md` | 12 passed, 1 skipped (PostgreSQL) | Beta humana | CUMPLIDO (QA LOCAL) |
 | F22.3.1 | ClamAV | Probado F21 | Revalidar | pytest documentos | F21 docs | Pendiente revalidación | Despliegue QA | PENDIENTE |
 | F22.3.2 | CDR | Fail-closed | Documentar restricción segura | pytest CDR requerido | Por registrar | Pendiente | Motor homologado | BLOQUEADO EXTERNO |
 | F22.4.1 | Responsive matriz | F21 con 7 BLOCKED | Actualizar evidencia y resolver bloqueos propios | Auditoría de biblioteca | `docs/capturas-responsive/` | Pendiente | Navegador físico | PENDIENTE |

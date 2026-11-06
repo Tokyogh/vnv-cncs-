@@ -100,6 +100,14 @@ repositorio). La firma/flujo se probó con un esquema permisivo exclusivo de QA 
 un certificado sintético; no sustituyen la validación oficial ni un certificado
 real del SRI.
 
+## F22.2 — Comunicaciones (QA LOCAL / MOCK)
+
+- Notificaciones/portal: `16 passed, 2 skipped` (Mailpit vivo y concurrencia
+  PostgreSQL omitidos por gates).
+- Citas: `12 passed, 1 skipped` (concurrencia PostgreSQL).
+- SMTP y WhatsApp permanecen `disabled` por defecto; no hubo envíos reales ni
+  llamadas a Meta. Detalle en `docs/f22-cierre-definitivo/02-comunicaciones.md`.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,
