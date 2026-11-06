@@ -26,8 +26,8 @@ Clasificación de evidencia: `MOCK`, `QA LOCAL`, `PROVEEDOR REAL`,
 | F22.4.1 | Responsive matriz | F21 con 7 BLOCKED | Actualizar evidencia y resolver bloqueos propios | Auditoría de biblioteca | `04-responsive.md` | Sin cambios visuales F22; 0 FAIL; 7 BLOCKED esperados y documentados | Navegador físico | CUMPLIDO (QA LOCAL) |
 | F22.5.1 | Auditoría bilingüe | 2 scripts F18 pendientes | Corregir cabeceras internas F18 | `audit_bilingual_documentation.py --strict` | `05-auditoria-bilingue.md` | Secciones ES/EN añadidas sin cambiar lógica; ambos scripts parsean | Ninguno | CUMPLIDO |
 | F22.5.2 | Cobertura global | 638 módulos conformes | Reauditar todo el árbol | Auditor estricto | `05-auditoria-bilingue.md` | 648 módulos, 185 símbolos complejos, 232/54/7 web, 72 operaciones; 0 omisiones | Ninguno | CUMPLIDO |
-| F22.6.1 | Seguridad/regresiones | Controles existentes | Revisión dirigida | Suite seguridad | Por registrar | Pendiente | Pentest/Strix | PENDIENTE |
-| F22.7.1 | Regresión funcional | F21 verde | Reejecutar suites focalizadas | pytest | Por registrar | Pendiente | PostgreSQL real | PENDIENTE |
+| F22.6.1 | Seguridad/regresiones | Controles existentes | Revisión dirigida | Suite seguridad | `06-seguridad-regresiones.md` | 82 passed; RBAC, scope, sesión, rate limit y flags | Pentest/Strix | CUMPLIDO (QA LOCAL) |
+| F22.7.1 | Regresión funcional | F21 verde | Reejecutar suites focalizadas | pytest | `06-seguridad-regresiones.md` | 130 passed, 5 skipped, 0 FAIL | PostgreSQL real | CUMPLIDO (QA LOCAL) |
 | F22.8.1 | Guía empresarial | Parcial | Crear/actualizar guía | Revisión documental | Por registrar | Pendiente | Configuración real | PENDIENTE |
 | F22.9.1 | Pruebas finales | — | Ejecutar y clasificar | Varias | Por registrar | Pendiente | Gates externos | PENDIENTE |
 | F22.10.1 | Congelación funcional | No existía | Crear alcance congelado | Revisión | Por registrar | Pendiente | Ninguno | PENDIENTE |

@@ -137,6 +137,17 @@ real del SRI.
   cambiar lógica; ambos parsean. Detalle en
   `docs/f22-cierre-definitivo/05-auditoria-bilingue.md`.
 
+## F22.6/F22.7 — Seguridad y regresiones (QA LOCAL)
+
+- Seguridad/autorización: 82 pruebas aprobadas (RBAC, scope, sesión, rate limit,
+  logging y flags).
+- Suites focalizadas: 130 aprobadas, 5 omitidas, 0 fallos (SRI, comunicaciones,
+  documentos y citas).
+- `manage.py check` sin incidencias; `check --deploy` local solo muestra
+  advertencias esperadas por ausencia de TLS.
+- Strix/pentesting y PostgreSQL real no se ejecutaron. Detalle en
+  `docs/f22-cierre-definitivo/06-seguridad-regresiones.md`.
+
 ## Bloqueo general
 
 Los gates externos (certificado SRI real, SRI QA, SMTP comercial, Meta,
