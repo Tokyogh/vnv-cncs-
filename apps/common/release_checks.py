@@ -326,6 +326,9 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
         failures.append(f"Compose QA sin servicios {missing}")
     if qa_cli_services != {"qa_db", "qa_redis", "qa_runner"}:
         failures.append("Compose QA CLI debe contener únicamente qa_db, qa_redis y qa_runner")
+    production_build_args = production.get("services", {}).get("web", {}).get("build", {}).get("args", {})
+    if production_build_args.get("REQUIREMENTS_FILE") != "production.lock":
+        failures.append("Compose producción no construye con production.lock")
 
     # ES: Los servicios de terceros deben ser reproducibles; una etiqueta por sí sola es mutable.
     # EN: Third-party services must be reproducible; a tag on its own is mutable.

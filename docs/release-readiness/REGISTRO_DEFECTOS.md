@@ -16,6 +16,7 @@
 | D-012 | Pruebas | Test de Playwright sensible a `VINOVA_QA_PLAYWRIGHT_BROWSERS_PATH` del contenedor | Media | CORREGIDO QA LOCAL | Test aislado; 7 focalizadas y regresión completa aprobadas |
 | D-013 | QA | Timeout Chromium 2400 s menor que la duración real 3795 s | Alta | CORREGIDO PENDIENTE RELEASE | `runner.py`: Chromium 7200 s; cross-browser 14400 s |
 | D-014 | Reproducibilidad | La imagen QA resuelve rangos más recientes que `production.lock` (Django, Celery y otras) | Media | ABIERTO | R0.1: construir candidato con lock y comparar inventario |
+| D-015 | Reproducibilidad | `docker-compose.prod.yml` construía con `production.txt` y no con el lock con hashes | Alta | CORREGIDO QA LOCAL | Compose, release check y regresión estática actualizados |
 
 ## Regla
 

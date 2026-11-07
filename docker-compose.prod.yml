@@ -4,7 +4,7 @@ x-app: &app
   build:
     context: .
     args:
-      REQUIREMENTS_FILE: production.txt
+      REQUIREMENTS_FILE: production.lock
   image: vinova-pro:2.0.0
   env_file:
     - ${VINOVA_ENV_FILE:-.env}

@@ -47,6 +47,8 @@ def test_release_dependency_installation_is_hash_locked():
     assert "pip wheel --require-hashes" in dockerfile
     assert "--hash=sha256:" in lock
     assert "-r production.txt" not in lock
+    compose = yaml.safe_load((root / "docker-compose.prod.yml").read_text(encoding="utf-8"))
+    assert compose["services"]["web"]["build"]["args"]["REQUIREMENTS_FILE"] == "production.lock"
 
 
 def test_docker_context_excludes_lite_and_local_tls_secrets():
