@@ -128,20 +128,40 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                             assert content_box["y"] + content_box["height"] <= media_box["y"] + media_box["height"]
                         else:
                             assert media_box["y"] >= actions_box["y"] + actions_box["height"] - 1
+                    for lazy_image in self.page.locator("img[loading='lazy']").all():
+                        lazy_image.scroll_into_view_if_needed()
                     self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-                    assert self.page.locator("img").evaluate_all(
+                    self.wait_for_expression(
+                        "Array.from(document.images).every(image => image.complete && image.naturalWidth > 0)",
+                        timeout=10.0,
+                    )
+                    failed_images = self.page.locator("img").evaluate_all(
                         """async images => {
-                          const decoded = await Promise.all(images.map(async image => {
+                          const decoded = await Promise.all(images.map(async (image) => {
                             try {
                               await image.decode();
-                              return image.complete && image.naturalWidth > 0;
+                              if (image.complete && image.naturalWidth > 0) {
+                                return null;
+                              }
                             } catch (_) {
-                              return false;
+                              return {
+                                src: image.currentSrc || image.src,
+                                complete: image.complete,
+                                naturalWidth: image.naturalWidth,
+                                loading: image.loading,
+                              };
                             }
+                            return {
+                              src: image.currentSrc || image.src,
+                              complete: image.complete,
+                              naturalWidth: image.naturalWidth,
+                              loading: image.loading,
+                            };
                           }));
-                          return decoded.every(Boolean);
+                          return decoded.filter(Boolean);
                         }"""
                     )
+                    assert not failed_images, f"Imágenes no decodificadas: {failed_images}"
                     self.page.evaluate("window.scrollTo(0, 0)")
                     evidence_dir = evidence_root / theme / f"{width}x{height}"
                     evidence_dir.mkdir(parents=True, exist_ok=True)
@@ -238,12 +258,16 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         assert self.page.evaluate("localStorage.getItem('vinova-theme')") == "light"
 
         self.page.evaluate("localStorage.removeItem('vinova-theme')")
+        # ES: Firefox pierde la emulación de color al navegar a un origen con COOP;
+        # se aplica tras la carga para validar la sincronización con el sistema.
+        # EN: Firefox drops color emulation when navigating to a COOP origin;
+        # apply it after load to verify synchronization with the system.
         self.page.emulate_media(color_scheme="dark")
-        self.page.reload(wait_until="load")
+        self.wait_for_expression("document.documentElement.dataset.theme === 'dark'")
         self._assert_theme_toggle("dark", "claro")
 
         self.page.emulate_media(color_scheme="light")
-        self.page.wait_for_function("document.documentElement.dataset.theme === 'light'")
+        self.wait_for_expression("document.documentElement.dataset.theme === 'light'")
         self._assert_theme_toggle("light", "oscuro")
 
     def test_01_public_services_hero_and_items(self):

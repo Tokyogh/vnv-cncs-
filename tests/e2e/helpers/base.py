@@ -9,6 +9,7 @@ Regression coverage for base in the e2e helpers domain.
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 
 from django.conf import settings
@@ -80,6 +81,21 @@ class VinovaE2EBase(StaticLiveServerTestCase):
     def tearDown(self):
         safe_name = self.id().rsplit(".", 1)[-1]
         save_context_evidence(self.context, self.page, self.artifact_root / safe_name)
+
+    def wait_for_expression(self, expression: str, timeout: float = 5.0) -> None:
+        """Espera una expresión sin `eval` bloqueable por CSP. / Poll an expression without CSP-sensitive eval."""
+
+        deadline = time.monotonic() + timeout
+        last_error: Exception | None = None
+        while time.monotonic() < deadline:
+            try:
+                if self.page.evaluate(expression):
+                    return
+            except Exception as exc:
+                last_error = exc
+            self.page.wait_for_timeout(100)
+        detail = f" ({last_error})" if last_error else ""
+        raise AssertionError(f"No se cumplió la condición: {expression}{detail}")
 
     def login(self, user=None):
         perform_login(self.page, self.live_server_url, user or self.admin, self.password)
