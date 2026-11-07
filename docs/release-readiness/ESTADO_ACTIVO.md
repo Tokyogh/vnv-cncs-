@@ -8,7 +8,7 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-06.
   funcional.
 - Directorio: `C:\Users\elias\OneDrive\Escritorio\vinova-cns+`.
 - Rama autorizada: `integration/lite-pro`.
-- HEAD verificado: `6acbaf2f69f53637bda3a62f63908e07bf133f9d`.
+- HEAD verificado: `1a6742d1`.
 - Upstream: `origin/integration/lite-pro`; divergencia `0/0` al inicio.
 - Remoto comercial: sin modificar.
 - `web_carros/`, `Downloads`, `nd.txt` y `.env` reales: fuera de alcance.
@@ -17,11 +17,9 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-06.
 
 - `M .gitignore` (propietario).
 - `D docs/ui/reference-v2.png` (propietario).
-- `M AGENTS.md` (actualización controlada solicitada; se incorpora al primer
-  bloque estable de Release Readiness).
-- Cambios R0 sin commit: `requirements/local.txt`, `apps/quality/runner.py`,
-  `apps/quality/tests/test_playwright_runtime_hotfix_v02324.py` y documentos de
-  `docs/release-readiness/`.
+- `AGENTS.md` y cambios R0 incorporados en `e93c293d`, `cef098de` y `1a6742d1`.
+- Sin cambios R0 pendientes de commit; los archivos del propietario siguen
+  intactos.
 
 ## Entorno verificado
 
@@ -44,7 +42,9 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-06.
   Evidencia privada: `private/qa_reports/r0-full-pytest-20261106.xml`.
 - R0 E2E Chromium: 38 aprobadas, 0 fallidas, 63:15.
   Evidencia privada: `private/qa_reports/r0-e2e-chromium/summary.json`.
-- R0 E2E Firefox + WebKit: en ejecución detached; resultado pendiente.
+- R0 E2E Firefox + WebKit: primer intento detectó dos fallos de robustez de
+  prueba en Firefox (D-016/D-017), corregidos y validados con 2 focalizadas.
+  Nueva ejecución completa detached en curso; resultado pendiente.
 - Las dos advertencias de la suite son de un test que valida rechazo de host
   inválido; no son fallos.
 

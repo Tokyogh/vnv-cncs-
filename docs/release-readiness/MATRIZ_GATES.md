@@ -5,9 +5,9 @@ evidencia reproducible en el commit indicado.
 
 | Gate | Subbloque | Estado | Evidencia | Límite / próximo paso |
 |---|---|---|---|---|
-| R0 | Estabilización | EN CURSO | Checkpoint; HEAD `6acbaf2f`; regresión y Chromium aprobados | Dependencias, cross-browser y concurrencia |
+| R0 | Estabilización | EN CURSO | Checkpoint; HEAD `1a6742d1`; regresión y Chromium aprobados | Dependencias, cross-browser y concurrencia |
 | R0.1 | Dependencias | EN CURSO | QA: Django 5.2.19, cryptography 50.0.2, pypdf 6.21.4; compose producción usa `production.lock` | Construir candidato con lock y comparar inventario; host global no es la referencia |
-| R0.2 | Regresión integral | EN CURSO | `2819 passed, 42 skipped`; Chromium 38/38 | Completar Firefox/WebKit y perfil release |
+| R0.2 | Regresión integral | EN CURSO | `2819 passed, 42 skipped`; Chromium 38/38; Firefox/WebKit en nueva ejecución | Completar Firefox/WebKit y perfil release |
 | R0.3 | Concurrencia PostgreSQL 16 | PENDIENTE | — | Runner QA aislado; no usar SQLite para la afirmación |
 | R0.4 | Auditoría documental/secretos | EN CURSO | Auditor bilingüe sin omisiones; Gitleaks histórico y árbol actual | Rotación histórica y cierre de hallazgos locales ignorados |
 | R1 | Staging e infraestructura | PENDIENTE | Compose staging existente sin desplegar | Requiere entorno autorizado/TLS |
