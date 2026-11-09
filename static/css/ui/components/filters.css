@@ -30,6 +30,7 @@
 }
 .dense-filter-form .filter-field {
   display: grid; gap: var(--space-4); min-width: 0;
+  overflow-x: clip; overflow-y: visible;
 }
 .dense-filter-form .filter-field > span {
   color: var(--text-muted); font-size: var(--fs-11);
