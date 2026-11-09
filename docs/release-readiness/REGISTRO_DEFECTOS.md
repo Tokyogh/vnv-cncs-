@@ -21,6 +21,7 @@
 | D-017 | Pruebas | La comprobación de imágenes podía adelantarse a la carga de imágenes `loading="lazy"` | Media | CORREGIDO QA LOCAL | Scroll por imagen, espera de carga y diagnóstico de `src`; matriz Firefox aprobada |
 | D-018 | Reproducibilidad | La imagen local `vinova-pro:2.0.0` estaba obsoleta: Django 5.2.17, cryptography 46.0.7, psycopg 3.3.5; no coincidía con `production.lock` | Alta | CORREGIDO QA LOCAL | Reconstruida desde el lock; Django 5.2.18, cryptography 50.0.2, psycopg 3.3.6, celery 5.6.3, redis 8.1.0; digest `sha256:835da77d…` |
 | D-019 | Pruebas/UI | WebKit registraba avisos CSP al capturar pantalla; Firefox agotaba timeout de navegación; filtros densos desbordaban horizontalmente en F21 | Media | CORREGIDO QA LOCAL | Filtro CSP acotado a captura, timeout 60 s y `overflow-x: clip`; 9/9 fallos cross-browser originales revalidados (11 E2E focalizadas, 0 fallos) |
+| D-020 | Capacidad | Smoke acotado de R3.4: la primera pasada en frío mostró p95 2,49 s en `/accounts/login/` con 10 concurrentes; la pasada en caliente bajó a 175 ms. No hay SLA ni carga representativa acordada | Media | OBSERVADO | Repetir con carga representativa y evaluar warm-up posterior al despliegue; el smoke no es aceptación de capacidad (`private/qa_reports/r34-load-smoke.log`) |
 
 ## Regla
 

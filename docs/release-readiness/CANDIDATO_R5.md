@@ -7,7 +7,8 @@ productivo aprobado ni se ha publicado en un registro.
 
 - Repositorio: `Tokyogh/vnv-cncs-`.
 - Rama: `integration/lite-pro`.
-- Código validado: `80dc0a0a`; cierre documental R0: `e761a546`.
+- Código validado: `80dc0a0a`; documentación posterior: `e761a546`,
+  `00152b5e`, `e306ebfa`.
 - Imagen: `vinova-pro:2.0.0`.
 - Image ID local: `sha256:835da77d8961bf72fd67cbefc0886fc6a94c7c049feb9581e5663bfb9afc653f`.
 - Creada: `2026-11-09T02:57:54Z`.
@@ -48,6 +49,14 @@ requirements/production.lock`, por lo que las versiones coinciden con el lock.
   migraciones y marcador 1/1 (`private/qa_reports/r0-r15-drill.log`).
 - Secretos: 0 hallazgos reales en árbol y 336 commits.
 - Auditoría bilingüe: `--strict` EXIT 0.
+- R1.4 salud/monitorización sobre la topología productiva con esta imagen:
+  live/ready 200, dependencies 302 sin auth, `check_celery` OK y servicios
+  healthy (`private/qa_reports/r14-health-monitoring.log`).
+- R3.5 fallos controlados: Redis, worker Celery y PostgreSQL → readiness 503
+  con detalle; recuperación a 200 al reiniciar
+  (`private/qa_reports/r14-recovery.log`).
+- R3.4 smoke acotado: 10×100 por ruta, 100 % 200; no es aceptación de capacidad
+  (`private/qa_reports/r34-load-smoke.log`).
 
 ## Reproducción
 
@@ -63,4 +72,5 @@ docker run --rm --entrypoint python vinova-pro:2.0.0 -c \
 - Sin TLS público, proveedores reales, Strix, beta humana ni aceptación
   empresarial.
 - Sin firma de imagen ni publicación en registro.
+- R3.4 no sustituye la prueba de capacidad con carga representativa acordada.
 - No declarar PRODUCTION READY con este manifiesto.

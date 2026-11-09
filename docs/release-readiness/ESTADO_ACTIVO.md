@@ -8,8 +8,8 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
   funcional.
 - Directorio: `C:\Users\elias\OneDrive\Escritorio\vinova-cns+`.
 - Rama autorizada: `integration/lite-pro`.
-- HEAD de código validado: `80dc0a0a` (el commit documental posterior no altera
-  código de aplicación).
+- HEAD de código validado: `80dc0a0a`; HEAD documental previo a este informe:
+  `e306ebfa` (los commits posteriores no alteran código de aplicación).
 - Upstream: `origin/integration/lite-pro`; remoto comercial sin modificar.
 - `web_carros/`, `Downloads`, `nd.txt` y `.env` reales: fuera de alcance.
 
@@ -18,8 +18,8 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
 - `M .gitignore` (propietario).
 - `D docs/ui/reference-v2.png` (propietario).
 - Commits R0: `e93c293d`, `cef098de`, `1a6742d1`, `e284fd69`, `815e1350`,
-  `80dc0a0a`.
-- Sin cambios R0 pendientes de commit; los archivos del propietario siguen
+  `80dc0a0a`; documentación posterior: `e761a546`, `00152b5e`, `e306ebfa`.
+- Sin cambios de código pendientes; los archivos del propietario siguen
   intactos.
 
 ## Entorno verificado
@@ -37,7 +37,7 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
   (D-018).
 - QA aislado: `docker-compose.qa-cli.yml` con PostgreSQL 16 y Redis efímeros.
 - Sin `DATABASE_URL` ni `TEST_DATABASE_URL` en el host; toda afirmación de base
-  de datos se ejecutó dentro del runner QA.
+  de datos se ejecutó dentro del runner QA o de la topología candidata aislada.
 
 ## Suites y línea base
 
@@ -73,6 +73,23 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
   (SHA-256 `1c243689…`), restore compatible, extracción aislada y restauración
   en base nueva con 92/92 migraciones y marcador 1/1. Evidencia privada:
   `private/qa_reports/r0-r15-drill.log`.
+- R1.4 salud/monitorización QA local: topología de `docker-compose.prod.yml`
+  con la imagen candidata `vinova-pro:2.0.0`; `app_init` ejecutó preflight,
+  migraciones y `collectstatic`; db/redis/web/worker/beat quedaron healthy.
+  `/health/live/` 200; `/health/ready/` 200 con database/redis/storage/
+  celery_pipeline OK; `/health/dependencies/` 302 sin autenticación;
+  `check_celery` con 6 tareas críticas; access logs JSON con duración.
+  Evidencia privada: `private/qa_reports/r14-health-monitoring.log`.
+- R3.5 fallos controlados QA local: Redis detenido → `/health/ready/` 503
+  (`redis: ConnectionError`); worker Celery detenido → 503
+  (`celery_pipeline: stale_heartbeat`); PostgreSQL detenido → 503
+  (`database: OperationalError`). Tras reiniciar cada servicio, readiness volvió
+  a 200. Evidencia privada: `private/qa_reports/r14-recovery.log`.
+- R3.4 smoke acotado QA local: 10 workers × 100 solicitudes por ruta, 100 % de
+  respuestas 200 en `/health/live/`, `/accounts/login/` e `/instituciones/`.
+  Pasada en caliente: p95 76/175/187 ms. La primera pasada, en frío, mostró
+  login p95 2,49 s; no es aceptación de capacidad. Evidencia privada:
+  `private/qa_reports/r34-load-smoke.log`.
 - Las advertencias de la suite corresponden a pruebas que validan rechazo de
   host inválido y a la limpieza de su base temporal; no son fallos.
 
@@ -86,23 +103,32 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
 ## Estado de gates
 
 - R0: **PASS QA LOCAL** (R0.1–R0.4 con evidencia en `80dc0a0a`).
+- R1.1: **PASS QA LOCAL (topología app)** (compose productivo local con
+  `app_init`, web, worker y beat; el borde Nginx/TLS queda en R1.3).
 - R1.2: **PASS QA LOCAL** (deploy check representativo).
+- R1.4: **PASS QA LOCAL** (health live/ready/dependencies, `check_celery`,
+  healthchecks y logs estructurados).
 - R1.5: **PASS QA LOCAL** (backup, verify y restore aislado).
+- R3.4: **PARCIAL** (smoke acotado; falta carga representativa acordada).
+- R3.5: **PASS QA LOCAL** (fallos controlados y recuperación de Redis, Celery y
+  PostgreSQL).
 - R5: **PARCIAL** (candidato verificado en `CANDIDATO_R5.md`; faltan firma,
   publicación y gates externos).
-- R1.1, R1.4, R3.4, R3.5: **PENDIENTE**.
 - Gates externos: **BLOCKED EXTERNAL** según la matriz.
 
 ## Próxima acción exacta
 
-1. Ejecutar en QA aislado las pruebas de salud/monitorización (R1.4) y
-   recuperación/capacidad (R3.4/R3.5) que no dependan de staging público.
-2. Autorizar staging/TLS, proveedores reales, Strix y beta humana.
-3. Firmar/publicar el candidato solo tras cerrar los gates externos; no
+1. Autorizar staging con TLS para cerrar R1/R1.3 y repetir R1.4 sobre el borde
+   Nginx real.
+2. Acordar carga representativa y ejecutar la prueba formal de capacidad
+   (R3.4); el smoke actual no la sustituye.
+3. Autorizar proveedores reales, Strix y beta humana.
+4. Firmar/publicar el candidato solo tras cerrar los gates externos; no
    declarar PRODUCTION READY.
 
 ## Bloqueos conocidos
 
 - Certificado/SRI oficial, proveedores reales, CDR, Strix, staging público,
-  beta humana y aceptación empresarial requieren recursos externos.
+  carga representativa, beta humana y aceptación empresarial requieren recursos
+  externos.
 - No se declara PRODUCTION READY.
