@@ -67,6 +67,10 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
 - R0.4 Gitleaks 8.30.1 con `.gitleaks.toml` acotado: 0 hallazgos en árbol y en
   336 commits. Evidencia privada:
   `private/qa_reports/r0-gitleaks/{tree,history}.json`.
+- R1.5 backup/restore QA aislado: backup full de 100.198 bytes verificado
+  (SHA-256 `1c243689…`), restore compatible, extracción aislada y restauración
+  en base nueva con 92/92 migraciones y marcador 1/1. Evidencia privada:
+  `private/qa_reports/r0-r15-drill.log`.
 - Las advertencias de la suite corresponden a pruebas que validan rechazo de
   host inválido y a la limpieza de su base temporal; no son fallos.
 
@@ -81,17 +85,19 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
 
 - R0: **PASS QA LOCAL** (R0.1–R0.4 con evidencia en `80dc0a0a`).
 - R1.2: **PASS QA LOCAL** (deploy check representativo).
-- R1.1, R1.4, R1.5, R3.4, R3.5, R5: **PENDIENTE**.
+- R1.5: **PASS QA LOCAL** (backup, verify y restore aislado).
+- R5: **PARCIAL** (candidato verificado en `CANDIDATO_R5.md`; faltan firma,
+  publicación y gates externos).
+- R1.1, R1.4, R3.4, R3.5: **PENDIENTE**.
 - Gates externos: **BLOCKED EXTERNAL** según la matriz.
 
 ## Próxima acción exacta
 
-1. Ejecutar en QA aislado las pruebas de backup/restore (R1.5), salud y
-   monitorización (R1.4) y recuperación/capacidad (R3.4/R3.5) que no dependan
-   de staging público.
-2. Completar el manifiesto del candidato y el `INFORME_FINAL.md` con digests y
-   veredicto honesto (R5).
-3. Mantener abiertos los gates externos y no declarar PRODUCTION READY.
+1. Ejecutar en QA aislado las pruebas de salud/monitorización (R1.4) y
+   recuperación/capacidad (R3.4/R3.5) que no dependan de staging público.
+2. Autorizar staging/TLS, proveedores reales, Strix y beta humana.
+3. Firmar/publicar el candidato solo tras cerrar los gates externos; no
+   declarar PRODUCTION READY.
 
 ## Bloqueos conocidos
 

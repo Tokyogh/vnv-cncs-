@@ -15,7 +15,7 @@ evidencia reproducible en el commit indicado.
 | R1.2 | Configuración segura | PASS QA LOCAL | `check --deploy` con `config.settings.production` y entorno representativo: sin issues | No sustituye verificación en staging |
 | R1.3 | TLS y redes | BLOCKED EXTERNAL | — | Dominio/certificado autorizado |
 | R1.4 | Operación y monitorización | PENDIENTE | — | Health, logs, alertas |
-| R1.5 | Backups/restore | PENDIENTE | — | Prueba QA aislada |
+| R1.5 | Backups/restore | PASS QA LOCAL | Backup full verificado, restore compatible y restauración en base aislada: 92/92 migraciones, marcador 1/1 (`private/qa_reports/r0-r15-drill.log`) | Repetir sobre infraestructura real |
 | R2 | Integraciones | PENDIENTE | Ver registro de integraciones | Clasificación individual |
 | R2.1 | SRI | BLOCKED EXTERNAL | XSD oficial validado (`1 passed`); F22 QA local | Certificado, autorización y paquete XSD versionado |
 | R2.2 | SMTP | PASS QA LOCAL | Mailpit F21 | Proveedor externo pendiente |
@@ -28,7 +28,7 @@ evidencia reproducible en el commit indicado.
 | R3.4 | Capacidad | PENDIENTE | — | Carga representativa acordada |
 | R3.5 | Recuperación | PENDIENTE | — | Fallos controlados en QA |
 | R4 | Beta humana | BLOCKED EXTERNAL | — | Personas y aceptación externa |
-| R5 | Candidato de liberación | PENDIENTE | Imagen `vinova-pro:2.0.0` verificada contra lock | Manifiesto, hashes e informe final |
+| R5 | Candidato de liberación | PARCIAL | Imagen `vinova-pro:2.0.0` verificada contra lock; hashes y manifiesto en `CANDIDATO_R5.md` | Firma/publicación y gates externos |
 
 ## Regla de cierre
 

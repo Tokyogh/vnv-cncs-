@@ -19,7 +19,8 @@ DECLARADA — GATES EXTERNOS ABIERTOS**.
 R0 quedó cerrado en QA local con evidencia reproducible: regresión completa,
 verificaciones estáticas, Chromium, los 9 fallos cross-browser originales
 revalidados, concurrencia PostgreSQL 16, auditoría bilingüe y escaneo de
-secretos. El candidato `vinova-pro:2.0.0` fue reconstruido desde
+secretos. También se ejecutó un drill real de backup, verificación y restore
+aislado. El candidato `vinova-pro:2.0.0` fue reconstruido desde
 `requirements/production.lock` y coincide exactamente con las versiones fijadas.
 
 Lo que no puede afirmarse todavía: aptitud productiva, TLS/staging público,
@@ -35,12 +36,13 @@ aceptación empresarial. Esos gates siguen externos.
 | R0.3 Concurrencia | PASS QA LOCAL | `17 passed, 116 deselected` en 50,67 s sobre `vinova_r03` |
 | R0.4 Documentación/secretos | PASS QA LOCAL | Auditor bilingüe `--strict` EXIT 0; Gitleaks 0 hallazgos en árbol y 336 commits |
 | R1.2 Configuración segura | PASS QA LOCAL | `check --deploy` con `config.settings.production` y entorno representativo: sin issues |
+| R1.5 Backups/restore | PASS QA LOCAL | Backup full verificado y restore aislado: 92/92 migraciones, marcador 1/1 |
 | R1.3 TLS/redes | BLOCKED EXTERNAL | Sin dominio/certificado autorizado |
 | R2 Integraciones | MIXTO | SMTP Mailpit PASS QA LOCAL; SRI/WhatsApp/ClamAV/CDR bloqueados o desactivados |
 | R3.2 Pentesting | BLOCKED EXTERNAL | Strix no autorizado |
 | R3.3 Secretos históricos | PASS QA LOCAL | Historial sin secretos reales; falsos positivos verificados y acotados en `.gitleaks.toml` |
 | R4 Beta humana | BLOCKED EXTERNAL | Sin personas ni aceptación externa |
-| R5 Candidato | PENDIENTE | Imagen verificada; falta manifiesto final de entrega |
+| R5 Candidato | PARCIAL | Imagen verificada; hashes y manifiesto en `CANDIDATO_R5.md`; faltan firma/publicación y gates externos |
 
 Detalle completo en `MATRIZ_GATES.md` y `ESTADO_ACTIVO.md`.
 
@@ -54,6 +56,7 @@ Detalle completo en `MATRIZ_GATES.md` y `ESTADO_ACTIVO.md`.
 - `private/qa_reports/r0-e2e-focused/webkit-all/junit.xml`.
 - `private/qa_reports/r0-e2e-focused/chromium-filters-f21/junit.xml`.
 - `private/qa_reports/r0-gitleaks/tree.json` y `history.json`.
+- `private/qa_reports/r0-r15-drill.log` (backup/verify/restore aislado).
 
 ## 5. Defectos y riesgos
 
@@ -75,10 +78,9 @@ Detalle completo en `MATRIZ_GATES.md` y `ESTADO_ACTIVO.md`.
 
 ## 7. Recomendación
 
-1. Autorizar un entorno de staging con TLS para ejecutar R1.1, R1.3, R1.4 y
-   R1.5.
+1. Autorizar un entorno de staging con TLS para ejecutar R1.1, R1.3 y R1.4.
 2. Autorizar proveedores reales, Strix y beta humana para R2, R3.2 y R4.
-3. Completar el manifiesto de R5 con digests y hashes de entrega.
+3. Firmar y publicar el candidato solo después de cerrar los gates externos.
 4. No declarar PRODUCTION READY hasta cerrar los gates externos y obtener
    aceptación empresarial.
 
