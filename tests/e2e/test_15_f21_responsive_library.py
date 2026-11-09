@@ -90,7 +90,7 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
         self.page_errors = []
         self.page.on(
             "console",
-            lambda message: self.console_errors.append(message.text) if message.type == "error" else None,
+            lambda message: self.record_console_error(self.console_errors, message),
         )
         self.page.on("pageerror", lambda error: self.page_errors.append(str(error)))
 

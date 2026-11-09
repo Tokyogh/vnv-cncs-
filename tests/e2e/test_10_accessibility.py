@@ -179,7 +179,7 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
         console_errors = []
         self.page.on(
             "console",
-            lambda message: console_errors.append(message.text) if message.type == "error" else None,
+            lambda message: self.record_console_error(console_errors, message),
         )
         evidence_root = self.artifact_root / "n05-filters"
         for theme in ("light", "dark"):
@@ -223,7 +223,7 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
         console_errors = []
         self.page.on(
             "console",
-            lambda message: console_errors.append(message.text) if message.type == "error" else None,
+            lambda message: self.record_console_error(console_errors, message),
         )
         viewports = (
             (1440, 900),

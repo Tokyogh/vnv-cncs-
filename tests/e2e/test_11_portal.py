@@ -65,7 +65,7 @@ class TestClientPortal(VinovaE2EBase):
         expected_missing_route = f"{self.live_server_url}/mi-cuenta/servicios/"
         self.page.on(
             "console",
-            lambda message: console_errors.append(message.text) if message.type == "error" else None,
+            lambda message: self.record_console_error(console_errors, message),
         )
         self.page.on("pageerror", lambda error: page_errors.append(str(error)))
         self.page.on(

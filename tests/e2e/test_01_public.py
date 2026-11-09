@@ -47,7 +47,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         console_errors = []
         self.page.on(
             "console",
-            lambda message: console_errors.append(message.text) if message.type == "error" else None,
+            lambda message: self.record_console_error(console_errors, message),
         )
         self.page.goto(f"{self.live_server_url}/")
         evidence_root = self.artifact_root / "post-n16-visual-corrections" / "public-auth"

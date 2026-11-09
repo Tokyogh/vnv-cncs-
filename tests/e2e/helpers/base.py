@@ -77,6 +77,36 @@ class VinovaE2EBase(StaticLiveServerTestCase):
             ]
         )
         self.page: Page = self.context.new_page()
+        self._screenshot_in_progress = False
+        original_screenshot = self.page.screenshot
+
+        def screenshot(*args, **kwargs):
+            self._screenshot_in_progress = True
+            try:
+                return original_screenshot(*args, **kwargs)
+            finally:
+                self._screenshot_in_progress = False
+
+        self.page.screenshot = screenshot
+
+    def console_error_text(self, message) -> str | None:
+        """Descarta el aviso CSP que WebKit emite al inyectar estilos de captura. / Drops WebKit's CSP warning from screenshot style injection."""
+
+        if message.type != "error":
+            return None
+        location = message.location or {}
+        if (
+            self._screenshot_in_progress
+            and location.get("lineNumber") == 0
+            and "Refused to apply a stylesheet" in (message.text or "")
+        ):
+            return None
+        return message.text
+
+    def record_console_error(self, messages: list[str], message) -> None:
+        text = self.console_error_text(message)
+        if text is not None:
+            messages.append(text)
 
     def tearDown(self):
         safe_name = self.id().rsplit(".", 1)[-1]

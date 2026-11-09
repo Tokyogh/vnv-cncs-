@@ -20,6 +20,7 @@ def create_context(browser: Browser, artifact_root: Path):
     if record_video:
         kwargs["record_video_dir"] = str(artifact_root / "videos")
     context = browser.new_context(**kwargs)
+    context.set_default_navigation_timeout(60_000)
     context.tracing.start(screenshots=True, snapshots=True, sources=True)
     return context
 
