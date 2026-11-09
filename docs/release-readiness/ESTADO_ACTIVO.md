@@ -53,8 +53,10 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
   --strict` 9/9 OK; `ruff check .` limpio; `spectacular --validate` OK;
   `compileall` OK; `check --deploy` con `config.settings.production` y entorno
   representativo seguro, sin issues.
-- R0 E2E Chromium completo: 38/38. Evidencia privada:
-  `private/qa_reports/r0-e2e-chromium/summary.json`.
+- R0 E2E Chromium completo (línea base previa): 38/38; revalidación
+  focalizada de filtros/F21 en `80dc0a0a`: 2/2. Evidencia privada:
+  `private/qa_reports/r0-e2e-chromium/summary.json` y
+  `private/qa_reports/r0-e2e-focused/chromium-filters-f21/junit.xml`.
 - R0.2 revalidación focalizada de los 9 fallos cross-browser originales en
   `80dc0a0a`: Firefox 1/1 y WebKit 8/8 aprobados; Chromium 2/2 adicionales
   sobre filtros/F21. Evidencia persistida:
