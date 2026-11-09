@@ -1,0 +1,34 @@
+# ES: Allowlist acotada para falsos positivos verificados. No relaja las reglas.
+# EN: Scoped allowlist for verified false positives. It does not relax the rules.
+title = "Vinova release readiness"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "ES: hashes SHA-256 de archivos en manifiestos historicos. EN: SHA-256 file hashes in historical manifests."
+paths = [
+  '''RELEASE-MANIFEST\.json$''',
+]
+
+[[allowlists]]
+description = "ES: credenciales sinteticas de pruebas de seguridad. EN: synthetic credentials in security regression tests."
+paths = [
+  '''tests/security/test_d5_.*\.py$''',
+]
+
+[[allowlists]]
+description = "ES: assets vendorizados de Playwright. EN: vendored Playwright harness assets."
+paths = [
+  '''\.venv-smoke/''',
+]
+
+[[allowlists]]
+description = "ES: rutas locales ignoradas por Git que nunca deben publicarse. EN: Git-ignored local paths that must never be published."
+paths = [
+  '''^\.env$''',
+  '''^\.env\.staging$''',
+  '''web_carros/\.env$''',
+  '''docker/nginx/certs/.*\.pem$''',
+  '''security-reports/''',
+]

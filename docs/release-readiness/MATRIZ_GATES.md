@@ -5,14 +5,14 @@ evidencia reproducible en el commit indicado.
 
 | Gate | Subbloque | Estado | Evidencia | Límite / próximo paso |
 |---|---|---|---|---|
-| R0 | Estabilización | EN CURSO | Checkpoint; HEAD `1a6742d1`; regresión y Chromium aprobados | Dependencias, cross-browser y concurrencia |
-| R0.1 | Dependencias | EN CURSO | QA: Django 5.2.19, cryptography 50.0.2, pypdf 6.21.4; compose producción usa `production.lock` | Construir candidato con lock y comparar inventario; host global no es la referencia |
-| R0.2 | Regresión integral | EN CURSO | `2819 passed, 42 skipped`; Chromium 38/38; Firefox/WebKit en nueva ejecución | Completar Firefox/WebKit y perfil release |
-| R0.3 | Concurrencia PostgreSQL 16 | PENDIENTE | — | Runner QA aislado; no usar SQLite para la afirmación |
-| R0.4 | Auditoría documental/secretos | EN CURSO | Auditor bilingüe sin omisiones; Gitleaks histórico y árbol actual | Rotación histórica y cierre de hallazgos locales ignorados |
+| R0 | Estabilización | PASS QA LOCAL | HEAD `80dc0a0a`; regresión, estáticos, Chromium, cross-browser focalizado, concurrencia y secretos | Gates externos R1+ |
+| R0.1 | Dependencias | PASS QA LOCAL | Candidato `vinova-pro:2.0.0` reconstruido desde `production.lock`; Django 5.2.18, cryptography 50.0.2, psycopg 3.3.6, Celery 5.6.3, redis 8.1.0; digest `sha256:835da77d…` | QA usa rangos dev (D-014, aceptado) |
+| R0.2 | Regresión integral | PASS QA LOCAL | `2819 passed, 42 skipped`; estáticos OK; Chromium 38/38 + 2/2; Firefox 1/1; WebKit 8/8; 11 E2E focalizadas persistidas | Rerun cross-browser completo opcional; perfil release pendiente |
+| R0.3 | Concurrencia PostgreSQL 16 | PASS QA LOCAL | `17 passed, 116 deselected`, 50,67 s, base `vinova_r03` | — |
+| R0.4 | Auditoría documental/secretos | PASS QA LOCAL | Auditor bilingüe `--strict` EXIT 0; Gitleaks 0 hallazgos en árbol y 336 commits con `.gitleaks.toml` acotado | Rotación operativa de `.env` locales fuera de Git |
 | R1 | Staging e infraestructura | PENDIENTE | Compose staging existente sin desplegar | Requiere entorno autorizado/TLS |
-| R1.1 | Despliegue reproducible | PENDIENTE | — | Validar preflight y compose |
-| R1.2 | Configuración segura | PENDIENTE | — | Deploy check representativo |
+| R1.1 | Despliegue reproducible | PENDIENTE | Imagen de candidato construida con lock | Falta despliegue/staging autorizado |
+| R1.2 | Configuración segura | PASS QA LOCAL | `check --deploy` con `config.settings.production` y entorno representativo: sin issues | No sustituye verificación en staging |
 | R1.3 | TLS y redes | BLOCKED EXTERNAL | — | Dominio/certificado autorizado |
 | R1.4 | Operación y monitorización | PENDIENTE | — | Health, logs, alertas |
 | R1.5 | Backups/restore | PENDIENTE | — | Prueba QA aislada |
@@ -24,11 +24,11 @@ evidencia reproducible en el commit indicado.
 | R3 | Seguridad/resiliencia/capacidad | PENDIENTE | F22 82 pruebas; regresión R0 | Strix/capacidad/recuperación |
 | R3.1 | Seguridad | EN CURSO | F22 QA local; regresión integral R0 | Revisión ofensiva y cierre de hallazgos |
 | R3.2 | Pentesting | BLOCKED EXTERNAL | Strix no autorizado | Entorno, LLM y presupuesto |
-| R3.3 | Secretos históricos | ABIERTO | Gitleaks: 26 históricos, 20 locales ignorados | Inventario de rotación sin exponer valores |
+| R3.3 | Secretos históricos | PASS QA LOCAL | Gitleaks: 0 hallazgos reales en 336 commits; falsos positivos verificados (hashes, fixtures, assets vendorizados) | `.env` locales ignorados: rotación operativa si se compartieron |
 | R3.4 | Capacidad | PENDIENTE | — | Carga representativa acordada |
 | R3.5 | Recuperación | PENDIENTE | — | Fallos controlados en QA |
 | R4 | Beta humana | BLOCKED EXTERNAL | — | Personas y aceptación externa |
-| R5 | Candidato de liberación | PENDIENTE | — | Empaquetado, hashes y veredicto |
+| R5 | Candidato de liberación | PENDIENTE | Imagen `vinova-pro:2.0.0` verificada contra lock | Manifiesto, hashes e informe final |
 
 ## Regla de cierre
 

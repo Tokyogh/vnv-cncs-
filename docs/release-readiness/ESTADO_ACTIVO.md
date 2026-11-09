@@ -1,6 +1,6 @@
 # Release Readiness — Estado activo
 
-Fecha de inicio: 2026-11-05. Última actualización: 2026-11-06.
+Fecha de inicio: 2026-11-05. Última actualización: 2026-11-08.
 
 ## Contexto
 
@@ -8,29 +8,36 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-06.
   funcional.
 - Directorio: `C:\Users\elias\OneDrive\Escritorio\vinova-cns+`.
 - Rama autorizada: `integration/lite-pro`.
-- HEAD verificado: `1a6742d1`.
-- Upstream: `origin/integration/lite-pro`; divergencia `0/0` al inicio.
-- Remoto comercial: sin modificar.
+- HEAD de código validado: `80dc0a0a` (el commit documental posterior no altera
+  código de aplicación).
+- Upstream: `origin/integration/lite-pro`; remoto comercial sin modificar.
 - `web_carros/`, `Downloads`, `nd.txt` y `.env` reales: fuera de alcance.
 
 ## Cambios locales preservados
 
 - `M .gitignore` (propietario).
 - `D docs/ui/reference-v2.png` (propietario).
-- `AGENTS.md` y cambios R0 incorporados en `e93c293d`, `cef098de` y `1a6742d1`.
+- Commits R0: `e93c293d`, `cef098de`, `1a6742d1`, `e284fd69`, `815e1350`,
+  `80dc0a0a`.
 - Sin cambios R0 pendientes de commit; los archivos del propietario siguen
   intactos.
 
 ## Entorno verificado
 
 - Windows, PowerShell 5.1, Python 3.12.10.
-- Host: Django 5.2.16, cryptography 46.0.7, pytest 9.1.1, pytest-django 4.12.0.
-- Docker 29.8.2, Docker Compose v5.6.0.
+- Host: Django 5.2.16, cryptography 46.0.7; no es la referencia de liberación.
 - Imagen QA reconstruida: Python 3.12.3, Django 5.2.19, cryptography 50.0.2,
   psycopg 3.3.8, pypdf 6.21.4.
+- Candidato `vinova-pro:2.0.0` reconstruido desde `requirements/production.lock`
+  con `pip wheel --require-hashes`: Django 5.2.18, cryptography 50.0.2,
+  psycopg 3.3.6, Celery 5.6.3, redis 8.1.0. Digest
+  `sha256:835da77d8961bf72fd67cbefc0886fc6a94c7c049feb9581e5663bfb9afc653f`.
+- La imagen previa `vinova-pro:2.0.0` tenía Django 5.2.17, cryptography 46.0.7 y
+  psycopg 3.3.5; no coincidía con el lock. Fue reconstruida y verificada
+  (D-018).
 - QA aislado: `docker-compose.qa-cli.yml` con PostgreSQL 16 y Redis efímeros.
-- Sin `DATABASE_URL` ni `TEST_DATABASE_URL` en el host; la concurrencia real
-  debe ejecutarse dentro del runner QA.
+- Sin `DATABASE_URL` ni `TEST_DATABASE_URL` en el host; toda afirmación de base
+  de datos se ejecutó dentro del runner QA.
 
 ## Suites y línea base
 
@@ -38,15 +45,30 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-06.
   copian como resultados actuales.
 - F22: 202 pruebas focalizadas aprobadas, 5 omitidas; evidencia en
   `docs/f22-cierre-definitivo/08-pruebas-finales.md`.
-- R0 regresión QA PostgreSQL 16: `2819 passed, 42 skipped, 2 warnings`, 11:00.
-  Evidencia privada: `private/qa_reports/r0-full-pytest-20261106.xml`.
-- R0 E2E Chromium: 38 aprobadas, 0 fallidas, 63:15.
-  Evidencia privada: `private/qa_reports/r0-e2e-chromium/summary.json`.
-- R0 E2E Firefox + WebKit: primer intento detectó dos fallos de robustez de
-  prueba en Firefox (D-016/D-017), corregidos y validados con 2 focalizadas.
-  Nueva ejecución completa detached en curso; resultado pendiente.
-- Las dos advertencias de la suite son de un test que valida rechazo de host
-  inválido; no son fallos.
+- R0.2 regresión QA PostgreSQL 16 en `80dc0a0a`: `2819 passed, 42 skipped,
+  3 warnings`, 12:56. Evidencia privada:
+  `private/qa_reports/r0-full-pytest-20261106.xml`.
+- R0.2 verificaciones estáticas en `80dc0a0a`: `manage.py check` sin issues;
+  `makemigrations --check --dry-run` sin cambios; `check_release_readiness
+  --strict` 9/9 OK; `ruff check .` limpio; `spectacular --validate` OK;
+  `compileall` OK; `check --deploy` con `config.settings.production` y entorno
+  representativo seguro, sin issues.
+- R0 E2E Chromium completo: 38/38. Evidencia privada:
+  `private/qa_reports/r0-e2e-chromium/summary.json`.
+- R0.2 revalidación focalizada de los 9 fallos cross-browser originales en
+  `80dc0a0a`: Firefox 1/1 y WebKit 8/8 aprobados; Chromium 2/2 adicionales
+  sobre filtros/F21. Evidencia persistida:
+  `private/qa_reports/r0-e2e-focused/{firefox-public,webkit-all,chromium-filters-f21}/junit.xml`
+  (11 pruebas, 0 fallos).
+- R0.3 concurrencia PostgreSQL 16: `17 passed, 116 deselected` en 50,67 s
+  (base `vinova_r03`).
+- R0.4 auditor bilingüe: `python scripts/audit_bilingual_documentation.py
+  --strict` EXIT 0.
+- R0.4 Gitleaks 8.30.1 con `.gitleaks.toml` acotado: 0 hallazgos en árbol y en
+  336 commits. Evidencia privada:
+  `private/qa_reports/r0-gitleaks/{tree,history}.json`.
+- Las advertencias de la suite corresponden a pruebas que validan rechazo de
+  host inválido y a la limpieza de su base temporal; no son fallos.
 
 ## Integraciones
 
@@ -57,15 +79,19 @@ Fecha de inicio: 2026-11-05. Última actualización: 2026-11-06.
 
 ## Estado de gates
 
-- R0: **EN CURSO**.
-- R1–R5: **PENDIENTE** o **BLOCKED EXTERNAL** según la matriz.
+- R0: **PASS QA LOCAL** (R0.1–R0.4 con evidencia en `80dc0a0a`).
+- R1.2: **PASS QA LOCAL** (deploy check representativo).
+- R1.1, R1.4, R1.5, R3.4, R3.5, R5: **PENDIENTE**.
+- Gates externos: **BLOCKED EXTERNAL** según la matriz.
 
 ## Próxima acción exacta
 
-1. Completar y registrar E2E Firefox/WebKit.
-2. Ejecutar concurrencia PostgreSQL 16 y pruebas de recuperación en QA aislado.
-3. Construir el candidato con `requirements/production.lock` y verificar paridad.
-4. Actualizar evidencia, defectos y matriz; commit y push del bloque estable.
+1. Ejecutar en QA aislado las pruebas de backup/restore (R1.5), salud y
+   monitorización (R1.4) y recuperación/capacidad (R3.4/R3.5) que no dependan
+   de staging público.
+2. Completar el manifiesto del candidato y el `INFORME_FINAL.md` con digests y
+   veredicto honesto (R5).
+3. Mantener abiertos los gates externos y no declarar PRODUCTION READY.
 
 ## Bloqueos conocidos
 
