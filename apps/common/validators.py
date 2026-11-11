@@ -415,10 +415,15 @@ def validate_avatar_image(value):
 
     try:
         value.seek(0)
-        with Image.open(value) as image:
+        # ES: Restringe los decoders antes de decodificar; la extensión permitida nunca
+        # debe habilitar un decoder distinto (defensa en profundidad frente a CVE de Pillow).
+        # EN: Restricts decoders before decoding; an allowed extension must never enable
+        # a different decoder (defense in depth against Pillow CVEs).
+        allowed_formats = sorted(AVATAR_FORMATS)
+        with Image.open(value, formats=allowed_formats) as image:
             image.verify()
         value.seek(0)
-        with Image.open(value) as image:
+        with Image.open(value, formats=allowed_formats) as image:
             image_format = image.format
             width, height = image.size
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:

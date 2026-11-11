@@ -40,6 +40,30 @@ def gif_bytes(width=128, height=128):
     return buffer.getvalue()
 
 
+def webp_bytes(width=256, height=256):
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (32, 64, 12)).save(buffer, format="WEBP")
+    return buffer.getvalue()
+
+
+def jpeg_bytes(width=256, height=256):
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (64, 12, 32)).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+def tiff_bytes(width=128, height=128):
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (10, 200, 10)).save(buffer, format="TIFF")
+    return buffer.getvalue()
+
+
+def bmp_bytes(width=128, height=128):
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (10, 10, 200)).save(buffer, format="BMP")
+    return buffer.getvalue()
+
+
 def png_upload(name="foto.png", content=None, content_type="image/png"):
     return SimpleUploadedFile(name, content if content is not None else png_bytes(), content_type=content_type)
 
@@ -76,6 +100,30 @@ def test_disallowed_extension_rejected():
 def test_real_gif_with_image_extension_rejected():
     with pytest.raises(ValidationError):
         validate_avatar_image(png_upload(name="foto.png", content=gif_bytes()))
+
+
+# ES: Regresiones tras los avisos de seguridad de Pillow (R3): el validador
+# restringe los decoders a JPG/PNG/WEBP y los formatos permitidos siguen funcionando.
+# EN: Regressions after the Pillow security advisories (R3): the validator
+# restricts decoders to JPG/PNG/WEBP and allowed formats keep working.
+@pytest.mark.django_db
+def test_valid_webp_passes_avatar_validator():
+    validate_avatar_image(png_upload(name="foto.webp", content=webp_bytes(), content_type="image/webp"))
+
+
+@pytest.mark.django_db
+def test_valid_jpeg_passes_avatar_validator():
+    validate_avatar_image(png_upload(name="foto.jpg", content=jpeg_bytes(), content_type="image/jpeg"))
+
+
+def test_real_tiff_with_image_extension_rejected():
+    with pytest.raises(ValidationError):
+        validate_avatar_image(png_upload(name="foto.png", content=tiff_bytes()))
+
+
+def test_real_bmp_with_image_extension_rejected():
+    with pytest.raises(ValidationError):
+        validate_avatar_image(png_upload(name="foto.png", content=bmp_bytes()))
 
 
 def test_oversized_image_rejected(settings):
