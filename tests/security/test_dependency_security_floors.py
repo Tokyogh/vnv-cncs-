@@ -1,0 +1,46 @@
+"""ES: Este módulo especifica regresiones ejecutables para el dominio de pruebas integrales.
+
+EN: This module specifies executable regressions for the cross-domain tests domain.
+
+Contexto existente / Existing context:
+Regression coverage for dependency security floors in the security domain.
+"""
+
+from __future__ import annotations
+
+import certifi
+import PIL
+import rest_framework
+from django.conf import settings
+
+
+def _version_tuple(value: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in value.split(".") if part.isdigit())
+
+
+# ES: Pisos de seguridad tras la corrección de R0/R3/R5: impiden que un lock o
+# requirements regenerado quede por debajo de las versiones que corrigen los
+# avisos confirmados por la auditoría (GHSA-3547-9m27-7rxg, GHSA-xw6w-gcfp-cf8m,
+# GHSA-33wh-fxxf-88vv, PYSEC-2026-4320 y los 39 avisos de Pillow).
+# EN: Security floors after the R0/R3/R5 fix: they prevent a regenerated lock or
+# requirements file from dropping below the versions that fix the advisories
+# confirmed by the audit (GHSA-3547-9m27-7rxg, GHSA-xw6w-gcfp-cf8m,
+# GHSA-33wh-fxxf-88vv, PYSEC-2026-4320 and the 39 Pillow advisories).
+def test_drf_meets_security_floor():
+    assert _version_tuple(rest_framework.VERSION) >= (3, 18, 2)
+
+
+def test_pillow_meets_security_floor():
+    assert _version_tuple(PIL.__version__) >= (13, 0, 0)
+
+
+def test_certifi_meets_security_floor():
+    assert _version_tuple(certifi.__version__) >= (2026, 10, 19)
+
+
+# ES: La superficie vulnerable de TokenProxy (GHSA-xw6w-gcfp-cf8m) no se usa en
+# VINOVA; la regresión evita que se introduzca sin evaluarla.
+# EN: The vulnerable TokenProxy surface (GHSA-xw6w-gcfp-cf8m) is not used by
+# VINOVA; the regression prevents introducing it without evaluation.
+def test_authtoken_surface_not_installed():
+    assert "rest_framework.authtoken" not in settings.INSTALLED_APPS
