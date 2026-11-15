@@ -332,6 +332,7 @@ def _safe_environment(root: Path, *, profile: str, test_database_url: str = "") 
             "DJANGO_SETTINGS_MODULE": "config.settings.test",
             "PYTHONPATH": str(root),
             "VINOVA_QA_ACTIVE": "1",
+            "VINOVA_QA_IGNORE_PROJECT_ENV": "True",
             "SECRET_KEY": "qa-only-secret-key-not-for-production-93cf1f76-a8c41d7e5b209f64",
             "VINOVA_API_TOKEN_PEPPER": "qa-only-independent-pepper-63ef8fc6-b7d12e5a9034fc88",
             "DEBUG": "False",

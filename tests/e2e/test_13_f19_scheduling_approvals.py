@@ -109,6 +109,12 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         self.page.locator("input[name='username']").fill(self.client_user.username)
         self.page.locator("input[name='password']").fill(self.password)
         self.page.get_by_role("button", name="Ingresar").click()
+        # ES: Espera la redirección autenticada; WebKit puede declarar la
+        # página de login ociosa antes de que comience la navegación del POST.
+        # EN: Wait for the authenticated redirect; WebKit may report the login
+        # page idle before the POST navigation has started.
+        self.page.wait_for_url(f"**{next_path}", wait_until="networkidle")
+        assert self.page.locator("input[name='username']").count() == 0
         self.page.wait_for_load_state("networkidle")
 
     def _reset_browser_session(self):

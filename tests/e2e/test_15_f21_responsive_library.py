@@ -143,6 +143,41 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
         )
         assert not undersized, f"Controles táctiles menores a 24 px en {route}/{width}: {undersized}"
 
+    def _wait_for_images(self, route: str):
+        """ES: Completa y valida imágenes antes de abandonar la página.
+
+        EN: Completes and validates images before leaving the page.
+        """
+
+        for lazy_image in self.page.locator("img[loading='lazy']").all():
+            lazy_image.scroll_into_view_if_needed()
+        self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        self.wait_for_expression(
+            "Array.from(document.images).every(image => image.complete && image.naturalWidth > 0)",
+            timeout=10.0,
+        )
+        failed_images = self.page.locator("img").evaluate_all(
+            """async images => {
+              const decoded = await Promise.all(images.map(async (image) => {
+                try {
+                  await image.decode();
+                  if (image.complete && image.naturalWidth > 0) return null;
+                } catch (_) {
+                  // The diagnostic below keeps real decoder failures visible.
+                }
+                return {
+                  src: image.currentSrc || image.src,
+                  complete: image.complete,
+                  naturalWidth: image.naturalWidth,
+                  loading: image.loading,
+                };
+              }));
+              return decoded.filter(Boolean);
+            }"""
+        )
+        assert not failed_images, f"Imágenes no decodificadas en {route}: {failed_images}"
+        self.page.evaluate("window.scrollTo(0, 0)")
+
     def _visit(self, item, viewport, *, capture):
         width, height = viewport
         self.page.set_viewport_size({"width": width, "height": height})
@@ -174,6 +209,7 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
         capture_name = ""
         issues = []
         if result == "PASS":
+            self._wait_for_images(str(item["route_template"]))
             for check in (
                 lambda: assert_no_document_overflow(
                     self.page, item["route_template"], {"width": width, "height": height}

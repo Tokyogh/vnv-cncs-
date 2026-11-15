@@ -11,6 +11,8 @@ from pathlib import Path
 import yaml
 from django.conf import settings
 
+from apps.quality.runner import _safe_environment
+
 
 def test_cli_compose_is_standalone_and_does_not_load_company_environment():
     root = Path(settings.BASE_DIR)
@@ -28,6 +30,17 @@ def test_cli_compose_is_standalone_and_does_not_load_company_environment():
     assert "qa_internal" in runner["networks"]
     assert runner["environment"]["VINOVA_QA_IGNORE_PROJECT_ENV"] == "True"
     assert all("docker.sock" not in str(volume) for volume in runner.get("volumes", []))
+
+
+def test_subprocess_environment_also_ignores_company_environment(monkeypatch, tmp_path):
+    """ES: Impide que los pasos hijos vuelvan a cargar el .env empresarial.
+
+    EN: Prevents child steps from loading the company .env again.
+    """
+
+    monkeypatch.setenv("VINOVA_QA_RUNTIME_ROOT", str(tmp_path / "runtime"))
+    environment = _safe_environment(Path(settings.BASE_DIR), profile="release")
+    assert environment["VINOVA_QA_IGNORE_PROJECT_ENV"] == "True"
 
 
 def test_console_scripts_use_dedicated_compose_project_and_standalone_runner():
