@@ -52,7 +52,10 @@ RUN apt-get update \
     && useradd --uid "${APP_UID}" --gid vinova --create-home --shell /usr/sbin/nologin vinova
 
 COPY --from=builder /wheels /wheels
-RUN python -m pip install --no-cache-dir /wheels/* && rm -rf /wheels
+RUN python -m pip install --no-cache-dir /wheels/* \
+    && python -m pip check \
+    && python -m pip uninstall --yes pip \
+    && rm -rf /wheels
 
 WORKDIR /app
 COPY --chown=vinova:vinova . /app

@@ -8,6 +8,8 @@ Regression coverage for dependency security floors in the security domain.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import certifi
 import PIL
 import rest_framework
@@ -44,3 +46,15 @@ def test_certifi_meets_security_floor():
 # VINOVA; the regression prevents introducing it without evaluation.
 def test_authtoken_surface_not_installed():
     assert "rest_framework.authtoken" not in settings.INSTALLED_APPS
+
+
+def test_production_runtime_checks_dependencies_then_removes_pip():
+    """ES: Evita reintroducir el gestor vulnerable en el runtime productivo.
+
+    EN: Prevents reintroducing the vulnerable installer into production runtime.
+    """
+
+    dockerfile = (Path(settings.BASE_DIR) / "Dockerfile").read_text(encoding="utf-8")
+    check_index = dockerfile.index("python -m pip check")
+    uninstall_index = dockerfile.index("python -m pip uninstall --yes pip")
+    assert check_index < uninstall_index
