@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 from datetime import time, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from django.conf import settings
@@ -113,7 +114,14 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         # página de login ociosa antes de que comience la navegación del POST.
         # EN: Wait for the authenticated redirect; WebKit may report the login
         # page idle before the POST navigation has started.
-        self.page.wait_for_url(f"**{next_path}", wait_until="networkidle")
+        # ES: Compara el path real. Un glob también puede coincidir con el
+        # parámetro `?next=` de la propia pantalla de login.
+        # EN: Compare the actual path. A glob may also match the login page's
+        # own `?next=` query parameter.
+        self.page.wait_for_url(
+            lambda url: urlsplit(url).path == next_path,
+            wait_until="networkidle",
+        )
         assert self.page.locator("input[name='username']").count() == 0
         self.page.wait_for_load_state("networkidle")
 
@@ -166,7 +174,11 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
 
         self.page.goto(f"{self.live_server_url}/mi-cuenta/verificacion/telefono/", wait_until="networkidle")
         self.page.get_by_role("button", name="Solicitar").click()
-        self.page.wait_for_load_state("networkidle")
+        # ES: La respuesta vuelve a la misma URL; espera el formulario que
+        # solo aparece después de crear y entregar el desafío.
+        # EN: The response returns to the same URL; wait for the form that is
+        # rendered only after the challenge is created and delivered.
+        self.page.locator("input[name='code']").wait_for(state="visible")
         assert QA_OUTBOX and QA_OUTBOX[-1]["phone"].endswith("99999998")
         self._capture("f19-04-verificacion-contacto.png")
         self.page.locator("input[name='code']").fill(QA_OUTBOX[-1]["code"])

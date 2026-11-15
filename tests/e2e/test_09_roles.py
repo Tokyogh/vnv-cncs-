@@ -8,6 +8,8 @@ Regression coverage for 09 roles in the e2e domain.
 
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 import pytest
 from django.core.management import call_command
 from django.test import override_settings
@@ -120,8 +122,15 @@ class TestRoleAndPermissionBoundaries(VinovaE2EBase):
                 self.page.locator("input[name='username']").fill(user.username)
                 self.page.locator("input[name='password']").fill(self.password)
                 self.page.get_by_role("button", name="Ingresar").click()
-                self.page.wait_for_load_state("networkidle")
-                assert "/mi-cuenta/" in self.page.url
+                # ES: Espera la ruta autenticada, no el estado ocioso de la
+                # página de login previo al inicio de la navegación POST.
+                # EN: Wait for the authenticated path, not the login page's
+                # idle state before the POST navigation begins.
+                self.page.wait_for_url(
+                    lambda url: urlsplit(url).path == "/mi-cuenta/",
+                    wait_until="networkidle",
+                )
+                assert self.page.locator("input[name='username']").count() == 0
             else:
                 self.login(user)
                 page_response = self.page.goto(f"{self.live_server_url}/dashboard/")
