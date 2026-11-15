@@ -6,7 +6,7 @@ set -Eeuo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NGINX_ROOT="$PROJECT_ROOT/docker/nginx"
 IMAGE="${VINOVA_NGINX_IMAGE:-vinova-pro-nginx:1.0.1}"
-TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222}"
+TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb}"
 REPORT_ROOT="${VINOVA_SECURITY_REPORT_DIR:-$PROJECT_ROOT/security-reports}"
 CACHE_VOLUME="${VINOVA_TRIVY_CACHE_VOLUME:-vinova-trivy-cache}"
 

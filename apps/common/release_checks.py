@@ -453,7 +453,7 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     if "!docker/nginx/certs/.gitkeep" not in dockerignore.splitlines():
         failures.append(".dockerignore no conserva el marcador seguro del directorio TLS")
 
-    trivy_digest = "aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222"
+    trivy_digest = "aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb"
     for script_path in ("scripts/validate-nginx-security.ps1", "scripts/validate-nginx-security.sh"):
         script = (root / script_path).read_text(encoding="utf-8")
         if trivy_digest not in script:
@@ -476,10 +476,12 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
 
     dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
     for token in (
-        "FROM python:3.12-slim-bookworm@sha256:",
+        "FROM python:3.12-slim-trixie@sha256:",
         "ARG REQUIREMENTS_FILE=production.lock",
         "pip wheel --require-hashes",
+        "apt-get purge -y --auto-remove curl",
         "postgresql-client-16",
+        "docker/healthcheck.py",
         "USER vinova",
     ):
         if token not in dockerfile:

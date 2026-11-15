@@ -65,7 +65,7 @@ def test_trivy_gate_uses_a_digest_pinned_scanner():
     """Fija el escáner del gate. / Pin the gate scanner itself."""
 
     root = Path(settings.BASE_DIR)
-    expected = "aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222"
+    expected = "aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb"
 
     for script_path in ("scripts/validate-nginx-security.ps1", "scripts/validate-nginx-security.sh"):
         assert expected in (root / script_path).read_text(encoding="utf-8")
@@ -239,13 +239,17 @@ def test_release_zip_exclusion_policy(path: Path, expected: bool):
     assert should_include(path) is expected
 
 
-@pytest.mark.parametrize("compose_filename", ["docker-compose.yml", "docker-compose.prod.yml"])
-def test_web_healthcheck_expands_configured_host(compose_filename: str):
+@pytest.mark.parametrize(
+    ("compose_filename", "requires_host"),
+    [("docker-compose.yml", False), ("docker-compose.prod.yml", True)],
+)
+def test_web_healthcheck_uses_python_probe(compose_filename: str, requires_host: bool):
     compose = yaml.safe_load((Path(settings.BASE_DIR) / compose_filename).read_text(encoding="utf-8"))
-    command = compose["services"]["web"]["healthcheck"]["test"][1]
+    command = compose["services"]["web"]["healthcheck"]["test"]
 
-    assert "--header 'Host: $${VINOVA_HEALTHCHECK_HOST" not in command
-    assert "--header Host:$${VINOVA_HEALTHCHECK_HOST" in command
+    assert command[:3] == ["CMD", "python", "/usr/local/bin/vinova-healthcheck"]
+    assert ("--require-host" in command) is requires_host
+    assert "curl" not in " ".join(command)
 
 
 def test_internal_shell_uses_consolidated_mobile_inventory_layout():

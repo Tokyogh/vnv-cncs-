@@ -58,3 +58,15 @@ def test_production_runtime_checks_dependencies_then_removes_pip():
     check_index = dockerfile.index("python -m pip check")
     uninstall_index = dockerfile.index("python -m pip uninstall --yes pip")
     assert check_index < uninstall_index
+
+
+def test_production_runtime_removes_build_only_curl():
+    """ES: Evita conservar curl y libcurl tras descargar la clave PGDG.
+
+    EN: Prevent curl and libcurl from remaining after fetching the PGDG key.
+    """
+
+    dockerfile = (Path(settings.BASE_DIR) / "Dockerfile").read_text(encoding="utf-8")
+    assert "FROM python:3.12-slim-trixie@sha256:" in dockerfile
+    assert "apt-get purge -y --auto-remove curl" in dockerfile
+    assert 'CMD ["python", "/usr/local/bin/vinova-healthcheck"' in dockerfile

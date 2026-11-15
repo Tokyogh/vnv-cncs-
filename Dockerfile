@@ -1,6 +1,6 @@
 # ES: Imagen productiva multietapa; verifica hashes, construye wheels y ejecuta sin privilegios.
 # EN: Multi-stage production image; verifies hashes, builds wheels and runs unprivileged.
-FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS builder
+FROM python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS builder
 
 ARG REQUIREMENTS_FILE=production.lock
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -16,7 +16,7 @@ RUN python -m pip wheel --require-hashes --wheel-dir /wheels -r "requirements/${
 
 # ES: La etapa siguiente separa dependencias, artefactos y privilegios del runtime.
 # EN: The following stage separates dependencies, artifacts, and runtime privileges.
-FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS runtime
+FROM python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS runtime
 
 ARG APP_UID=10001
 ARG APP_GID=10001
@@ -47,6 +47,7 @@ RUN apt-get update \
         libjpeg62-turbo \
         postgresql-client-16 \
         zlib1g \
+    && apt-get purge -y --auto-remove curl \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid "${APP_GID}" vinova \
     && useradd --uid "${APP_UID}" --gid vinova --create-home --shell /usr/sbin/nologin vinova
@@ -60,7 +61,8 @@ RUN python -m pip install --no-cache-dir /wheels/* \
 WORKDIR /app
 COPY --chown=vinova:vinova . /app
 COPY --chown=root:root docker/entrypoint.sh /usr/local/bin/vinova-entrypoint
-RUN chmod 0755 /usr/local/bin/vinova-entrypoint \
+COPY --chown=root:root docker/healthcheck.py /usr/local/bin/vinova-healthcheck
+RUN chmod 0755 /usr/local/bin/vinova-entrypoint /usr/local/bin/vinova-healthcheck \
     && mkdir -p /app/staticfiles /app/media /app/private /app/logs /app/run \
     && chown -R "${APP_UID}:101" /app/staticfiles /app/media \
     && chmod 2750 /app/staticfiles /app/media \
@@ -72,7 +74,4 @@ EXPOSE 8000
 ENTRYPOINT ["/usr/local/bin/vinova-entrypoint"]
 CMD ["gunicorn", "-c", "config/gunicorn.conf.py", "config.wsgi:application"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-        --header "Host: ${VINOVA_HEALTHCHECK_HOST:-localhost}" \
-        --header "X-Forwarded-Proto: https" \
-        http://127.0.0.1:8000/health/live/)" = "200"
+    CMD ["python", "/usr/local/bin/vinova-healthcheck", "/health/live/"]
