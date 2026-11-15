@@ -1,6 +1,6 @@
 # ES: Imagen productiva multietapa; verifica hashes, construye wheels y ejecuta sin privilegios.
 # EN: Multi-stage production image; verifies hashes, builds wheels and runs unprivileged.
-FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS builder
+FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS builder
 
 ARG REQUIREMENTS_FILE=production.lock
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -16,7 +16,7 @@ RUN python -m pip wheel --require-hashes --wheel-dir /wheels -r "requirements/${
 
 # ES: La etapa siguiente separa dependencias, artefactos y privilegios del runtime.
 # EN: The following stage separates dependencies, artifacts, and runtime privileges.
-FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS runtime
+FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS runtime
 
 ARG APP_UID=10001
 ARG APP_GID=10001
