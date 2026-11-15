@@ -1,37 +1,38 @@
 # Matriz de gates — Release Readiness
 
-Criterios: PASS, FAIL, BLOCKED, SKIP, NOT APPLICABLE. Un gate solo pasa con
-evidencia reproducible en el commit indicado.
+Actualizada: 2026-11-15. Criterios: PASS, FAIL, BLOCKED, SKIP y NOT
+APPLICABLE. Un gate solo pasa con evidencia reproducible en el commit indicado.
 
 | Gate | Subbloque | Estado | Evidencia | Límite / próximo paso |
 |---|---|---|---|---|
-| R0 | Estabilización | PASS QA LOCAL | HEAD `80dc0a0a`; regresión, estáticos, Chromium, cross-browser focalizado, concurrencia y secretos | Gates externos R1+ |
-| R0.1 | Dependencias | PASS QA LOCAL | Candidato `vinova-pro:2.0.0` reconstruido desde `production.lock`; Django 5.2.18, cryptography 50.0.2, psycopg 3.3.6, Celery 5.6.3, redis 8.1.0; digest `sha256:835da77d…` | QA usa rangos dev (D-014, aceptado) |
-| R0.2 | Regresión integral | PASS QA LOCAL | `2819 passed, 42 skipped`; estáticos OK; Chromium 38/38 + 2/2; Firefox 1/1; WebKit 8/8; 11 E2E focalizadas persistidas | Rerun cross-browser completo opcional; perfil release pendiente |
-| R0.3 | Concurrencia PostgreSQL 16 | PASS QA LOCAL | `17 passed, 116 deselected`, 50,67 s, base `vinova_r03` | — |
-| R0.4 | Auditoría documental/secretos | PASS QA LOCAL | Auditor bilingüe `--strict` EXIT 0; Gitleaks 0 hallazgos en árbol y 336 commits con `.gitleaks.toml` acotado | Rotación operativa de `.env` locales fuera de Git |
-| R1 | Staging e infraestructura | PENDIENTE | Compose staging existente sin desplegar | Requiere entorno autorizado/TLS |
-| R1.1 | Despliegue reproducible | PASS QA LOCAL (topología app) | `docker-compose.prod.yml` con `vinova-pro:2.0.0`: `app_init` (preflight, migraciones, collectstatic) y db/redis/web/worker/beat healthy | Borde Nginx/TLS y staging quedan en R1/R1.3 |
-| R1.2 | Configuración segura | PASS QA LOCAL | `check --deploy` con `config.settings.production` y entorno representativo: sin issues | No sustituye verificación en staging |
+| R0 | Estabilización | PASS QA LOCAL | `release` 17/17; 2.838 pruebas; 114/114 E2E; quick 5/5 | Gates R1+ y riesgo base |
+| R0.1 | Dependencias | PASS QA LOCAL | Lock con DRF 3.18.3, Pillow 13.0.0, certifi 2026.10.23; `pip-audit` 0; runtime sin `pip` | Repetir auditoría en cada rebuild |
+| R0.2 | Regresión integral | PASS QA LOCAL | PostgreSQL: 2.838 passed, 42 skipped; Chromium/Firefox/WebKit 38/38 cada uno | 2 warnings esperados por host inválido |
+| R0.3 | Concurrencia PostgreSQL 16 | PASS QA LOCAL | Línea base R0: 17 passed, 116 deselected | Repetir en staging si cambia infraestructura |
+| R0.4 | Documentación/secretos | PASS QA LOCAL | Auditor bilingüe; Gitleaks 0 en 343 commits | Evidencia privada ignorada no se publica |
+| R1 | Staging e infraestructura | BLOCKED EXTERNAL | Compose y candidato locales verificados | Requiere entorno autorizado |
+| R1.1 | Despliegue reproducible | PASS QA LOCAL | Imagen exacta `e353a24a`, digest `sha256:a09fc81d…`; topología app validada | Borde real pendiente |
+| R1.2 | Configuración segura | PASS QA LOCAL | `check --deploy` y aislamiento del `.env` empresarial aprobados | Repetir con secretos de staging |
 | R1.3 | TLS y redes | BLOCKED EXTERNAL | — | Dominio/certificado autorizado |
-| R1.4 | Operación y monitorización | PASS QA LOCAL | `/health/live/` 200; `/health/ready/` 200 con database/redis/storage/celery_pipeline OK; `/health/dependencies/` 302 sin auth; `check_celery` 6 tareas; logs JSON (`private/qa_reports/r14-health-monitoring.log`) | Alertas externas y borde real pendientes |
-| R1.5 | Backups/restore | PASS QA LOCAL | Backup full verificado, restore compatible y restauración en base aislada: 92/92 migraciones, marcador 1/1 (`private/qa_reports/r0-r15-drill.log`) | Repetir sobre infraestructura real |
-| R2 | Integraciones | PENDIENTE | Ver registro de integraciones | Clasificación individual |
-| R2.1 | SRI | BLOCKED EXTERNAL | XSD oficial validado (`1 passed`); F22 QA local | Certificado, autorización y paquete XSD versionado |
-| R2.2 | SMTP | PASS QA LOCAL | Mailpit F21 | Proveedor externo pendiente |
-| R2.3 | WhatsApp | BLOCKED EXTERNAL | Mocks F21 | Cuenta Meta/credenciales |
-| R2.4 | ClamAV/CDR | BLOCKED EXTERNAL | ClamAV F21; CDR ausente | Runtime candidato y motor CDR |
-| R3 | Seguridad/resiliencia/capacidad | EN CURSO | F22 82 pruebas; regresión R0; R3.5 PASS QA LOCAL; R3.4 smoke PARCIAL | Strix y capacidad formal |
-| R3.1 | Seguridad | EN CURSO | F22 QA local; regresión integral R0 | Revisión ofensiva y cierre de hallazgos |
-| R3.2 | Pentesting | BLOCKED EXTERNAL | Strix no autorizado | Entorno, LLM y presupuesto |
-| R3.3 | Secretos históricos | PASS QA LOCAL | Gitleaks: 0 hallazgos reales en 336 commits; falsos positivos verificados (hashes, fixtures, assets vendorizados) | `.env` locales ignorados: rotación operativa si se compartieron |
-| R3.4 | Capacidad | PARCIAL | Smoke 10×100 por ruta: 100 % 200; p95 caliente 76/175/187 ms (`private/qa_reports/r34-load-smoke.log`) | Falta carga representativa acordada; no es aceptación de capacidad |
-| R3.5 | Recuperación | PASS QA LOCAL | Redis, worker Celery y PostgreSQL detenidos: readiness 503 con detalle; recuperación a 200 al reiniciar (`private/qa_reports/r14-recovery.log`) | Repetir sobre infraestructura real |
+| R1.4 | Operación/monitorización | PASS QA LOCAL | Health live/ready, Celery y logs estructurados validados en topología local | Alertas y borde real pendientes |
+| R1.5 | Backup/restore | PASS QA LOCAL | Backup/restore aislado; recuperación 208/208 verificada | Repetir en infraestructura real |
+| R2 | Integraciones | MIXTO | Registro individual de integraciones | Proveedores/configuración reales |
+| R2.1 | SRI | BLOCKED EXTERNAL | Validación local y XSD privado previo | Certificado, ambiente y aprobación tributaria |
+| R2.2 | SMTP | PASS QA LOCAL | Mailpit/mocks | Proveedor externo pendiente |
+| R2.3 | WhatsApp | BLOCKED EXTERNAL | Adaptador/mocks | Cuenta Meta y credenciales |
+| R2.4 | ClamAV/CDR | BLOCKED EXTERNAL | Controles locales previos; CDR no disponible | Motores y política operativa |
+| R3 | Seguridad/resiliencia/capacidad | PARCIAL | Regresión verde; recuperación local aprobada; D-025 abierto | Upstream, pentest y capacidad formal |
+| R3.1 | Seguridad | PARCIAL | Python 0 vulnerabilidades; Trivy: 0 HIGH/CRITICAL con parche disponible | 38 CVE Debian únicas sin parche (D-025) |
+| R3.2 | Pentesting | BLOCKED EXTERNAL | Strix no ejecutado | Autorización, entorno, LLM y presupuesto |
+| R3.3 | Secretos históricos | PASS QA LOCAL | Gitleaks 0 hallazgos en 343 commits | Rotación operativa externa si aplica |
+| R3.4 | Capacidad | PARCIAL | Smoke 10×100 por ruta, 100 % 200 | Falta carga representativa acordada |
+| R3.5 | Recuperación | PASS QA LOCAL | Fallos controlados de Redis, Celery y PostgreSQL con recuperación | Repetir en staging |
 | R4 | Beta humana | BLOCKED EXTERNAL | — | Personas y aceptación externa |
-| R5 | Candidato de liberación | PARCIAL | Imagen `vinova-pro:2.0.0` verificada contra lock; R1.4/R3.5 ejecutados sobre la imagen; hashes y manifiesto en `CANDIDATO_R5.md` | Firma/publicación y gates externos |
+| R5 | Candidato de liberación | PARCIAL | Imagen local reproducible, gates técnicos verdes y manifiesto R5.1 | D-025, firma, registro y gates externos |
 
 ## Regla de cierre
 
-La misión puede cerrar documentalmente con gates externos abiertos, pero no
-puede declarar producción apta sin las evidencias aplicables y aprobación
-empresarial.
+El perfil QA puede informar `release_ready=true` para sus 17 controles locales.
+Eso no cierra R1.3, R2, R3.1/R3.2/R3.4, R4 ni la aceptación empresarial.
+No declarar producción apta mientras esos controles aplicables permanezcan
+abiertos.
