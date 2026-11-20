@@ -62,7 +62,8 @@ WORKDIR /app
 COPY --chown=vinova:vinova . /app
 COPY --chown=root:root docker/entrypoint.sh /usr/local/bin/vinova-entrypoint
 COPY --chown=root:root docker/healthcheck.py /usr/local/bin/vinova-healthcheck
-RUN chmod 0755 /usr/local/bin/vinova-entrypoint /usr/local/bin/vinova-healthcheck \
+RUN sed -i 's/\r$//' /usr/local/bin/vinova-entrypoint \
+    && chmod 0755 /usr/local/bin/vinova-entrypoint /usr/local/bin/vinova-healthcheck \
     && mkdir -p /app/staticfiles /app/media /app/private /app/logs /app/run \
     && chown -R "${APP_UID}:101" /app/staticfiles /app/media \
     && chmod 2750 /app/staticfiles /app/media \

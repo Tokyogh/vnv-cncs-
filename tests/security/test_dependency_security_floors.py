@@ -70,3 +70,14 @@ def test_production_runtime_removes_build_only_curl():
     assert "FROM python:3.12-slim-trixie@sha256:" in dockerfile
     assert "apt-get purge -y --auto-remove curl" in dockerfile
     assert 'CMD ["python", "/usr/local/bin/vinova-healthcheck"' in dockerfile
+
+
+def test_production_entrypoint_is_normalized_for_linux():
+    """ES: Evita que un checkout Windows produzca un shebang CRLF inválido.
+
+    EN: Prevent a Windows checkout from producing an invalid CRLF shebang.
+    """
+
+    dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
+
+    assert "sed -i 's/\\r$//' /usr/local/bin/vinova-entrypoint" in dockerfile
