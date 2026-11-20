@@ -11,6 +11,7 @@
   </head>
   <body>
     <button type="button" data-print-page>Imprimir</button>
+    <p><strong>DOCUMENTO COMERCIAL INTERNO</strong></p>
     {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
     {# EN: The following section groups content, empty states, and actions for the current flow. #}
     <section class="print-header">
@@ -76,12 +77,25 @@
         <span>Saldo</span><strong>${{ invoice.balance_due }}</strong>
       </div>
     </div>
+    {% if invoice.payment_applications.all %}
+      <section>
+        <h3>Pagos aplicados</h3>
+        <table><thead><tr><th>Fecha</th><th>Origen</th><th>Monto</th></tr></thead><tbody>
+          {% for payment in invoice.payment_applications.all %}<tr><td>{{ payment.applied_at|date:'d/m/Y H:i' }}</td><td>{% if payment.sale_payment %}{{ payment.sale_payment.get_method_display }}{% else %}Registro manual{% endif %}</td><td>${{ payment.amount }}</td></tr>{% endfor %}
+        </tbody></table>
+      </section>
+    {% endif %}
     {% if invoice.notes %}
       <section>
         <h3>Notas</h3>
         <p>{{ invoice.notes|linebreaksbr }}</p>
       </section>
     {% endif %}
-    <p class="muted">Comprobante interno generado por Vinova Pro. La integración tributaria externa debe configurarse según la empresa.</p>
+    {% if invoice.sri_electronic_document and invoice.sri_electronic_document.status == 'authorized' %}
+      <section><h3>Referencia tributaria autorizada</h3><p>Autorización: {{ invoice.sri_electronic_document.authorization_number }}<br>Clave de acceso: {{ invoice.sri_electronic_document.access_key }}</p></section>
+      <p class="muted">Este PDF comercial no sustituye el XML autorizado ni su RIDE.</p>
+    {% else %}
+      <p class="muted"><strong>Este documento comercial no es un comprobante tributario autorizado por el SRI.</strong></p>
+    {% endif %}
   </body>
 </html>

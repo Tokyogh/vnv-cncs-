@@ -10,6 +10,37 @@ from django import forms
 
 from apps.sri_integration.models import SriConfiguration, SriEstablishment, SriSequence
 
+
+class SriDocumentSearchForm(forms.Form):
+    """ES: Filtros operativos del expediente tributario privado.
+
+    EN: Operational filters for the private tax dossier.
+    """
+
+    q = forms.CharField(
+        required=False,
+        max_length=100,
+        label="Buscar",
+        widget=forms.SearchInput(attrs={"placeholder": "Documento, venta, cliente o clave"}),
+    )
+    status = forms.ChoiceField(required=False, label="Estado tributario")
+    date_from = forms.DateField(required=False, label="Fecha desde", widget=forms.DateInput(attrs={"type": "date"}))
+    date_to = forms.DateField(required=False, label="Fecha hasta", widget=forms.DateInput(attrs={"type": "date"}))
+
+    def __init__(self, *args, **kwargs):
+        from apps.sri_integration.models import SriElectronicDocument
+
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [("", "Todos los estados")] + list(SriElectronicDocument.Status.choices)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("date_from") and cleaned.get("date_to") and cleaned["date_to"] < cleaned["date_from"]:
+            self.add_error("date_to", "La fecha final no puede ser anterior a la inicial.")
+        return cleaned
+
 FORM_CONTROL = {"class": "form-control"}
 TEXTAREA = {"class": "form-control", "rows": 4}
 

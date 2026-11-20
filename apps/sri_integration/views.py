@@ -8,21 +8,32 @@ HTTP views and request orchestration for the sri integration domain.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.generic import CreateView, TemplateView, UpdateView
+from django.views import View
+from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.audit.services import audit_log
 from apps.common.modules import OptionalModuleRequiredMixin, is_module_enabled
+from apps.documents.downloads import open_private_file_or_404
 from apps.enterprise.selectors import get_primary_company, get_public_settings
 from apps.enterprise.services import ensure_default_approval_policies
-from apps.sri_integration.forms import SriConfigurationForm, SriEstablishmentForm, SriSequenceForm
-from apps.sri_integration.models import SriEstablishment, SriSequence
-from apps.sri_integration.selectors import get_or_create_sri_configuration, sri_establishment_queryset, sri_sequence_queryset
+from apps.sri_integration.forms import SriConfigurationForm, SriDocumentSearchForm, SriEstablishmentForm, SriSequenceForm
+from apps.sri_integration.models import SriDocumentArtifact, SriEstablishment, SriSequence
+from apps.sri_integration.selectors import (
+    get_or_create_sri_configuration,
+    sri_document_detail_queryset,
+    sri_document_queryset,
+    sri_establishment_queryset,
+    sri_sequence_queryset,
+)
 from apps.sri_integration.services import create_or_update_establishment, create_or_update_sequence, update_sri_configuration
 
 
@@ -57,12 +68,70 @@ class SriManageMixin(OptionalModuleRequiredMixin, PermissionCodeRequiredMixin):
             ("Portada pública", reverse("enterprise:public_site")),
             ("Contacto", reverse("enterprise:contact")),
             ("Legal y datos", reverse("enterprise:legal")),
+            ("Documentos SRI", reverse("sri_integration:documents")),
             ("SRI base", reverse("sri_integration:configuration")),
             ("Establecimientos SRI", reverse("sri_integration:establishments")),
             ("Secuenciales", reverse("sri_integration:sequences")),
             ("Aprobaciones", reverse("enterprise:approval_policies")),
         ]
         return ctx
+
+
+class SriDocumentListView(SriManageMixin, ListView):
+    template_name = "sri_integration/internal/document_list.html"
+    context_object_name = "documents"
+    paginate_by = 20
+
+    def get_queryset(self):
+        self.search_form = SriDocumentSearchForm(self.request.GET)
+        filters = {}
+        if self.search_form.is_valid():
+            filters = {
+                "query": self.search_form.cleaned_data.get("q", ""),
+                "status": self.search_form.cleaned_data.get("status", ""),
+                "date_from": self.search_form.cleaned_data.get("date_from"),
+                "date_to": self.search_form.cleaned_data.get("date_to"),
+            }
+        return sri_document_queryset(self.sri_configuration, **filters)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["search_form"] = self.search_form
+        return context
+
+
+class SriDocumentDetailView(SriManageMixin, DetailView):
+    template_name = "sri_integration/internal/document_detail.html"
+    context_object_name = "document"
+
+    def get_queryset(self):
+        return sri_document_detail_queryset(self.sri_configuration)
+
+
+class SriArtifactDownloadView(SriManageMixin, View):
+    """ES: Entrega artefactos privados sin revelar rutas de almacenamiento.
+
+    EN: Delivers private artifacts without exposing storage paths.
+    """
+
+    def get(self, request, pk, artifact_pk):
+        document = get_object_or_404(sri_document_detail_queryset(self.sri_configuration), pk=pk)
+        artifact = get_object_or_404(SriDocumentArtifact, document=document, pk=artifact_pk)
+        handle = open_private_file_or_404(artifact.file, context="artefacto tributario SRI")
+        audit_log(
+            user=request.user,
+            action="sri.artifact.download",
+            target=document,
+            metadata={"artifact_id": artifact.pk, "kind": artifact.kind, "sha256": artifact.sha256},
+        )
+        extension = Path(artifact.file.name).suffix
+        filename = f"sri-{document.access_key}-{artifact.kind}{extension}"
+        response = FileResponse(handle, as_attachment=True, filename=filename)
+        if artifact.content_type:
+            response["Content-Type"] = artifact.content_type
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class SriConfigurationUpdateView(SriManageMixin, UpdateView):

@@ -27,7 +27,7 @@ REPORT_LABELS = {
     "vehicles": "Vehículos por estado",
     "inventory": "Inventario bajo",
     "stock_movements": "Movimientos de stock",
-    "invoices": "Facturas emitidas",
+    "invoices": "Documentos comerciales",
     "customers": "Clientes nuevos",
     "activity": "Actividad de usuarios",
     "products": "Productos más vendidos",
@@ -41,6 +41,24 @@ def report_title(report_type):
 def filename_for(report_type, export_format):
     stamp = timezone.localtime().strftime("%Y%m%d_%H%M")
     return f"vinova_pro_{report_type}_{stamp}.{export_format}"
+
+
+def _safe_export_cell(value):
+    """ES: Neutraliza fórmulas en texto exportado sin alterar números.
+
+    EN: Neutralizes formulas in exported text without changing numbers.
+    """
+
+    if not isinstance(value, str) or not value:
+        return value
+    stripped = value.lstrip()
+    if value[0] in {"\t", "\r", "\n"} or (stripped and stripped[0] in {"=", "+", "-", "@"}):
+        return "'" + value
+    return value
+
+
+def _safe_export_row(row):
+    return [_safe_export_cell(value) for value in row]
 
 
 def get_report_context(report_type, filters, user):
@@ -135,12 +153,12 @@ def export_csv_response(report_type, filters, user):
     job = create_export_job(report_type=report_type, export_format=ReportExportJob.ExportFormat.CSV, filters=filters, user=user)
     buffer = StringIO()
     writer = csv.writer(buffer)
-    writer.writerow([title])
+    writer.writerow(_safe_export_row([title]))
     writer.writerow(["Generado", datetime.now().strftime("%Y-%m-%d %H:%M")])
     writer.writerow(["Rango", f"{filters['start_date']} - {filters['end_date']}"])
     writer.writerow([])
-    writer.writerow(headers)
-    writer.writerows(rows)
+    writer.writerow(_safe_export_row(headers))
+    writer.writerows(_safe_export_row(row) for row in rows)
     job.mark_completed(row_count=len(rows), file_name=filename)
     audit_log(user=user, action="reports.export_csv", target=job, metadata={"report_type": report_type, "rows": len(rows)})
     response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
@@ -164,13 +182,13 @@ def export_xlsx_response(report_type, filters, user):
     wb = Workbook()
     ws = wb.active
     ws.title = "Reporte"
-    ws.append([title])
+    ws.append(_safe_export_row([title]))
     ws.append(["Generado", datetime.now().strftime("%Y-%m-%d %H:%M")])
     ws.append(["Rango", f"{filters['start_date']} - {filters['end_date']}"])
     ws.append([])
-    ws.append(headers)
+    ws.append(_safe_export_row(headers))
     for row in rows:
-        ws.append(list(row))
+        ws.append(_safe_export_row(row))
     for column in ws.columns:
         max_length = max(len(str(cell.value or "")) for cell in column)
         ws.column_dimensions[column[0].column_letter].width = min(max(max_length + 2, 12), 42)

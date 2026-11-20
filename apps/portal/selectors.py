@@ -23,6 +23,7 @@ from apps.documents.models import PrivateDocument, ReusableAsset
 from apps.invoices.models import InvoiceRecord
 from apps.notifications.models import NotificationMessage, NotificationRecipient
 from apps.post_sales.models import ServiceOrder
+from apps.sri_integration.models import SriElectronicDocument
 from apps.vehicles.models import CustomerVehicle, VehicleMedia, VehiclePartSpecification
 
 
@@ -332,6 +333,22 @@ def portal_invoices_queryset(customer: Customer, *, query="", status=""):
 
 def portal_invoice_detail(*, customer: Customer, invoice_pk: int) -> InvoiceRecord:
     return get_object_or_404(portal_invoices_queryset(customer), pk=invoice_pk)
+
+
+def portal_sri_receipt_detail(*, customer: Customer, invoice_pk: int) -> SriElectronicDocument:
+    """ES: Resuelve solo comprobantes autorizados pertenecientes al comprador.
+
+    EN: Resolves only authorized receipts owned by the buyer.
+    """
+
+    return get_object_or_404(
+        SriElectronicDocument.objects.filter(
+            invoice__customer=customer,
+            invoice__is_deleted=False,
+            invoice_id=invoice_pk,
+            status=SriElectronicDocument.Status.AUTHORIZED,
+        ).select_related("invoice", "configuration", "establishment").prefetch_related("artifacts")
+    )
 
 
 def portal_notifications_queryset(

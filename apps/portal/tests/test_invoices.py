@@ -24,6 +24,13 @@ from apps.invoices.models import InvoiceLine, InvoiceRecord
 from apps.invoices.services import ensure_invoice_pdf, issue_invoice, recalculate_invoice_totals, void_invoice
 from apps.notifications.models import NotificationMessage
 from apps.portal.selectors import portal_invoices_queryset
+from apps.sri_integration.artifacts import store_artifact
+from apps.sri_integration.models import (
+    SriConfiguration,
+    SriDocumentArtifact,
+    SriElectronicDocument,
+    SriEstablishment,
+)
 
 
 @pytest.fixture
@@ -124,6 +131,8 @@ def test_issuing_invoice_creates_one_reproducible_private_pdf(
     assert first.pk == second.pk
     assert first_payload == second_payload
     assert first_payload.startswith(b"%PDF-1.4")
+    assert b"DOCUMENTO COMERCIAL" in first_payload
+    assert b"NO ES UN COMPROBANTE TRIBUTARIO AUTORIZADO" in first_payload
     assert first.file_hash
     assert first.document_type == PrivateDocument.DocumentType.INVOICE
     assert first.customer_id == customer.pk
@@ -260,6 +269,65 @@ def test_invoice_never_moves_to_another_customer(client, invoice_portal_context)
     client.force_login(other_user)
     assert client.get(reverse("portal:invoice_detail", kwargs={"pk": invoice.pk})).status_code == 404
     assert not portal_invoices_queryset(other_customer).filter(pk=invoice.pk).exists()
+
+
+@pytest.mark.django_db
+def test_buyer_downloads_only_own_authorized_sri_artifacts(client, invoice_portal_context):
+    user, customer, other_user, _, _, company, branch = invoice_portal_context
+    invoice = _invoice(
+        number="DOC-PORTAL-SRI",
+        customer=customer,
+        company=company,
+        branch=branch,
+        status=InvoiceRecord.Status.ISSUED,
+    )
+    configuration = SriConfiguration.objects.create(
+        company=company,
+        ruc=company.ruc,
+        legal_name=company.legal_name,
+        environment=SriConfiguration.Environment.TEST,
+    )
+    establishment = SriEstablishment.objects.create(
+        configuration=configuration,
+        establishment_code="001",
+        emission_point_code="001",
+        name="Matriz",
+        branch=branch,
+    )
+    receipt = SriElectronicDocument.objects.create(
+        invoice=invoice,
+        configuration=configuration,
+        establishment=establishment,
+        status=SriElectronicDocument.Status.AUTHORIZED,
+        environment=SriConfiguration.Environment.TEST,
+        sequential_number=1,
+        access_key="1" * 49,
+        idempotency_key="portal-sri-authorized",
+        authorization_number="1" * 49,
+    )
+    artifact = store_artifact(
+        document=receipt,
+        kind=SriDocumentArtifact.Kind.AUTHORIZED_XML,
+        content=b"<autorizado>cliente</autorizado>",
+        extension="xml",
+        content_type="application/xml",
+    )
+    url = reverse(
+        "portal:sri_artifact_download",
+        kwargs={"pk": invoice.pk, "artifact_pk": artifact.pk},
+    )
+
+    client.force_login(user)
+    detail = client.get(reverse("portal:invoice_detail", kwargs={"pk": invoice.pk}))
+    download = client.get(url)
+    assert detail.status_code == 200
+    assert b"Expediente SRI" in detail.content
+    assert download.status_code == 200
+    assert download["Cache-Control"] == "private, no-store"
+    assert b"".join(download.streaming_content) == b"<autorizado>cliente</autorizado>"
+
+    client.force_login(other_user)
+    assert client.get(url).status_code == 404
 
 
 @pytest.mark.django_db(transaction=True)

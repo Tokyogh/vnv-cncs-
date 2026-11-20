@@ -162,12 +162,22 @@ NAV_GROUPS = (
             ),
             NavDestination(
                 key="invoices",
-                title="Facturación",
+                title="Centro de facturación",
                 area="Seguimiento",
                 url_name="invoices_internal:list",
                 allow="can_view_invoices",
                 path_prefix="/dashboard/invoices",
                 keywords=("facturas", "facturacion", "pagos", "documentos tributarios"),
+            ),
+            NavDestination(
+                key="sri_documents",
+                title="Comprobantes SRI",
+                area="Seguimiento",
+                url_name="sri_integration:documents",
+                allow="can_manage_sri_settings",
+                module="sri",
+                path_prefix="/dashboard/company/sri/documents",
+                keywords=("sri", "tributario", "xml", "ride", "autorizacion"),
             ),
             NavDestination(
                 key="notifications",
@@ -459,6 +469,7 @@ def navigation_modules_for_user(user) -> dict[str, bool]:
                 or user.has_perm_code("post_sales.manage")
             )
         ),
+        "sri": bool(is_module_enabled("sri") and user.has_perm_code("sri.manage")),
     }
 
 

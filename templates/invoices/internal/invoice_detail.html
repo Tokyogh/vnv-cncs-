@@ -23,6 +23,8 @@
       <span><strong>Emisión</strong>{{ invoice.issue_date|date:'d/m/Y' }}</span>
       <span><strong>Vencimiento</strong>{{ invoice.due_date|date:'d/m/Y'|default:'N/D' }}</span>
       {% if invoice.sale %}<span><strong>Venta origen</strong><a href="{% url 'sales_internal:detail' invoice.sale.pk %}">{{ invoice.sale.number }}</a></span>{% endif %}
+      <span><strong>Estado tributario</strong>{% if invoice.sri_electronic_document %}{{ invoice.sri_electronic_document.get_status_display }}{% else %}Sin trámite SRI{% endif %}</span>
+      {% if invoice.sri_electronic_document and request.user.can_manage_sri_settings %}<span><strong>Expediente SRI</strong><a href="{% url 'sri_integration:document_detail' invoice.sri_electronic_document.pk %}">Ver expediente privado</a></span>{% endif %}
       {% if invoice.linked_document %}<span><strong>Documento privado</strong><a href="{% url 'documents_internal:detail' invoice.linked_document.pk %}">{{ invoice.linked_document.title }}</a></span>{% endif %}
     </div>
     <div class="action-row wrap sales-action-row">

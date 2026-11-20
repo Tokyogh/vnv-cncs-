@@ -46,7 +46,7 @@
 
         <span class="portal-nav-label">Documentos</span>
         <a href="{% url 'portal:document_list' %}#manuales"{% if request.resolver_match.url_name == 'document_list' or request.resolver_match.url_name == 'document_detail' or request.resolver_match.url_name == 'manual_download' %} aria-current="page"{% endif %}><span aria-hidden="true">▤</span>Manuales</a>
-        <a href="{% url 'portal:invoice_list' %}"{% if request.resolver_match.url_name == 'invoice_list' or request.resolver_match.url_name == 'invoice_detail' %} aria-current="page"{% endif %}><span aria-hidden="true">▧</span>Facturas</a>
+        <a href="{% url 'portal:invoice_list' %}"{% if request.resolver_match.url_name == 'invoice_list' or request.resolver_match.url_name == 'invoice_detail' %} aria-current="page"{% endif %}><span aria-hidden="true">▧</span>Documentos comerciales</a>
 
         <span class="portal-nav-label">Cuenta</span>
         <a href="{% url 'portal:profile' %}"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% endif %}><span aria-hidden="true">♙</span>Perfil</a>
@@ -99,7 +99,7 @@
               {% elif request.resolver_match.url_name == 'settings' %}Configuración
               {% elif 'vehicle' in request.resolver_match.url_name %}Vehículos
               {% elif 'document' in request.resolver_match.url_name or 'manual' in request.resolver_match.url_name %}Documentos
-              {% elif 'invoice' in request.resolver_match.url_name %}Facturas
+              {% elif 'invoice' in request.resolver_match.url_name %}Documentos comerciales
               {% elif 'notification' in request.resolver_match.url_name %}Notificaciones
               {% elif 'service' in request.resolver_match.url_name %}Servicios
               {% elif request.resolver_match.namespace == 'appointments_portal' %}Citas

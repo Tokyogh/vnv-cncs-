@@ -3,10 +3,11 @@
 {% extends 'base/base.html' %}
 {% load filter_ui %}
 {% block title %}Facturación | Vinova Pro{% endblock %}
-{% block page_title %}Facturación y comprobantes{% endblock %}
-{% block page_subtitle %}<p class="page-lead">Control interno de proformas, facturas, comprobantes, pagos aplicados y trazabilidad documental.</p>{% endblock %}
+{% block page_title %}Centro de facturación{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Documentos comerciales, pagos aplicados y estado tributario SRI claramente separados.</p>{% endblock %}
 {% block topbar_actions %}
   {% if request.user.can_issue_invoices %}<a class="btn btn-primary" href="{% url 'invoices_internal:create_from_sale' %}">Crear desde venta</a>{% endif %}
+  {% if optional_modules.sri %}<a class="btn btn-secondary" href="{% url 'sri_integration:documents' %}">Expedientes SRI</a>{% endif %}
   <a class="btn btn-light" href="{% url 'dashboard:billing_home' %}">Dashboard facturación</a>
 {% endblock %}
 {% block content %}
@@ -18,7 +19,7 @@
 </section>
 
 {% url 'invoices_internal:list' as filter_clear_url %}
-{% vinova_filter_panel search_form filter_clear_url 'invoices' common='q,status,sort' advanced='invoice_type,branch' %}
+{% vinova_filter_panel search_form filter_clear_url 'invoices' common='q,status,tax_status' advanced='invoice_type,branch,date_from,date_to,sort' %}
 
 {% if ready_sales %}
 <section class="panel-card invoices-ready-card">
@@ -38,7 +39,7 @@
   <div class="panel-header"><div><h2>Comprobantes</h2><p>{{ page_obj.paginator.count }} resultado(s). Usa búsqueda en filtros para evitar listas enormes.</p></div></div>
   <div class="responsive-table">
     <table class="data-table mobile-card-table">
-      <thead><tr><th>Número</th><th>Cliente</th><th>Sucursal</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Número</th><th>Cliente</th><th>Sucursal</th><th>Fecha</th><th>Total</th><th>Estado comercial</th><th>Estado tributario</th><th></th></tr></thead>
       <tbody>
         {% for invoice in invoices %}
           <tr>
@@ -48,9 +49,16 @@
             <td data-label="Fecha">{{ invoice.issue_date|date:'d/m/Y' }}<span class="table-subtext">Vence: {{ invoice.due_date|date:'d/m/Y'|default:'N/D' }}</span></td>
             <td data-label="Total"><strong>${{ invoice.total }}</strong><span class="table-subtext">Saldo: ${{ invoice.balance_due }}</span></td>
             <td data-label="Estado"><span class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</span></td>
+            <td data-label="Estado tributario">
+              {% if invoice.sri_electronic_document %}
+                <span class="state">{{ invoice.sri_electronic_document.get_status_display }}</span>
+              {% else %}
+                <span class="table-subtext">Sin trámite SRI</span>
+              {% endif %}
+            </td>
             <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'invoices_internal:detail' invoice.pk %}">Gestionar</a></td>
           </tr>
-        {% empty %}<tr class="empty-table-row"><td colspan="7">No hay comprobantes con estos filtros.</td></tr>{% endfor %}
+        {% empty %}<tr class="empty-table-row"><td colspan="8">No hay comprobantes con estos filtros.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

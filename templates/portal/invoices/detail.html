@@ -5,7 +5,7 @@
 {% block portal_heading %}Comprobante {{ invoice.number }}{% endblock %}
 {% block portal_lead %}{{ invoice.get_invoice_type_display }} · {{ invoice.get_status_display }}{% endblock %}
 {% block portal_content %}
-<nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="{% url 'portal:invoice_list' %}">Facturas</a><span aria-hidden="true">/</span><span aria-current="page">{{ invoice.number }}</span></nav>
+<nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="{% url 'portal:invoice_list' %}">Documentos comerciales</a><span aria-hidden="true">/</span><span aria-current="page">{{ invoice.number }}</span></nav>
 <section class="portal-grid">
   <article class="panel-card">
     <span class="eyebrow">{{ invoice.get_invoice_type_display }}</span>
@@ -36,5 +36,21 @@
     {% empty %}<tr><td colspan="4">Sin líneas publicadas.</td></tr>{% endfor %}
   </tbody></table></div>
 </section>
-<p class="muted">VINOVA PRO no ejecuta autorización tributaria SRI en este flujo.</p>
+{% if sri_receipt %}
+<section class="panel-card">
+  <span class="eyebrow">Comprobante electrónico autorizado</span>
+  <h2>Expediente SRI</h2>
+  <dl class="data-list">
+    <div><dt>Estado</dt><dd>{{ sri_receipt.get_status_display }}</dd></div>
+    <div><dt>Clave de acceso</dt><dd>{{ sri_receipt.access_key }}</dd></div>
+    <div><dt>Autorización</dt><dd>{{ sri_receipt.authorization_number }}</dd></div>
+    <div><dt>Fecha</dt><dd>{{ sri_receipt.authorized_at|date:'d/m/Y H:i' }}</dd></div>
+  </dl>
+  <div class="action-row wrap">
+    {% for artifact in tax_artifacts %}<a class="btn btn-secondary" href="{% url 'portal:sri_artifact_download' invoice.pk artifact.pk %}">Descargar {{ artifact.get_kind_display }}</a>{% empty %}<p class="muted">El expediente está autorizado, pero sus archivos de entrega aún no están disponibles.</p>{% endfor %}
+  </div>
+</section>
+{% else %}
+<p class="muted">Este documento comercial no se presenta como comprobante tributario autorizado por el SRI.</p>
+{% endif %}
 {% endblock %}

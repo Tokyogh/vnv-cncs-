@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
@@ -53,7 +54,7 @@ class InvoiceRecord(TimeStampedModel, SoftDeleteModel):
 
     class InvoiceType(models.TextChoices):
         PROFORMA = "proforma", "Proforma"
-        INVOICE = "invoice", "Factura"
+        INVOICE = "invoice", "Documento comercial"
         RECEIPT = "receipt", "Comprobante interno"
         CREDIT_NOTE = "credit_note", "Nota de crédito"
 
@@ -100,6 +101,17 @@ class InvoiceRecord(TimeStampedModel, SoftDeleteModel):
 
     class Meta:
         ordering = ["-issue_date", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sale"],
+                condition=(
+                    Q(sale__isnull=False)
+                    & Q(invoice_type__in=["invoice", "receipt"])
+                    & Q(status__in=["draft", "issued", "partial", "paid"])
+                ),
+                name="unique_active_economic_document_per_sale",
+            )
+        ]
         indexes = [
             models.Index(fields=["status", "invoice_type"]),
             models.Index(fields=["branch", "status"]),
@@ -108,8 +120,8 @@ class InvoiceRecord(TimeStampedModel, SoftDeleteModel):
             models.Index(fields=["number"]),
             models.Index(fields=["issue_date"]),
         ]
-        verbose_name = "Factura / comprobante"
-        verbose_name_plural = "Facturas / comprobantes"
+        verbose_name = "Documento comercial"
+        verbose_name_plural = "Documentos comerciales"
 
     def __str__(self):
         return f"{self.number} · {self.customer_name}"
@@ -125,6 +137,15 @@ class InvoiceRecord(TimeStampedModel, SoftDeleteModel):
     @property
     def is_closed(self):
         return self.status in {self.Status.PAID, self.Status.VOID, self.Status.CANCELLED}
+
+    @property
+    def is_economic_document(self):
+        """ES: Distingue documentos que aplican pagos de proformas y notas.
+
+        EN: Distinguishes payment-bearing documents from proformas and notes.
+        """
+
+        return self.invoice_type in {self.InvoiceType.INVOICE, self.InvoiceType.RECEIPT}
 
     def clean(self):
         if self.due_date and self.due_date < self.issue_date:
@@ -182,6 +203,13 @@ class InvoicePaymentApplication(TimeStampedModel):
 
     class Meta:
         ordering = ["-applied_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sale_payment"],
+                condition=Q(sale_payment__isnull=False),
+                name="unique_invoice_application_per_sale_payment",
+            )
+        ]
         indexes = [models.Index(fields=["invoice", "applied_at"]), models.Index(fields=["sale_payment"])]
         verbose_name = "Aplicación de pago"
         verbose_name_plural = "Aplicaciones de pagos"

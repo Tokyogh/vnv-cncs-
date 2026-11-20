@@ -203,9 +203,10 @@ def test_global_user_keeps_full_scope(cross_branch_scope, invoices_in_both_branc
     issue_invoice(actor=global_user, invoice=invoice_b)
     invoice_b.refresh_from_db()
     assert invoice_b.status == InvoiceRecord.Status.ISSUED
+    scoped_sale = make_sold_sale(branch_a, sale_a.customer, global_user)
     assert create_invoice_from_sale(
         actor=global_user,
-        sale=sale_a,
+        sale=scoped_sale,
         invoice_type=InvoiceRecord.InvoiceType.INVOICE,
         issue_date=timezone.localdate(),
     ).branch_id == branch_a.pk
@@ -247,7 +248,12 @@ def test_invoice_metrics_scoped(client, invoices_in_both_branches):
     response = client.get("/api/invoices/metrics/")
     assert response.status_code == 200
     assert response.json()["draft"] == 1
-    assert response.json()["month_total"] == invoice_a.total
+    assert response.json()["month_total"] == 0
+
+    issue_invoice(actor=user_a, invoice=invoice_a)
+    response = client.get("/api/invoices/metrics/")
+    assert response.json()["issued"] == 1
+    assert Decimal(str(response.json()["month_total"])) == invoice_a.total
 
 
 def test_invoice_lines_sequence_history_api_scoped(client, invoices_in_both_branches):
@@ -367,10 +373,11 @@ def test_issue_global_keeps_global_issue_scope(mixed_action_scope, django_user_m
     issue_invoice(actor=issue_global, invoice=invoice_b)
     invoice_b.refresh_from_db()
     assert invoice_b.status == InvoiceRecord.Status.ISSUED
+    scoped_sale = make_sold_sale(branch_b, customer_b, issue_global)
     assert (
         create_invoice_from_sale(
             actor=issue_global,
-            sale=sale_b,
+            sale=scoped_sale,
             invoice_type=InvoiceRecord.InvoiceType.INVOICE,
             issue_date=timezone.localdate(),
         ).branch_id
@@ -405,10 +412,11 @@ def test_branch_only_actor_cannot_touch_other_branch(mixed_action_scope, django_
         )
     with pytest.raises(ValidationError):
         issue_invoice(actor=issue_a_only, invoice=invoice_b)
+    scoped_sale = make_sold_sale(branch_a, customer_a, issue_a_only)
     assert (
         create_invoice_from_sale(
             actor=issue_a_only,
-            sale=sale_a,
+            sale=scoped_sale,
             invoice_type=InvoiceRecord.InvoiceType.INVOICE,
             issue_date=timezone.localdate(),
         ).branch_id

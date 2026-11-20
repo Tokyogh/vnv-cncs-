@@ -18,7 +18,14 @@ from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.invoices.models import InvoiceLine, InvoiceRecord
-from apps.sri_integration.models import SriConfiguration, SriElectronicDocument, SriEstablishment, SriSequence
+from apps.sri_integration.artifacts import store_artifact
+from apps.sri_integration.models import (
+    SriConfiguration,
+    SriDocumentArtifact,
+    SriElectronicDocument,
+    SriEstablishment,
+    SriSequence,
+)
 from apps.sri_integration.selectors import get_or_create_sri_configuration
 from apps.sri_integration.services import (
     build_unsigned_invoice_xml,
@@ -210,6 +217,34 @@ def test_prepare_invoice_is_idempotent_and_keeps_internal_invoice_separate(sri_i
     assert sri_invoice.access_key == ""
     sequence = SriSequence.objects.get(establishment=document.establishment)
     assert sequence.current_number == 1
+
+
+@pytest.mark.django_db
+def test_private_sri_dossier_lists_details_and_audited_download(client, sri_invoice, sri_admin):
+    document = prepare_electronic_invoice(actor=sri_admin, invoice=sri_invoice)
+    artifact = store_artifact(
+        document=document,
+        kind=SriDocumentArtifact.Kind.SIGNED_XML,
+        content=b"<factura>privada</factura>",
+        extension="xml",
+        content_type="application/xml",
+        actor=sri_admin,
+    )
+    client.force_login(sri_admin)
+
+    listing = client.get("/dashboard/company/sri/documents/")
+    detail = client.get(f"/dashboard/company/sri/documents/{document.pk}/")
+    download = client.get(
+        f"/dashboard/company/sri/documents/{document.pk}/artifacts/{artifact.pk}/download/"
+    )
+
+    assert listing.status_code == 200
+    assert sri_invoice.number.encode() in listing.content
+    assert detail.status_code == 200
+    assert document.access_key.encode() in detail.content
+    assert download.status_code == 200
+    assert download["Cache-Control"] == "private, no-store"
+    assert b"".join(download.streaming_content) == b"<factura>privada</factura>"
 
 
 @pytest.mark.django_db

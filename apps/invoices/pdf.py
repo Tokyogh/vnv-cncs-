@@ -23,12 +23,13 @@ def _money(value) -> str:
 
 def _invoice_lines(invoice) -> list[str]:
     lines = [
-        "VINOVA PRO - COMPROBANTE",
+        "VINOVA PRO - DOCUMENTO COMERCIAL INTERNO",
         f"Numero: {invoice.number}",
         f"Tipo: {invoice.get_invoice_type_display()}",
         f"Fecha de emision: {invoice.issue_date:%d/%m/%Y}",
         f"Empresa: {invoice.company.commercial_name or invoice.company.legal_name}",
         f"Sucursal: {invoice.branch.name}",
+        f"Venta origen: {invoice.sale.number if invoice.sale_id else 'N/D'}",
         "",
         f"Cliente: {invoice.customer_name}",
         f"Identificacion: {invoice.customer_document or 'N/D'}",
@@ -36,12 +37,21 @@ def _invoice_lines(invoice) -> list[str]:
         "",
         "DETALLE",
     ]
-    for item in invoice.lines.all():
+    item_lines = list(invoice.lines.all())
+    rendered_item_lines = 0
+    rendered_items = 0
+    for item in item_lines:
         description = " ".join(str(item.description).split())
         prefix = f"{item.quantity} x {description}"
-        wrapped = wrap(prefix, width=66) or [prefix]
+        wrapped = (wrap(prefix, width=66) or [prefix])[:2]
+        if rendered_item_lines + len(wrapped) > 20:
+            break
         lines.extend(wrapped[:-1])
         lines.append(f"{wrapped[-1]}  USD {_money(item.line_total)}")
+        rendered_item_lines += len(wrapped)
+        rendered_items += 1
+    if rendered_items < len(item_lines):
+        lines.append(f"... {len(item_lines) - rendered_items} linea(s) adicional(es) en el expediente digital")
     lines.extend(
         [
             "",
@@ -49,11 +59,36 @@ def _invoice_lines(invoice) -> list[str]:
             f"Descuento: USD {_money(invoice.discount_total)}",
             f"Impuestos: USD {_money(invoice.tax_total)}",
             f"TOTAL: USD {_money(invoice.total)}",
+            f"Pagado: USD {_money(invoice.amount_paid)}",
+            f"Saldo: USD {_money(invoice.balance_due)}",
         ]
     )
+    applications = list(invoice.payment_applications.all())
+    if applications:
+        lines.extend(["", "PAGOS APLICADOS"])
+        for application in applications[:5]:
+            source = (
+                application.sale_payment.get_method_display()
+                if application.sale_payment_id
+                else "Registro manual"
+            )
+            lines.append(f"{source}: USD {_money(application.amount)}")
+        if len(applications) > 5:
+            lines.append(f"... {len(applications) - 5} pago(s) adicional(es)")
     if invoice.notes:
-        lines.extend(["", "Observaciones:", *wrap(" ".join(invoice.notes.split()), width=78)])
-    lines.extend(["", "Documento interno VINOVA. No constituye autorizacion tributaria SRI."])
+        lines.extend(["", "Observaciones:", *wrap(" ".join(invoice.notes.split()), width=78)[:3]])
+    sri_document = getattr(invoice, "sri_electronic_document", None)
+    if sri_document and sri_document.status == "authorized" and sri_document.authorization_number:
+        lines.extend(
+            [
+                "",
+                f"Referencia SRI autorizada: {sri_document.authorization_number}",
+                f"Clave de acceso: {sri_document.access_key}",
+                "Este PDF comercial no sustituye el XML autorizado ni su RIDE.",
+            ]
+        )
+    else:
+        lines.extend(["", "NO ES UN COMPROBANTE TRIBUTARIO AUTORIZADO POR EL SRI."])
     return lines[:52]
 
 
@@ -68,7 +103,7 @@ def render_invoice_pdf(invoice) -> bytes:
         "/F2 18 Tf",
         "1 1 1 rg",
         "1 0 0 1 52 785 Tm",
-        "(VINOVA PRO - COMPROBANTE) Tj",
+        "(VINOVA PRO - DOCUMENTO COMERCIAL) Tj",
         "/F1 9 Tf",
         "1 0 0 1 52 767 Tm",
         f"({_pdf_text(invoice.number)} - documento privado) Tj",

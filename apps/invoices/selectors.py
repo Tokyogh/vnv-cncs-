@@ -29,8 +29,21 @@ def accessible_invoices_queryset(user):
     )
 
 
-def invoice_list_queryset(user, *, query="", status="", invoice_type="", branch=None, sort=""):
-    qs = accessible_invoices_queryset(user).select_related("company", "branch", "customer", "sale", "created_by", "issued_by")
+def invoice_list_queryset(
+    user,
+    *,
+    query="",
+    status="",
+    invoice_type="",
+    branch=None,
+    date_from=None,
+    date_to=None,
+    tax_status="",
+    sort="",
+):
+    qs = accessible_invoices_queryset(user).select_related(
+        "company", "branch", "customer", "sale", "created_by", "issued_by", "sri_electronic_document"
+    )
     if query:
         qs = qs.filter(
             Q(number__icontains=query)
@@ -47,6 +60,14 @@ def invoice_list_queryset(user, *, query="", status="", invoice_type="", branch=
         qs = qs.filter(invoice_type=invoice_type)
     if branch:
         qs = qs.filter(branch=branch)
+    if date_from:
+        qs = qs.filter(issue_date__gte=date_from)
+    if date_to:
+        qs = qs.filter(issue_date__lte=date_to)
+    if tax_status == "not_started":
+        qs = qs.filter(sri_electronic_document__isnull=True)
+    elif tax_status:
+        qs = qs.filter(sri_electronic_document__status=tax_status)
     ordering = {
         "oldest": ("created_at",), "total_desc": ("-total", "-created_at"),
         "due_asc": ("due_date", "-created_at"),
@@ -55,7 +76,17 @@ def invoice_list_queryset(user, *, query="", status="", invoice_type="", branch=
 
 
 def invoice_detail_queryset(user):
-    return accessible_invoices_queryset(user).select_related("company", "branch", "customer", "sale", "linked_document", "created_by", "issued_by", "voided_by").prefetch_related("lines", "payment_applications", "status_history")
+    return accessible_invoices_queryset(user).select_related(
+        "company",
+        "branch",
+        "customer",
+        "sale",
+        "linked_document",
+        "created_by",
+        "issued_by",
+        "voided_by",
+        "sri_electronic_document",
+    ).prefetch_related("lines", "payment_applications__sale_payment", "status_history")
 
 
 def invoice_metrics(user):
@@ -66,7 +97,11 @@ def invoice_metrics(user):
         "issued": active.filter(status=InvoiceRecord.Status.ISSUED).count(),
         "partial": active.filter(status=InvoiceRecord.Status.PARTIAL).count(),
         "paid": active.filter(status=InvoiceRecord.Status.PAID).count(),
-        "month_total": active.filter(issue_date__gte=month_start).aggregate(total=Sum("total"))["total"] or 0,
+        "month_total": active.filter(
+            issue_date__gte=month_start,
+            invoice_type__in=[InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT],
+            status__in=[InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID],
+        ).aggregate(total=Sum("total"))["total"] or 0,
     }
 
 
@@ -79,7 +114,15 @@ def ready_sales_for_invoicing_queryset(user):
             branch_lookup="branch",
         )
         .select_related("customer", "branch", "vehicle", "vehicle__brand", "vehicle__model", "vehicle__model__brand", "advisor")
-        .exclude(invoices__status__in=[InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID])
+        .exclude(
+            invoices__invoice_type__in=[InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT],
+            invoices__status__in=[
+                InvoiceRecord.Status.DRAFT,
+                InvoiceRecord.Status.ISSUED,
+                InvoiceRecord.Status.PARTIAL,
+                InvoiceRecord.Status.PAID,
+            ],
+        )
         .distinct()
         .order_by("-updated_at")
     )

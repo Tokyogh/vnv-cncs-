@@ -17,6 +17,7 @@ from apps.accounts.scopes import accessible_branches_queryset
 from apps.invoices.models import InvoiceLine, InvoiceRecord
 from apps.invoices.selectors import INVOICE_SCOPE_PERMISSIONS, ready_sales_for_invoicing_queryset
 from apps.sales.models import SalePayment, SaleRecord
+from apps.sri_integration.models import SriElectronicDocument
 
 
 class InvoiceSearchForm(forms.Form):
@@ -24,6 +25,17 @@ class InvoiceSearchForm(forms.Form):
     status = forms.ChoiceField(required=False, label="Estado")
     invoice_type = forms.ChoiceField(required=False, label="Tipo")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
+    date_from = forms.DateField(
+        required=False,
+        label="Fecha desde",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    date_to = forms.DateField(
+        required=False,
+        label="Fecha hasta",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    tax_status = forms.ChoiceField(required=False, label="Estado tributario")
     sort = forms.ChoiceField(required=False, label="Orden", choices=[
         ("", "Más recientes"), ("oldest", "Más antiguos"),
         ("total_desc", "Total: mayor a menor"), ("due_asc", "Vencimiento próximo"),
@@ -33,6 +45,11 @@ class InvoiceSearchForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["status"].choices = [("", "Todos los estados")] + list(InvoiceRecord.Status.choices)
         self.fields["invoice_type"].choices = [("", "Todos los tipos")] + list(InvoiceRecord.InvoiceType.choices)
+        self.fields["tax_status"].choices = [
+            ("", "Todos los estados tributarios"),
+            ("not_started", "Sin trámite SRI"),
+            *SriElectronicDocument.Status.choices,
+        ]
         if user is not None:
             self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=INVOICE_SCOPE_PERMISSIONS)
         else:
@@ -41,6 +58,14 @@ class InvoiceSearchForm(forms.Form):
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        date_from = cleaned.get("date_from")
+        date_to = cleaned.get("date_to")
+        if date_from and date_to and date_to < date_from:
+            self.add_error("date_to", "La fecha final no puede ser anterior a la inicial.")
+        return cleaned
 
 
 class InvoiceFromSaleForm(forms.Form):

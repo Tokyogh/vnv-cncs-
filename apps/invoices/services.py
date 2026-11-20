@@ -15,7 +15,7 @@ from decimal import Decimal
 
 from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -162,29 +162,57 @@ def recalculate_invoice_totals(invoice: InvoiceRecord) -> InvoiceRecord:
 def create_invoice_from_sale(
     *, actor, sale: SaleRecord, invoice_type: str, issue_date, due_date=None, notes="", internal_notes=""
 ) -> InvoiceRecord:
+    """ES: Crea un snapshot comercial serializado desde una venta autorizada.
+
+    EN: Creates a serialized commercial snapshot from an authorized sale.
+    """
+
     _require_invoice_branch_access(actor=actor, branch=sale.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
+    # ES: El bloqueo serializa la comprobación y la creación para una misma venta.
+    # EN: The lock serializes the check and creation for the same sale.
+    sale = (
+        SaleRecord.objects.select_for_update(of=("self",))
+        .select_related("branch__company", "customer", "vehicle__brand", "vehicle__model")
+        .get(pk=sale.pk)
+    )
     if sale.status not in {SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED}:
         raise ValidationError("Solo se puede facturar una operación aprobada, reservada o vendida.")
+    economic_types = {InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT}
+    active_statuses = {
+        InvoiceRecord.Status.DRAFT,
+        InvoiceRecord.Status.ISSUED,
+        InvoiceRecord.Status.PARTIAL,
+        InvoiceRecord.Status.PAID,
+    }
+    if invoice_type in economic_types and InvoiceRecord.objects.filter(
+        sale=sale,
+        invoice_type__in=economic_types,
+        status__in=active_statuses,
+    ).exists():
+        raise ValidationError("La operación ya tiene un documento comercial económico activo.")
     company = sale.branch.company
     customer_data = _customer_snapshot(sale.customer)
-    invoice = InvoiceRecord.objects.create(
-        number=next_invoice_number(branch=sale.branch, invoice_type=invoice_type),
-        invoice_type=invoice_type,
-        status=InvoiceRecord.Status.DRAFT,
-        sale=sale,
-        company=company,
-        branch=sale.branch,
-        customer=sale.customer,
-        customer_name=customer_data["name"],
-        customer_document=customer_data["document"],
-        customer_email=customer_data["email"],
-        customer_phone=customer_data["phone"],
-        issue_date=issue_date or timezone.localdate(),
-        due_date=due_date,
-        notes=notes,
-        internal_notes=internal_notes,
-        created_by=actor if getattr(actor, "is_authenticated", False) else None,
-    )
+    try:
+        invoice = InvoiceRecord.objects.create(
+            number=next_invoice_number(branch=sale.branch, invoice_type=invoice_type),
+            invoice_type=invoice_type,
+            status=InvoiceRecord.Status.DRAFT,
+            sale=sale,
+            company=company,
+            branch=sale.branch,
+            customer=sale.customer,
+            customer_name=customer_data["name"],
+            customer_document=customer_data["document"],
+            customer_email=customer_data["email"],
+            customer_phone=customer_data["phone"],
+            issue_date=issue_date or timezone.localdate(),
+            due_date=due_date,
+            notes=notes,
+            internal_notes=internal_notes,
+            created_by=actor if getattr(actor, "is_authenticated", False) else None,
+        )
+    except IntegrityError as exc:
+        raise ValidationError("La operación ya tiene un documento comercial económico activo.") from exc
     if sale.vehicle:
         InvoiceLine.objects.create(
             invoice=invoice,
@@ -206,7 +234,7 @@ def create_invoice_from_sale(
             source_sale_line=sale_line,
         )
     create_status_history(
-        invoice=invoice, new=invoice.status, actor=actor, note="Factura creada desde operación comercial"
+        invoice=invoice, new=invoice.status, actor=actor, note="Documento creado desde operación comercial"
     )
     recalculate_invoice_totals(invoice)
     audit_log(user=actor, action="invoices.create_from_sale", target=invoice, after=_invoice_snapshot(invoice))
@@ -237,7 +265,7 @@ def add_invoice_line(*, actor, invoice: InvoiceRecord, form) -> InvoiceLine:
 def issue_invoice(*, actor, invoice: InvoiceRecord, note="") -> InvoiceRecord:
     _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if not invoice.can_be_issued:
-        raise ValidationError("La factura debe estar en borrador y tener al menos una línea.")
+        raise ValidationError("El documento debe estar en borrador y tener al menos una línea.")
     before = _invoice_snapshot(invoice)
     previous = invoice.status
     invoice.status = InvoiceRecord.Status.ISSUED
@@ -246,18 +274,19 @@ def issue_invoice(*, actor, invoice: InvoiceRecord, note="") -> InvoiceRecord:
     invoice.full_clean()
     invoice.save(update_fields=["status", "issued_by", "issued_at", "updated_at"])
     create_status_history(
-        invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=note or "Factura emitida"
+        invoice=invoice, previous=previous, new=invoice.status, actor=actor, note=note or "Documento emitido"
     )
     audit_log(user=actor, action="invoices.issue", target=invoice, before=before, after=_invoice_snapshot(invoice))
-    apply_confirmed_sale_payments(actor=actor, invoice=invoice, note="Aplicación automática al emitir")
+    if invoice.is_economic_document:
+        apply_confirmed_sale_payments(actor=actor, invoice=invoice, note="Aplicación automática al emitir")
     document = ensure_invoice_pdf(actor=actor, invoice=invoice)
     if invoice.customer_id:
         from apps.notifications.services import schedule_customer_event_notification
 
         schedule_customer_event_notification(
             customer=invoice.customer,
-            title=f"Factura {invoice.number} emitida",
-            body=f"Tu comprobante {invoice.number} por {invoice.total} ya está disponible para consulta y descarga.",
+            title=f"Documento comercial {invoice.number} emitido",
+            body=f"Tu documento comercial {invoice.number} por {invoice.total} ya está disponible para consulta y descarga.",
             message_type="invoice",
             dedup_key=f"invoice:{invoice.pk}:issued",
             actor=actor,
@@ -274,9 +303,15 @@ def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> Priva
     InvoiceRecord.objects.select_for_update().only("pk").get(pk=invoice.pk)
     locked = (
         InvoiceRecord.objects.select_related(
-            "company", "branch", "customer", "sale", "sale__vehicle", "linked_document"
+            "company",
+            "branch",
+            "customer",
+            "sale",
+            "sale__vehicle",
+            "linked_document",
+            "sri_electronic_document",
         )
-        .prefetch_related("lines")
+        .prefetch_related("lines", "payment_applications__sale_payment")
         .get(pk=invoice.pk)
     )
     if customer is None:
@@ -299,7 +334,7 @@ def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> Priva
     payload = render_invoice_pdf(locked)
     digest = hashlib.sha256(payload).hexdigest()
     safe_number = re.sub(r"[^A-Za-z0-9_-]+", "-", locked.number).strip("-") or str(locked.pk)
-    filename = f"factura-{safe_number}.pdf"
+    filename = f"documento-comercial-{safe_number}.pdf"
     document = PrivateDocument(
         title=f"Comprobante {locked.number}",
         document_type=PrivateDocument.DocumentType.INVOICE,
@@ -342,7 +377,21 @@ def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> Priva
 
 @transaction.atomic
 def apply_payment(*, actor, invoice: InvoiceRecord, amount, sale_payment=None, notes=""):
+    """ES: Aplica una vez un pago confirmado y recalcula el saldo bloqueado.
+
+    EN: Applies a confirmed payment once and recalculates the locked balance.
+    """
+
     _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
+    # ES: Serializa saldo y pago origen para impedir sobreaplicaciones concurrentes.
+    # EN: Serializes the balance and source payment to prevent concurrent over-application.
+    invoice = (
+        InvoiceRecord.objects.select_for_update(of=("self",))
+        .select_related("sale", "branch")
+        .get(pk=invoice.pk)
+    )
+    if not invoice.is_economic_document:
+        raise ValidationError("Los pagos solo pueden aplicarse a documentos comerciales económicos.")
     if invoice.status in {InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.VOID, InvoiceRecord.Status.CANCELLED}:
         raise ValidationError("Solo se pueden aplicar pagos a facturas emitidas, parciales o pagadas.")
     amount = _money(amount)
@@ -350,13 +399,26 @@ def apply_payment(*, actor, invoice: InvoiceRecord, amount, sale_payment=None, n
         raise ValidationError("El monto aplicado debe ser mayor a cero.")
     if amount > invoice.balance_due:
         raise ValidationError("El monto aplicado supera el saldo pendiente.")
-    app = InvoicePaymentApplication.objects.create(
-        invoice=invoice,
-        sale_payment=sale_payment,
-        amount=amount,
-        notes=notes,
-        applied_by=actor if getattr(actor, "is_authenticated", False) else None,
-    )
+    if sale_payment is not None:
+        sale_payment = SalePayment.objects.select_for_update().get(pk=sale_payment.pk)
+        if not invoice.sale_id or sale_payment.sale_id != invoice.sale_id:
+            raise ValidationError("El pago seleccionado no pertenece a la venta del documento.")
+        if sale_payment.status != SalePayment.Status.CONFIRMED:
+            raise ValidationError("Solo se pueden aplicar pagos comerciales confirmados.")
+        if amount > _money(sale_payment.amount):
+            raise ValidationError("El monto aplicado supera el pago comercial seleccionado.")
+        if InvoicePaymentApplication.objects.filter(sale_payment=sale_payment).exists():
+            raise ValidationError("El pago comercial seleccionado ya fue aplicado.")
+    try:
+        app = InvoicePaymentApplication.objects.create(
+            invoice=invoice,
+            sale_payment=sale_payment,
+            amount=amount,
+            notes=notes,
+            applied_by=actor if getattr(actor, "is_authenticated", False) else None,
+        )
+    except IntegrityError as exc:
+        raise ValidationError("El pago comercial seleccionado ya fue aplicado.") from exc
     previous = invoice.status
     recalculate_invoice_totals(invoice)
     if invoice.status != previous:
@@ -377,9 +439,13 @@ def apply_confirmed_sale_payments(*, actor, invoice: InvoiceRecord, note=""):
     _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if not invoice.sale_id:
         return []
+    if not invoice.is_economic_document:
+        raise ValidationError("Los pagos no se aplican a proformas ni notas de crédito.")
     created = []
     applied_payment_ids = set(
-        invoice.payment_applications.exclude(sale_payment__isnull=True).values_list("sale_payment_id", flat=True)
+        InvoicePaymentApplication.objects.exclude(sale_payment__isnull=True).values_list(
+            "sale_payment_id", flat=True
+        )
     )
     for payment in invoice.sale.payments.filter(status=SalePayment.Status.CONFIRMED).exclude(
         id__in=applied_payment_ids
@@ -421,8 +487,8 @@ def void_invoice(*, actor, invoice: InvoiceRecord, reason: str) -> InvoiceRecord
 
         schedule_customer_event_notification(
             customer=invoice.customer,
-            title=f"Factura {invoice.number} anulada",
-            body=f"Tu comprobante {invoice.number} fue anulado. Motivo: {invoice.void_reason}",
+            title=f"Documento comercial {invoice.number} anulado",
+            body=f"Tu documento comercial {invoice.number} fue anulado. Motivo: {invoice.void_reason}",
             message_type="invoice",
             dedup_key=f"invoice:{invoice.pk}:void",
             actor=actor,

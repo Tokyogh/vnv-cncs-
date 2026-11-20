@@ -1,0 +1,45 @@
+{# ES: Lista expedientes tributarios privados sin mezclar sus importes con ingresos. #}
+{# EN: Lists private tax dossiers without mixing their amounts into revenue. #}
+{% extends 'base/base.html' %}
+{% load filter_ui %}
+{% block title %}Documentos SRI | Vinova Pro{% endblock %}
+{% block page_title %}Documentos electrónicos SRI{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Expedientes tributarios separados de los documentos comerciales internos. El módulo no habilita emisión productiva.</p>{% endblock %}
+{% block content %}
+{% include 'enterprise/internal/_nav.html' %}
+{% url 'sri_integration:documents' as filter_clear_url %}
+{% vinova_filter_panel search_form filter_clear_url 'sri-documents' common='q,status' advanced='date_from,date_to' %}
+
+<section class="panel-card table-panel">
+  <div class="panel-header">
+    <div><h2>Expedientes tributarios</h2><p>{{ page_obj.paginator.count }} resultado(s). XML, respuestas y RIDE permanecen privados.</p></div>
+  </div>
+  <div class="responsive-table">
+    <table class="data-table mobile-card-table">
+      <thead><tr><th>Documento comercial</th><th>Cliente</th><th>Fecha</th><th>Ambiente</th><th>Estado SRI</th><th>Autorización</th><th></th></tr></thead>
+      <tbody>
+        {% for document in documents %}
+          <tr>
+            <td data-label="Documento comercial"><strong>{{ document.invoice.number }}</strong><span class="table-subtext">{% if document.invoice.sale %}Venta {{ document.invoice.sale.number }}{% else %}Sin venta vinculada{% endif %}</span></td>
+            <td data-label="Cliente">{{ document.invoice.customer_name }}<span class="table-subtext">{{ document.invoice.customer_document|default:'Sin documento' }}</span></td>
+            <td data-label="Fecha">{{ document.invoice.issue_date|date:'d/m/Y' }}<span class="table-subtext">Creado {{ document.created_at|date:'d/m/Y H:i' }}</span></td>
+            <td data-label="Ambiente">{{ document.get_environment_display }}</td>
+            <td data-label="Estado SRI"><span class="state">{{ document.get_status_display }}</span></td>
+            <td data-label="Autorización">{{ document.authorization_number|default:'No autorizada' }}<span class="table-subtext">Clave {{ document.access_key }}</span></td>
+            <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'sri_integration:document_detail' document.pk %}">Ver expediente</a></td>
+          </tr>
+        {% empty %}
+          <tr class="empty-table-row"><td colspan="7">No existen expedientes SRI con estos filtros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination-bar" aria-label="Paginación de expedientes SRI">
+  {% if page_obj.has_previous %}<a class="btn btn-light" href="{% filter_querystring page=page_obj.previous_page_number %}">Anterior</a>{% endif %}
+  <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn btn-light" href="{% filter_querystring page=page_obj.next_page_number %}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

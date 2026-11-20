@@ -9,7 +9,10 @@ URL routing for the sri integration domain.
 from django.urls import path
 
 from apps.sri_integration.views import (
+    SriArtifactDownloadView,
     SriConfigurationUpdateView,
+    SriDocumentDetailView,
+    SriDocumentListView,
     SriEstablishmentCreateView,
     SriEstablishmentListView,
     SriEstablishmentUpdateView,
@@ -22,6 +25,13 @@ app_name = "sri_integration"
 
 urlpatterns = [
     path("", SriConfigurationUpdateView.as_view(), name="configuration"),
+    path("documents/", SriDocumentListView.as_view(), name="documents"),
+    path("documents/<int:pk>/", SriDocumentDetailView.as_view(), name="document_detail"),
+    path(
+        "documents/<int:pk>/artifacts/<int:artifact_pk>/download/",
+        SriArtifactDownloadView.as_view(),
+        name="artifact_download",
+    ),
     path("establishments/", SriEstablishmentListView.as_view(), name="establishments"),
     path("establishments/new/", SriEstablishmentCreateView.as_view(), name="establishment_create"),
     path("establishments/<int:pk>/", SriEstablishmentUpdateView.as_view(), name="establishment_update"),

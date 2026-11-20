@@ -1,0 +1,54 @@
+{# ES: Presenta estado, identificadores y descargas auditadas del expediente SRI. #}
+{# EN: Presents status, identifiers, and audited downloads for the SRI dossier. #}
+{% extends 'base/base.html' %}
+{% block title %}SRI {{ document.invoice.number }} | Vinova Pro{% endblock %}
+{% block page_title %}Expediente SRI {{ document.invoice.number }}{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Estado tributario privado; no sustituye la consulta oficial ni implica autorización cuando el estado no sea «Autorizado por SRI».</p>{% endblock %}
+{% block topbar_actions %}<a class="btn btn-light" href="{% url 'sri_integration:documents' %}">Volver a expedientes</a>{% endblock %}
+{% block content %}
+{% include 'enterprise/internal/_nav.html' %}
+<section class="detail-grid two-columns">
+  <article class="panel-card">
+    <span class="eyebrow">{{ document.get_environment_display }}</span>
+    <h2>{{ document.get_status_display }}</h2>
+    <dl class="data-list">
+      <div><dt>Documento comercial</dt><dd><a href="{% url 'invoices_internal:detail' document.invoice.pk %}">{{ document.invoice.number }}</a></dd></div>
+      {% if document.invoice.sale %}<div><dt>Venta</dt><dd>{{ document.invoice.sale.number }}</dd></div>{% endif %}
+      <div><dt>Cliente</dt><dd>{{ document.invoice.customer_name }}</dd></div>
+      <div><dt>Establecimiento</dt><dd>{{ document.establishment.establishment_code }}-{{ document.establishment.emission_point_code }}</dd></div>
+      <div><dt>Secuencial</dt><dd>{{ document.sequential_number|stringformat:'09d' }}</dd></div>
+      <div><dt>Versión XML</dt><dd>{{ document.schema_version }}</dd></div>
+    </dl>
+  </article>
+  <article class="panel-card">
+    <h2>Identificadores tributarios</h2>
+    <dl class="data-list">
+      <div><dt>Clave de acceso</dt><dd>{{ document.access_key }}</dd></div>
+      <div><dt>Número de autorización</dt><dd>{{ document.authorization_number|default:'No asignado' }}</dd></div>
+      <div><dt>Fecha de autorización</dt><dd>{{ document.authorized_at|date:'d/m/Y H:i'|default:'No autorizada' }}</dd></div>
+      <div><dt>Huella XML</dt><dd>{{ document.xml_sha256|default:'No disponible' }}</dd></div>
+    </dl>
+    {% if document.last_error_code %}<div class="message error"><strong>{{ document.last_error_code }}</strong><p>{{ document.last_error_detail }}</p></div>{% endif %}
+  </article>
+</section>
+
+<section class="panel-card table-panel">
+  <div class="panel-header"><div><h2>Artefactos privados</h2><p>Las descargas exigen sesión, permiso global SRI y quedan auditadas.</p></div></div>
+  <div class="responsive-table">
+    <table class="data-table mobile-card-table">
+      <thead><tr><th>Tipo</th><th>Fecha</th><th>Tamaño</th><th>SHA-256</th><th></th></tr></thead>
+      <tbody>
+        {% for artifact in document.artifacts.all %}
+          <tr>
+            <td data-label="Tipo"><strong>{{ artifact.get_kind_display }}</strong></td>
+            <td data-label="Fecha">{{ artifact.created_at|date:'d/m/Y H:i' }}</td>
+            <td data-label="Tamaño">{{ artifact.size_bytes }} bytes</td>
+            <td data-label="SHA-256"><span class="table-subtext">{{ artifact.sha256 }}</span></td>
+            <td data-label="Acción"><a class="btn btn-secondary btn-small" href="{% url 'sri_integration:artifact_download' document.pk artifact.pk %}">Descargar</a></td>
+          </tr>
+        {% empty %}<tr><td colspan="5">Aún no existen artefactos para este expediente.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

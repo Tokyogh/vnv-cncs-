@@ -8,17 +8,21 @@ Regression coverage for invoices billing in the invoices domain.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
+from threading import Barrier
 
 import pytest
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, connection, connections, transaction
 from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
-from apps.invoices.models import InvoiceRecord, InvoiceSequence
+from apps.invoices.models import InvoicePaymentApplication, InvoiceRecord, InvoiceSequence
 from apps.invoices.services import (
     apply_payment,
     create_invoice_from_sale,
@@ -164,6 +168,80 @@ def test_create_invoice_from_sale_generates_number_and_lines(billing_user, sold_
 
 
 @pytest.mark.django_db
+def test_sale_rejects_second_active_economic_document(billing_user, sold_sale):
+    create_invoice_from_sale(
+        actor=billing_user,
+        sale=sold_sale,
+        invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+        issue_date=timezone.localdate(),
+    )
+
+    with pytest.raises(ValidationError, match="ya tiene un documento comercial"):
+        create_invoice_from_sale(
+            actor=billing_user,
+            sale=sold_sale,
+            invoice_type=InvoiceRecord.InvoiceType.RECEIPT,
+            issue_date=timezone.localdate(),
+        )
+
+    assert InvoiceRecord.objects.filter(sale=sold_sale).count() == 1
+
+
+@pytest.mark.django_db
+def test_proforma_does_not_block_single_economic_document(billing_user, sold_sale):
+    create_invoice_from_sale(
+        actor=billing_user,
+        sale=sold_sale,
+        invoice_type=InvoiceRecord.InvoiceType.PROFORMA,
+        issue_date=timezone.localdate(),
+    )
+    document = create_invoice_from_sale(
+        actor=billing_user,
+        sale=sold_sale,
+        invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+        issue_date=timezone.localdate(),
+    )
+
+    assert document.is_economic_document
+    assert InvoiceRecord.objects.filter(sale=sold_sale).count() == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_creation_keeps_one_economic_document(billing_user, sold_sale, django_user_model):
+    if connection.vendor != "postgresql":
+        pytest.skip("La prueba de concurrencia requiere bloqueos reales de PostgreSQL.")
+    barrier = Barrier(2)
+
+    def create_document():
+        connections.close_all()
+        try:
+            actor = django_user_model.objects.get(pk=billing_user.pk)
+            sale = SaleRecord.objects.get(pk=sold_sale.pk)
+            barrier.wait(timeout=10)
+            try:
+                document = create_invoice_from_sale(
+                    actor=actor,
+                    sale=sale,
+                    invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+                    issue_date=timezone.localdate(),
+                )
+            except ValidationError:
+                return "rejected", None
+            return "created", document.pk
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: create_document(), range(2)))
+
+    assert sorted(status for status, _ in results) == ["created", "rejected"]
+    assert InvoiceRecord.objects.filter(
+        sale=sold_sale,
+        invoice_type__in=[InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT],
+    ).count() == 1
+
+
+@pytest.mark.django_db
 def test_issue_invoice_applies_confirmed_sale_payment(billing_user, sold_sale):
     invoice = create_invoice_from_sale(
         actor=billing_user,
@@ -176,6 +254,26 @@ def test_issue_invoice_applies_confirmed_sale_payment(billing_user, sold_sale):
     assert invoice.status == InvoiceRecord.Status.PARTIAL
     assert invoice.amount_paid == Decimal("1000.00")
     assert invoice.balance_due == invoice.total - Decimal("1000.00")
+
+
+@pytest.mark.django_db
+def test_sale_payment_cannot_be_applied_twice(billing_user, sold_sale):
+    invoice = create_invoice_from_sale(
+        actor=billing_user,
+        sale=sold_sale,
+        invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+        issue_date=timezone.localdate(),
+    )
+    issue_invoice(actor=billing_user, invoice=invoice)
+    application = invoice.payment_applications.get(sale_payment__isnull=False)
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        InvoicePaymentApplication.objects.create(
+            invoice=invoice,
+            sale_payment=application.sale_payment,
+            amount=Decimal("1.00"),
+            applied_by=billing_user,
+        )
 
 
 @pytest.mark.django_db

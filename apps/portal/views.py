@@ -12,7 +12,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse, Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
@@ -23,6 +23,7 @@ from apps.accounts.contact_verification import (
 )
 from apps.accounts.forms import AvatarUploadForm, PhoneVerificationCodeForm
 from apps.accounts.models import PhoneVerificationChallenge
+from apps.audit.services import audit_log
 from apps.common.modules import OptionalModuleRequiredMixin, is_module_enabled
 from apps.documents.downloads import open_private_file_or_404
 from apps.documents.security import FileSecurityBlocked, assert_file_release_allowed
@@ -54,6 +55,7 @@ from apps.portal.selectors import (
     portal_vehicle_links_queryset,
     portal_service_order_detail,
     portal_service_orders_queryset,
+    portal_sri_receipt_detail,
 )
 from apps.portal.services import update_portal_customer_profile
 from apps.post_sales.models import ServiceOrder
@@ -65,6 +67,7 @@ from apps.notifications.services import (
     update_customer_notification_preferences,
 )
 from apps.security_center.services import get_security_profile
+from apps.sri_integration.models import SriDocumentArtifact
 from apps.vehicles.models import VehicleMedia
 from apps.vehicles.services import redeem_link_code
 
@@ -418,6 +421,22 @@ class PortalInvoiceDetailView(PortalCustomerRequiredMixin, DetailView):
     def get_object(self, queryset=None):
         return portal_invoice_detail(customer=self.customer, invoice_pk=self.kwargs["pk"])
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        try:
+            receipt = portal_sri_receipt_detail(customer=self.customer, invoice_pk=self.object.pk)
+        except Http404:
+            receipt = None
+        context["sri_receipt"] = receipt
+        context["tax_artifacts"] = (
+            receipt.artifacts.filter(
+                kind__in=[SriDocumentArtifact.Kind.AUTHORIZED_XML, SriDocumentArtifact.Kind.RIDE_PDF]
+            )
+            if receipt
+            else []
+        )
+        return context
+
 
 class PortalInvoiceDownloadView(PortalCustomerRequiredMixin, View):
     def get(self, request, pk):
@@ -432,6 +451,40 @@ class PortalInvoiceDownloadView(PortalCustomerRequiredMixin, View):
         filename = document.original_name or Path(document.file.name).name
         response = FileResponse(handle, as_attachment=True, filename=filename)
         response["Content-Type"] = "application/pdf"
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class PortalSriArtifactDownloadView(PortalCustomerRequiredMixin, View):
+    """ES: Entrega al comprador su XML autorizado o RIDE, nunca respuestas internas.
+
+    EN: Delivers the buyer's authorized XML or RIDE, never internal responses.
+    """
+
+    allowed_kinds = {SriDocumentArtifact.Kind.AUTHORIZED_XML, SriDocumentArtifact.Kind.RIDE_PDF}
+
+    def get(self, request, pk, artifact_pk):
+        receipt = portal_sri_receipt_detail(customer=self.customer, invoice_pk=pk)
+        artifact = get_object_or_404(
+            SriDocumentArtifact,
+            document=receipt,
+            pk=artifact_pk,
+            kind__in=self.allowed_kinds,
+        )
+        handle = open_private_file_or_404(artifact.file, context="comprobante tributario del portal")
+        audit_log(
+            user=request.user,
+            action="portal.sri_artifact.download",
+            target=receipt,
+            customer=self.customer,
+            metadata={"artifact_id": artifact.pk, "kind": artifact.kind, "sha256": artifact.sha256},
+        )
+        extension = Path(artifact.file.name).suffix
+        filename = f"sri-{receipt.access_key}-{artifact.kind}{extension}"
+        response = FileResponse(handle, as_attachment=True, filename=filename)
+        if artifact.content_type:
+            response["Content-Type"] = artifact.content_type
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response

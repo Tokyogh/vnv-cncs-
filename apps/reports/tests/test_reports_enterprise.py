@@ -18,6 +18,7 @@ from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.invoices.models import InvoiceRecord
 from apps.reports.models import ReportExportJob
+from apps.reports.services import _safe_export_cell
 from apps.sales.models import SaleRecord
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
 
@@ -60,3 +61,8 @@ class ReportsEnterpriseTests(TestCase):
         response = self.client.get("/api/reports/summary/")
         self.assertEqual(response.status_code, 200)
         self.assertIn("sales_count", response.json())
+
+    def test_export_cells_neutralize_spreadsheet_formulas(self):
+        self.assertEqual(_safe_export_cell("=HYPERLINK(\"https://invalid\")"), "'=HYPERLINK(\"https://invalid\")")
+        self.assertEqual(_safe_export_cell("  +SUM(1,1)"), "'  +SUM(1,1)")
+        self.assertEqual(_safe_export_cell(Decimal("-10.00")), Decimal("-10.00"))

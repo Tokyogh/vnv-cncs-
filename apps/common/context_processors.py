@@ -24,6 +24,12 @@ def optional_modules_context(request):
         "vinova_product_version": settings.VINOVA_PRODUCT_VERSION,
         "optional_modules": {
             "post_sales": can_view_post_sales,
+            "sri": bool(
+                is_module_enabled("sri")
+                and user
+                and user.is_authenticated
+                and user.has_perm_code("sri.manage")
+            ),
         },
         "portal_modules": {
             "post_sales": bool(

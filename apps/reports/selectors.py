@@ -147,8 +147,11 @@ def executive_context(filters, user):
             ),
         ),
     )
-    invoice_metrics = invoices.exclude(
-        status__in=(InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.VOID, InvoiceRecord.Status.CANCELLED)
+    # ES: Solo documentos económicos emitidos; proformas y notas no duplican ingresos.
+    # EN: Issued economic documents only; proformas and notes do not duplicate revenue.
+    invoice_metrics = invoices.filter(
+        invoice_type__in=(InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT),
+        status__in=(InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID),
     ).aggregate(count=Count("id"), total=Sum("total"))
     vehicle_metrics = vehicles.aggregate(
         available=Count("id", filter=Q(status=Vehicle.Status.AVAILABLE)),
@@ -461,14 +464,18 @@ def branches_context(filters, user):
         branch_filters = {**filters, "branch": branch}
         sales = sales_queryset(branch_filters, user)
         invoices = invoices_queryset(branch_filters, user)
+        economic_invoices = invoices.filter(
+            invoice_type__in=(InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT),
+            status__in=(InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID),
+        )
         vehicles = vehicles_queryset(branch_filters, user)
         summaries.append(
             {
                 "branch": branch,
                 "sales_count": sales.count(),
                 "sales_total": _zero(sales.aggregate(total=Sum("total"))["total"]),
-                "invoices_count": invoices.count(),
-                "invoices_total": _zero(invoices.aggregate(total=Sum("total"))["total"]),
+                "invoices_count": economic_invoices.count(),
+                "invoices_total": _zero(economic_invoices.aggregate(total=Sum("total"))["total"]),
                 "available_vehicles": vehicles.filter(status=Vehicle.Status.AVAILABLE).count(),
                 "low_stock": low_stock_queryset(branch_filters, user).count(),
             }
@@ -492,7 +499,7 @@ def reports_home_context(filters, user):
         {"code": "vehicles", "title": "Vehículos por estado", "description": "Disponibles, reservados, vendidos, ocultos y valor aproximado del catálogo."},
         {"code": "inventory", "title": "Inventario bajo", "description": "Stock crítico, movimientos recientes y tipos de movimiento por sucursal."},
         {"code": "stock_movements", "title": "Movimientos de stock", "description": "Trazabilidad exportable de entradas, salidas, ajustes, ventas y transferencias."},
-        {"code": "invoices", "title": "Facturas emitidas", "description": "Comprobantes, proformas, notas, pagos aplicados y saldos."},
+        {"code": "invoices", "title": "Documentos comerciales", "description": "Documentos, proformas, notas, pagos aplicados y saldos."},
         {"code": "customers", "title": "Clientes nuevos", "description": "Altas por fecha, estado, ciudad y asesor asignado."},
         {"code": "products", "title": "Productos más vendidos", "description": "Artículos, accesorios y servicios vendidos por cantidad e importe."},
         {"code": "activity", "title": "Actividad de usuarios", "description": "Eventos auditados, usuarios activos, descargas y acciones críticas."},
