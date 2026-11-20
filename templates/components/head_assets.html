@@ -10,7 +10,6 @@
 <link rel="stylesheet" href="{% static 'css/ui/core/typography.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/buttons.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/forms.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/components/filters.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/cards.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/badges.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/alerts.css' %}?v={{ vinova_product_version }}">
@@ -23,34 +22,39 @@
 <link rel="stylesheet" href="{% static 'css/ui/components/brand.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/header.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/navigation.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/components/command-palette.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/components/sidebar.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/drawer.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/layouts/containers.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/layouts/public.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/layouts/staff.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/layouts/auth.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/layouts/grids.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/components/vehicle-card.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/home.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/catalog.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/vehicle-detail.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/contact.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/institutions.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/parts-catalog.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/login.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/client-auth.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/portal/base.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/portal/dashboard.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/portal/profile.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/portal/vehicles.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/portal/services.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/portal/documents.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/portal/invoices.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/portal/notifications.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/pages/appointments.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/dashboard.css' %}?v={{ vinova_product_version }}">
-<link rel="stylesheet" href="{% static 'css/ui/pages/staff-modules.css' %}?v={{ vinova_product_version }}">
+{% if vinova_asset_surface == 'public' %}
+  <link rel="stylesheet" href="{% static 'css/ui/layouts/public.css' %}?v={{ vinova_product_version }}">
+  {% if request.resolver_match.namespace == 'dashboard' %}<link rel="stylesheet" href="{% static 'css/ui/pages/home.css' %}?v={{ vinova_product_version }}">{% endif %}
+  {% if request.resolver_match.namespace == 'vehicles' %}<link rel="stylesheet" href="{% static 'css/ui/pages/catalog.css' %}?v={{ vinova_product_version }}"><link rel="stylesheet" href="{% static 'css/ui/pages/vehicle-detail.css' %}?v={{ vinova_product_version }}">{% endif %}
+  {% if request.resolver_match.namespace == 'leads' %}<link rel="stylesheet" href="{% static 'css/ui/pages/contact.css' %}?v={{ vinova_product_version }}">{% endif %}
+  {% if request.resolver_match.namespace == 'institutions' %}<link rel="stylesheet" href="{% static 'css/ui/pages/institutions.css' %}?v={{ vinova_product_version }}">{% endif %}
+  {% if request.resolver_match.namespace == 'parts' %}<link rel="stylesheet" href="{% static 'css/ui/pages/parts-catalog.css' %}?v={{ vinova_product_version }}">{% endif %}
+  {% if request.resolver_match.namespace == 'accounts' or request.resolver_match.namespace == 'portal' %}<link rel="stylesheet" href="{% static 'css/ui/pages/client-auth.css' %}?v={{ vinova_product_version }}">{% endif %}
+{% elif vinova_asset_surface == 'portal' %}
+  <link rel="stylesheet" href="{% static 'css/ui/pages/portal/base.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/portal/dashboard.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/portal/profile.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/portal/vehicles.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/portal/services.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/portal/documents.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/portal/invoices.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/portal/notifications.css' %}?v={{ vinova_product_version }}">
+{% elif vinova_asset_surface == 'staff' %}
+  <link rel="stylesheet" href="{% static 'css/ui/components/filters.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/components/command-palette.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/components/sidebar.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/layouts/staff.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/dashboard.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/staff-modules.css' %}?v={{ vinova_product_version }}">
+{% elif vinova_asset_surface == 'auth' %}
+  <link rel="stylesheet" href="{% static 'css/ui/layouts/auth.css' %}?v={{ vinova_product_version }}">
+  <link rel="stylesheet" href="{% static 'css/ui/pages/login.css' %}?v={{ vinova_product_version }}">
+{% endif %}
 <link rel="stylesheet" href="{% static 'css/ui/pages.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/themes/light.css' %}?v={{ vinova_product_version }}">
 <link rel="stylesheet" href="{% static 'css/ui/responsive/breakpoints.css' %}?v={{ vinova_product_version }}">

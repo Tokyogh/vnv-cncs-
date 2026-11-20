@@ -17,11 +17,11 @@
     <meta property="og:site_name" content="{{ vinova_open_graph.site_name }}">
     {% if vinova_open_graph.image_url %}<meta property="og:image" content="{{ vinova_open_graph.image_url }}">{% endif %}
   {% endif %}
-  {% include 'components/head_assets.html' %}
+  {% include 'components/head_assets.html' with vinova_asset_surface='public' %}
   {% include 'components/ga4.html' %}
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
   {% if vinova_company %}<style nonce="{{ request.csp_nonce }}">:root{--brand-primary:{{ vinova_brand_primary }};--brand-secondary:{{ vinova_brand_secondary }};}</style>{% endif %}
-  <script defer src="{% static 'js/model_viewer.js' %}?v={{ vinova_product_version }}"></script>
+  {% if request.resolver_match.namespace == 'vehicles' %}<script defer src="{% static 'js/model_viewer.js' %}?v={{ vinova_product_version }}"></script>{% endif %}
   {% block extra_head %}{% endblock %}
 </head>
 <body class="public-body">

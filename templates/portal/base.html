@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2f4d'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='white'%3EV%3C/text%3E%3C/svg%3E">
   <title>{% block portal_title %}Mi cuenta{% endblock %} | Vinova Pro</title>
-  {% include 'components/head_assets.html' %}
+  {% include 'components/head_assets.html' with vinova_asset_surface='portal' %}
   {% if vinova_company %}<style nonce="{{ request.csp_nonce }}">:root{--brand-primary:{{ vinova_brand_primary }};--brand-secondary:{{ vinova_brand_secondary }};}</style>{% endif %}
   <script defer src="{% static 'js/portal.js' %}?v={{ vinova_product_version }}"></script>
   <script defer src="{% static 'js/model_viewer.js' %}?v={{ vinova_product_version }}"></script>
