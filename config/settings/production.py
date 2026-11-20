@@ -11,6 +11,14 @@ from __future__ import annotations
 from .base import *  # noqa: F403
 
 DEBUG = False
+# ES: Los nombres con hash permiten caché inmutable sin servir CSS/JS obsoleto.
+# EN: Hashed names allow immutable caching without serving stale CSS/JS.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
+    },
+}
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)  # noqa: F405
 SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_NAME = "__Host-vinova_session"

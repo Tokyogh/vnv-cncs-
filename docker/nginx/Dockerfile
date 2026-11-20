@@ -18,10 +18,10 @@ COPY --chown=101:101 entrypoint.sh /usr/local/bin/vinova-nginx-entrypoint
 # ES: Fija únicamente las revisiones Alpine que corrigen los CVE detectados por F11.
 # EN: Pin only the Alpine revisions that remediate the CVEs detected during F11.
 RUN apk add --no-cache --upgrade \
-        libexpat=2.8.5-r0 \
+        libexpat=2.10.0-r0 \
         pcre2=10.49-r0 \
         tiff=4.7.2-r0 \
-        zlib=1.3.2-r1 \
+        zlib=1.4-r0 \
     && rm -f /etc/nginx/conf.d/default.conf \
     && chmod 0755 /usr/local/bin/vinova-nginx-entrypoint \
     && chown -R 101:101 \

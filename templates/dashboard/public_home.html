@@ -10,12 +10,12 @@
 {# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="public-hero">
   <div class="public-hero-content">
-    <span class="eyebrow">{{ public_settings.hero_eyebrow|default:'Concesionaria automotriz' }}</span>
+    <span class="eyebrow">{{ vinova_public_settings.hero_eyebrow|default:'Concesionaria automotriz' }}</span>
     <h1>Tu próximo<br>viaje comienza<br><span class="accent-word">aquí</span></h1>
-    <p>{{ public_settings.hero_subtitle|default:'Descubre vehículos listos para estrenar, financiamiento a tu medida y un equipo que acompaña cada decisión.' }}</p>
+    <p>{{ vinova_public_settings.hero_subtitle|default:'Descubre vehículos listos para estrenar, financiamiento a tu medida y un equipo que acompaña cada decisión.' }}</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
-      <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
+      <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ vinova_public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
+      <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ vinova_public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
     </div>
   </div>
   <div class="hero-media">
@@ -55,8 +55,8 @@
 <section class="public-section" id="vehiculos">
   <div class="section-heading">
     <span class="eyebrow">Vehículos</span>
-    <h2>{{ public_settings.catalog_intro_title|default:'Modelos destacados' }}</h2>
-    <p>{{ public_settings.catalog_intro_text|default:'Explora la selección publicada por la concesionaria y solicita información del modelo que te interesa.' }}</p>
+    <h2>{{ vinova_public_settings.catalog_intro_title|default:'Modelos destacados' }}</h2>
+    <p>{{ vinova_public_settings.catalog_intro_text|default:'Explora la selección publicada por la concesionaria y solicita información del modelo que te interesa.' }}</p>
   </div>
   <div class="vehicle-grid public-grid">
     {% for vehicle in display_vehicles %}
@@ -76,7 +76,7 @@
             {% if vehicle.branch %}<span>{{ vehicle.branch.city|default:vehicle.branch.name }}</span>{% endif %}
           </div>
           <div class="vehicle-card-bottom">
-            {% if public_settings.show_vehicle_prices and vehicle.price %}<div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ vehicle.price }}</span><a class="vehicle-details-link" href="{% url 'vehicles:detail' vehicle.public_slug %}">Ver detalles →</a></div>{% endif %}
+            {% if vinova_public_settings.show_vehicle_prices and vehicle.price %}<div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ vehicle.price }}</span><a class="vehicle-details-link" href="{% url 'vehicles:detail' vehicle.public_slug %}">Ver detalles →</a></div>{% endif %}
             <div class="vehicle-actions-split"><button class="btn btn-secondary full" hx-get="{% url 'vehicles:detail_modal' vehicle.pk %}" hx-target="#modal-root" hx-swap="innerHTML">Ver ficha</button><a class="btn btn-light full" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información</a></div>
           </div>
         </div>
@@ -87,7 +87,7 @@
   </div>
 </section>
 
-{% if public_settings.show_public_branches %}
+{% if vinova_public_settings.show_public_branches %}
 <section class="public-section public-about" id="nosotros">
   <div class="about-grid">
     <div class="about-content">

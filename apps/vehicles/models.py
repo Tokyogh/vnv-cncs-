@@ -175,7 +175,11 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
         verbose_name_plural = "Vehículos"
 
     def __str__(self):
-        return f"{self.year} {self.brand} {self.model} {self.version}".strip()
+        # ES: VehicleModel.__str__ resuelve su marca; usar solo el nombre evita
+        # duplicarla en etiquetas y generar una consulta implícita adicional.
+        # EN: VehicleModel.__str__ resolves its brand; using only the name avoids
+        # duplicated labels and an additional implicit query.
+        return f"{self.year} {self.brand} {self.model.name} {self.version}".strip()
 
     @staticmethod
     def _normalize_internal_code(value: str) -> str:

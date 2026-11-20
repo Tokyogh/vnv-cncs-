@@ -78,6 +78,11 @@ def internal_vehicle_queryset(
     brand=None,
     model=None,
 ):
+    """ES: Filtra el inventario Staff dentro del alcance autorizado del usuario.
+
+    EN: Filters Staff inventory within the user's authorized scope.
+    """
+
     qs = (
         accessible_vehicle_queryset(user)
         .select_related("brand", "model", "branch", "branch__company")

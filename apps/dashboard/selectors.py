@@ -39,7 +39,6 @@ from apps.sales.models import SalePayment, SaleRecord
 from apps.sales.selectors import accessible_sales_queryset, sales_needing_attention_queryset
 from apps.vehicles.models import Vehicle
 from apps.vehicles.selectors import public_vehicle_queryset
-from apps.enterprise.selectors import get_primary_company, get_public_settings
 
 
 def dashboard_metrics():
@@ -71,12 +70,8 @@ def public_home_context():
     vehicles_qs = public_vehicle_queryset()
     branches_qs = Branch.objects.filter(is_active=True).select_related("company")
     featured = list(vehicles_qs.filter(is_featured=True)[:6])
-    latest = list(vehicles_qs[:6])
-    company = get_primary_company()
-    public_settings = get_public_settings(company) if company else None
+    latest = [] if featured else list(vehicles_qs[:6])
     return {
-        "company": company,
-        "public_settings": public_settings,
         "featured_vehicles": featured,
         "latest_vehicles": latest,
         "display_vehicles": featured or latest,

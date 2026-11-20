@@ -50,6 +50,7 @@ print(json.dumps({
     "csrf_domain": settings.CSRF_COOKIE_DOMAIN,
     "consent_name": settings.VINOVA_COOKIE_CONSENT_NAME,
     "expire_at_browser_close": settings.SESSION_EXPIRE_AT_BROWSER_CLOSE,
+    "staticfiles_backend": settings.STORAGES["staticfiles"]["BACKEND"],
 }))
 """
     completed = subprocess.run(

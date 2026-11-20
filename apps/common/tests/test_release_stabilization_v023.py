@@ -77,7 +77,7 @@ def test_nginx_image_pins_fixed_alpine_revisions():
     dockerfile = (Path(settings.BASE_DIR) / "docker/nginx/Dockerfile").read_text(encoding="utf-8")
 
     assert "@sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c" in dockerfile
-    for package in ("libexpat=2.8.5-r0", "pcre2=10.49-r0", "tiff=4.7.2-r0", "zlib=1.3.2-r1"):
+    for package in ("libexpat=2.10.0-r0", "pcre2=10.49-r0", "tiff=4.7.2-r0", "zlib=1.4-r0"):
         assert package in dockerfile
 
 

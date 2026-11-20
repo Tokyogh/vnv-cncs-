@@ -92,7 +92,7 @@ Por defecto se aplica `--ignore-unfixed`: el gate bloquea vulnerabilidades `HIGH
 
 ## Estado de esta entrega
 
-La actualización estática de Dockerfile, digest, UID esperado, puertos, Compose, templates, entrypoint, manifest y scripts está incorporada. En F11 se renovó intencionalmente la base al digest `sha256:adf5042a...` del mismo tag `1.30.4-alpine3.24`. El primer gate actualizado detectó diez HIGH corregibles; el rebuild upstream resolvió siete de `util-linux/libuuid` y se fijaron `libexpat=2.8.5-r0`, `pcre2=10.49-r0`, `tiff=4.7.2-r0` y su revisión de `zlib=1.3.2-r1` para cerrar los tres restantes.
+La actualización estática de Dockerfile, digest, UID esperado, puertos, Compose, templates, entrypoint, manifest y scripts está incorporada. En F11 se renovó intencionalmente la base al digest `sha256:adf5042a...` del mismo tag `1.30.4-alpine3.24`. El primer gate actualizado detectó diez HIGH corregibles; el rebuild upstream resolvió siete de `util-linux/libuuid` y se fijaron revisiones corregidas. En RCT-04 se renovaron los pines disponibles a `libexpat=2.10.0-r0`, `pcre2=10.49-r0`, `tiff=4.7.2-r0` y `zlib=1.4-r0`: las revisiones anteriores de `libexpat` y `zlib` ya no estaban publicadas en el repositorio Alpine 3.24 y rompían la reconstrucción.
 
 Estado (2026-10-16, Trivy 0.76.0): **passed** con evidencia real reproducida vía `scripts\validate-nginx-security.ps1`:
 

@@ -14,6 +14,8 @@
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
 
+  // ES: El contrato cerrado impide emitir eventos o identificadores no autorizados.
+  // EN: The closed contract prevents unauthorized events or identifiers from being sent.
   const allowedEvents = new Set((meta.dataset.events || '').split(',').filter(Boolean));
   const contractEvents = new Set([
     'page_view',

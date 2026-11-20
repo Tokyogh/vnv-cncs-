@@ -11,6 +11,11 @@ from apps.vehicles.models import VehicleResource
 
 
 class Command(BaseCommand):
+    """ES: Audita y migra imágenes heredadas sin publicar originales.
+
+    EN: Audits and migrates legacy images without publishing originals.
+    """
+
     help = "Audita o migra imágenes vehiculares heredadas; el modo predeterminado no escribe."
 
     def add_arguments(self, parser):
@@ -18,6 +23,11 @@ class Command(BaseCommand):
         parser.add_argument("--fail-on-error", action="store_true", help="Devuelve error si algún archivo no se decodifica.")
 
     def handle(self, *args, **options):
+        """ES: Ejecuta dry-run o migración transaccional con cuarentena segura.
+
+        EN: Runs a dry-run or transactional migration with safe quarantine.
+        """
+
         queryset = VehicleResource.objects.filter(
             resource_type=VehicleResource.ResourceType.IMAGE,
             original_file="",
