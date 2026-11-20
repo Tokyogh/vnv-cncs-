@@ -10,7 +10,7 @@ Roles base: superadmin, admin_general, admin_sucursal, gerente_comercial, jefe_i
 
 ## Vehículos
 
-El vehículo soporta galería de fotos, modelo 3D opcional, fallback visual cuando no hay 3D, recursos reutilizables y especificaciones por partes con imagen propia.
+El vehículo soporta galería de fotos, modelo 3D opcional, fallback visual cuando no hay 3D, recursos reutilizables y especificaciones por partes con imagen propia. Los originales fotográficos residen en almacenamiento privado; `VehicleImageVariant` limita los derivados públicos WebP/AVIF por recurso, formato y ancho. Publicación, ocultación y desvinculación sincronizan esos derivados desde servicios transaccionales, y las plantillas públicas nunca resuelven el original.
 
 ## CRM, analítica y onboarding
 

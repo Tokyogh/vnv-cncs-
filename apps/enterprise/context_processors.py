@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from apps.common.validators import safe_hex_color
 from apps.enterprise.ga4 import ga4_template_context
+from apps.enterprise.open_graph import public_open_graph_context
 from apps.enterprise.selectors import get_primary_company
 
 
@@ -23,6 +24,7 @@ def enterprise_public_context(request):
             "vinova_public_settings": None,
         }
         context.update(ga4_template_context(request, None))
+        context["vinova_open_graph"] = public_open_graph_context(request)
         return context
     settings = getattr(company, "public_settings", None)
     context = {
@@ -32,4 +34,5 @@ def enterprise_public_context(request):
         "vinova_public_settings": settings,
     }
     context.update(ga4_template_context(request, settings))
+    context["vinova_open_graph"] = public_open_graph_context(request, company, settings)
     return context

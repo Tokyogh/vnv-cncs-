@@ -12,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from django import forms
+from django.core.exceptions import ValidationError
 
 from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset
 from apps.branches.models import Branch
@@ -36,6 +37,7 @@ from apps.vehicles.models import (
     VehicleModel,
     VehiclePartSpecification,
 )
+from apps.vehicles.images import validate_vehicle_image_upload
 from apps.common.form_widgets import make_searchable_select
 
 
@@ -366,4 +368,13 @@ class VehicleMediaUploadForm(forms.Form):
         suffix = Path(uploaded_file.name).suffix.lower()
         if suffix not in allowed_by_type.get(media_type, set()):
             self.add_error("file", "La extensión del archivo no corresponde al tipo multimedia seleccionado.")
+        elif media_type in {
+            VehicleMedia.MediaType.HERO,
+            VehicleMedia.MediaType.IMAGE,
+            VehicleMedia.MediaType.FALLBACK,
+        }:
+            try:
+                validate_vehicle_image_upload(uploaded_file)
+            except ValidationError as exc:
+                self.add_error("file", exc)
         return cleaned

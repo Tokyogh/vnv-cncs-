@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/vehicles/catalog; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/vehicles/catalog interface; permissions and data are resolved server-side. #}
 {% extends 'base/public.html' %}
-{% load ui_assets %}
+{% load ui_assets vehicle_media %}
 {% block title %}Vehículos disponibles | Vinova Pro{% endblock %}
 {% block content %}
 {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
@@ -104,7 +104,7 @@
         <article class="vehicle-card" data-vehicle="{{ vehicle.pk }}">
           <div class="vehicle-image-wrap">
             {% with hero=vehicle.hero_media %}
-              {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}" loading="lazy" decoding="async">{% else %}<div class="vehicle-image-placeholder" data-asset-slot="vehicle-photo" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
+              {% if hero and hero.resource.image_variants.all %}{% vehicle_picture hero alt=vehicle sizes="(max-width: 760px) 100vw, 33vw" %}{% else %}<div class="vehicle-image-placeholder" data-asset-slot="vehicle-photo" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
             {% endwith %}
             <span class="status-badge status-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span>
             <button class="vehicle-favorite" type="button" data-favorite data-favorite-key="{{ vehicle.pk }}" aria-pressed="false" aria-label="Guardar {{ vehicle }} en favoritos">

@@ -8,6 +8,15 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2f4d'/%3E%3Ctext x='16' y='23' font-family='Inter,Arial,sans-serif' font-size='20' font-weight='800' text-anchor='middle' fill='%23ffffff'%3EV%3C/text%3E%3C/svg%3E">
   <title>{% block title %}Vinova Pro{% endblock %}</title>
+  {% if vinova_open_graph %}
+    <link rel="canonical" href="{{ vinova_open_graph.canonical_url }}">
+    <meta property="og:title" content="{{ vinova_open_graph.title }}">
+    <meta property="og:description" content="{{ vinova_open_graph.description }}">
+    <meta property="og:type" content="{{ vinova_open_graph.type }}">
+    <meta property="og:url" content="{{ vinova_open_graph.canonical_url }}">
+    <meta property="og:site_name" content="{{ vinova_open_graph.site_name }}">
+    {% if vinova_open_graph.image_url %}<meta property="og:image" content="{{ vinova_open_graph.image_url }}">{% endif %}
+  {% endif %}
   {% include 'components/head_assets.html' %}
   {% include 'components/ga4.html' %}
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>

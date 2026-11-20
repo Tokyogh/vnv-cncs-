@@ -22,6 +22,27 @@
 - Ensayar restore aislado midiendo RPO/RTO; no automatizar purga local sin copia externa verificable.
 - Aplicar actualizaciones primero en staging siguiendo [ACTUALIZACION.md](ACTUALIZACION.md).
 
+## Migración de fotografías vehiculares heredadas
+
+Después de aplicar la migración de base de datos, audite sin escribir:
+
+```bash
+python manage.py migrate_vehicle_images
+```
+
+Si el resultado indica originales públicos heredados, complete y verifique un
+backup, confirme que el storage privado tiene capacidad y ejecute en staging:
+
+```bash
+python manage.py migrate_vehicle_images --apply --fail-on-error
+```
+
+El proceso es idempotente. Las fuentes válidas se copian a privado y reciben
+derivados públicos acotados. Un archivo inválido no se borra: se conserva en
+privado, se retira su URL pública y queda sin imagen visible hasta que personal
+autorizado cargue una fotografía válida. Revise el resumen y repita primero en
+modo auditoría; no aplique este procedimiento directamente en producción.
+
 ## Incidentes
 
 1. Preservar logs y auditoría.

@@ -18,6 +18,17 @@ from apps.vehicles.models import Vehicle, VehicleMedia, VehiclePartSpecification
 from apps.vehicles.services import create_vehicle_from_data, update_vehicle_from_data
 
 
+def _public_vehicle_image_url(resource) -> str | None:
+    if not resource:
+        return None
+    variant = max(
+        (item for item in resource.image_variants.all() if item.format == "webp"),
+        key=lambda item: item.width,
+        default=None,
+    )
+    return variant.file.url if variant and variant.file else None
+
+
 class VehicleMediaSerializer(serializers.ModelSerializer):
     file_url = serializers.SerializerMethodField()
 
@@ -26,7 +37,9 @@ class VehicleMediaSerializer(serializers.ModelSerializer):
         fields = ["id", "media_type", "title", "alt_text", "order", "file_url"]
 
     def get_file_url(self, obj) -> str | None:
-        return obj.resource.file.url if obj.resource.file else None
+        if not obj.is_public:
+            return None
+        return _public_vehicle_image_url(obj.resource)
 
 
 class VehiclePartSpecificationSerializer(serializers.ModelSerializer):
@@ -50,7 +63,7 @@ class VehiclePartSpecificationSerializer(serializers.ModelSerializer):
         ]
 
     def get_image_url(self, obj) -> str | None:
-        return obj.image.file.url if obj.image and obj.image.file else None
+        return _public_vehicle_image_url(obj.image)
 
 
 class VehicleSerializer(serializers.ModelSerializer):

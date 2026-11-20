@@ -1,0 +1,9 @@
+{# ES: Imagen pública derivada; nunca resuelve el original privado. #}
+{# EN: Public derivative image; never resolves the private original. #}
+{% if image_url %}
+<picture class="vehicle-picture"{% if hidden %} hidden{% endif %}>
+  {% if avif_srcset %}<source type="image/avif" srcset="{{ avif_srcset }}" sizes="{{ sizes }}">{% endif %}
+  {% if webp_srcset %}<source type="image/webp" srcset="{{ webp_srcset }}" sizes="{{ sizes }}">{% endif %}
+  <img{% if class_name %} class="{{ class_name }}"{% endif %}{% if gallery_image %} data-gallery-image{% endif %} src="{{ image_url }}"{% if webp_srcset %} srcset="{{ webp_srcset }}" sizes="{{ sizes }}"{% endif %}{% if image_width and image_height %} width="{{ image_width }}" height="{{ image_height }}"{% endif %} alt="{{ alt }}" loading="{{ loading }}" fetchpriority="{{ fetchpriority }}" decoding="async"{% if decorative %} aria-hidden="true"{% endif %}>
+</picture>
+{% endif %}

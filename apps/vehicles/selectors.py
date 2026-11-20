@@ -38,8 +38,19 @@ def vehicle_catalog_queryset():
     return (
         Vehicle.objects.select_related("brand", "model", "branch", "branch__company")
         .prefetch_related(
-            Prefetch("media", queryset=VehicleMedia.objects.select_related("resource").filter(is_public=True).order_by("order", "id")),
-            Prefetch("part_specs", queryset=VehiclePartSpecification.objects.select_related("image").order_by("order", "id")),
+            Prefetch(
+                "media",
+                queryset=VehicleMedia.objects.select_related("resource")
+                .prefetch_related("resource__image_variants")
+                .filter(is_public=True)
+                .order_by("order", "id"),
+            ),
+            Prefetch(
+                "part_specs",
+                queryset=VehiclePartSpecification.objects.select_related("image")
+                .prefetch_related("image__image_variants")
+                .order_by("order", "id"),
+            ),
             "highlights",
         )
         .filter(is_deleted=False)
@@ -70,7 +81,15 @@ def internal_vehicle_queryset(
     qs = (
         accessible_vehicle_queryset(user)
         .select_related("brand", "model", "branch", "branch__company")
-        .prefetch_related("media", "highlights")
+        .prefetch_related(
+            Prefetch(
+                "media",
+                queryset=VehicleMedia.objects.select_related("resource")
+                .prefetch_related("resource__image_variants")
+                .order_by("order", "id"),
+            ),
+            "highlights",
+        )
     )
     text = clean_search_query(query)
     if text:
@@ -114,8 +133,18 @@ def vehicle_detail_queryset(user, *, permission_codes=VEHICLE_SCOPE_PERMISSIONS)
         accessible_vehicle_queryset(user, permission_codes=permission_codes)
         .select_related("brand", "model", "branch", "branch__company")
         .prefetch_related(
-            Prefetch("media", queryset=VehicleMedia.objects.select_related("resource").order_by("order", "id")),
-            Prefetch("part_specs", queryset=VehiclePartSpecification.objects.select_related("image").order_by("order", "id")),
+            Prefetch(
+                "media",
+                queryset=VehicleMedia.objects.select_related("resource")
+                .prefetch_related("resource__image_variants")
+                .order_by("order", "id"),
+            ),
+            Prefetch(
+                "part_specs",
+                queryset=VehiclePartSpecification.objects.select_related("image")
+                .prefetch_related("image__image_variants")
+                .order_by("order", "id"),
+            ),
             "highlights",
         )
     )

@@ -112,4 +112,19 @@ Referencias del contrato implementado: [formato oficial del identificador
 GA4](https://support.google.com/analytics/answer/12270356) y [orígenes CSP para
 Google Analytics sin Ads](https://developers.google.com/tag-platform/security/guides/csp#google_analytics).
 
+## Imágenes vehiculares y Open Graph
+
+Las fotografías nuevas se validan por contenido y dimensiones, no sólo por la
+extensión. El original se guarda mediante `PRIVATE_STORAGE_BACKEND`; nunca se
+usa como `src`, `srcset` ni `og:image`. Para vehículos efectivamente publicados
+se generan como máximo tres anchos (`480`, `960` y `1440`) en WebP y, cuando el
+codec de Pillow está disponible, AVIF. Los derivados no conservan EXIF y se
+retiran si el recurso deja de tener una referencia pública. Modelos 3D,
+manuales y videos conservan su flujo existente.
+
+Open Graph y la URL canónica se generan sólo en la base pública. La ficha usa
+el primer derivado público del vehículo; el resto de páginas usa la identidad
+empresarial disponible. La URL se construye sin query string para no incluir
+búsquedas, campañas ni datos introducidos por el visitante.
+
 Consulte [Módulos](MODULOS.md) para feature flags y los archivos `.env.*.example` para la lista ejecutable vigente.

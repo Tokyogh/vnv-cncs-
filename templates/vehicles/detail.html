@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/vehicles/detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/vehicles/detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/public.html' %}
+{% load vehicle_media %}
 {% block title %}{{ vehicle.brand.name }} {{ vehicle.model.name }} {{ vehicle.year }} | Vinova Pro{% endblock %}
 {% block main_class %}public-main-surface{% endblock %}
 {% block content %}
@@ -22,7 +23,7 @@
       <div class="vehicle-gallery-thumbs" role="group" aria-label="Miniaturas de la galería">
         {% for media in gallery %}
           <button type="button" class="vehicle-thumb{% if forloop.first %} is-active{% endif %}" data-gallery-thumb aria-label="Ver {{ media.title|default:'imagen del vehículo' }}"{% if forloop.first %} aria-current="true"{% endif %}>
-            <img src="{{ media.resource.file.url }}" alt="" loading="lazy" decoding="async">
+            {% vehicle_picture media decorative=True sizes="96px" %}
           </button>
         {% endfor %}
       </div>
@@ -31,7 +32,7 @@
     <div class="vehicle-stage">
       <div class="vehicle-stage-media" data-gallery-stage>
         {% for media in gallery %}
-          <img class="vehicle-stage-image asset-slot-image" data-gallery-image src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:vehicle }}"{% if forloop.first %} loading="eager" fetchpriority="high"{% else %} loading="lazy"{% endif %}{% if not forloop.first %} hidden{% endif %} decoding="async">
+          {% if forloop.first %}{% vehicle_picture media alt=vehicle class_name="vehicle-stage-image asset-slot-image" sizes="(max-width: 900px) 100vw, 70vw" loading="eager" fetchpriority="high" gallery_image=True %}{% else %}{% vehicle_picture media alt=vehicle class_name="vehicle-stage-image asset-slot-image" sizes="(max-width: 900px) 100vw, 70vw" hidden=True gallery_image=True %}{% endif %}
         {% empty %}
           <div class="vehicle-image-placeholder large asset-slot" data-asset-slot="vehicle-detail" role="img" aria-label="Fotografía de {{ vehicle }}"></div>
         {% endfor %}
@@ -139,7 +140,7 @@
       <div class="vehicle-gallery-grid">
         {% for media in gallery %}
           <figure class="vehicle-gallery-item">
-            <img src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:vehicle }}" loading="lazy" decoding="async">
+            {% vehicle_picture media alt=vehicle sizes="(max-width: 760px) 100vw, 50vw" %}
             {% if media.title %}<figcaption>{{ media.title }}</figcaption>{% endif %}
           </figure>
         {% endfor %}
@@ -161,7 +162,7 @@
         <article class="vehicle-card">
           <div class="vehicle-image-wrap">
             {% with hero=item.hero_media %}
-              {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:item }}" loading="lazy" decoding="async">{% else %}<div class="vehicle-image-placeholder" data-asset-slot="vehicle-photo" role="img" aria-label="Fotografía de {{ item }}"></div>{% endif %}
+              {% if hero and hero.resource.image_variants.all %}{% vehicle_picture hero alt=item sizes="(max-width: 760px) 100vw, 33vw" %}{% else %}<div class="vehicle-image-placeholder" data-asset-slot="vehicle-photo" role="img" aria-label="Fotografía de {{ item }}"></div>{% endif %}
             {% endwith %}
             <span class="status-badge status-{{ item.status }}">{{ item.get_status_display }}</span>
           </div>

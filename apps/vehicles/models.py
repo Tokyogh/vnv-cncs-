@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
 from apps.common.validators import validate_upload_extension, validate_upload_size
+from apps.documents.storage import PrivateMediaStorage
 
 
 class VehicleBrand(TimeStampedModel):
@@ -65,10 +66,20 @@ class VehicleResource(TimeStampedModel):
     title = models.CharField(max_length=160)
     resource_type = models.CharField(max_length=30, choices=ResourceType.choices, db_index=True)
     file = models.FileField(
-        upload_to="vehicles/resources/", validators=[validate_upload_extension, validate_upload_size]
+        upload_to="vehicles/resources/",
+        blank=True,
+        validators=[validate_upload_extension, validate_upload_size],
+    )
+    original_file = models.FileField(
+        storage=PrivateMediaStorage(),
+        upload_to="vehicles/originals/%Y/%m/",
+        blank=True,
+        validators=[validate_upload_extension, validate_upload_size],
     )
     file_hash = models.CharField(max_length=128, blank=True, db_index=True)
     mime_type = models.CharField(max_length=100, blank=True)
+    image_width = models.PositiveIntegerField(null=True, blank=True)
+    image_height = models.PositiveIntegerField(null=True, blank=True)
     is_reusable = models.BooleanField(default=True)
     uploaded_by = models.ForeignKey(
         "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="uploaded_vehicle_resources"
@@ -82,6 +93,44 @@ class VehicleResource(TimeStampedModel):
 
     def __str__(self):
         return self.title
+
+
+class VehicleImageVariant(TimeStampedModel):
+    """ES: Derivada pública acotada; el original permanece privado.
+
+    EN: Bounded public derivative while the original remains private.
+    """
+
+    class Format(models.TextChoices):
+        WEBP = "webp", "WebP"
+        AVIF = "avif", "AVIF"
+
+    resource = models.ForeignKey(
+        VehicleResource,
+        on_delete=models.CASCADE,
+        related_name="image_variants",
+    )
+    file = models.FileField(upload_to="vehicles/variants/")
+    format = models.CharField(max_length=10, choices=Format.choices)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    byte_size = models.PositiveIntegerField()
+    content_hash = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["resource", "format", "width"],
+                name="unique_vehicle_image_variant",
+            )
+        ]
+        ordering = ["format", "width"]
+        indexes = [models.Index(fields=["resource", "format", "width"])]
+        verbose_name = "Variante pública de imagen vehicular"
+        verbose_name_plural = "Variantes públicas de imágenes vehiculares"
+
+    def __str__(self):
+        return f"{self.resource} · {self.width}px {self.format.upper()}"
 
 
 class Vehicle(TimeStampedModel, SoftDeleteModel):

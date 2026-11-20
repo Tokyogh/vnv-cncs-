@@ -27,6 +27,7 @@ from apps.analytics.services import record_vehicle_interaction
 from apps.common.http import safe_next_url
 from apps.customers.models import Customer
 from apps.customers.selectors import linkable_customer_queryset
+from apps.enterprise.open_graph import vehicle_open_graph_context
 from apps.vehicles.forms import (
     VehicleBrandForm,
     VehicleCommercialHighlightForm,
@@ -230,7 +231,7 @@ class VehiclePublicDetailView(View):
 
     def get(self, request, slug):
         vehicle = get_object_or_404(
-            public_vehicle_queryset().prefetch_related("media__resource", "part_specs__image"),
+            public_vehicle_queryset(),
             public_slug=slug,
         )
         record_vehicle_interaction(request=request, event_type=VehicleInteraction.EventType.DETAIL_VIEW, vehicle=vehicle)
@@ -238,7 +239,9 @@ class VehiclePublicDetailView(View):
         gallery = [
             media
             for media in vehicle.media.all()
-            if media.is_public and media.media_type in {VehicleMedia.MediaType.HERO, VehicleMedia.MediaType.IMAGE} and media.resource.file
+            if media.is_public
+            and media.media_type in {VehicleMedia.MediaType.HERO, VehicleMedia.MediaType.IMAGE}
+            and any(variant.format == "webp" for variant in media.resource.image_variants.all())
         ]
         gallery.sort(key=lambda media: media.order)
 
@@ -263,6 +266,7 @@ class VehiclePublicDetailView(View):
             "equipment_parts": self._flatten(by_code, self.EQUIPMENT_CODES),
             "dimension_parts": self._flatten(by_code, self.DIMENSION_CODES),
             "related_vehicles": related,
+            "vinova_open_graph": vehicle_open_graph_context(request, vehicle, gallery),
             "tab_groups": [
                 ("features", "Características", self._flatten(by_code, self.FEATURE_CODES)),
                 ("equipment", "Equipamiento", self._flatten(by_code, self.EQUIPMENT_CODES)),

@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/vehicles/internal/vehicle_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/vehicles/internal/vehicle_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
+{% load vehicle_media %}
 {% block title %}{{ vehicle }} | Vinova Pro{% endblock %}
 {% block page_title %}{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Ficha interna con estado comercial, sucursal, publicación y trazabilidad.</p>{% endblock %}
@@ -15,7 +16,7 @@
   <article class="panel-card vehicle-summary-card">
     <div class="vehicle-internal-visual">
       {% with hero=vehicle.hero_media %}
-        {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:vehicle }}">{% else %}<div class="vehicle-image-placeholder large">Sin imagen principal</div>{% endif %}
+        {% if hero and hero.resource.image_variants.all %}{% vehicle_picture hero alt=vehicle loading="eager" fetchpriority="high" %}{% else %}<div class="vehicle-image-placeholder large">Sin imagen pública procesada</div>{% endif %}
       {% endwith %}
     </div>
     <span class="eyebrow">{{ vehicle.brand.name }}</span>
@@ -81,7 +82,7 @@
     {% for media in vehicle.media.all %}
       <article class="vehicle-media-card">
         {% if media.media_type == 'hero' or media.media_type == 'image' or media.media_type == 'fallback' %}
-          <img src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:media.title|default:vehicle }}">
+          {% if media.resource.image_variants.all %}{% vehicle_picture media alt=media.title sizes="320px" %}{% else %}<div class="vehicle-media-file">Original privado · sin derivado público</div>{% endif %}
         {% else %}
           <div class="vehicle-media-file">{{ media.get_media_type_display }}</div>
         {% endif %}

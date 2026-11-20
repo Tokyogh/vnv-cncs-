@@ -35,6 +35,38 @@ COMMERCIAL_VEHICLE_STATUSES = {Vehicle.Status.RESERVED, Vehicle.Status.SOLD}
 PUBLISHING_VEHICLE_STATUSES = {Vehicle.Status.AVAILABLE, Vehicle.Status.HIDDEN, Vehicle.Status.ARCHIVED}
 
 
+def _is_vehicle_public(vehicle: Vehicle) -> bool:
+    return bool(
+        not vehicle.is_deleted
+        and vehicle.status == Vehicle.Status.AVAILABLE
+        and vehicle.published_at
+    )
+
+
+def _sync_vehicle_public_images(vehicle: Vehicle) -> None:
+    """Materializa o retira derivados según la visibilidad efectiva del vehículo."""
+
+    from apps.vehicles.images import ensure_public_vehicle_image, withdraw_public_vehicle_image
+
+    resources = {}
+    for media in vehicle.media.select_related("resource").filter(
+        resource__resource_type="image",
+    ):
+        prior_public = resources.get(media.resource_id, (None, False))[1]
+        resources[media.resource_id] = (media.resource, prior_public or media.is_public)
+    for specification in vehicle.part_specs.select_related("image").filter(
+        image__resource_type="image",
+    ):
+        resources[specification.image_id] = (specification.image, True)
+
+    vehicle_is_public = _is_vehicle_public(vehicle)
+    for resource, is_public_reference in resources.values():
+        if vehicle_is_public and is_public_reference:
+            ensure_public_vehicle_image(resource)
+        else:
+            withdraw_public_vehicle_image(resource)
+
+
 def _require_vehicle_permission(*, actor, code: str, branch) -> None:
     if actor is None:
         return
@@ -201,6 +233,7 @@ def update_vehicle_from_data(*, actor, vehicle: Vehicle, validated_data: dict) -
         vehicle.published_at = timezone.now()
     vehicle.full_clean()
     vehicle.save()
+    _sync_vehicle_public_images(vehicle)
     after = _vehicle_snapshot(vehicle)
     if change_reason:
         after["change_reason"] = change_reason
@@ -229,6 +262,7 @@ def publish_vehicle(*, vehicle: Vehicle, actor) -> Vehicle:
     vehicle.status = Vehicle.Status.AVAILABLE
     vehicle.published_at = timezone.now()
     vehicle.save(update_fields=["status", "published_at", "updated_at"])
+    _sync_vehicle_public_images(vehicle)
     audit_log(user=actor, action="vehicles.publish", target=vehicle, branch=vehicle.branch, before=before, after=_vehicle_snapshot(vehicle))
     return vehicle
 
@@ -241,6 +275,7 @@ def hide_vehicle(*, vehicle: Vehicle, actor) -> Vehicle:
     before = _vehicle_snapshot(vehicle)
     vehicle.status = Vehicle.Status.HIDDEN
     vehicle.save(update_fields=["status", "updated_at"])
+    _sync_vehicle_public_images(vehicle)
     audit_log(user=actor, action="vehicles.hide", target=vehicle, branch=vehicle.branch, before=before, after=_vehicle_snapshot(vehicle))
     return vehicle
 
@@ -253,6 +288,7 @@ def archive_vehicle(*, vehicle: Vehicle, actor) -> Vehicle:
     before = _vehicle_snapshot(vehicle)
     vehicle.status = Vehicle.Status.ARCHIVED
     vehicle.save(update_fields=["status", "updated_at"])
+    _sync_vehicle_public_images(vehicle)
     audit_log(user=actor, action="vehicles.archive", target=vehicle, branch=vehicle.branch, before=before, after=_vehicle_snapshot(vehicle))
     return vehicle
 
@@ -288,6 +324,7 @@ def _uploaded_file_metadata(uploaded_file):
 @transaction.atomic
 def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
     from apps.vehicles.models import VehicleResource
+    from apps.vehicles.images import build_vehicle_image_plan, ensure_public_vehicle_image
 
     vehicle = _locked_vehicle(vehicle)
     _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
@@ -302,14 +339,20 @@ def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
     elif media_type == VehicleMedia.MediaType.VIDEO:
         resource_type = VehicleResource.ResourceType.VIDEO
 
-    resource = VehicleResource.objects.create(
-        title=form.cleaned_data.get("title") or uploaded_file.name,
-        resource_type=resource_type,
-        file=uploaded_file,
-        file_hash=metadata["file_hash"],
-        mime_type=metadata["mime_type"],
-        uploaded_by=actor if getattr(actor, "is_authenticated", False) else None,
-    )
+    resource_values = {
+        "title": form.cleaned_data.get("title") or uploaded_file.name,
+        "resource_type": resource_type,
+        "file_hash": metadata["file_hash"],
+        "mime_type": metadata["mime_type"],
+        "uploaded_by": actor if getattr(actor, "is_authenticated", False) else None,
+    }
+    image_plan = None
+    if resource_type == VehicleResource.ResourceType.IMAGE:
+        image_plan = build_vehicle_image_plan(uploaded_file)
+        resource_values["original_file"] = uploaded_file
+    else:
+        resource_values["file"] = uploaded_file
+    resource = VehicleResource.objects.create(**resource_values)
     media = VehicleMedia.objects.create(
         vehicle=vehicle,
         resource=resource,
@@ -319,6 +362,12 @@ def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
         order=form.cleaned_data.get("order") or 0,
         is_public=form.cleaned_data.get("is_public", True),
     )
+    if resource_type == VehicleResource.ResourceType.IMAGE and media.is_public and _is_vehicle_public(vehicle):
+        try:
+            ensure_public_vehicle_image(resource, plan=image_plan)
+        except Exception:
+            resource.original_file.delete(save=False)
+            raise
     audit_log(
         user=actor,
         action="vehicles.media.upload",
@@ -344,6 +393,13 @@ def update_vehicle_media(*, actor, vehicle: Vehicle, media: VehicleMedia, form) 
         setattr(media, field, form.cleaned_data[field])
     media.full_clean()
     media.save(update_fields=[*before, "updated_at"])
+    if media.resource.resource_type == media.resource.ResourceType.IMAGE:
+        from apps.vehicles.images import ensure_public_vehicle_image, withdraw_public_vehicle_image
+
+        if media.is_public and _is_vehicle_public(vehicle):
+            ensure_public_vehicle_image(media.resource)
+        else:
+            withdraw_public_vehicle_image(media.resource)
     audit_log(
         user=actor,
         action="vehicles.media.update",
@@ -365,8 +421,13 @@ def remove_vehicle_media(*, actor, vehicle: Vehicle, media: VehicleMedia) -> Non
     vehicle = _locked_vehicle(vehicle)
     _require_vehicle_permission(actor=actor, code="vehicles.manage", branch=vehicle.branch)
     media = VehicleMedia.objects.select_for_update().get(pk=media.pk, vehicle=vehicle)
+    resource = media.resource
     snapshot = {"media_id": media.pk, "resource_id": media.resource_id, "media_type": media.media_type}
     media.delete()
+    if resource.resource_type == resource.ResourceType.IMAGE:
+        from apps.vehicles.images import withdraw_public_vehicle_image
+
+        withdraw_public_vehicle_image(resource)
     audit_log(user=actor, action="vehicles.media.unlink", target=vehicle, branch=vehicle.branch, before=snapshot)
 
 
@@ -431,12 +492,14 @@ def save_vehicle_part_specification(
     )
     if specification is None:
         specification = VehiclePartSpecification(vehicle=vehicle)
+        previous_image = None
         before = None
         action = "vehicles.specification.create"
     else:
         specification = VehiclePartSpecification.objects.select_for_update().get(
             pk=specification.pk, vehicle=vehicle
         )
+        previous_image = specification.image
         before = {
             field: (
                 specification.image_id
@@ -452,6 +515,12 @@ def save_vehicle_part_specification(
         setattr(specification, field, form.cleaned_data[field])
     specification.full_clean()
     specification.save()
+    from apps.vehicles.images import ensure_public_vehicle_image, withdraw_public_vehicle_image
+
+    if specification.image and _is_vehicle_public(vehicle):
+        ensure_public_vehicle_image(specification.image)
+    if previous_image and previous_image.pk != specification.image_id:
+        withdraw_public_vehicle_image(previous_image)
     after = {
         field: (
             specification.image_id
@@ -475,8 +544,13 @@ def remove_vehicle_part_specification(
     specification = VehiclePartSpecification.objects.select_for_update().get(
         pk=specification.pk, vehicle=vehicle
     )
+    image = specification.image
     snapshot = {"specification_id": specification.pk, "title": specification.title}
     specification.delete()
+    if image:
+        from apps.vehicles.images import withdraw_public_vehicle_image
+
+        withdraw_public_vehicle_image(image)
     audit_log(user=actor, action="vehicles.specification.delete", target=vehicle, branch=vehicle.branch, before=snapshot)
 
 

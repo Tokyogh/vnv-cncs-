@@ -12,8 +12,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 |---|---|---|
 | RCT-00 Inventario y medición | PASS | Inventario selectivo y línea base local registrados abajo |
 | RCT-01 GA4 y privacidad | PASS | OFF por defecto, consentimiento, CSP/RBAC y E2E multibrowser verificados |
-| RCT-02 Multimedia y Open Graph | IN_PROGRESS | Medir y reutilizar el pipeline y `ui_assets` existentes |
-| RCT-03 Frontend y UX | PENDING | Comparar carga, accesibilidad y anchos solicitados |
+| RCT-02 Multimedia y Open Graph | PASS | Original privado, derivados acotados, retirada por visibilidad y OG público verificados |
+| RCT-03 Frontend y UX | IN_PROGRESS | Comparar carga, accesibilidad y anchos solicitados |
 | RCT-04 Backend e infraestructura | PENDING | Optimizar únicamente cuellos medidos |
 | RCT-05 Facturación centralizada | PENDING | Consolidar la navegación y validar una sola operación económica |
 | RCT-06 Usuarios verificados | PENDING | Derivar la insignia desde evidencia existente |
@@ -69,8 +69,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 
 ## Archivos activos
 
-`apps/vehicles/`, `templates/vehicles/`, `templates/dashboard/public_home.html`,
-`apps/common/templatetags/ui_assets.py`, pruebas focalizadas y este checkpoint.
+`apps/vehicles/`, `apps/enterprise/open_graph.py`, `templates/vehicles/`,
+`templates/dashboard/public_home.html`, pruebas responsive y este checkpoint.
 
 ## RCT-01 — Resultado
 
@@ -88,13 +88,43 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
   endpoint externo fue interceptado y abortado, y la página siguió operativa.
   No se usó una propiedad real ni se afirma recepción por Google.
 
+## RCT-02 — Resultado
+
+- Los uploads JPEG/PNG/WebP se decodifican en backend, exigen imagen estática
+  entre 320×180 y 40 MP y conservan el original con `PrivateMediaStorage`.
+- Cada recurso público tiene como máximo tres anchos WebP y tres AVIF si el
+  codec está disponible. La clave única `(resource, format, width)`, el hash y
+  el nombre estable hacen idempotente la regeneración; EXIF no se copia.
+- Las plantillas usan `<picture>`, `srcset`, dimensiones explícitas, carga lazy
+  por defecto y `fetchpriority=high` sólo en la imagen crítica. API, Open Graph
+  y vistas públicas seleccionan derivados; nunca resuelven `original_file`.
+- Ocultar, archivar, desvincular o quitar visibilidad retira derivados cuando
+  no existe otro uso público. Publicar los regenera desde el original privado.
+- La migración operativa es dry-run por defecto. En PostgreSQL local se aplicó
+  `vehicles.0009`; se creó el backup interno
+  `/tmp/vinova-rct02-pre-images.dump` con SHA-256
+  `d8797d91e9220e1a2d89f005974055b9c8e1866fed7ba41426cdb5eaab812bc2`.
+  La única imagen demo heredada era PNG 1×1: el registro se preservó, el
+  original pasó a privado y la URL pública se retiró sin inventar reemplazo.
+- Muestra real del repositorio (`07_showroom-about.webp`, 1670×942,
+  253.382 bytes): 480 WebP 37.092 bytes (−85,4 %), 480 AVIF 30.398
+  (−88,0 %), 1440 WebP 181.674 (−28,3 %) y 1440 AVIF 152.558
+  (−39,8 %). Son tamaños de laboratorio, no RUM ni garantía universal.
+- QA: dominio vehículos `63 passed, 1 skipped`; superficies afectadas
+  dashboard/portal/GA4 `78 passed`; presupuesto y estabilización `27 passed`.
+  Las 24 superficies Staff quedaron entre 19 y 43 consultas (vehículos 23).
+  `check`, migraciones, Ruff, compilación y `diff --check` resultaron limpios.
+- Observación para RCT-04: la imagen Compose local existente está obsoleta y
+  carece de `lxml`; la validación PostgreSQL se completó desde el host. Debe
+  reconstruirse el candidato desde dependencias bloqueadas antes de certificar.
+
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: medir el pipeline multimedia real, implementar sólo
-  variantes públicas acotadas e idempotentes que reduzcan transferencia, y
-  añadir Open Graph dinámico sin exponer originales o recursos privados.
+- Próxima acción exacta: ejecutar RCT-03 sobre el candidato local, medir
+  transferencia y Core Web Vitals de laboratorio, corregir únicamente
+  regresiones demostrables y capturar los ocho anchos requeridos.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or

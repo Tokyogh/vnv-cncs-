@@ -12,12 +12,26 @@ from apps.vehicles.models import (
     Vehicle,
     VehicleBrand,
     VehicleCommercialHighlight,
+    VehicleImageVariant,
     VehicleLinkCode,
     VehicleMedia,
     VehicleModel,
     VehiclePartSpecification,
     VehicleResource,
 )
+
+
+class VehicleImageVariantInline(admin.TabularInline):
+    model = VehicleImageVariant
+    extra = 0
+    fields = ["format", "width", "height", "byte_size", "content_hash"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(VehicleLinkCode)
@@ -122,3 +136,12 @@ class VehicleResourceAdmin(admin.ModelAdmin):
     list_display = ["title", "resource_type", "is_reusable", "created_at"]
     search_fields = ["title", "file_hash"]
     list_filter = ["resource_type", "is_reusable"]
+    exclude = ["original_file"]
+    inlines = [VehicleImageVariantInline]
+    readonly_fields = ["file", "file_hash", "mime_type", "image_width", "image_height", "uploaded_by"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
