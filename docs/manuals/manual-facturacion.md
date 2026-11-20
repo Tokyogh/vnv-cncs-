@@ -1,5 +1,9 @@
 # Manual de facturación
 
+Este manual orienta a personal de facturación sobre documentos comerciales,
+pagos y expedientes SRI opcionales. No sustituye asesoría tributaria ni autoriza
+emisión productiva.
+
 Proformas, facturas, pagos, numeración, impresión y anulaciones.
 
 - Tipo: `manual`
@@ -11,19 +15,21 @@ Proformas, facturas, pagos, numeración, impresión y anulaciones.
 Manual de facturación
 
 Objetivo
-Emitir comprobantes internos consistentes con ventas, pagos y secuenciales configurados.
+Emitir documentos comerciales internos consistentes con ventas, pagos y secuenciales configurados.
 
 Procedimiento recomendado
 1. Confirma cliente, sucursal y venta de origen.
 2. Revisa líneas, cantidades, impuestos, descuentos y total.
-3. Verifica establecimiento, punto de emisión y secuencial.
-4. Emite el comprobante solo después de la revisión final.
+3. Emite el documento comercial solo después de la revisión final.
+4. Si SRI está autorizado para QA, revisa por separado establecimiento, punto de emisión y secuencial.
 5. Aplica pagos con fecha, método y referencia.
 6. Usa la anulación o nota de crédito según el procedimiento autorizado.
 
 Controles importantes
 • No alteres secuenciales manualmente.
-• La preparación SRI no equivale a autorización oficial.
+• Un PDF comercial no es XML autorizado ni RIDE.
+• Solo el estado «Autorizado por SRI» con evidencia habilita descargas tributarias del comprador.
+• La preparación, firma o recepción SRI no equivalen a autorización.
 • Una anulación requiere permiso y motivo.
 
 Antes de terminar

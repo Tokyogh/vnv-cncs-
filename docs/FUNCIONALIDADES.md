@@ -15,8 +15,8 @@ validación de proveedores o staging.
 | inventario | categorías/items, stock por sede, mínimos/ubicación, entradas/salidas/ajustes/transferencias y catálogo público acotado | implementado; catálogo público bajo feature flag |
 | CRM/leads | captura pública limitada, pipeline, asignación, actividades, test drive, conversión y export | implementado |
 | ventas | cotización, reserva, venta, líneas, pagos, anulaciones, estados y aprobaciones | implementado |
-| facturación | comprobante interno, secuencias, líneas, emisión, pagos, anulaciones, PDF y portal | implementado; separado de la base SRI opcional |
-| base SRI | configuración cerrada, secuencial transaccional, clave de acceso y XML local con huella | parcial; sin firma, XSD, transporte, autorización ni RIDE |
+| facturación | documento comercial interno, secuencias, líneas, emisión, pagos, anulaciones, PDF y portal | implementado; un documento económico activo y una aplicación por pago; separado del SRI |
+| SRI opcional | configuración cerrada, secuencial, XML/XSD, firma local, SOAP restringido, estados, artefactos privados y RIDE autorizado | técnico QA; proveedores OFF y producción bloqueada hasta gates externos |
 | postventa | órdenes, líneas, estados, historial y portal | implementado bajo feature flag OFF por defecto |
 | documentos | biblioteca, categorías, privados, manuales, lifecycle y descargas auditadas | implementado |
 | notificaciones | bandeja, destinatarios, plantillas, preferencias y campañas | implementado |
@@ -32,7 +32,7 @@ validación de proveedores o staging.
 
 ## Exclusiones expresas
 
-- integración fiscal SRI operativa, firma XAdES, autorización y RIDE;
+- emisión fiscal SRI productiva o cumplimiento tributario certificado;
 - recordatorios automáticos de mantenimiento;
 - migración/importación histórica desde LITE sin nueva autorización;
 - SaaS o multi-tenancy;

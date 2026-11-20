@@ -63,7 +63,7 @@ certificación externa.
 | CRM | Captación limitada, pipeline, asignación, actividades, test drive, conversión y exportación | Formularios públicos mantienen rate limiting y validación backend |
 | Agendamiento | Descubrimiento público, continuidad tras autenticación, disponibilidad, solicitud, contacto humano, confirmación y reprogramación | Solicitar no reserva capacidad; la confirmación Staff la revalida transaccionalmente |
 | Ventas | Cotizaciones, reservas, ventas, líneas, pagos, estados, anulaciones y aprobaciones | Las reglas financieras ambiguas requieren decisión empresarial |
-| Facturación y base SRI | Comprobantes internos; SRI opcional con secuencia transaccional, clave, XML local y validación contra XSD oficial configurable | No firma XAdES, transmite, autoriza ni genera RIDE; producción bloqueada |
+| Facturación y SRI | Documento comercial interno único por venta; SRI opcional separado con XML/XSD, firma, SOAP, estados, artefactos privados y RIDE en QA | Proveedores OFF y producción bloqueada; exige validación tributaria externa |
 | Postventa | Órdenes, líneas, estados e historial | Módulo opcional, `OFF` por defecto |
 | Documentos | Biblioteca, documentos privados, cuarentena opt-in, integridad, ClamAV loopback opcional y descargas auditadas | ClamAV real fue validado en QA aislado; CDR homologado sigue ausente y falla cerrado cuando se exige |
 | Notificaciones | Bandeja, plantillas, preferencias, campañas y entregas externas idempotentes con callbacks HMAC | SMTP local fue aceptado por Mailpit; WhatsApp conserva contrato y simulador, sin proveedor real |
@@ -392,9 +392,9 @@ No use `docker compose down -v` durante una actualización normal.
 ## Límites y pendientes
 
 - No es SaaS ni multi-tenant.
-- La base SRI es opcional y cerrada: puede validar XML local contra un XSD
-  oficial configurado, pero no firma ni transmite; no equivale a emisión,
-  autorización o certificación tributaria.
+- SRI es opcional y cerrado: la firma, SOAP, estados y RIDE tienen cobertura
+  contractual en QA con proveedores OFF; no equivalen a emisión productiva,
+  autorización real ni certificación tributaria.
 - No incluye recordatorios automáticos de mantenimiento.
 - No autoriza migraciones históricas desde LITE.
 - No crea datos demostrativos persistentes automáticamente.

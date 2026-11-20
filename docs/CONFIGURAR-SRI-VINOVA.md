@@ -1,11 +1,12 @@
 # Configurar la base SRI de VINOVA PRO
 
-Fecha de corte: 2026-11-04.
+Fecha de corte: 2026-11-20.
 
-Esta guía describe la base técnica ampliada en F21. **No convierte VINOVA PRO
-en un emisor electrónico autorizado**. La validación local contra el XSD
-oficial está implementada; firma XAdES, transporte, autorización real y RIDE
-siguen pendientes. Producción permanece bloqueada deliberadamente.
+Esta guía describe la capa técnica consolidada en F22/RCT. **No convierte
+VINOVA PRO en un emisor electrónico autorizado ni certifica cumplimiento
+tributario**. XML/XSD, firma local, transporte SOAP, estados y RIDE tienen
+cobertura contractual en QA; los proveedores están OFF y producción permanece
+bloqueada deliberadamente.
 
 ## 1. Requisitos previos
 
@@ -16,9 +17,10 @@ necesarios un certificado de firma autorizado, custodia segura de su clave y
 acceso a los servicios del SRI. No guarde certificados, contraseñas ni secretos
 en Git, documentación o variables compartidas sin un gestor de secretos.
 
-La referencia oficial revisada para este corte es:
+Las referencias oficiales revisadas para este corte son:
 
-- <https://www.sri.gob.ec/web/intersri/facturacion-electronica>
+- [Facturación electrónica del SRI](https://www.sri.gob.ec/web/intersri/facturacion-electronica), que publica la ficha off-line 2.34 actualizada a julio de 2026 y XML/XSD de factura hasta 2.1.0.
+- [Aviso de conservación del SRI](https://www.sri.gob.ec/detalle-noticias?idnoticia=1021&marquesina=1), que recuerda la conservación de comprobantes electrónicos por siete años.
 
 El SRI publica allí sus fichas y paquetes XML/XSD. El ambiente de pruebas no
 otorga validez tributaria y un comprobante requiere firma electrónica para
@@ -37,8 +39,9 @@ VINOVA_SRI_TRANSPORT_PROVIDER=disabled
 ```
 
 El valor global está en `False` por defecto. Los proveedores deben conservarse
-en `disabled`: F21 no incorpora un firmador ni un transporte homologado. No
-existe una variable soportada que habilite producción.
+en `disabled` durante la validación ordinaria. F22 incluye `p12_local` y
+`sri_soap` para QA expresamente autorizado, pero no existe una variable
+soportada que habilite producción: el backend la bloquea.
 
 El XSD y `xmldsig-core-schema.xsd` deben proceder de las fuentes oficiales y
 permanecer fuera de Git. El validador opera sin red, no resuelve entidades y
@@ -57,19 +60,21 @@ El formulario no acepta el estado como entrada y no solicita certificado ni
 contraseña. El backend calcula si la configuración está incompleta, en borrador
 o lista para pruebas.
 
-## 3. Generación local disponible
+## 3. Flujo técnico disponible en QA
 
-Desde una factura interna coherente con su empresa y sucursal, el servicio SRI
+Desde un documento comercial coherente con su empresa y sucursal, el servicio SRI
 puede reservar un secuencial de forma transaccional, crear una clave de acceso
 de 49 dígitos y generar un XML **sin firma** con impuestos por línea y totales.
 Después puede validarlo contra el XSD configurado. La huella SHA-256 y
 la referencia a la factura se conservan por separado en
 `SriElectronicDocument`.
 
-Repetir la operación sobre la misma factura devuelve el mismo documento y no
-consume otro secuencial. Los estados locales son `XML_GENERATED` y, tras una
-validación satisfactoria, `XSD_VALIDATED`; nunca se presentan como recibido,
-autorizado o entregado al cliente.
+Repetir la preparación devuelve el mismo expediente y no consume otro
+secuencial. El flujo separa `XML_GENERATED`, `XSD_VALIDATED`, `SIGNED`,
+`RECEIVED`, `AUTHORIZATION_PENDING`, `AUTHORIZED`, `REJECTED` y `ERROR`.
+`RECEIVED` nunca equivale a autorización. XML, respuestas SOAP y RIDE se guardan
+en storage privado con huella; el comprador solo puede descargar su XML
+autorizado o RIDE desde una ruta autenticada.
 
 ## 4. Comprobaciones mínimas de QA
 
@@ -88,19 +93,19 @@ en una prueba automatizada.
 
 ## 5. Gates obligatorios antes de producción
 
-| Gate | Estado F21 | Evidencia necesaria |
+| Gate | Estado RCT | Evidencia necesaria |
 |---|---|---|
 | XSD oficial | Verificado local | paquete 2.1.0, dependencia XMLDSIG y pruebas positiva/negativa; falta custodia operativa del paquete |
-| Firma XAdES | No implementada | certificado QA autorizado, gestor de secretos y verificación criptográfica |
-| Recepción/autorización | No implementada | integración contra ambiente de pruebas y respuestas reales auditadas |
-| Contingencia y reintentos | Pendiente | códigos oficiales, idempotencia y recuperación probadas |
-| RIDE | No implementado | representación derivada únicamente de un comprobante autorizado |
+| Firma XAdES | PASS contractual QA | falta certificado QA autorizado, gestor de secretos y validación externa |
+| Recepción/autorización | PASS con simulador local | faltan respuestas reales auditadas del ambiente oficial de pruebas |
+| Contingencia y reintentos | Parcial | completar códigos oficiales, operación y recuperación con proveedor real |
+| RIDE | PASS contractual QA | generado solo desde `AUTHORIZED`; falta contraste externo con comprobante real autorizado |
 | Producción | Bloqueada | aprobación empresarial/tributaria, doble control y gates anteriores cerrados |
 
 Ni el flag global ni la activación de empresa sustituyen estos gates. La
 responsabilidad de autorizar la operación fiscal corresponde al titular y a
-sus asesores tributarios; la evidencia local F21 solo valida generación y XSD
-en QA, no una emisión ni autorización oficial.
+sus asesores tributarios; la evidencia local solo valida contratos técnicos en
+QA, no una emisión ni autorización oficial.
 
 ## 6. Desactivación segura
 

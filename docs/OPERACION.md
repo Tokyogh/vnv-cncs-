@@ -43,6 +43,20 @@ privado, se retira su URL pública y queda sin imagen visible hasta que personal
 autorizado cargue una fotografía válida. Revise el resumen y repita primero en
 modo auditoría; no aplique este procedimiento directamente en producción.
 
+## Migración de integridad comercial RCT
+
+La migración `invoices.0002` verifica antes de crear restricciones que no
+existan dos documentos económicos activos para la misma venta ni un pago
+comercial aplicado más de una vez. Si detecta registros históricos ambiguos,
+se detiene sin borrar ni elegir automáticamente un registro. Concilie el caso
+con responsables comerciales/tributarios, documente la decisión y reintente la
+migración. No desactive la restricción para forzar el despliegue.
+
+Los expedientes SRI se revisan en **Centro de facturación → Comprobantes SRI**
+solo con permiso global `sri.manage` y el módulo habilitado. Las descargas de
+XML, respuestas y RIDE son privadas y auditadas; no copie sus rutas internas a
+enlaces públicos.
+
 ## Incidentes
 
 1. Preservar logs y auditoría.

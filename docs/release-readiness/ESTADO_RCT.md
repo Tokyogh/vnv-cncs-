@@ -15,8 +15,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 | RCT-02 Multimedia y Open Graph | PASS | Original privado, derivados acotados, retirada por visibilidad y OG público verificados |
 | RCT-03 Frontend y UX | PASS | CSS por superficie, galería y matriz responsive verificadas con medición comparable |
 | RCT-04 Backend e infraestructura | PASS | Consultas acotadas, estáticos versionados/comprimidos y runtime reconstruible verificados |
-| RCT-05 Facturación centralizada | IN_PROGRESS | Consolidar la navegación y validar una sola operación económica |
-| RCT-06 Usuarios verificados | PENDING | Derivar la insignia desde evidencia existente |
+| RCT-05 Facturación centralizada | PASS | Operación económica única, expediente SRI separado y descargas privadas verificadas |
+| RCT-06 Usuarios verificados | IN_PROGRESS | Derivar la insignia desde evidencia existente |
 | RCT-07 Claridad | PENDING | Auditar terminología de flujos afectados |
 | RCT-08 Documentación | PENDING | Crear el único `INDICE.md` y actualizar referencias vigentes |
 | RCT-09 Seguridad | PENDING | Refrescar Trivy y reevaluar D-025; repetir gates de seguridad |
@@ -71,8 +71,8 @@ Commit de checkpoint e inventario: `a3964261`.
 
 ## Archivos activos
 
-`apps/invoices/`, `apps/sri_integration/`, navegación de facturación, pruebas
-financieras y este checkpoint. Los artefactos visuales y de infraestructura
+`apps/accounts/`, verificaciones de contacto, citas, portal/Staff y este
+checkpoint. Los artefactos visuales y de infraestructura
 permanecen en `run/qa/rct03-*` y `run/qa/rct04-*`; no se versionan.
 
 ## RCT-01 — Resultado
@@ -210,14 +210,45 @@ Commit de implementación: `1e5c11d4`.
 
 Commits de implementación: `67c1fb46`, `378024a6`.
 
+## RCT-05 — Resultado
+
+- La base impide dos documentos económicos activos (`invoice`/`receipt`) para
+  una misma venta y reutilizar un pago comercial en otra aplicación. Los
+  servicios bloquean venta, documento y pago con `select_for_update`; las
+  proformas permanecen informativas y no aplican pagos.
+- La migración audita duplicados antes de crear restricciones y falla sin
+  modificar datos si hace falta conciliación humana. La base local contenía
+  cero ventas/pagos duplicados. Backup previo: 1.295.001 bytes, SHA-256
+  `5f902c73b177a1985f3793c2bab03fd9969ea7ac2b600fd8100a83b025139e38`;
+  `invoices.0002` y `0003` aplicaron correctamente.
+- El centro distingue estado comercial y tributario, filtra por texto, fechas,
+  sucursal, tipo y ambos estados. La navegación SRI aparece solo con flag y
+  permiso global; lista expedientes, errores y artefactos privados descargables
+  con auditoría, sin exponer rutas del storage.
+- El PDF se identifica como documento comercial interno, incluye venta,
+  líneas, descuentos, impuestos, pagos y saldo. Si no existe autorización real
+  declara que no es comprobante tributario; si existe, muestra la referencia
+  sin sustituir XML/RIDE. El comprador solo accede a su XML autorizado o RIDE,
+  nunca a respuestas SOAP internas ni a documentos de otro cliente.
+- Reportes económicos excluyen borradores, proformas y notas para no duplicar
+  ingresos. CSV/XLSX neutraliza texto interpretable como fórmula y conserva
+  RBAC/alcance/auditoría existentes.
+- Contraste oficial al 20-nov-2026: el SRI publica ficha off-line 2.34 (julio
+  2026), XML/XSD de factura hasta 2.1.0 y conservación de comprobantes por siete
+  años. No se contactó el SRI ni se activaron proveedores; producción continúa
+  bloqueada y no se declara cumplimiento legal definitivo.
+- QA aislada afectada: `76 passed, 3 skipped` (dos carreras requieren
+  PostgreSQL y un XSD oficial privado); ambas carreras PostgreSQL se ejecutaron
+  aparte: `2 passed`. PDF/antifórmula: `2 passed`. Ruff, Django check,
+  migraciones, auditor bilingüe y `diff --check`: PASS.
+
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: ejecutar RCT-05 sobre ventas, invoices y SRI; demostrar
-  una sola operación económica, centralizar navegación/documentos sin duplicar
-  pagos o impuestos y contrastar los contratos tributarios con fuentes SRI
-  oficiales vigentes, manteniendo el módulo OFF por defecto.
+- Próxima acción exacta: ejecutar RCT-06 sobre evidencia de correo, teléfono e
+  identidad; derivar una política revocable y un distintivo accesible sin usarlo
+  como autorización ni exponer datos personales.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or

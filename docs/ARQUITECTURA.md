@@ -132,12 +132,12 @@ WhatsApp detrás del contrato Meta simulado, sin credenciales ni tráfico real.
 
 ## Base SRI separada
 
-`InvoiceRecord` conserva la factura comercial interna. `SriElectronicDocument`
+`InvoiceRecord` conserva el documento comercial interno. `SriElectronicDocument`
 modela por separado clave de acceso, secuencial, huella del XML y estado
-tributario. F21 añadió validación local, sin red, contra el XSD oficial 2.1.0
-configurable y persiste su evidencia. Firma XAdES, transporte SOAP,
-autorización y RIDE no están implementados; producción está
-bloqueada. Consulte [Configurar SRI](CONFIGURAR-SRI-VINOVA.md).
+tributario. La capa técnica valida XSD 2.1.0 sin red e incluye firma local,
+transporte SOAP restringido, estados, artefactos privados y RIDE solo desde
+`AUTHORIZED`. Permanece en QA, con proveedores OFF y producción bloqueada.
+Consulte [Configurar SRI](CONFIGURAR-SRI-VINOVA.md).
 
 Detalle: [base de datos](BASE_DATOS.md), [API](API.md) y
 [estado actual](ESTADO_ACTUAL.md).
