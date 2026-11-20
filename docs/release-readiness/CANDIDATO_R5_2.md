@@ -57,7 +57,7 @@ library probe replaces the previous curl health check.
   fallos, 292,728 s.
 - `pip-audit` del lock de producción: 0 vulnerabilidades Python conocidas.
 - Regresión de pisos de dependencias y entrypoint en QA: 7/7.
-- Gitleaks 8.30.1: 352 commits examinados; 0 filtraciones.
+- Gitleaks 8.30.1: 353 commits examinados; 0 filtraciones.
 - Auditor bilingüe estricto previo: 651 módulos Python, 185 símbolos
   complejos, 232 HTML, 54 CSS, 7 JS y 72 archivos operativos; 0 faltantes o
   bloques desbalanceados.

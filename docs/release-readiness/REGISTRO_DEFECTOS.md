@@ -11,7 +11,7 @@
 | D-007 | Seguridad | Strix no ejecutado; sin revisión ofensiva independiente | Alta | BLOCKED EXTERNAL | Autorización, LLM y aislamiento |
 | D-008 | Entorno | Sin staging público/TLS ni datos de capacidad acordados | Alta | BLOCKED EXTERNAL | R1/R3 |
 | D-009 | Humano | Beta y aceptación empresarial no ejecutadas | Alta | BLOCKED EXTERNAL | R4 |
-| D-010 | Histórico | Credenciales que aparecieron en archivos históricos requieren rotación | Alta | CERRADO POR EVIDENCIA | Gitleaks 8.30.1: 0 filtraciones en 352 commits. Los hallazgos históricos revisados eran hashes SHA-256, contraseñas sintéticas y assets vendorizados; la rotación sigue siendo operativa si algún secreto real se compartió fuera de Git |
+| D-010 | Histórico | Credenciales que aparecieron en archivos históricos requieren rotación | Alta | CERRADO POR EVIDENCIA | Gitleaks 8.30.1: 0 filtraciones en 353 commits. Los hallazgos históricos revisados eran hashes SHA-256, contraseñas sintéticas y assets vendorizados; la rotación sigue siendo operativa si algún secreto real se compartió fuera de Git |
 | D-011 | Reproducibilidad | La imagen QA no incluía `pypdf`, requerido por regresiones F22 | Alta | CORREGIDO QA LOCAL | `requirements/local.txt`; imagen reconstruida con pypdf 6.21.4 |
 | D-012 | Pruebas | Test de Playwright sensible a `VINOVA_QA_PLAYWRIGHT_BROWSERS_PATH` del contenedor | Media | CORREGIDO QA LOCAL | Test aislado; 7 focalizadas y regresión completa aprobadas |
 | D-013 | QA | Timeout Chromium 2400 s menor que la duración real 3795 s | Alta | CORREGIDO QA LOCAL | `runner.py`: Chromium 7200 s; cross-browser 14400 s; perfil `release` 17/17 aprobado |

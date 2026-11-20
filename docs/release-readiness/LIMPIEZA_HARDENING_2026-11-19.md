@@ -18,11 +18,14 @@ unrelated projects were preserved.
 - 46 directorios, ZIP y cachés QA obsoletos: 11.180.917.743 bytes lógicos.
 - Recuperación física inmediata de esa fase: 11.200.679.936 bytes
   (10,43 GiB).
-- C libre al cierre: 21.812.490.240 bytes (20,31 GiB), mejora neta frente al
-  inicio: 11.461.529.600 bytes (10,67 GiB).
+- C libre al cierre estable: 17.977.311.232 bytes (16,74 GiB), mejora neta
+  frente al inicio: 7.626.350.592 bytes (7,10 GiB).
 - La diferencia entre eliminación lógica y espacio físico se explica por el
   disco virtual administrado por Docker Desktop y actividad posterior de
-  build/escaneo; no se forzó compactación ni se tocaron datos ajenos.
+  build/escaneo. Una descarga fallida de la base Trivy creó 1,7 GB de caché;
+  se eliminó ese directorio exacto y los volúmenes regresaron a 5,321 GB,
+  pero el VHD no devolvió toda la capacidad al host. No se forzó compactación
+  ni se tocaron datos ajenos.
 
 El bundle de cuarentena era redundante: sin commits exclusivos, 201 archivos
 coincidentes por hash con recuperación y `.env` coincidente. Se eliminó de
