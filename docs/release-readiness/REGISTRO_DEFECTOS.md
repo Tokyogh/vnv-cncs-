@@ -11,7 +11,7 @@
 | D-007 | Seguridad | Strix no ejecutado; sin revisión ofensiva independiente | Alta | BLOCKED EXTERNAL | Autorización, LLM y aislamiento |
 | D-008 | Entorno | Sin staging público/TLS ni datos de capacidad acordados | Alta | BLOCKED EXTERNAL | R1/R3 |
 | D-009 | Humano | Beta y aceptación empresarial no ejecutadas | Alta | BLOCKED EXTERNAL | R4 |
-| D-010 | Histórico | Credenciales que aparecieron en archivos históricos requieren rotación | Alta | CERRADO POR EVIDENCIA | Gitleaks 8.30.1: 0 filtraciones en 350 commits/97,13 MB. Los hallazgos históricos revisados eran hashes SHA-256, contraseñas sintéticas y assets vendorizados; la rotación sigue siendo operativa si algún secreto real se compartió fuera de Git |
+| D-010 | Histórico | Credenciales que aparecieron en archivos históricos requieren rotación | Alta | CERRADO POR EVIDENCIA | Gitleaks 8.30.1: 0 filtraciones en 352 commits. Los hallazgos históricos revisados eran hashes SHA-256, contraseñas sintéticas y assets vendorizados; la rotación sigue siendo operativa si algún secreto real se compartió fuera de Git |
 | D-011 | Reproducibilidad | La imagen QA no incluía `pypdf`, requerido por regresiones F22 | Alta | CORREGIDO QA LOCAL | `requirements/local.txt`; imagen reconstruida con pypdf 6.21.4 |
 | D-012 | Pruebas | Test de Playwright sensible a `VINOVA_QA_PLAYWRIGHT_BROWSERS_PATH` del contenedor | Media | CORREGIDO QA LOCAL | Test aislado; 7 focalizadas y regresión completa aprobadas |
 | D-013 | QA | Timeout Chromium 2400 s menor que la duración real 3795 s | Alta | CORREGIDO QA LOCAL | `runner.py`: Chromium 7200 s; cross-browser 14400 s; perfil `release` 17/17 aprobado |
@@ -28,6 +28,7 @@
 | D-024 | Dependencia/runtime | La imagen base aportaba `pip 25.0.1` con avisos PYSEC 2026 aunque el gestor no se necesita en producción | Alta | CORREGIDO QA LOCAL | El build ejecuta `pip check` y elimina `pip`; regresión 11/11, quick 5/5 y runtime sin módulo `pip` |
 | D-025 | Imagen base | R5.1/Bookworm presentaba 38 CVE HIGH/CRITICAL únicas; R5.2/Trixie reduce a 25 CVE HIGH únicas y elimina las 2 CRITICAL. Trivy registra 106 ocurrencias HIGH, todas sin `FixedVersion` | Alta | BLOCKED UPSTREAM / RIESGO RESIDUAL | 0 hallazgos accionables con `--ignore-unfixed`, pero no equivale a 0 vulnerabilidades. Aceptación Owner/Seguridad pendiente; revisar como máximo 2026-12-15 |
 | D-026 | Pruebas/infraestructura | La corrida release R5.2 tuvo un salto de reloj del host que expiró una sesión Firefox y dos esperas WebKit ambiguas por query/ruta y sincronización OTP | Media | CORREGIDO QA LOCAL | Esperas por `urlsplit(...).path`, ausencia del formulario autenticado y visibilidad del OTP; 12/12 escenarios únicos focalizados en Chromium, Firefox y WebKit. Repetir release completo antes de promoción formal |
+| D-027 | Runtime/Windows | El archivo Git de `docker/entrypoint.sh` podía entrar al contexto de build con CRLF; Linux encontraba el archivo pero no el intérprete del shebang y reiniciaba Celery con código 255 | Alta | CORREGIDO QA LOCAL | Normalización determinista en el Dockerfile, regresión QA 7/7, byte LF verificado, arranque real `ENTRYPOINT_OK` y Worker/Beat `healthy` |
 
 ## Regla
 

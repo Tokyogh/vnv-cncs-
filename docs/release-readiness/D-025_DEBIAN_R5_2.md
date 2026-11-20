@@ -1,7 +1,7 @@
 # D-025 — Riesgo residual Debian del candidato R5.2
 
 Fecha de evaluación: 2026-11-15. Evidencia consolidada: 2026-11-19. Imagen:
-`vinova-pro:2.0.1-r5.2` (`sha256:c2780d42fb7c75d9245a867691833afe18cb1724c5c6c8eada20a5ae44ef37b0`).
+`vinova-pro:2.0.1-r5.2` (`sha256:d920a046b7c917a178adce64000dded6db2a496fed8438eb2fe380871eb2afd7`).
 
 ## Resumen ejecutivo / Executive summary
 
@@ -104,14 +104,14 @@ libraries were removed; the health check now uses the Python standard library.
 
 - Informe completo privado:
   `private/qa_reports/r5.2/trivy-vinova-pro-2.0.1-r5.2-final-full.json`
-  (SHA-256 `15BB6B0A8B39FD8D833CDA1C4B2587335DC6CD0C270C4EC386A9609BFE3176C8`).
+  (SHA-256 `F066558222B8AE10A592B656B0D9676BE55FEE90F8772FFFA9256405C3AA4738`).
 - Informe accionable privado:
   `private/qa_reports/r5.2/trivy-vinova-pro-2.0.1-r5.2-final-actionable.json`
-  (SHA-256 `D8992EC40756F2006C47EBC806ADA3F8766D59E20704A432B6CBBD402382AA7A`).
+  (SHA-256 `9739D1A98958060063897734AF2959F25FF090BA5BF385F5C2BD0A5517C9B60C`).
 - SBOM CycloneDX privado:
   `private/qa_reports/r5.2/sbom-vinova-pro-2.0.1-r5.2-final.cdx.json`
   (162 componentes; SHA-256
-  `010B4884EB9349A7C3A953F8AC2E9AF21A41FE8FB57779764AF5A1F35A3F3805`).
+  `9DDA57C47923EBF39161E1D3A8AE7545F28E0221A68C0689C16BE5BA3A5872A0`).
 - Estado oficial de versiones: <https://www.debian.org/releases/>.
 - Contraste puntual del cambio Bookworm/Trixie:
   <https://security-tracker.debian.org/tracker/CVE-2026-85091> y

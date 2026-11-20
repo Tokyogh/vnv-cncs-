@@ -6,19 +6,19 @@ preproducción, sin cambios funcionales posteriores a F22.
 ## Identidad / Identity
 
 - Rama: `integration/lite-pro`.
-- Commit de código del candidato: `4ed676740e8e54fadc7b17f73c003b45b9766d82`.
+- Commit de código del candidato: `3c632f8e9fc0c9554f567a8c316d31e063dad0be`.
 - Imagen: `vinova-pro:2.0.1-r5.2` y alias local
   `vinova-pro:2.0.1-r5.2-final`.
-- Digest local: `sha256:c2780d42fb7c75d9245a867691833afe18cb1724c5c6c8eada20a5ae44ef37b0`.
-- Tamaño: 703.104.450 bytes; R5.1: 704.741.552 bytes; reducción:
-  1.637.102 bytes.
+- Digest local: `sha256:d920a046b7c917a178adce64000dded6db2a496fed8438eb2fe380871eb2afd7`.
+- Tamaño: 703.159.044 bytes; R5.1: 704.741.552 bytes; reducción:
+  1.582.508 bytes.
 - Etiqueta OCI `revision`:
-  `4ed676740e8e54fadc7b17f73c003b45b9766d82`.
-- Archivo de producción: 1.543 archivos en host y 1.543 en imagen, sin
+  `3c632f8e9fc0c9554f567a8c316d31e063dad0be`.
+- Archivo de producción: 1.546 archivos en host y 1.546 en imagen, sin
   faltantes, extras ni diferencias.
 
 **EN.** R5.2 is the reproducible local candidate built from commit
-`4ed67674`. The archived source and the image contain the same 1,543 files.
+`3c632f8e`. The archived source and the image contain the same 1,546 files.
 This document identifies a candidate; it does not authorize production.
 
 ## Hardening del runtime / Runtime hardening
@@ -29,6 +29,9 @@ This document identifies a candidate; it does not authorize production.
   `cap_drop: ALL` y `no-new-privileges` en la topología endurecida.
 - `curl` y `pip` ausentes del runtime; healthcheck implementado con la
   biblioteca estándar de Python.
+- El build normaliza CRLF del entrypoint; arranque por entrypoint real
+  `ENTRYPOINT_OK` y shebang LF verificados. Worker y Beat locales alcanzaron
+  estado `healthy` con la imagen corregida.
 - PostgreSQL client y `pg_dump` 16.16; Django 5.2.18, Pillow 13.0.0,
   cryptography 50.0.2 y psycopg 3.3.6.
 - `manage.py check --deploy`: 0 incidencias con configuración sintética.
@@ -53,7 +56,8 @@ library probe replaces the previous curl health check.
   `qa-a6a6e7cd48044b5fbd235ff6a0705d0d`: quick 5/5, 0 advertencias, 0
   fallos, 292,728 s.
 - `pip-audit` del lock de producción: 0 vulnerabilidades Python conocidas.
-- Gitleaks 8.30.1: 350 commits y 97,13 MB examinados; 0 filtraciones.
+- Regresión de pisos de dependencias y entrypoint en QA: 7/7.
+- Gitleaks 8.30.1: 352 commits examinados; 0 filtraciones.
 - Auditor bilingüe estricto previo: 651 módulos Python, 185 símbolos
   complejos, 232 HTML, 54 CSS, 7 JS y 72 archivos operativos; 0 faltantes o
   bloques desbalanceados.
@@ -78,9 +82,9 @@ Hashes SHA-256 de evidencia privada:
 
 | Evidencia | SHA-256 |
 |---|---|
-| Trivy completo | `15BB6B0A8B39FD8D833CDA1C4B2587335DC6CD0C270C4EC386A9609BFE3176C8` |
-| Trivy accionable | `D8992EC40756F2006C47EBC806ADA3F8766D59E20704A432B6CBBD402382AA7A` |
-| SBOM CycloneDX | `010B4884EB9349A7C3A953F8AC2E9AF21A41FE8FB57779764AF5A1F35A3F3805` |
+| Trivy completo | `F066558222B8AE10A592B656B0D9676BE55FEE90F8772FFFA9256405C3AA4738` |
+| Trivy accionable | `9739D1A98958060063897734AF2959F25FF090BA5BF385F5C2BD0A5517C9B60C` |
+| SBOM CycloneDX | `9DDA57C47923EBF39161E1D3A8AE7545F28E0221A68C0689C16BE5BA3A5872A0` |
 | Release JSON | `582C5FCDF1CD54054A4E86D0274E5C7EC59209FFEA205E71D37FA87966CAA83E` |
 | Quick final JSON | `636FCF48156BF671691B572C2020633C86DC6501F39CC7E0ACC14B57C6681A8C` |
 | Gitleaks JSON | `37517E5F3DC66819F61F5A7BB8ACE1921282415F10551D2DEFA5C3EB0985B570` |
@@ -89,7 +93,7 @@ Hashes SHA-256 de evidencia privada:
 
 | Archivo | SHA-256 |
 |---|---|
-| `Dockerfile` | `D15C2F75BE7A1B05AF14268243C54486E7884A7DCC2E97B68CEDADFB03DCFCA2` |
+| `Dockerfile` | `C5B4CA09492246A715965C7CC24B5EDD99417E391CBE45A7A50146F608B6FE5A` |
 | `docker-compose.prod.yml` | `07D1A37ACADC85AB45F34BF9800404FC2E71F3B6510EF6605E5D20AE97472BF5` |
 | `requirements/production.lock` | `3D1B227D82C8E899DD1AA7CB4E0D5DC86D5C6CEA33802686F34214A0EC06BE55` |
 | `docker/healthcheck.py` | `DEBCD04C4DA8068B60A16D5C3FAFE408C28FC4EB57D1D6589EB08AACF47B9899` |

@@ -7,9 +7,9 @@
 - Misión: limpieza, hardening y preparación productiva posterior a F22, sin
   expansión funcional.
 - Rama autorizada: `integration/lite-pro`.
-- Candidato: código `4ed676740e8e54fadc7b17f73c003b45b9766d82` e
+- Candidato: código `3c632f8e9fc0c9554f567a8c316d31e063dad0be` e
   imagen `vinova-pro:2.0.1-r5.2` con digest
-  `sha256:c2780d42fb7c75d9245a867691833afe18cb1724c5c6c8eada20a5ae44ef37b0`.
+  `sha256:d920a046b7c917a178adce64000dded6db2a496fed8438eb2fe380871eb2afd7`.
 - Manifiesto: `CANDIDATO_R5_2.md`; riesgo base: `D-025_DEBIAN_R5_2.md`.
 - Upstream: `origin/integration/lite-pro`; repositorio comercial sin tocar.
 - Cambios del propietario preservados fuera de los commits: `M .gitignore` y
@@ -28,8 +28,10 @@ remain preserved.
   la corrección focalizada en Chromium, Firefox y WebKit. No se afirma una
   nueva corrida integral 114/114.
 - Quick final: 5/5, 0 advertencias, 0 fallos.
-- Imagen exacta: 1.543/1.543 archivos, 0 faltantes, extras o diferencias;
+- Imagen exacta: 1.546/1.546 archivos, 0 faltantes, extras o diferencias;
   runtime no root, sin `curl` ni `pip`; `check --deploy` con 0 incidencias.
+- Entry point Linux normalizado y ejecutado de extremo a extremo; Worker y
+  Beat locales sanos. Regresión específica QA: 7/7.
 - `pip-audit`: 0 vulnerabilidades Python conocidas.
 - Trivy 0.76.2: 0 CRITICAL, 106 HIGH en 25 CVE únicas, todas sin versión
   corregida; informe accionable 0. SBOM CycloneDX: 162 componentes.

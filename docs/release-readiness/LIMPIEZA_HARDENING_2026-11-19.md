@@ -18,8 +18,8 @@ unrelated projects were preserved.
 - 46 directorios, ZIP y cachés QA obsoletos: 11.180.917.743 bytes lógicos.
 - Recuperación física inmediata de esa fase: 11.200.679.936 bytes
   (10,43 GiB).
-- C libre al cierre: 18.916.745.216 bytes (17,62 GiB), mejora neta frente al
-  inicio: 8.565.784.576 bytes (7,98 GiB).
+- C libre al cierre: 21.812.490.240 bytes (20,31 GiB), mejora neta frente al
+  inicio: 11.461.529.600 bytes (10,67 GiB).
 - La diferencia entre eliminación lógica y espacio físico se explica por el
   disco virtual administrado por Docker Desktop y actividad posterior de
   build/escaneo; no se forzó compactación ni se tocaron datos ajenos.
@@ -32,8 +32,8 @@ informe (13.234 bytes).
 
 ## Docker
 
-- Imágenes: 57 a 40; tamaño lógico: 26,08 GB a 18,75 GB.
-- Caché buildx retirada: 6,992 GB lógicos; queda caché compartido sin porción
+- Imágenes: 57 a 41; tamaño lógico: 26,08 GB a 18,8 GB.
+- Caché buildx retirada: 6,992 GB y 28,42 MB lógicos en dos pasadas; queda caché compartido sin porción
   reclamable reportada.
 - Eliminados: dos contenedores QA R03 detenidos, runners QA históricos,
   candidatos VINOVA sustituidos y Trivy 0.72/0.76.0.
