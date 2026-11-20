@@ -1,0 +1,7 @@
+{# ES: Carga GA4 sólo cuando backend confirmó configuración, superficie pública y consentimiento. #}
+{# EN: Loads GA4 only after backend confirms configuration, public surface, and consent. #}
+{% load static %}
+{% if vinova_ga4_active %}
+  <meta name="vinova-ga4" content="{{ vinova_ga4_measurement_id }}" data-events="{{ vinova_ga4_events|join:',' }}">
+  <script defer src="{% static 'js/ga4.js' %}?v={{ vinova_product_version }}"></script>
+{% endif %}

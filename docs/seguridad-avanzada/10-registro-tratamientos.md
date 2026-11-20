@@ -17,6 +17,7 @@ Estado: inventario técnico; bases, plazos y contratos pendientes de validación
 | documentos privados | clientes; archivos, metadatos, hash, estado | soporte contractual y operativo | contrato/obligación | roles autorizados y titular cuando corresponde | base configurable: 2.555 días; revisión legal |
 | comunicaciones y campañas | contactos; canal, preferencias, contenido y estado | avisos operativos o marketing | contrato/interés/consentimiento según mensaje | proveedor de correo y roles autorizados | PENDIENTE DE VALIDAR por tipo |
 | analítica de catálogo | visitantes; sesión/IP hash, URL, referencia y evento | medir uso comercial | consentimiento opcional implementado | analítica interna | PENDIENTE DE VALIDAR |
+| GA4 público opcional | visitantes anónimos; ruta pública sin query, título público, evento cerrado e identificadores técnicos de Google | medir uso del portal público cuando la empresa lo activa | consentimiento opcional implementado; base y transferencia pendientes de revisión | Google Analytics, sólo si está configurado | PENDIENTE DE DEFINIR EN LA PROPIEDAD Y CONTRATO |
 | cookies y preferencias | visitantes; versión, fecha y booleanos | recordar elección y opciones | necesidad técnica/consentimiento por categoría | navegador y servidor | 180 días configurables |
 | solicitudes de titulares | solicitantes; contacto, referencia parcial, solicitud y verificación | ejercer derechos y demostrar gestión | obligación legal | privacidad y asignado autorizado | PENDIENTE DE VALIDAR |
 | auditoría y alertas | usuarios/clientes relacionados; actor, acción, IP, agente, cambios | seguridad, integridad y trazabilidad | obligación/interés legítimo | auditoría/seguridad autorizada | base configurable: 2.555 días y archivo |
@@ -34,6 +35,7 @@ Estado: inventario técnico; bases, plazos y contratos pendientes de validación
 | Cloudinary | encargado de activos públicos | imágenes y metadatos | evitar documentos privados; contrato y ubicación |
 | Sentry | encargado de monitoreo | errores y contexto técnico | scrubbing, muestreo, ubicación, contrato y retención |
 | MapTiler/unpkg | tercero contactado por navegador | IP y cabeceras técnicas | consentimiento, dominios, contrato y transferencia |
+| Google Analytics 4 | tercero opcional contactado por navegador | IP/cabeceras, identificadores técnicos, ruta y evento público | consentimiento previo, contrato, retención, ubicación, transferencia y propiedad configurada |
 | webhooks/API de terceros | encargado, responsable o destinatario según finalidad | payload configurado | clasificación, minimización, contrato y transferencia |
 
 Ningún proveedor se presume contratado, aprobado o situado en una jurisdicción concreta. La configuración real de staging/producción debe completar este registro y aplicar la normativa SPDP vigente sobre comunicaciones y transferencias.

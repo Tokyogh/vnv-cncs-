@@ -18,6 +18,7 @@ from apps.common.validators import (
     validate_phone_number,
 )
 from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
+from apps.enterprise.ga4 import GA4_EVENT_CHOICES, normalize_measurement_id
 
 
 FORM_CONTROL = {"class": "form-control"}
@@ -207,6 +208,53 @@ class LegalSettingsForm(forms.ModelForm):
             "terms_and_conditions": forms.Textarea(attrs={"class": "form-control", "rows": 8}),
             "data_processing_summary": forms.Textarea(attrs={"class": "form-control", "rows": 6}),
         }
+
+
+class AnalyticsSettingsForm(forms.ModelForm):
+    """ES: Configura GA4 sin aceptar scripts ni eventos libres. EN: Configures GA4 without arbitrary scripts or events."""
+
+    ga4_allowed_events = forms.MultipleChoiceField(
+        label="Eventos públicos permitidos",
+        choices=GA4_EVENT_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="No se envían búsquedas libres, importes, formularios ni identificadores personales.",
+    )
+
+    class Meta:
+        model = CompanyPublicSettings
+        fields = ["ga4_enabled", "ga4_measurement_id", "ga4_allowed_events"]
+        labels = {
+            "ga4_enabled": "Activar Google Analytics 4",
+            "ga4_measurement_id": "Identificador de medición GA4",
+        }
+        widgets = {
+            "ga4_measurement_id": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "G-XXXXXXXXXX", "autocomplete": "off"}
+            )
+        }
+        help_texts = {
+            "ga4_enabled": "OFF por defecto. Sólo se carga en páginas públicas tras consentimiento.",
+            "ga4_measurement_id": "Se admite únicamente G- seguido de 10 letras o números.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            self.initial["ga4_allowed_events"] = self.instance.ga4_allowed_events
+
+    def clean_ga4_measurement_id(self):
+        return normalize_measurement_id(self.cleaned_data.get("ga4_measurement_id", ""))
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("ga4_enabled") and not cleaned.get("ga4_measurement_id"):
+            self.add_error("ga4_measurement_id", "Configura el identificador antes de activar GA4.")
+        return cleaned
+
+    def save(self, commit=True):
+        self.instance.ga4_allowed_events = list(self.cleaned_data.get("ga4_allowed_events", []))
+        return super().save(commit=commit)
 
 
 class ApprovalPolicyForm(forms.ModelForm):

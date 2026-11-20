@@ -37,4 +37,24 @@
       /* ES: La página funciona sin storage. EN: The page remains usable without storage. */
     }
   }
+
+  if (!state.analytics) {
+    /* ES: Revoca cookies GA4 de primera parte conocidas en rutas y dominios accesibles. */
+    /* EN: Revokes known first-party GA4 cookies on accessible paths and domains. */
+    const names = document.cookie
+      .split(';')
+      .map((part) => part.split('=')[0].trim())
+      .filter((name) => name === '_ga' || name.startsWith('_ga_'));
+    const labels = window.location.hostname.split('.');
+    const domains = [''];
+    for (let index = 0; index <= labels.length - 2; index += 1) {
+      domains.push(`.${labels.slice(index).join('.')}`);
+    }
+    names.forEach((name) => {
+      domains.forEach((domain) => {
+        const domainPart = domain ? `; Domain=${domain}` : '';
+        document.cookie = `${name}=; Max-Age=0; Path=/${domainPart}; SameSite=Lax`;
+      });
+    });
+  }
 })();

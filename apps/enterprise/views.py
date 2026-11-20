@@ -18,6 +18,7 @@ from apps.accounts.scopes import has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.common.modules import is_module_enabled
 from apps.enterprise.forms import (
+    AnalyticsSettingsForm,
     ApprovalPolicyForm,
     BranchOnboardingSelectForm,
     CompanyCoreForm,
@@ -65,11 +66,12 @@ class EnterpriseManageMixin(PermissionCodeRequiredMixin):
             ("Empresa", reverse("enterprise:profile")),
             ("Portada pública", reverse("enterprise:public_site")),
             ("Contacto", reverse("enterprise:contact")),
+            ("Analítica pública", reverse("enterprise:analytics")),
             ("Legal y datos", reverse("enterprise:legal")),
             ("Aprobaciones", reverse("enterprise:approval_policies")),
         ]
         if is_module_enabled("sri"):
-            ctx["enterprise_nav"][7:7] = [
+            ctx["enterprise_nav"][8:8] = [
                 ("SRI base", reverse("sri_integration:configuration")),
                 ("Establecimientos SRI", reverse("sri_integration:establishments")),
                 ("Secuenciales", reverse("sri_integration:sequences")),
@@ -161,6 +163,32 @@ class PublicContactUpdateView(EnterpriseManageMixin, UpdateView):
         ctx = super().get_context_data(**kwargs)
         ctx["section_title"] = "Contacto, horarios y redes"
         ctx["section_description"] = "Información pública que aparece en portada, footer y llamadas de atención."
+        return ctx
+
+
+class AnalyticsSettingsUpdateView(EnterpriseManageMixin, UpdateView):
+    form_class = AnalyticsSettingsForm
+    template_name = "enterprise/internal/settings_form.html"
+
+    def get_object(self):
+        return self.public_settings
+
+    def form_valid(self, form):
+        self.object = update_public_settings(
+            actor=self.request.user,
+            settings=self.public_settings,
+            form=form,
+            action="enterprise.ga4.update",
+        )
+        messages.success(self.request, "Configuración de analítica pública actualizada correctamente.")
+        return redirect("enterprise:analytics")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["section_title"] = "Google Analytics 4"
+        ctx["section_description"] = (
+            "Analítica opcional del portal público. No se carga en Staff, administración ni portal privado."
+        )
         return ctx
 
 

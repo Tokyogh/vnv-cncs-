@@ -27,6 +27,8 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
 - `VINOVA_PUBLIC_FORM_MAX_SUBMISSIONS` y `VINOVA_PUBLIC_FORM_WINDOW_SECONDS`: límites de formularios públicos.
 - `VINOVA_PUBLIC_PARTS_CATALOG_ENABLED`: habilita o bloquea navegación y URL del catálogo público de repuestos.
 - `VINOVA_COOKIE_CONSENT_NAME` y `VINOVA_COOKIE_CONSENT_AGE`: nombre y vigencia de la preferencia firmada; producción exige prefijo `__Host-`.
+- `VINOVA_COOKIE_NOTICE_VERSION`: versión del aviso; debe cambiar cuando se
+  incorporan finalidades o proveedores para volver a solicitar la elección.
 - `VINOVA_MODULE_SRI_ENABLED`: base SRI global, cerrada por defecto; no habilita
   producción ni proveedores.
 - `VINOVA_SRI_SCHEMA_VERSION`: versión declarada para el borrador local; no
@@ -93,8 +95,21 @@ opacos sin validación ni auditoría. `enforce` requiere red confiable y otro
 aprobador global activo con 2FA; el valor inicial es `off`.
 
 Las categorías de cookies opcionales son `preferences`, `analytics` y
-`external_content`. El servidor bloquea su uso antes del renderizado cuando la
+`external_media`. El servidor bloquea su uso antes del renderizado cuando la
 cookie firmada no concede la categoría; una bandera frontend no sustituye este
 control.
+
+GA4 se administra en **Centro empresarial → Analítica pública**. Permanece OFF
+por defecto, acepta sólo un identificador `G-` con diez caracteres
+alfanuméricos y una lista cerrada de eventos. No se admiten scripts libres. La
+etiqueta sólo aparece en páginas públicas para visitantes anónimos que hayan
+aceptado `analytics`; no aparece en Staff, Django Admin, CRM, facturación ni el
+portal privado. Antes de activarlo en una instalación real deben completarse la
+revisión jurídica, el contrato/proveedor, las transferencias internacionales y
+la configuración de retención de la propiedad GA4.
+
+Referencias del contrato implementado: [formato oficial del identificador
+GA4](https://support.google.com/analytics/answer/12270356) y [orígenes CSP para
+Google Analytics sin Ads](https://developers.google.com/tag-platform/security/guides/csp#google_analytics).
 
 Consulte [Módulos](MODULOS.md) para feature flags y los archivos `.env.*.example` para la lista ejecutable vigente.

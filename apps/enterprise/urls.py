@@ -9,6 +9,7 @@ URL routing for the enterprise domain.
 from django.urls import path
 
 from apps.enterprise.views import (
+    AnalyticsSettingsUpdateView,
     ApprovalPolicyListView,
     ApprovalPolicyUpdateView,
     BranchOnboardingView,
@@ -28,6 +29,7 @@ urlpatterns = [
     path("branding/", CompanyProfileUpdateView.as_view(), name="branding"),
     path("public-site/", PublicSiteUpdateView.as_view(), name="public_site"),
     path("contact/", PublicContactUpdateView.as_view(), name="contact"),
+    path("analytics/", AnalyticsSettingsUpdateView.as_view(), name="analytics"),
     path("legal/", LegalSettingsUpdateView.as_view(), name="legal"),
     path("approval-policies/", ApprovalPolicyListView.as_view(), name="approval_policies"),
     path("approval-policies/<int:pk>/", ApprovalPolicyUpdateView.as_view(), name="approval_policy_update"),

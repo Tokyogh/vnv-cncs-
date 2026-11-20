@@ -10,7 +10,11 @@
   <form method="post" enctype="multipart/form-data" class="stacked-form enterprise-form-grid">
     {% csrf_token %}
     {% for field in form %}
-      <label class="form-field {% if field.field.widget.input_type == 'textarea' or field.name in 'hero_subtitle,catalog_intro_text,attention_text,footer_text,privacy_policy,terms_and_conditions,data_processing_summary,public_address,opening_hours' %}span-2{% endif %}"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</label>
+      {% if field.name == 'ga4_allowed_events' %}
+        <fieldset class="form-field span-2"><legend>{{ field.label }}</legend>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</fieldset>
+      {% else %}
+        <label class="form-field {% if field.field.widget.input_type == 'textarea' or field.name in 'hero_subtitle,catalog_intro_text,attention_text,footer_text,privacy_policy,terms_and_conditions,data_processing_summary,public_address,opening_hours' %}span-2{% endif %}"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</label>
+      {% endif %}
     {% endfor %}
     <div class="form-actions span-2"><button class="btn btn-primary">Guardar cambios</button><a class="btn btn-light" href="{% url 'enterprise:home' %}">Volver</a></div>
   </form>

@@ -20,7 +20,9 @@ class CompanyPublicSettingsAdmin(admin.ModelAdmin):
         "show_public_branches",
         "show_vehicle_prices",
         "allow_client_registration",
+        "ga4_enabled",
     )
+    list_filter = ("ga4_enabled",)
     search_fields = ("company__commercial_name", "public_email", "public_phone")
 
 

@@ -11,8 +11,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 | Bloque | Estado | Resultado o siguiente control |
 |---|---|---|
 | RCT-00 Inventario y medición | PASS | Inventario selectivo y línea base local registrados abajo |
-| RCT-01 GA4 y privacidad | IN_PROGRESS | Configuración empresarial, CSP, consentimiento y pruebas de red |
-| RCT-02 Multimedia y Open Graph | PENDING | Medir y reutilizar el pipeline y `ui_assets` existentes |
+| RCT-01 GA4 y privacidad | PASS | OFF por defecto, consentimiento, CSP/RBAC y E2E multibrowser verificados |
+| RCT-02 Multimedia y Open Graph | IN_PROGRESS | Medir y reutilizar el pipeline y `ui_assets` existentes |
 | RCT-03 Frontend y UX | PENDING | Comparar carga, accesibilidad y anchos solicitados |
 | RCT-04 Backend e infraestructura | PENDING | Optimizar únicamente cuellos medidos |
 | RCT-05 Facturación centralizada | PENDING | Consolidar la navegación y validar una sola operación económica |
@@ -69,17 +69,32 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 
 ## Archivos activos
 
-`apps/enterprise/`, `apps/privacy/`, `apps/security_center/middleware.py`,
-`templates/base/public.html`, `templates/components/`, pruebas focalizadas y
-este checkpoint.
+`apps/vehicles/`, `templates/vehicles/`, `templates/dashboard/public_home.html`,
+`apps/common/templatetags/ui_assets.py`, pruebas focalizadas y este checkpoint.
+
+## RCT-01 — Resultado
+
+- Configuración empresarial auditada con permiso global, `OFF` por defecto,
+  identificador `G-` validado y allowlist de eventos no extensible con scripts.
+- El servidor exige simultáneamente visitante anónimo, namespace público,
+  configuración válida y consentimiento `analytics`; las respuestas privadas
+  no amplían CSP ni incluyen metadatos de GA4.
+- URL de página sin query string, sin búsquedas libres ni parámetros de
+  formularios; Ads, GTM, Meta Pixel y señales publicitarias permanecen fuera.
+- La revocación impide nuevas cargas e intenta retirar cookies GA4 de primera
+  parte conocidas. La versión del aviso cambió para invalidar decisiones
+  anteriores de forma segura.
+- QA focal: 44/44. Red E2E aislada: 3/3 en Chromium, Firefox y WebKit; el
+  endpoint externo fue interceptado y abortado, y la página siguió operativa.
+  No se usó una propiedad real ni se afirma recepción por Google.
 
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: completar RCT-01 OFF por defecto con ID validado,
-  allowlist fija, consentimiento previo, CSP mínimo, revocación y regresiones
-  que demuestren ausencia total de etiquetas en superficies privadas.
+- Próxima acción exacta: medir el pipeline multimedia real, implementar sólo
+  variantes públicas acotadas e idempotentes que reduzcan transferencia, y
+  añadir Open Graph dinámico sin exponer originales o recursos privados.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or

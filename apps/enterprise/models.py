@@ -10,9 +10,11 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.common.models import TimeStampedModel
+from apps.enterprise.ga4 import default_ga4_events, validate_ga4_events, validate_ga4_measurement_id
 
 
 class CompanyPublicSettings(TimeStampedModel):
@@ -55,6 +57,22 @@ class CompanyPublicSettings(TimeStampedModel):
         help_text="Permite crear nuevas cuentas de cliente desde la web pública. No enlaza expedientes existentes.",
     )
 
+    ga4_enabled = models.BooleanField(
+        default=False,
+        help_text="Activa GA4 sólo en superficies públicas y después del consentimiento analítico.",
+    )
+    ga4_measurement_id = models.CharField(
+        max_length=12,
+        blank=True,
+        validators=[validate_ga4_measurement_id],
+        help_text="Identificador del flujo web, por ejemplo G-PSW1MY7HB4.",
+    )
+    ga4_allowed_events = models.JSONField(
+        default=default_ga4_events,
+        validators=[validate_ga4_events],
+        help_text="Lista cerrada de eventos públicos que la empresa autoriza.",
+    )
+
     privacy_policy = models.TextField(blank=True)
     terms_and_conditions = models.TextField(blank=True)
     data_processing_summary = models.TextField(blank=True)
@@ -65,6 +83,14 @@ class CompanyPublicSettings(TimeStampedModel):
 
     def __str__(self):
         return f"Configuración pública de {self.company.commercial_name}"
+
+    def clean(self):
+        super().clean()
+        self.ga4_measurement_id = (self.ga4_measurement_id or "").strip().upper()
+        if self.ga4_enabled and not self.ga4_measurement_id:
+            raise ValidationError(
+                {"ga4_measurement_id": "Configura el identificador antes de activar GA4."}
+            )
 
 
 class ApprovalPolicy(TimeStampedModel):

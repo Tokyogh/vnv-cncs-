@@ -9,6 +9,7 @@ REST serializers and API validation for the enterprise domain.
 from rest_framework import serializers
 
 from apps.common.validators import validate_no_unsafe_control_characters, validate_phone_number
+from apps.enterprise.ga4 import GA4_EVENT_NAMES, normalize_measurement_id
 from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
 
 
@@ -34,6 +35,9 @@ class CompanyPublicSettingsSerializer(serializers.ModelSerializer):
             "show_public_branches",
             "show_vehicle_prices",
             "allow_client_registration",
+            "ga4_enabled",
+            "ga4_measurement_id",
+            "ga4_allowed_events",
             "updated_at",
         ]
         read_only_fields = ["company", "company_name", "updated_at"]
@@ -43,6 +47,29 @@ class CompanyPublicSettingsSerializer(serializers.ModelSerializer):
             "public_address": {"validators": [validate_no_unsafe_control_characters]},
             "opening_hours": {"validators": [validate_no_unsafe_control_characters]},
         }
+
+    def validate_ga4_measurement_id(self, value):
+        return normalize_measurement_id(value)
+
+    def validate_ga4_allowed_events(self, value):
+        if not isinstance(value, list) or len(value) != len(set(value)):
+            raise serializers.ValidationError("Los eventos GA4 deben ser una lista sin duplicados.")
+        if any(event not in GA4_EVENT_NAMES for event in value):
+            raise serializers.ValidationError("La lista contiene eventos GA4 no permitidos.")
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        enabled = attrs.get("ga4_enabled", getattr(self.instance, "ga4_enabled", False))
+        measurement_id = attrs.get(
+            "ga4_measurement_id",
+            getattr(self.instance, "ga4_measurement_id", ""),
+        )
+        if enabled and not measurement_id:
+            raise serializers.ValidationError(
+                {"ga4_measurement_id": "Configura el identificador antes de activar GA4."}
+            )
+        return attrs
 
 
 class ApprovalPolicySerializer(serializers.ModelSerializer):

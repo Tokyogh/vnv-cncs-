@@ -39,17 +39,35 @@ class SecurityHeadersMiddleware:
         response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.setdefault("Cross-Origin-Resource-Policy", "same-site")
         response.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        ga4_active = bool(getattr(request, "vinova_ga4_active", False))
+        script_sources = ["'self'", "https://unpkg.com", f"'nonce-{request.csp_nonce}'"]
+        image_sources = ["'self'", "data:", "blob:", "https://api.maptiler.com"]
+        connect_sources = ["'self'", "https://api.maptiler.com"]
+        if ga4_active:
+            # ES: GA4 sin publicidad requiere únicamente estos orígenes oficiales.
+            # EN: Advertising-free GA4 requires only these official origins.
+            script_sources.append("https://www.googletagmanager.com")
+            image_sources.extend(
+                ["https://www.googletagmanager.com", "https://*.google-analytics.com"]
+            )
+            connect_sources.extend(
+                [
+                    "https://www.googletagmanager.com",
+                    "https://*.google-analytics.com",
+                    "https://*.google.com",
+                ]
+            )
         response.setdefault(
             "Content-Security-Policy",
             "; ".join(
                 [
                     "default-src 'self'",
-                    "script-src 'self' https://unpkg.com",
+                    f"script-src {' '.join(script_sources)}",
                     f"style-src 'self' https://unpkg.com 'nonce-{request.csp_nonce}'",
                     "style-src-attr 'unsafe-inline'",
-                    "img-src 'self' data: blob: https://api.maptiler.com",
+                    f"img-src {' '.join(image_sources)}",
                     "font-src 'self'",
-                    "connect-src 'self' https://api.maptiler.com",
+                    f"connect-src {' '.join(connect_sources)}",
                     "media-src 'self' blob:",
                     "worker-src 'self' blob:",
                     "object-src 'none'",

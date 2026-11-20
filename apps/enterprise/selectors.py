@@ -64,7 +64,8 @@ def branch_onboarding_progress(branch):
 
 
 def get_primary_company():
-    return Company.objects.filter(is_active=True).order_by("id").first() or Company.objects.order_by("id").first()
+    companies = Company.objects.select_related("public_settings")
+    return companies.filter(is_active=True).order_by("id").first() or companies.order_by("id").first()
 
 
 def get_public_settings(company):
