@@ -13,8 +13,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 | RCT-00 Inventario y medición | PASS | Inventario selectivo y línea base local registrados abajo |
 | RCT-01 GA4 y privacidad | PASS | OFF por defecto, consentimiento, CSP/RBAC y E2E multibrowser verificados |
 | RCT-02 Multimedia y Open Graph | PASS | Original privado, derivados acotados, retirada por visibilidad y OG público verificados |
-| RCT-03 Frontend y UX | IN_PROGRESS | Comparar carga, accesibilidad y anchos solicitados |
-| RCT-04 Backend e infraestructura | PENDING | Optimizar únicamente cuellos medidos |
+| RCT-03 Frontend y UX | PASS | CSS por superficie, galería y matriz responsive verificadas con medición comparable |
+| RCT-04 Backend e infraestructura | IN_PROGRESS | Optimizar únicamente cuellos medidos |
 | RCT-05 Facturación centralizada | PENDING | Consolidar la navegación y validar una sola operación económica |
 | RCT-06 Usuarios verificados | PENDING | Derivar la insignia desde evidencia existente |
 | RCT-07 Claridad | PENDING | Auditar terminología de flujos afectados |
@@ -50,6 +50,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
   una corrida comparable sobre el servidor candidato. No se reutilizan como
   medición RCT los valores históricos de otro commit.
 
+Commit de checkpoint e inventario: `a3964261`.
+
 ## Inventario funcional resumido
 
 - Privacidad: cookie firmada por versión con categorías separadas, rechazo y
@@ -69,8 +71,9 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 
 ## Archivos activos
 
-`apps/vehicles/`, `apps/enterprise/open_graph.py`, `templates/vehicles/`,
-`templates/dashboard/public_home.html`, pruebas responsive y este checkpoint.
+`config/settings/`, `docker/`, selectores Django, `tests/performance/`, scripts
+de release/QA y este checkpoint. Los artefactos visuales permanecen en
+`run/qa/rct03-*` y no se versionan.
 
 ## RCT-01 — Resultado
 
@@ -87,6 +90,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 - QA focal: 44/44. Red E2E aislada: 3/3 en Chromium, Firefox y WebKit; el
   endpoint externo fue interceptado y abortado, y la página siguió operativa.
   No se usó una propiedad real ni se afirma recepción por Google.
+
+Commit de implementación: `24645441`.
 
 ## RCT-02 — Resultado
 
@@ -118,13 +123,51 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
   carece de `lxml`; la validación PostgreSQL se completó desde el host. Debe
   reconstruirse el candidato desde dependencias bloqueadas antes de certificar.
 
+Commit de implementación: `14efc715`.
+
+## RCT-03 — Resultado
+
+- Se mantuvo el diseño aprobado y el CSS fuente modular. El núcleo compartido
+  ahora carga estilos específicos por superficie y namespace; una página
+  pública ya no descarga hojas de Staff, portal, login ni páginas ajenas.
+  `model_viewer.js` se limita al namespace de vehículos en la base pública.
+- La primera regresión E2E descubrió que `<picture hidden>` impedía cambiar a
+  la segunda foto aunque el controlador activara su `<img>`. El atributo pasó
+  al elemento controlado y la galería volvió a alternar imagen, miniatura y
+  `aria-current` sin incorporar Swiper ni otra dependencia.
+- Comparación Chromium local, sin throttling ni RUM:
+
+| Ruta / viewport | CSS | Recursos | Bytes codificados | LCP ms base→final | CLS | TBT final |
+|---|---:|---:|---:|---:|---:|---:|
+| Inicio 390 | 53→31 | 60→37 | 434.065→313.040 (−27,9 %) | 1.276→1.248 | 0 | 50 ms |
+| Catálogo 390 | 53→32 | 62→41 | 527.998→421.223 (−20,2 %) | 184→180 | 0 | 0 ms |
+| Ficha 390 | 53→32 | 60→39 | 392.953→286.178 (−27,2 %) | 148→164 | 0 | 0 ms |
+| Inicio 1440 | 53→31 | 61→38 | 657.534→536.509 (−18,4 %) | 140→128 | 0 | 0 ms |
+| Catálogo 1440 | 53→32 | 62→41 | 527.998→421.223 (−20,2 %) | 108→104 | 0 | 0 ms |
+| Ficha 1440 | 53→32 | 60→39 | 392.589→285.814 (−27,2 %) | 104→132 | 0 | 0 ms |
+
+- Las variaciones pequeñas de LCP no se presentan como causalidad; el gate
+  reproducible exige LCP ≤4 s, CLS ≤0,1, TBT ≤500 ms, ≤32 CSS y ≤42 recursos.
+  La minificación destructiva se descartó: no existe aún un pipeline seguro y
+  el beneficio comprobado se obtuvo preservando fuentes legibles. La compresión
+  del servidor se evaluará con la imagen reproducible en RCT-04.
+- E2E Chromium: matriz F20 `1 passed` sobre público, portal y Staff en 320,
+  360, 375, 390, 430, 768, 1024 y 1440 px; accesibilidad `9 passed`; público
+  `10 passed`; rendimiento/galería `1 passed`. Se generaron 72 capturas por
+  corrida de matriz y se revisaron muestras reales móviles, tablet y desktop.
+  No se afirma prueba en dispositivos físicos.
+- Unitarias afectadas: `160 passed, 2 skipped`. Ruff, JavaScript, dependencias
+  frontend, Django check y `diff --check`: PASS.
+
+Commit de implementación: `1e5c11d4`.
+
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: ejecutar RCT-03 sobre el candidato local, medir
-  transferencia y Core Web Vitals de laboratorio, corregir únicamente
-  regresiones demostrables y capturar los ocho anchos requeridos.
+- Próxima acción exacta: ejecutar RCT-04, reconstruir la imagen desde locks,
+  medir Django/PostgreSQL/Redis/Celery y optimizar sólo cuellos reproducibles;
+  validar compresión, caché, healthchecks y migraciones del candidato.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or

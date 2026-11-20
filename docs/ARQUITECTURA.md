@@ -22,6 +22,12 @@ registrados, con alcance de sucursal. No inventa coste vehicular ni consulta un
 mercado externo. El onboarding se calcula por sucursal desde ocho condiciones
 operativas; no persiste un porcentaje manipulable.
 
+Los archivos fuente CSS permanecen modulares y legibles. El include común
+`components/head_assets.html` carga el núcleo compartido y selecciona estilos
+de página según superficie (`public`, `portal`, `staff`, `auth` o error) y
+namespace resuelto. Así se evita enviar CSS de Staff o portal al catálogo sin
+introducir un pipeline frontend paralelo.
+
 Flujo principal:
 
 ```text
