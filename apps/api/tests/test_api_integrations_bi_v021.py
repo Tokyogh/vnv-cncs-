@@ -14,6 +14,7 @@ import pytest
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.management import call_command
 from django.urls import resolve, reverse
+from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.api.models import (
@@ -446,6 +447,36 @@ def test_webhook_delivery_is_signed_and_marks_success(api_context):
     assert headers["x-vinova-signature"].startswith("v1=")
     assert headers["x-vinova-event"] == "integration.test"
     assert IntegrationLog.objects.filter(category="webhook", status=IntegrationLog.Status.SUCCESS).exists()
+
+
+@pytest.mark.django_db
+def test_webhook_delivery_does_not_repeat_a_terminal_success(api_context):
+    endpoint = WebhookEndpoint.objects.create(
+        name="ERP webhook idempotente",
+        url="https://hooks.example.test/vinova",
+        event_types=["integration.test"],
+    )
+    issue_webhook_secret(endpoint, actor=api_context["admin"])
+    event = WebhookEvent.objects.create(
+        event_type="integration.test",
+        payload={"status": "ok"},
+    )
+    delivery = WebhookDelivery.objects.create(
+        endpoint=endpoint,
+        event=event,
+        status=WebhookDelivery.Status.SUCCEEDED,
+        attempts=1,
+        response_code=204,
+        delivered_at=timezone.now(),
+    )
+
+    with patch("apps.api.tasks._webhook_opener") as opener:
+        result = deliver_webhook_task.run(delivery.pk)
+
+    assert result == {"status": "succeeded", "code": 204, "already_completed": True}
+    opener.assert_not_called()
+    delivery.refresh_from_db()
+    assert delivery.attempts == 1
 
 
 @pytest.mark.django_db

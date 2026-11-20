@@ -16,6 +16,7 @@ from urllib.request import Request
 
 from celery import shared_task
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 
 from apps.api.models import IntegrationLog, WebhookDelivery
@@ -31,21 +32,46 @@ def _webhook_opener(destination):
 
 @shared_task(bind=True, max_retries=10, default_retry_delay=30)
 def deliver_webhook_task(self, delivery_id: int):
-    """Deliver one persisted webhook with retry and endpoint safety controls."""
+    """ES: Reclama una entrega y evita duplicar ejecuciones terminales o concurrentes.
 
-    delivery = WebhookDelivery.objects.select_related("endpoint", "event", "event__branch").get(pk=delivery_id)
-    endpoint = delivery.endpoint
-    event = delivery.event
-    if not endpoint.is_active:
-        delivery.status = WebhookDelivery.Status.FAILED
-        delivery.error_message = "Endpoint inactivo."
-        delivery.save(update_fields=["status", "error_message", "updated_at"])
-        return {"status": "inactive"}
+    EN: Claims one delivery and avoids duplicate terminal or concurrent execution.
+    """
 
-    delivery.status = WebhookDelivery.Status.SENDING
-    delivery.attempts += 1
-    delivery.error_message = ""
-    delivery.save(update_fields=["status", "attempts", "error_message", "updated_at"])
+    with transaction.atomic():
+        delivery = (
+            WebhookDelivery.objects.select_for_update(of=("self",))
+            .select_related("endpoint", "event")
+            .get(pk=delivery_id)
+        )
+        endpoint = delivery.endpoint
+        event = delivery.event
+        if delivery.status == WebhookDelivery.Status.SUCCEEDED:
+            return {
+                "status": "succeeded",
+                "code": delivery.response_code,
+                "already_completed": True,
+            }
+        if delivery.status == WebhookDelivery.Status.FAILED:
+            return {"status": "failed", "already_completed": True}
+        if delivery.status == WebhookDelivery.Status.SENDING:
+            # ES: La marca SENDING actúa como lease breve. Una entrega duplicada
+            # espera; si el worker murió, el reintento continúa al vencer el lease.
+            # EN: SENDING is a short lease. A duplicate waits; if the worker died,
+            # the retry continues after the lease expires.
+            lease_seconds = max(60, min(endpoint.timeout_seconds * 2, 120))
+            remaining = lease_seconds - int((timezone.now() - delivery.updated_at).total_seconds())
+            if remaining > 0:
+                raise self.retry(countdown=remaining)
+        if not endpoint.is_active:
+            delivery.status = WebhookDelivery.Status.FAILED
+            delivery.error_message = "Endpoint inactivo."
+            delivery.save(update_fields=["status", "error_message", "updated_at"])
+            return {"status": "inactive"}
+
+        delivery.status = WebhookDelivery.Status.SENDING
+        delivery.attempts += 1
+        delivery.error_message = ""
+        delivery.save(update_fields=["status", "attempts", "error_message", "updated_at"])
     envelope = {
         "id": str(event.event_id),
         "type": event.event_type,
