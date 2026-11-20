@@ -57,7 +57,7 @@ library probe replaces the previous curl health check.
   fallos, 292,728 s.
 - `pip-audit` del lock de producción: 0 vulnerabilidades Python conocidas.
 - Regresión de pisos de dependencias y entrypoint en QA: 7/7.
-- Gitleaks 8.30.1: 353 commits examinados; 0 filtraciones.
+- Gitleaks 8.30.1: 354 commits examinados; 0 filtraciones.
 - Auditor bilingüe estricto previo: 651 módulos Python, 185 símbolos
   complejos, 232 HTML, 54 CSS, 7 JS y 72 archivos operativos; 0 faltantes o
   bloques desbalanceados.
@@ -72,6 +72,11 @@ single 114/114 run is claimed. The final quick profile passed 5/5.
 - Trivy 0.76.2: 317 ocurrencias Debian (106 HIGH, 117 MEDIUM, 89 LOW, 5
   UNKNOWN), 0 CRITICAL; 25 CVE HIGH únicas; 0 versiones corregidas
   disponibles. Python: 0 vulnerabilidades.
+- La base válida de Trivy declara `UpdatedAt=2026-11-14T19:00:12Z`. El 19 de
+  noviembre, tanto el mirror predeterminado como GHCR descargaron el payload
+  completo pero no finalizaron su instalación; las cachés parciales se
+  eliminaron. Un refresco exitoso y un nuevo escaneo son obligatorios antes de
+  promover el candidato.
 - Informe `--ignore-unfixed`: 0 vulnerabilidades, 0 secretos y 0
   configuraciones; no equivale a ausencia de riesgo.
 - SBOM CycloneDX: 162 componentes.

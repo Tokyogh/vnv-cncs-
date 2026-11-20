@@ -112,6 +112,11 @@ libraries were removed; the health check now uses the Python standard library.
   `private/qa_reports/r5.2/sbom-vinova-pro-2.0.1-r5.2-final.cdx.json`
   (162 componentes; SHA-256
   `9DDA57C47923EBF39161E1D3A8AE7545F28E0221A68C0689C16BE5BA3A5872A0`).
+- Metadatos de la base usada: `UpdatedAt=2026-11-14T19:00:12Z` y
+  `DownloadedAt=2026-11-14T19:53:31Z`. Dos intentos de refresco del
+  2026-11-19 (mirror predeterminado y GHCR oficial) quedaron bloqueados tras
+  descargar el payload; sus cachés parciales fueron eliminadas. Repetir el
+  escaneo con una base actualizada es condición previa a cualquier promoción.
 - Estado oficial de versiones: <https://www.debian.org/releases/>.
 - Contraste puntual del cambio Bookworm/Trixie:
   <https://security-tracker.debian.org/tracker/CVE-2026-85091> y
