@@ -14,8 +14,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 | RCT-01 GA4 y privacidad | PASS | OFF por defecto, consentimiento, CSP/RBAC y E2E multibrowser verificados |
 | RCT-02 Multimedia y Open Graph | PASS | Original privado, derivados acotados, retirada por visibilidad y OG público verificados |
 | RCT-03 Frontend y UX | PASS | CSS por superficie, galería y matriz responsive verificadas con medición comparable |
-| RCT-04 Backend e infraestructura | IN_PROGRESS | Optimizar únicamente cuellos medidos |
-| RCT-05 Facturación centralizada | PENDING | Consolidar la navegación y validar una sola operación económica |
+| RCT-04 Backend e infraestructura | PASS | Consultas acotadas, estáticos versionados/comprimidos y runtime reconstruible verificados |
+| RCT-05 Facturación centralizada | IN_PROGRESS | Consolidar la navegación y validar una sola operación económica |
 | RCT-06 Usuarios verificados | PENDING | Derivar la insignia desde evidencia existente |
 | RCT-07 Claridad | PENDING | Auditar terminología de flujos afectados |
 | RCT-08 Documentación | PENDING | Crear el único `INDICE.md` y actualizar referencias vigentes |
@@ -71,9 +71,9 @@ Commit de checkpoint e inventario: `a3964261`.
 
 ## Archivos activos
 
-`config/settings/`, `docker/`, selectores Django, `tests/performance/`, scripts
-de release/QA y este checkpoint. Los artefactos visuales permanecen en
-`run/qa/rct03-*` y no se versionan.
+`apps/invoices/`, `apps/sri_integration/`, navegación de facturación, pruebas
+financieras y este checkpoint. Los artefactos visuales y de infraestructura
+permanecen en `run/qa/rct03-*` y `run/qa/rct04-*`; no se versionan.
 
 ## RCT-01 — Resultado
 
@@ -161,13 +161,63 @@ Commit de implementación: `14efc715`.
 
 Commit de implementación: `1e5c11d4`.
 
+## RCT-04 — Resultado
+
+- Se reprodujo un N+1 público: la representación de `Vehicle` resolvía otra
+  vez `model.brand`, duplicaba la marca visible y añadía una consulta por
+  tarjeta. También la portada consultaba por segunda vez empresa/configuración
+  ya provistas por el context processor y evaluaba dos colecciones de
+  vehículos aunque la segunda no se mostrara. La corrección reutiliza el
+  contexto global y sólo evalúa el fallback cuando es necesario.
+- Presupuesto PostgreSQL real antes/después: portada `16→17` y catálogo
+  `18→25` al crecer de 5 a 30 filas antes de corregir; después permanecen
+  constantes en portada 11, catálogo 13 y ficha 12 consultas para ambos
+  volúmenes. Las 24 superficies Staff continúan entre 19 y 43 consultas. La
+  consulta pública medida ejecutó en 2,014 ms sobre la base QA pequeña; el
+  planner eligió secuencial correctamente y no se añadió un índice especulativo
+  sin volumen ni mejora demostrable.
+- Redis local respondió sin evicciones (`evicted_keys=0`, 3,24 MiB usados).
+  Se conservó el único agregado global de dashboard con TTL de 60 segundos y
+  no se introdujo caché compartida en páginas privadas ni datos financieros.
+  Celery respondió con un worker y seis tareas críticas registradas; el broker,
+  Beat y healthcheck quedaron operativos.
+- La entrega webhook ahora reclama la fila con bloqueo, no repite estados
+  terminales y usa `SENDING` como lease breve: una ejecución concurrente espera
+  y un worker perdido puede reintentarse al vencerlo. PostgreSQL verificó las
+  regresiones; no se contactó ningún endpoint real.
+- Producción usa `ManifestStaticFilesStorage`. Nginx aplica ETag, una hora con
+  revalidación a nombres sin versión y un año inmutable sólo a nombres con hash.
+  Gzip nivel 5 se limita a texto estático; no comprime HTML privado ni WebP/AVIF.
+  Respuesta real Nginx: CSS de 2.214 a 900 bytes (−59,3 %), `Vary`, ETag y los
+  dos perfiles de caché correctos. Las plantillas HTTP y HTTPS pasaron `nginx -t`.
+- El build Nginx inicialmente falló porque Alpine 3.24 ya no publicaba los pines
+  antiguos de `libexpat` y `zlib`. Se elevaron a `libexpat 2.10.0-r0` y
+  `zlib 1.4-r0`, conservando `pcre2 10.49-r0` y `tiff 4.7.2-r0`; la imagen volvió
+  a construir sin root. Trivy de configuración reportó 0 HIGH/CRITICAL.
+- Imagen Django candidata RCT-04: 715.102.335 bytes, digest local
+  `sha256:32d20ee26b858674dd4da0320e32361598baf880475c45b7f1857bf527b6c179`,
+  usuario 10001, entrypoint LF, AVIF disponible y sin `pip`, `gcc`, `make` ni
+  `curl`. Frente a R5.2 creció 11.943.291 bytes (+1,7 %); se acepta como
+  medición, no como candidato definitivo de RCT-10.
+- QA afectada: `192 passed, 1 skipped`; PostgreSQL de rendimiento `2 passed` y
+  webhooks `3 passed`; release readiness estricto `11/11`, migraciones sin
+  cambios, Ruff, JavaScript, auditor bilingüe y `diff --check` aprobados.
+- `BLOCKED_EXTERNAL`: Trivy no pudo completar la descarga de la base vigente:
+  tanto el mirror GCR como GHCR quedaron detenidos tras mostrar 100 %. El gate
+  de vulnerabilidades de imagen **no se declara aprobado** y se traslada a
+  RCT-09 con reintento obligatorio. No se modificaron ni eliminaron cachés o
+  volúmenes para forzarlo.
+
+Commits de implementación: `67c1fb46`, `378024a6`.
+
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: ejecutar RCT-04, reconstruir la imagen desde locks,
-  medir Django/PostgreSQL/Redis/Celery y optimizar sólo cuellos reproducibles;
-  validar compresión, caché, healthchecks y migraciones del candidato.
+- Próxima acción exacta: ejecutar RCT-05 sobre ventas, invoices y SRI; demostrar
+  una sola operación económica, centralizar navegación/documentos sin duplicar
+  pagos o impuestos y contrastar los contratos tributarios con fuentes SRI
+  oficiales vigentes, manteniendo el módulo OFF por defecto.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or
