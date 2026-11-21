@@ -4,7 +4,7 @@
 > optimización y certificación final. Está dirigido a desarrollo, QA, Seguridad
 > y Operaciones; no sustituye evidencias históricas ni autoriza producción.
 
-Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
+Actualizado: 2026-11-21. Rama: `integration/lite-pro`.
 
 ## Estado de bloques / Block status
 
@@ -17,8 +17,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 | RCT-04 Backend e infraestructura | PASS | Consultas acotadas, estáticos versionados/comprimidos y runtime reconstruible verificados |
 | RCT-05 Facturación centralizada | PASS | Operación económica única, expediente SRI separado y descargas privadas verificadas |
 | RCT-06 Usuarios verificados | PASS | Política central revocable, insignia accesible y no elevación de permisos verificadas |
-| RCT-07 Claridad | IN_PROGRESS | Auditar terminología y mensajes de flujos afectados |
-| RCT-08 Documentación | PENDING | Crear el único `INDICE.md` y actualizar referencias vigentes |
+| RCT-07 Claridad | PASS | Distinciones comerciales, tributarias, de identidad e integración verificadas |
+| RCT-08 Documentación | IN_PROGRESS | Crear el único `INDICE.md` y actualizar referencias vigentes |
 | RCT-09 Seguridad | PENDING | Refrescar Trivy y reevaluar D-025; repetir gates de seguridad |
 | RCT-10 Certificación | PENDING | Candidato, regresión integral, E2E y responsive |
 | RCT-11 Cierre | PENDING | Matriz, publicación segura y veredicto condicionado |
@@ -275,13 +275,43 @@ Commits de implementación: `67c1fb46`, `378024a6`.
 
 Commit de implementación: `830f0abc`.
 
+## RCT-07 — Resultado
+
+- Se auditó lenguaje visible y persistente en facturación, SRI, privacidad,
+  citas, ventas, pagos, notificaciones, paneles, reportes, búsqueda y ayuda.
+  Las rutas, códigos internos y el nombre estable del módulo de facturación se
+  conservaron para no romper integraciones ni inventar una arquitectura nueva.
+- La interfaz denomina «documento comercial» al registro económico interno y
+  reserva «comprobante tributario autorizado por el SRI» para el expediente que
+  realmente alcanzó autorización. PDF comercial, XML, RIDE y estado tributario
+  permanecen separados; crear el documento no inicia por sí solo un trámite SRI.
+- Los estados SRI ahora explicitan procesamiento local, recepción sin
+  autorización, producción bloqueada y preparación sujeta a revisión. Un estado
+  de configuración no afirma disponibilidad del proveedor ni autorización.
+- La revisión de identidad de una solicitud de privacidad ya no se presenta
+  como verificación oficial del perfil. Se preservaron además las distinciones
+  ya existentes entre solicitud y cita confirmada, reserva y venta, venta y
+  pago, aceptación del proveedor y entrega autenticada.
+- Menús, acciones rápidas, API, reportes, centro de ayuda, portal y Staff usan
+  las mismas etiquetas. Los permisos existentes se renombraron mediante una
+  migración de datos; no cambió ningún código RBAC ni se elevó acceso.
+- Backup previo: `run/qa/vinova-rct07-pre-terminology.dump`, 1.303.704 bytes,
+  SHA-256 `d7f6220ba7556a5fd6e0812bd04ce23cf66f90a36a2b5e724b21de35fac8d093`.
+  Se aplicaron correctamente seis migraciones de etiquetas en PostgreSQL y no
+  quedaron migraciones pendientes.
+- QA afectada: `165 passed, 5 skipped`; regresión PostgreSQL focalizada:
+  `18 passed`; contrato terminológico final: `7 passed`. Ruff, Django check,
+  migraciones, auditor bilingüe estricto y `diff --check`: PASS.
+
+Commit de implementación: `d0ff1f44`.
+
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: ejecutar RCT-07, inventariar textos ambiguos o
-  desactualizados en los flujos RCT y corregir mensajes sin alterar el alcance
-  funcional ni anticipar certificación, cumplimiento legal o disponibilidad.
+- Próxima acción exacta: ejecutar RCT-08, inventariar documentación vigente,
+  crear el único `INDICE.md`, enlazarlo desde README y retirar redundancias u
+  obsolescencia sin modificar evidencia histórica inmutable.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or
