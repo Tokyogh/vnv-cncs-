@@ -18,8 +18,8 @@ Actualizado: 2026-11-21. Rama: `integration/lite-pro`.
 | RCT-05 Facturación centralizada | PASS | Operación económica única, expediente SRI separado y descargas privadas verificadas |
 | RCT-06 Usuarios verificados | PASS | Política central revocable, insignia accesible y no elevación de permisos verificadas |
 | RCT-07 Claridad | PASS | Distinciones comerciales, tributarias, de identidad e integración verificadas |
-| RCT-08 Documentación | IN_PROGRESS | Crear el único `INDICE.md` y actualizar referencias vigentes |
-| RCT-09 Seguridad | PENDING | Refrescar Trivy y reevaluar D-025; repetir gates de seguridad |
+| RCT-08 Documentación | PASS | Índice central, documentos vigentes, manuales y guías beta verificados |
+| RCT-09 Seguridad | IN_PROGRESS | Refrescar Trivy y reevaluar D-025; repetir gates de seguridad |
 | RCT-10 Certificación | PENDING | Candidato, regresión integral, E2E y responsive |
 | RCT-11 Cierre | PENDING | Matriz, publicación segura y veredicto condicionado |
 
@@ -305,13 +305,43 @@ Commit de implementación: `830f0abc`.
 
 Commit de implementación: `d0ff1f44`.
 
+## RCT-08 — Resultado
+
+- Se creó [`INDICE.md`](../../INDICE.md) en la raíz como único mapa general:
+  475 líneas navegables que describen las 29 aplicaciones propias, capas,
+  infraestructura, frontend, pruebas, scripts, documentación y exclusiones
+  reales. `web_carros/` solo se menciona como referencia protegida de lectura.
+- README enlaza el índice mediante ruta relativa y actualiza estado RCT,
+  inventario del runtime (29 apps, 104 modelos propios, 1.458 rutas y 85
+  migraciones) y terminología comercial/tributaria. El gate de release exige
+  ahora `INDICE.md`.
+- Se eliminó `docs/README.md` porque duplicaba el índice general. Los README
+  especializados de manuales, mapas y evidencia visual se conservaron como
+  guías acotadas a sus colecciones; no se creó ningún README por carpeta.
+- Los 29 documentos canónicos de primer nivel y 17 manuales explican propósito,
+  audiencia/alcance y estado. Arquitectura, configuración, seguridad, alcance,
+  integraciones y Release Readiness reflejan GA4, multimedia privada/derivada,
+  facturación centralizada, SRI separado y perfil verificado sin atribuir
+  proveedores, cumplimiento ni autorización productiva inexistentes.
+- Los mapas y guías beta distinguen documento comercial y comprobante SRI,
+  preservan nombres estables de rutas/capturas y mantienen los 252 casos en
+  estado pendiente hasta ejecución humana. No se reescribieron informes
+  históricos por estética.
+- Verificación: 218 Markdown propios con cero enlaces relativos rotos; auditor
+  beta, 33 guías/252 casos y cero incidencias; regresión documental/release y
+  terminología, `37 passed`. Auditor bilingüe estricto: 668 módulos Python,
+  237 HTML, 54 CSS, 8 JS y 72 archivos operativos sin faltantes. Ruff, Django
+  check, migraciones y `diff --check`: PASS.
+
+Commits de implementación: `98c0da24`, `48776da5`.
+
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: ejecutar RCT-08, inventariar documentación vigente,
-  crear el único `INDICE.md`, enlazarlo desde README y retirar redundancias u
-  obsolescencia sin modificar evidencia histórica inmutable.
+- Próxima acción exacta: ejecutar RCT-09, actualizar la base Trivy desde una
+  fuente oficial soportada, escanear sin ocultar vulnerabilidades sin parche y
+  reevaluar cada hallazgo D-025 junto con los gates de secretos y dependencias.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or
