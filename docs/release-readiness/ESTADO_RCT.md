@@ -16,8 +16,8 @@ Actualizado: 2026-11-20. Rama: `integration/lite-pro`.
 | RCT-03 Frontend y UX | PASS | CSS por superficie, galería y matriz responsive verificadas con medición comparable |
 | RCT-04 Backend e infraestructura | PASS | Consultas acotadas, estáticos versionados/comprimidos y runtime reconstruible verificados |
 | RCT-05 Facturación centralizada | PASS | Operación económica única, expediente SRI separado y descargas privadas verificadas |
-| RCT-06 Usuarios verificados | IN_PROGRESS | Derivar la insignia desde evidencia existente |
-| RCT-07 Claridad | PENDING | Auditar terminología de flujos afectados |
+| RCT-06 Usuarios verificados | PASS | Política central revocable, insignia accesible y no elevación de permisos verificadas |
+| RCT-07 Claridad | IN_PROGRESS | Auditar terminología y mensajes de flujos afectados |
 | RCT-08 Documentación | PENDING | Crear el único `INDICE.md` y actualizar referencias vigentes |
 | RCT-09 Seguridad | PENDING | Refrescar Trivy y reevaluar D-025; repetir gates de seguridad |
 | RCT-10 Certificación | PENDING | Candidato, regresión integral, E2E y responsive |
@@ -242,13 +242,46 @@ Commits de implementación: `67c1fb46`, `378024a6`.
   aparte: `2 passed`. PDF/antifórmula: `2 passed`. Ruff, Django check,
   migraciones, auditor bilingüe y `diff --check`: PASS.
 
+## RCT-06 — Resultado
+
+- La regla central exige simultáneamente cuenta activa vinculada, expediente
+  natural activo/VIP, correo y teléfono confirmados y coincidentes, y revisión
+  humana vigente. La validación matemática o de formato de una cédula no se
+  usa como prueba de identidad ni activa la insignia.
+- La evidencia conserva método, fecha, responsable, snapshots de identificación
+  y nombre, estado separado de comprobación oficial, revocación y motivo. La UI
+  ordinaria solo registra revisión humana; no existe integración simulada con
+  Registro Civil, biometría u OCR. Cambiar identidad o contacto invalida la
+  derivación sin borrar el historial.
+- El componente azul/celeste reutilizable incluye marca blanca, texto accesible
+  y tooltip exacto «Usuario verificado» por hover y foco. Se muestra al propio
+  cliente y a Staff autorizado en perfil, navbar, expediente, listados y citas;
+  no aparece si la regla central falla.
+- RBAC, ownership y alcance por sucursal continúan siendo las fronteras de
+  autorización. Una cuenta con insignia obtuvo `403` al intentar abrir el
+  expediente Staff y un gestor de otra sucursal obtuvo `404` al intentar
+  registrar evidencia. Las reglas existentes de solicitud y confirmación de
+  citas no dependen de la insignia.
+- Backup local previo: `run/qa/vinova-rct06-pre-customers.dump`, 1.296.158 bytes,
+  SHA-256 `6c0878d91be84c92bdb1744c38dbc60e4d8f40238af207272d64c0d86b709907`.
+  `customers.0004` se aplicó correctamente a PostgreSQL y no quedaron
+  migraciones pendientes. La imagen Compose de desarrollo obsoleta volvió a
+  fallar antes de migrar por ausencia de `lxml`; el host validado aplicó el
+  esquema y el defecto de esa imagen permanece documentado para el candidato.
+- QA afectada: `118 passed, 3 skipped`; rendimiento y superficies críticas:
+  `50 passed, 1 skipped`; política y presupuesto de consultas en PostgreSQL:
+  `7 passed`. Ruff integral, Django check, migraciones, auditor bilingüe y
+  `diff --check`: PASS.
+
+Commit de implementación: `830f0abc`.
+
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: ejecutar RCT-06 sobre evidencia de correo, teléfono e
-  identidad; derivar una política revocable y un distintivo accesible sin usarlo
-  como autorización ni exponer datos personales.
+- Próxima acción exacta: ejecutar RCT-07, inventariar textos ambiguos o
+  desactualizados en los flujos RCT y corregir mensajes sin alterar el alcance
+  funcional ni anticipar certificación, cumplimiento legal o disponibilidad.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or
