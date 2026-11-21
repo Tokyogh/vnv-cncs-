@@ -84,7 +84,15 @@ def customer_list_queryset(
 
     qs = (
         accessible_customer_queryset(user)
-        .select_related("assigned_branch", "assigned_branch__company", "assigned_advisor", "created_by")
+        .select_related(
+            "assigned_branch",
+            "assigned_branch__company",
+            "assigned_advisor",
+            "created_by",
+            "account",
+            "account__contact_verification",
+            "identity_verification",
+        )
     )
     text = clean_search_query(query)
     if text:
@@ -142,7 +150,15 @@ def customer_list_queryset(
 def customer_detail_queryset(*, user, permission_codes=CUSTOMER_PERMISSION_CODES):
     return (
         accessible_customer_queryset(user, permission_codes=permission_codes)
-        .select_related("assigned_branch", "assigned_branch__company", "assigned_advisor", "created_by")
+        .select_related(
+            "assigned_branch",
+            "assigned_branch__company",
+            "assigned_advisor",
+            "created_by",
+            "account",
+            "account__contact_verification",
+            "identity_verification",
+        )
         .prefetch_related("notes__created_by", "vehicle_interests__vehicle", "vehicle_interests__vehicle__brand", "vehicle_interests__vehicle__model")
     )
 

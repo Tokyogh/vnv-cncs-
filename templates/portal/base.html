@@ -1,6 +1,6 @@
 {# ES: Renderiza la interfaz templates/portal/base; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/portal/base interface; permissions and data are resolved server-side. #}
-{% load static ui_assets %}
+{% load customer_verification static ui_assets %}
 <!doctype html>
 <html lang="es">
 <head>
@@ -70,7 +70,7 @@
         <button class="portal-menu-button" type="button" data-portal-sidebar-open aria-controls="portal-sidebar" aria-expanded="false"><span aria-hidden="true">☰</span><span class="sr-only">Abrir menú</span></button>
         <div class="portal-welcome">
           <span>Hola,</span>
-          <strong>{{ portal_customer.first_name|default:portal_customer.display_name }} <span aria-hidden="true">👋</span></strong>
+          <strong>{{ portal_customer.first_name|default:portal_customer.display_name }}{% customer_verification_badge portal_customer %} <span aria-hidden="true">👋</span></strong>
         </div>
         <form class="portal-global-search" action="{% url 'portal:vehicle_list' %}" method="get" role="search">
           <label class="sr-only" for="portal-search">Buscar en mis vehículos</label>

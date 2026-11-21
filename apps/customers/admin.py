@@ -8,7 +8,12 @@ Django admin registrations for the customers domain.
 
 from django.contrib import admin
 
-from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
+from apps.customers.models import (
+    Customer,
+    CustomerIdentityVerification,
+    CustomerNote,
+    CustomerVehicleInterest,
+)
 
 
 class CustomerNoteInline(admin.TabularInline):
@@ -32,6 +37,32 @@ class CustomerAdmin(admin.ModelAdmin):
     autocomplete_fields = ("assigned_branch", "assigned_advisor", "created_by")
     readonly_fields = ("created_at", "updated_at", "deleted_at")
     inlines = [CustomerVehicleInterestInline, CustomerNoteInline]
+
+
+@admin.register(CustomerIdentityVerification)
+class CustomerIdentityVerificationAdmin(admin.ModelAdmin):
+    """ES: Consulta evidencia; las mutaciones deben pasar por servicios auditados.
+
+    EN: Views evidence; mutations must pass through audited services.
+    """
+
+    list_display = ("customer", "status", "method", "reviewed_at", "reviewed_by", "revoked_at")
+    list_filter = ("status", "method", "reviewed_at")
+    search_fields = (
+        "customer__first_name",
+        "customer__last_name",
+        "customer__identification_number",
+    )
+    readonly_fields = [field.name for field in CustomerIdentityVerification._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(CustomerVehicleInterest)

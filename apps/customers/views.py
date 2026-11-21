@@ -18,10 +18,29 @@ from django.views.generic import CreateView, DetailView, ListView
 from apps.accounts.client_services import create_staff_client_invitation, send_client_access_email
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.common.http import safe_next_url
-from apps.customers.forms import CustomerAccountLinkForm, CustomerForm, CustomerNoteForm, CustomerSearchForm, CustomerVehicleInterestForm
+from apps.customers.forms import (
+    CustomerAccountLinkForm,
+    CustomerForm,
+    CustomerIdentityReviewForm,
+    CustomerIdentityRevocationForm,
+    CustomerNoteForm,
+    CustomerSearchForm,
+    CustomerVehicleInterestForm,
+)
 from apps.customers.models import Customer
 from apps.customers.selectors import customer_detail_queryset, customer_garage_queryset, customer_interests_queryset, customer_list_queryset, customer_metrics, customer_notes_queryset
-from apps.customers.services import activate_customer, add_customer_note, add_vehicle_interest, archive_customer, create_customer, link_customer_account, update_customer
+from apps.customers.services import (
+    activate_customer,
+    add_customer_note,
+    add_vehicle_interest,
+    archive_customer,
+    create_customer,
+    link_customer_account,
+    review_customer_identity,
+    revoke_customer_identity_verification,
+    update_customer,
+)
+from apps.customers.verification import customer_verification_status
 
 
 class CustomerPermissionFallbackMixin(PermissionCodeRequiredMixin):
@@ -121,6 +140,9 @@ class InternalCustomerDetailView(CustomerPermissionFallbackMixin, DetailView):
         ctx["interests"] = customer_interests_queryset(self.object)[:12]
         ctx["garage"] = customer_garage_queryset(self.object)
         ctx["can_manage_garage"] = self.request.user.has_perm_code("vehicles.link_codes")
+        ctx["verification_status"] = customer_verification_status(self.object)
+        ctx["identity_review_form"] = CustomerIdentityReviewForm()
+        ctx["identity_revocation_form"] = CustomerIdentityRevocationForm()
         return ctx
 
 
@@ -142,6 +164,56 @@ class InternalCustomerLinkAccountView(PermissionCodeRequiredMixin, View):
                 messages.success(request, "Cuenta de acceso vinculada al expediente.")
         else:
             messages.error(request, "No se pudo vincular la cuenta. Revisa los datos.")
+        return redirect("customers_internal:detail", pk=customer.pk)
+
+
+class InternalCustomerIdentityReviewView(PermissionCodeRequiredMixin, View):
+    permission_code = "customers.manage"
+
+    def post(self, request, pk):
+        customer = get_object_or_404(
+            customer_detail_queryset(user=request.user, permission_codes=("customers.manage",)),
+            pk=pk,
+        )
+        form = CustomerIdentityReviewForm(request.POST)
+        if form.is_valid():
+            try:
+                review_customer_identity(
+                    actor=request.user,
+                    customer=customer,
+                    method=form.cleaned_data["method"],
+                )
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
+            else:
+                messages.success(request, "Revisión de identidad registrada y auditada.")
+        else:
+            messages.error(request, "Selecciona un método de revisión válido.")
+        return redirect("customers_internal:detail", pk=customer.pk)
+
+
+class InternalCustomerIdentityRevokeView(PermissionCodeRequiredMixin, View):
+    permission_code = "customers.manage"
+
+    def post(self, request, pk):
+        customer = get_object_or_404(
+            customer_detail_queryset(user=request.user, permission_codes=("customers.manage",)),
+            pk=pk,
+        )
+        form = CustomerIdentityRevocationForm(request.POST)
+        if form.is_valid():
+            try:
+                revoke_customer_identity_verification(
+                    actor=request.user,
+                    customer=customer,
+                    reason=form.cleaned_data["reason"],
+                )
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
+            else:
+                messages.success(request, "Verificación revocada; la insignia dejó de aplicar.")
+        else:
+            messages.error(request, "Registra un motivo de revocación válido.")
         return redirect("customers_internal:detail", pk=customer.pk)
 
 

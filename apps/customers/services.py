@@ -15,7 +15,12 @@ from django.utils import timezone
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
-from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
+from apps.customers.models import (
+    Customer,
+    CustomerIdentityVerification,
+    CustomerNote,
+    CustomerVehicleInterest,
+)
 
 
 def _customer_snapshot(customer: Customer) -> dict:
@@ -204,6 +209,116 @@ def link_customer_account(*, actor, customer: Customer, user) -> Customer:
     customer.save(update_fields=["account", "updated_at"])
     audit_log(user=actor, action="customers.account_link", target=customer, before=before, after={"account": customer.account_id})
     return customer
+
+
+@transaction.atomic
+def review_customer_identity(*, actor, customer: Customer, method: str) -> CustomerIdentityVerification:
+    """ES: Registra una revisión humana; no afirma consulta a una fuente oficial.
+
+    EN: Records a human review; it does not claim an official-source check.
+    """
+
+    customer = Customer.objects.select_for_update().get(pk=customer.pk)
+    _require_customer_branch_access(actor=actor, customer=customer)
+    if customer.customer_type != Customer.CustomerType.NATURAL:
+        raise ValidationError("El distintivo de usuario verificado corresponde a personas naturales.")
+    if not customer.identification_type or not customer.identification_number:
+        raise ValidationError("Registra una identificación válida antes de revisar la identidad.")
+    allowed_methods = {
+        CustomerIdentityVerification.Method.IN_PERSON_DOCUMENT,
+        CustomerIdentityVerification.Method.REMOTE_DOCUMENT,
+        CustomerIdentityVerification.Method.AUTHORIZED_RECORD,
+    }
+    if method not in allowed_methods:
+        raise ValidationError("Selecciona un método de revisión autorizado.")
+    now = timezone.now()
+    verification, _ = CustomerIdentityVerification.objects.select_for_update().get_or_create(
+        customer=customer,
+        defaults={
+            "status": CustomerIdentityVerification.Status.REVIEWED,
+            "method": method,
+            "reviewed_at": now,
+            "reviewed_by": actor,
+            "identification_type_snapshot": customer.identification_type,
+            "identification_number_snapshot": customer.identification_number,
+            "display_name_snapshot": customer.display_name,
+        },
+    )
+    before = {
+        "status": verification.status,
+        "method": verification.method,
+        "reviewed_at": verification.reviewed_at,
+    }
+    if verification.status == CustomerIdentityVerification.Status.OFFICIALLY_VERIFIED:
+        raise ValidationError("Una comprobación oficial no puede reemplazarse con una revisión ordinaria.")
+    verification.status = CustomerIdentityVerification.Status.REVIEWED
+    verification.method = method
+    verification.reviewed_at = now
+    verification.reviewed_by = actor
+    verification.identification_type_snapshot = customer.identification_type
+    verification.identification_number_snapshot = customer.identification_number
+    verification.display_name_snapshot = customer.display_name
+    verification.revoked_at = None
+    verification.revoked_by = None
+    verification.revocation_reason = ""
+    verification.full_clean()
+    verification.save()
+    audit_log(
+        user=actor,
+        action="customers.identity_reviewed",
+        target=customer,
+        before=before,
+        after={"status": verification.status, "method": verification.method},
+        severity="medium",
+        is_sensitive=True,
+    )
+    return verification
+
+
+@transaction.atomic
+def revoke_customer_identity_verification(
+    *, actor, customer: Customer, reason: str
+) -> CustomerIdentityVerification:
+    """ES: Revoca la evidencia conservando responsable, fecha y motivo auditables.
+
+    EN: Revokes evidence while retaining auditable actor, date, and reason.
+    """
+
+    verification = (
+        CustomerIdentityVerification.objects.select_for_update()
+        .select_related("customer")
+        .filter(customer=customer)
+        .first()
+    )
+    if verification is None:
+        raise ValidationError("No existe una verificación de identidad que revocar.")
+    _require_customer_branch_access(actor=actor, customer=verification.customer)
+    cleaned_reason = (reason or "").strip()
+    if len(cleaned_reason) < 8:
+        raise ValidationError("Registra un motivo de revocación de al menos 8 caracteres.")
+    before = {"status": verification.status, "method": verification.method}
+    verification.status = CustomerIdentityVerification.Status.REVOKED
+    verification.revoked_at = timezone.now()
+    verification.revoked_by = actor
+    verification.revocation_reason = cleaned_reason[:240]
+    verification.full_clean()
+    verification.save(update_fields=[
+        "status",
+        "revoked_at",
+        "revoked_by",
+        "revocation_reason",
+        "updated_at",
+    ])
+    audit_log(
+        user=actor,
+        action="customers.identity_verification_revoked",
+        target=customer,
+        before=before,
+        after={"status": verification.status, "reason": verification.revocation_reason},
+        severity="high",
+        is_sensitive=True,
+    )
+    return verification
 
 
 @transaction.atomic

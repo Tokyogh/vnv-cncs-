@@ -42,3 +42,48 @@
   background: var(--info-bg); color: var(--info);
 }
 [data-theme="dark"] .crm-status-quoted { background: var(--info-bg); color: var(--info); }
+
+/* ES: La marca y el texto accesible complementan el color de verificación. */
+/* EN: The checkmark and accessible text complement the verification color. */
+.verified-user-badge {
+  position: relative;
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: .25rem;
+  border: 1px solid color-mix(in srgb, var(--info) 70%, white);
+  border-radius: 50%;
+  background: var(--info);
+  color: white;
+  vertical-align: -.2rem;
+  cursor: help;
+}
+.verified-user-badge svg { width: .9rem; height: .9rem; fill: currentColor; }
+.verified-user-badge:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.verified-user-badge::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 30;
+  inset-block-end: calc(100% + .45rem);
+  inset-inline-start: 50%;
+  width: max-content;
+  max-width: 12rem;
+  transform: translateX(-50%);
+  border-radius: var(--radius-sm);
+  padding: .35rem .55rem;
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--fs-12);
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+.verified-user-badge:hover::after,
+.verified-user-badge:focus-visible::after { opacity: 1; }
+
+@media (hover: none) {
+  .verified-user-badge { cursor: default; }
+}

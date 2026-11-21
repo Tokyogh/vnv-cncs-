@@ -28,6 +28,7 @@ from apps.common.modules import OptionalModuleRequiredMixin, is_module_enabled
 from apps.documents.downloads import open_private_file_or_404
 from apps.documents.security import FileSecurityBlocked, assert_file_release_allowed
 from apps.documents.services import register_asset_download, register_document_download
+from apps.customers.verification import customer_verification_status
 from apps.invoices.services import ensure_invoice_pdf
 from apps.portal.forms import (
     PortalCustomerProfileForm,
@@ -125,6 +126,7 @@ class PortalProfileView(PortalCustomerRequiredMixin, FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["avatar_form"] = AvatarUploadForm()
+        context["verification_status"] = customer_verification_status(self.customer)
         return context
 
 

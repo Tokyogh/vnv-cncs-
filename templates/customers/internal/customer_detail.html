@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/customers/internal/customer_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/customers/internal/customer_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
+{% load customer_verification %}
 {% block title %}{{ customer.display_name }} | Vinova Pro{% endblock %}
 {% block page_title %}{{ customer.display_name }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Ficha interna de cliente con contacto, asignación, intereses vehiculares y seguimiento comercial.</p>{% endblock %}
@@ -15,7 +16,7 @@
   <article class="panel-card customer-summary-card">
     <div class="customer-avatar">{{ customer.display_name|first|upper }}</div>
     <span class="eyebrow">{{ customer.get_customer_type_display }}</span>
-    <h2>{{ customer.display_name }}</h2>
+    <h2>{{ customer.display_name }}{% customer_verification_badge customer %}</h2>
     <p>{{ customer.internal_notes|default:'Sin observaciones internas registradas.'|linebreaksbr }}</p>
     <div class="vehicle-detail-meta customer-detail-meta">
       <span><strong>Estado</strong><em class="state state-customer-{{ customer.status }}">{{ customer.get_status_display }}</em></span>
@@ -48,6 +49,41 @@
       </div>
     {% endif %}
   </article>
+</section>
+
+<section class="panel-card">
+  <div class="panel-header">
+    <div><h2>Verificación del perfil</h2><p>La cédula válida por formato o cálculo no prueba identidad. La insignia exige evidencia vigente y no concede permisos.</p></div>
+    {% if verification_status.profile_verified %}<span class="state state-verified">Perfil verificado</span>{% else %}<span class="state state-pending">No verificado</span>{% endif %}
+  </div>
+  <dl class="data-list">
+    <div><dt>Correo confirmado</dt><dd>{% if verification_status.email_confirmed %}Sí{% else %}No{% endif %}</dd></div>
+    <div><dt>Teléfono confirmado</dt><dd>{% if verification_status.phone_confirmed %}Sí{% else %}No{% endif %}</dd></div>
+    <div><dt>Identidad revisada y vigente</dt><dd>{% if verification_status.identity_reviewed %}Sí{% else %}No{% endif %}</dd></div>
+    <div><dt>Comprobación oficial</dt><dd>{% if verification_status.identity_officially_verified %}Sí{% else %}No registrada{% endif %}</dd></div>
+    {% if customer.identity_verification %}
+      <div><dt>Estado de evidencia</dt><dd>{{ customer.identity_verification.get_status_display }}</dd></div>
+      <div><dt>Método</dt><dd>{{ customer.identity_verification.get_method_display }}</dd></div>
+      <div><dt>Revisión</dt><dd>{{ customer.identity_verification.reviewed_at|date:'d/m/Y H:i' }} · {{ customer.identity_verification.reviewed_by.get_full_name|default:customer.identity_verification.reviewed_by.username }}</dd></div>
+      {% if customer.identity_verification.revoked_at %}<div><dt>Revocación</dt><dd>{{ customer.identity_verification.revoked_at|date:'d/m/Y H:i' }} · {{ customer.identity_verification.revocation_reason }}</dd></div>{% endif %}
+    {% endif %}
+  </dl>
+  {% if request.user.can_manage_customers %}
+    <div class="detail-grid two-columns">
+      <form method="post" action="{% url 'customers_internal:identity_review' customer.pk %}" class="stacked-form">
+        {% csrf_token %}
+        <label class="form-field"><span>{{ identity_review_form.method.label }}</span>{{ identity_review_form.method }}</label>
+        <button class="btn btn-secondary">Registrar revisión de identidad</button>
+      </form>
+      {% if customer.identity_verification and customer.identity_verification.status != 'revoked' %}
+        <form method="post" action="{% url 'customers_internal:identity_revoke' customer.pk %}" class="stacked-form">
+          {% csrf_token %}
+          <label class="form-field"><span>{{ identity_revocation_form.reason.label }}</span>{{ identity_revocation_form.reason }}</label>
+          <button class="btn btn-danger">Revocar verificación</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
 </section>
 
 <section class="detail-grid two-columns customer-activity-grid">

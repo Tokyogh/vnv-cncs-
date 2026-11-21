@@ -25,7 +25,12 @@ from apps.customers.identification import (
     normalize_for_storage,
     validate_identification_value,
 )
-from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
+from apps.customers.models import (
+    Customer,
+    CustomerIdentityVerification,
+    CustomerNote,
+    CustomerVehicleInterest,
+)
 from apps.customers.selectors import (
     accessible_customer_advisors_queryset,
     accessible_customer_branches_queryset,
@@ -34,6 +39,44 @@ from apps.customers.selectors import (
 
 
 CUSTOMER_MANAGE_PERMISSION_CODES = ("customers.manage",)
+
+
+class CustomerIdentityReviewForm(forms.Form):
+    """ES: Limita la UI a revisiones humanas, nunca a comprobación oficial simulada.
+
+    EN: Limits the UI to human reviews, never simulated official verification.
+    """
+
+    method = forms.ChoiceField(
+        label="Método de revisión",
+        choices=(
+            (
+                CustomerIdentityVerification.Method.IN_PERSON_DOCUMENT,
+                CustomerIdentityVerification.Method.IN_PERSON_DOCUMENT.label,
+            ),
+            (
+                CustomerIdentityVerification.Method.REMOTE_DOCUMENT,
+                CustomerIdentityVerification.Method.REMOTE_DOCUMENT.label,
+            ),
+            (
+                CustomerIdentityVerification.Method.AUTHORIZED_RECORD,
+                CustomerIdentityVerification.Method.AUTHORIZED_RECORD.label,
+            ),
+        ),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["method"].widget.attrs["class"] = "form-control"
+
+
+class CustomerIdentityRevocationForm(forms.Form):
+    reason = forms.CharField(
+        label="Motivo de revocación",
+        min_length=8,
+        max_length=240,
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 2}),
+    )
 
 
 class CustomerSearchForm(forms.Form):

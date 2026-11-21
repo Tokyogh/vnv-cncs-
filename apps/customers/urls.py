@@ -14,6 +14,8 @@ from apps.customers.views import (
     InternalCustomerCreateView,
     InternalCustomerDetailView,
     InternalCustomerInviteAccountView,
+    InternalCustomerIdentityReviewView,
+    InternalCustomerIdentityRevokeView,
     InternalCustomerLinkAccountView,
     InternalCustomerListView,
     InternalCustomerStatusView,
@@ -32,4 +34,6 @@ urlpatterns = [
     path("<int:pk>/interests/new/", InternalCustomerAddInterestView.as_view(), name="add_interest"),
     path("<int:pk>/account/link/", InternalCustomerLinkAccountView.as_view(), name="link_account"),
     path("<int:pk>/account/invite/", InternalCustomerInviteAccountView.as_view(), name="invite_account"),
+    path("<int:pk>/identity/review/", InternalCustomerIdentityReviewView.as_view(), name="identity_review"),
+    path("<int:pk>/identity/revoke/", InternalCustomerIdentityRevokeView.as_view(), name="identity_revoke"),
 ]

@@ -75,7 +75,13 @@ def portal_customer_for_user(user) -> Customer:
                 Value(0),
             ),
         )
-        .select_related("account", "assigned_branch", "assigned_branch__company")
+        .select_related(
+            "account",
+            "account__contact_verification",
+            "assigned_branch",
+            "assigned_branch__company",
+            "identity_verification",
+        )
         .first()
     )
     if customer is None:

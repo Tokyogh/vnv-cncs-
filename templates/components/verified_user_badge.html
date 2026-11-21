@@ -1,0 +1,8 @@
+{# ES: Insignia accesible derivada exclusivamente de la política central. #}
+{# EN: Accessible badge derived exclusively from the central policy. #}
+{% if verification_status.profile_verified %}
+  <span class="verified-user-badge" role="img" tabindex="0" title="Usuario verificado" aria-label="Usuario verificado" data-tooltip="Usuario verificado">
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.65 11.35 3.3 8l1.4-1.4 1.95 1.94L11.3 3.9l1.4 1.4-6.05 6.05Z"/></svg>
+    <span class="sr-only">Usuario verificado</span>
+  </span>
+{% endif %}

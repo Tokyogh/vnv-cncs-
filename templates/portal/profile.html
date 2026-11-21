@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/portal/profile; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/portal/profile interface; permissions and data are resolved server-side. #}
 {% extends 'portal/base.html' %}
+{% load customer_verification %}
 {% block portal_title %}Perfil{% endblock %}
 {% block portal_heading %}Mi perfil{% endblock %}
 {% block portal_lead %}Actualiza tus canales de contacto. La identidad del expediente solo puede cambiarla personal autorizado.{% endblock %}
@@ -8,14 +9,17 @@
 <section class="panel-card"><div class="panel-header"><div><h2>Verificación de contacto</h2><p>La validez del formato no equivale a posesión confirmada.</p></div><a class="btn btn-secondary" href="{% url 'portal:phone_verification' %}">Verificar teléfono</a></div></section>
 <section class="portal-grid">
   <article class="panel-card">
-    <h2>Identidad verificada</h2>
+    <h2>Identidad y verificación {% customer_verification_badge portal_customer %}</h2>
     <dl class="data-list">
       <div><dt>Nombre</dt><dd>{{ portal_customer.display_name }}</dd></div>
       <div><dt>Identificación</dt><dd>{{ portal_customer.identification_number|default:'No registrada' }}</dd></div>
       <div><dt>Correo de acceso</dt><dd>{{ request.user.email }}</dd></div>
       <div><dt>Estado</dt><dd>{{ portal_customer.get_status_display }}</dd></div>
+      <div><dt>Correo confirmado</dt><dd>{% if verification_status.email_confirmed %}Sí{% else %}Pendiente{% endif %}</dd></div>
+      <div><dt>Teléfono confirmado</dt><dd>{% if verification_status.phone_confirmed %}Sí{% else %}Pendiente{% endif %}</dd></div>
+      <div><dt>Identidad revisada</dt><dd>{% if verification_status.identity_reviewed %}Sí{% else %}Pendiente{% endif %}</dd></div>
     </dl>
-    <p class="muted">Para corregir nombre, identificación o correo de acceso, contacta a la concesionaria.</p>
+    <p class="muted">La validación de formato no demuestra identidad. Para corregir nombre, identificación o correo de acceso, contacta a la concesionaria.</p>
   </article>
   <article class="panel-card">
     <h2>Fotografía</h2>

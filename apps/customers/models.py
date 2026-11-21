@@ -121,6 +121,80 @@ class Customer(TimeStampedModel, SoftDeleteModel):
         return self.whatsapp or self.phone or self.email or "Sin contacto"
 
 
+class CustomerIdentityVerification(TimeStampedModel):
+    """ES: Conserva una revisión humana revocable sin afirmar identidad oficial.
+
+    EN: Stores a revocable human review without claiming official identity proof.
+    """
+
+    class Status(models.TextChoices):
+        REVIEWED = "reviewed", "Identidad revisada"
+        OFFICIALLY_VERIFIED = "officially_verified", "Identidad oficialmente comprobada"
+        REVOKED = "revoked", "Revocada"
+
+    class Method(models.TextChoices):
+        IN_PERSON_DOCUMENT = "in_person_document", "Documento revisado presencialmente"
+        REMOTE_DOCUMENT = "remote_document", "Documento revisado por canal remoto autorizado"
+        AUTHORIZED_RECORD = "authorized_record", "Expediente autorizado existente"
+        OFFICIAL_SOURCE = "official_source", "Fuente oficial autorizada"
+
+    customer = models.OneToOneField(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name="identity_verification",
+    )
+    status = models.CharField(max_length=24, choices=Status.choices, db_index=True)
+    method = models.CharField(max_length=32, choices=Method.choices)
+    reviewed_at = models.DateTimeField()
+    reviewed_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.PROTECT,
+        related_name="reviewed_customer_identities",
+    )
+    evidence_reference = models.CharField(
+        max_length=160,
+        blank=True,
+        help_text="Referencia interna; nunca sustituye la evidencia ni una consulta oficial.",
+    )
+    identification_type_snapshot = models.CharField(max_length=20)
+    identification_number_snapshot = models.CharField(max_length=30)
+    display_name_snapshot = models.CharField(max_length=240)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="revoked_customer_identity_verifications",
+    )
+    revocation_reason = models.CharField(max_length=240, blank=True)
+
+    class Meta:
+        ordering = ["-reviewed_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(status="revoked", revoked_at__isnull=False)
+                    | Q(status__in=("reviewed", "officially_verified"), reviewed_at__isnull=False)
+                ),
+                name="customer_identity_verification_dates_match_status",
+            ),
+        ]
+        verbose_name = "Verificación de identidad de cliente"
+        verbose_name_plural = "Verificaciones de identidad de clientes"
+
+    @property
+    def matches_current_identity(self):
+        return bool(
+            self.identification_type_snapshot == (self.customer.identification_type or "")
+            and self.identification_number_snapshot == (self.customer.identification_number or "")
+            and self.display_name_snapshot == self.customer.display_name
+        )
+
+    def __str__(self):
+        return f"{self.customer.display_name} · {self.get_status_display()}"
+
+
 class CustomerVehicleInterest(TimeStampedModel):
     class InterestStatus(models.TextChoices):
         OPEN = "open", "Abierto"

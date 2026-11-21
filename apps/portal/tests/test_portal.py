@@ -317,7 +317,7 @@ def test_portal_shell_preserves_lite_navigation_and_progressive_vehicle_modal(cl
         "Mis vehículos",
         "Agregar vehículo",
         "Manuales",
-        "Facturas",
+        "Documentos comerciales",
         "Perfil",
         "Notificaciones",
         "Configuración",
