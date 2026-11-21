@@ -6,5 +6,5 @@
       <strong>{{ invoice.number }} · {{ invoice.customer_name }}</strong>
       <span>{{ invoice.get_status_display }} · {{ invoice.branch.name }} · ${{ invoice.total }}</span>
     </a>
-  {% empty %}<p class="muted">{{ empty_text|default:'Sin comprobantes.' }}</p>{% endfor %}
+  {% empty %}<p class="muted">{{ empty_text|default:'Sin documentos comerciales.' }}</p>{% endfor %}
 </div>

@@ -26,6 +26,6 @@ Controles importantes
 • Toda política debe validarse con asesoría jurídica aplicable.
 
 Antes de terminar
-□ Identidad verificada.
+□ Identidad revisada para esta solicitud.
 □ Alcance de datos confirmado.
 □ Respuesta y evidencia registradas.

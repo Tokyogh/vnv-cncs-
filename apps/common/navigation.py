@@ -171,7 +171,7 @@ NAV_GROUPS = (
             ),
             NavDestination(
                 key="sri_documents",
-                title="Comprobantes SRI",
+                title="Expedientes SRI",
                 area="Seguimiento",
                 url_name="sri_integration:documents",
                 allow="can_manage_sri_settings",

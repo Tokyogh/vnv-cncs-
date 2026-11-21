@@ -3,7 +3,7 @@
 {% extends 'portal/base.html' %}
 {% block portal_title %}Notificaciones{% endblock %}
 {% block portal_heading %}Notificaciones{% endblock %}
-{% block portal_lead %}Avisos privados sobre tu expediente, facturas, documentos y servicios.{% endblock %}
+{% block portal_lead %}Avisos privados sobre tu expediente, documentos comerciales, comprobantes SRI autorizados y servicios.{% endblock %}
 {% block portal_content %}
 <form method="get" class="portal-filter-form" role="search" aria-label="Filtrar notificaciones">
   {% for field in filter_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}

@@ -257,7 +257,7 @@ class InternalUserUpdateForm(forms.ModelForm):
             "must_change_password": "Exigir cambio de contraseña",
         }
         help_texts = {
-            "branch": "Puede quedar vacío. Para ventas, facturas e inventario se recomienda asignar roles operativos con sucursal.",
+            "branch": "Puede quedar vacío. Para ventas, documentos comerciales e inventario se recomienda asignar roles operativos con sucursal.",
         }
         widgets = {
             "username": forms.TextInput(attrs={"class": "form-control"}),
@@ -323,7 +323,7 @@ class UserRoleAssignForm(forms.Form):
 
         if role and role.code in BRANCH_REQUIRED_ROLE_CODES and branch is None:
             raise forms.ValidationError(
-                "Este rol es operativo y requiere una sucursal específica para registrar correctamente ventas, facturas, stock o atención."
+                "Este rol es operativo y requiere una sucursal específica para registrar correctamente ventas, documentos comerciales, stock o atención."
             )
         return cleaned
 

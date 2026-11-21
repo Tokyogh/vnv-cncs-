@@ -44,13 +44,13 @@ class SriConfiguration(TimeStampedModel):
 
     class Environment(models.TextChoices):
         TEST = "test", "Pruebas"
-        PRODUCTION = "production", "Producción"
+        PRODUCTION = "production", "Producción (bloqueada)"
 
     class Status(models.TextChoices):
         NOT_CONFIGURED = "not_configured", "No configurado"
         DRAFT = "draft", "Borrador"
         READY_FOR_TESTS = "ready_for_tests", "Listo para pruebas"
-        READY_FOR_PRODUCTION = "ready_for_production", "Listo para producción"
+        READY_FOR_PRODUCTION = "ready_for_production", "Preparado para revisión productiva"
         ERROR = "error", "Con errores"
 
     company = models.OneToOneField("companies.Company", on_delete=models.CASCADE, related_name="sri_configuration")
@@ -110,11 +110,11 @@ class SriElectronicDocument(TimeStampedModel):
     class Status(models.TextChoices):
         DRAFT = "draft", "Borrador"
         XML_GENERATED = "xml_generated", "XML generado (sin validar)"
-        XSD_VALIDATED = "xsd_validated", "Validado con XSD oficial"
+        XSD_VALIDATED = "xsd_validated", "XML validado localmente con XSD configurado"
         SIGN_PENDING = "sign_pending", "Firma pendiente"
-        SIGNED = "signed", "Firmado"
-        RECEIVED = "received", "Recibido por SRI"
-        AUTHORIZATION_PENDING = "authorization_pending", "Autorización pendiente"
+        SIGNED = "signed", "Firmado localmente (sin enviar)"
+        RECEIVED = "received", "Recibido por SRI (no autorizado)"
+        AUTHORIZATION_PENDING = "authorization_pending", "Recibido; autorización pendiente"
         AUTHORIZED = "authorized", "Autorizado por SRI"
         REJECTED = "rejected", "Rechazado por SRI"
         ERROR = "error", "Error"

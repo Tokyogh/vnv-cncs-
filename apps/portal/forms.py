@@ -83,10 +83,10 @@ class PortalDocumentFilterForm(forms.Form):
 
 class PortalInvoiceFilterForm(forms.Form):
     q = forms.CharField(
-        label="Buscar comprobantes",
+        label="Buscar documentos comerciales",
         required=False,
         max_length=100,
-        widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Número de comprobante"}),
+        widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Número de documento comercial"}),
     )
     status = forms.ChoiceField(
         label="Estado",
@@ -177,7 +177,7 @@ class PortalNotificationPreferenceForm(forms.ModelForm):
             "whatsapp_enabled",
         )
         labels = {
-            "invoice_updates": "Facturas y comprobantes",
+            "invoice_updates": "Documentos comerciales y comprobantes SRI autorizados",
             "document_updates": "Documentos publicados",
             "service_updates": "Cambios en servicios",
             "general_alerts": "Alertas generales",

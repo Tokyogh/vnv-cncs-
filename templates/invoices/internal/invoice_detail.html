@@ -16,7 +16,7 @@
     <h2>{{ invoice.customer_name }}</h2>
     <p>{{ invoice.notes|default:'Sin notas visibles.'|linebreaksbr }}</p>
     <div class="vehicle-detail-meta invoices-detail-meta">
-      <span><strong>Estado</strong><em class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</em></span>
+      <span><strong>Estado comercial</strong><em class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</em></span>
       <span><strong>Sucursal</strong>{{ invoice.branch.name }}</span>
       <span><strong>Empresa</strong>{{ invoice.company.commercial_name }}</span>
       <span><strong>Cliente</strong>{{ invoice.customer_document|default:'Sin documento' }}</span>
@@ -54,14 +54,14 @@
 
 <section class="detail-grid two-columns invoices-lines-grid">
   <article class="panel-card table-panel">
-    <div class="panel-header"><div><h2>Líneas facturadas</h2><p>Detalle comercial congelado para el comprobante.</p></div></div>
+    <div class="panel-header"><div><h2>Líneas del documento</h2><p>Detalle comercial congelado para este documento.</p></div></div>
     <div class="responsive-table"><table class="data-table compact-table"><thead><tr><th>Descripción</th><th>Cant.</th><th>Precio</th><th>Desc.</th><th>IVA</th><th>Total</th></tr></thead><tbody>
       {% for line in lines %}<tr><td><strong>{{ line.description }}</strong></td><td>{{ line.quantity }}</td><td>${{ line.unit_price }}</td><td>${{ line.discount_amount }}</td><td>${{ line.line_tax }}</td><td><strong>${{ line.line_total }}</strong></td></tr>
       {% empty %}<tr><td colspan="6">No hay líneas.</td></tr>{% endfor %}
     </tbody></table></div>
   </article>
   <article class="panel-card">
-    <div class="panel-header no-pad"><div><h2>Agregar línea manual</h2><p>Solo permitido mientras el comprobante está en borrador.</p></div></div>
+    <div class="panel-header no-pad"><div><h2>Agregar línea manual</h2><p>Solo permitido mientras el documento comercial está en borrador.</p></div></div>
     {% if request.user.can_issue_invoices and invoice.status == 'draft' %}
       <form method="post" action="{% url 'invoices_internal:line_create' invoice.pk %}" class="stacked-form sales-inline-form">{% csrf_token %}{% for field in line_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="btn btn-primary">Agregar línea</button></form>
     {% else %}<p class="muted">Las líneas se bloquean después de emitir.</p>{% endif %}
@@ -70,7 +70,7 @@
 
 <section class="detail-grid two-columns invoices-payments-grid">
   <article class="panel-card"><h2>Pagos aplicados</h2><div class="timeline-list">{% for payment in payments %}<div class="timeline-item"><strong>${{ payment.amount }}</strong><span class="table-subtext">{{ payment.applied_at|date:'d/m/Y H:i' }}{% if payment.sale_payment %} · {{ payment.sale_payment.get_method_display }}{% endif %}</span><p>{{ payment.notes|default:'Sin notas.' }}</p></div>{% empty %}<p class="muted">Sin pagos aplicados.</p>{% endfor %}</div></article>
-  <article class="panel-card"><h2>Aplicar pago manual</h2>{% if request.user.can_issue_invoices and invoice.status != 'draft' and invoice.can_be_voided %}<form method="post" action="{% url 'invoices_internal:payment_apply' invoice.pk %}" class="stacked-form">{% csrf_token %}{% for field in payment_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="btn btn-primary">Aplicar pago</button></form>{% else %}<p class="muted">Primero emite el comprobante para aplicar pagos.</p>{% endif %}</article>
+  <article class="panel-card"><h2>Aplicar pago manual</h2>{% if request.user.can_issue_invoices and invoice.status != 'draft' and invoice.can_be_voided %}<form method="post" action="{% url 'invoices_internal:payment_apply' invoice.pk %}" class="stacked-form">{% csrf_token %}{% for field in payment_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="btn btn-primary">Aplicar pago</button></form>{% else %}<p class="muted">Primero emite el documento comercial para aplicar pagos.</p>{% endif %}</article>
 </section>
 
 <section class="panel-card"><h2>Historial</h2><div class="timeline-list">{% for item in history %}<div class="timeline-item"><strong>{{ item.previous_status|default:'Inicio' }} → {{ item.get_new_status_display }}</strong><span class="table-subtext">{{ item.created_at|date:'d/m/Y H:i' }}{% if item.changed_by %} · {{ item.changed_by.get_full_name|default:item.changed_by.username }}{% endif %}</span><p>{{ item.note|default:'Sin nota.' }}</p></div>{% empty %}<p class="muted">Sin historial.</p>{% endfor %}</div></section>

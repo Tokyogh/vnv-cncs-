@@ -495,7 +495,7 @@ def reports_home_context(filters, user):
     ctx = executive_context(filters, user)
     ctx["module_cards"] = [
         {"code": "sales", "title": "Ventas por fecha", "description": "Cotizaciones, reservas, ventas, pagos, saldos y comportamiento por día."},
-        {"code": "branches", "title": "Ventas por sucursal", "description": "Comparativo operativo por sede: ventas, facturas, vehículos y stock bajo."},
+        {"code": "branches", "title": "Ventas por sucursal", "description": "Comparativo operativo por sede: ventas, documentos comerciales, vehículos y stock bajo."},
         {"code": "vehicles", "title": "Vehículos por estado", "description": "Disponibles, reservados, vendidos, ocultos y valor aproximado del catálogo."},
         {"code": "inventory", "title": "Inventario bajo", "description": "Stock crítico, movimientos recientes y tipos de movimiento por sucursal."},
         {"code": "stock_movements", "title": "Movimientos de stock", "description": "Trazabilidad exportable de entradas, salidas, ajustes, ventas y transferencias."},

@@ -465,7 +465,7 @@ def portal_recent_activity(customer: Customer, *, limit=8):
     labels = {
         "vehicle": "Vehículo vinculado",
         "document": "Documento publicado",
-        "invoice": "Comprobante emitido",
+        "invoice": "Documento comercial emitido",
         "notification": "Notificación",
         "service": "Servicio actualizado",
     }

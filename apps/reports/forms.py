@@ -71,7 +71,7 @@ class ReportFilterForm(forms.Form):
     q = forms.CharField(
         required=False,
         label="Buscar",
-        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Cliente, factura, VIN, SKU, usuario..."}),
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Cliente, documento comercial, VIN, SKU, usuario..."}),
     )
 
     def __init__(self, *args, user=None, **kwargs):

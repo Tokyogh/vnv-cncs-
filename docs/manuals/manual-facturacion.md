@@ -4,7 +4,7 @@ Este manual orienta a personal de facturación sobre documentos comerciales,
 pagos y expedientes SRI opcionales. No sustituye asesoría tributaria ni autoriza
 emisión productiva.
 
-Proformas, facturas, pagos, numeración, impresión y anulaciones.
+Documentos comerciales, pagos, numeración, impresión y expedientes SRI opcionales.
 
 - Tipo: `manual`
 - Categoría: `facturacion`

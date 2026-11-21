@@ -29,7 +29,7 @@ class ReportExportJob(TimeStampedModel):
         VEHICLES = "vehicles", "Vehículos por estado"
         INVENTORY = "inventory", "Inventario bajo"
         STOCK_MOVEMENTS = "stock_movements", "Movimientos de stock"
-        INVOICES = "invoices", "Facturas emitidas"
+        INVOICES = "invoices", "Documentos comerciales emitidos"
         CUSTOMERS = "customers", "Clientes nuevos"
         ACTIVITY = "activity", "Actividad de usuarios"
         PRODUCTS = "products", "Productos más vendidos"

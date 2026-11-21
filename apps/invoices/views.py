@@ -44,7 +44,7 @@ class InvoiceIssueRequiredMixin(PermissionCodeRequiredMixin):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
         if not (request.user.has_perm_code("invoices.issue") or request.user.has_perm_code("invoices.manage")):
-            raise PermissionDenied("No tienes permiso para emitir comprobantes.")
+            raise PermissionDenied("No tienes permiso para emitir documentos comerciales.")
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -103,7 +103,7 @@ class InvoiceCreateFromSaleView(InvoiceIssueRequiredMixin, TemplateView):
             except ValidationError as exc:
                 form.add_error(None, exc.message if hasattr(exc, "message") else exc)
             else:
-                messages.success(request, "Comprobante creado en borrador. Revisa las líneas antes de emitir.")
+                messages.success(request, "Documento comercial creado en borrador. Revisa las líneas antes de emitir.")
                 return redirect("invoices_internal:detail", pk=invoice.pk)
         return self.render_to_response({"form": form, "ready_sales": ready_sales_for_invoicing_queryset(self.request.user)[:8]})
 
@@ -172,13 +172,13 @@ class InvoiceActionView(View):
         invoice = get_object_or_404(invoice_detail_queryset(request.user), pk=pk)
         if action == "issue":
             if not (request.user.has_perm_code("invoices.issue") or request.user.has_perm_code("invoices.manage")):
-                messages.error(request, "No tienes permiso para emitir comprobantes.")
+                messages.error(request, "No tienes permiso para emitir documentos comerciales.")
                 return redirect("invoices_internal:detail", pk=invoice.pk)
             form = InvoiceActionForm(request.POST)
             if form.is_valid():
                 try:
                     issue_invoice(actor=request.user, invoice=invoice, note=form.cleaned_data.get("note", ""))
-                    messages.success(request, "Comprobante emitido correctamente.")
+                    messages.success(request, "Documento comercial emitido correctamente.")
                 except ValidationError as exc:
                     messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         elif action == "apply_sale_payments":
@@ -192,13 +192,13 @@ class InvoiceActionView(View):
                 messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         elif action == "void":
             if not (request.user.has_perm_code("invoices.void") or request.user.has_perm_code("invoices.manage")):
-                messages.error(request, "No tienes permiso para anular comprobantes.")
+                messages.error(request, "No tienes permiso para anular documentos comerciales.")
                 return redirect("invoices_internal:detail", pk=invoice.pk)
             form = InvoiceActionForm(request.POST, require_reason=True)
             if form.is_valid():
                 try:
                     void_invoice(actor=request.user, invoice=invoice, reason=form.cleaned_data.get("reason", ""))
-                    messages.success(request, "Comprobante anulado correctamente.")
+                    messages.success(request, "Documento comercial anulado correctamente.")
                 except ValidationError as exc:
                     messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
             else:
@@ -223,7 +223,7 @@ class InvoicePdfDownloadView(InvoiceAccessMixin, View):
             document = ensure_invoice_pdf(actor=request.user, invoice=invoice)
         except ValidationError as exc:
             raise Http404(str(exc)) from exc
-        handle = open_private_file_or_404(document.file, context="PDF de factura interna")
+        handle = open_private_file_or_404(document.file, context="PDF de documento comercial")
         register_document_download(actor=request.user, document=document)
         filename = document.original_name or Path(document.file.name).name
         response = FileResponse(handle, as_attachment=True, filename=filename)

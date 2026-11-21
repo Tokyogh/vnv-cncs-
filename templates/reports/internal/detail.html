@@ -55,7 +55,7 @@
 {% elif report_type == 'branches' %}
 <section class="reports-branch-grid">
   {% for row in branch_cards %}
-    <article class="panel-card branch-report-card"><h2>{{ row.branch.name }}</h2><p>{{ row.branch.city }} · {{ row.branch.get_branch_type_display }}</p><div class="report-mini-metrics"><span>Ventas <strong>{{ row.sales_count }}</strong></span><span>Total <strong>${{ row.sales_total }}</strong></span><span>Facturas <strong>{{ row.invoices_count }}</strong></span><span>Stock bajo <strong>{{ row.low_stock }}</strong></span></div></article>
+    <article class="panel-card branch-report-card"><h2>{{ row.branch.name }}</h2><p>{{ row.branch.city }} · {{ row.branch.get_branch_type_display }}</p><div class="report-mini-metrics"><span>Ventas <strong>{{ row.sales_count }}</strong></span><span>Total <strong>${{ row.sales_total }}</strong></span><span>Documentos comerciales <strong>{{ row.invoices_count }}</strong></span><span>Stock bajo <strong>{{ row.low_stock }}</strong></span></div></article>
   {% empty %}<article class="panel-card">No hay sucursales para este filtro.</article>{% endfor %}
 </section>
 {% elif report_type == 'vehicles' %}
@@ -74,7 +74,7 @@
   <article class="panel-card"><h2>Por estado</h2>{% include 'reports/internal/partials/status_rows.html' with rows=status_rows value_label='Total' %}</article>
   <article class="panel-card"><h2>Por tipo</h2>{% include 'reports/internal/partials/type_rows.html' with rows=type_rows %}</article>
 </section>
-<section class="panel-card table-panel"><h2>Comprobantes</h2>{% include 'reports/internal/partials/invoices_table.html' with invoices=object_list %}</section>
+<section class="panel-card table-panel"><h2>Documentos comerciales</h2>{% include 'reports/internal/partials/invoices_table.html' with invoices=object_list %}</section>
 {% elif report_type == 'customers' %}
 <section class="detail-grid two-columns">
   <article class="panel-card"><h2>Por estado</h2>{% include 'reports/internal/partials/count_rows.html' with rows=status_rows label_key='status' %}</article>

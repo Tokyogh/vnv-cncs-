@@ -69,7 +69,7 @@ def create_subject_export(*, actor, request_obj: DataSubjectRequest) -> DataExpo
     if not request_obj.customer_id:
         raise ValueError("La solicitud debe estar relacionada con un cliente antes de exportar.")
     if request_obj.status not in {DataSubjectRequest.Status.VERIFIED, DataSubjectRequest.Status.IN_PROGRESS, DataSubjectRequest.Status.APPROVED}:
-        raise ValueError("La identidad debe estar verificada antes de exportar datos.")
+        raise ValueError("La identidad debe estar revisada para esta solicitud antes de exportar datos.")
     job = DataExportJob.objects.create(request=request_obj, customer=request_obj.customer, generated_by=actor, status=DataExportJob.Status.PROCESSING)
     try:
         customer = request_obj.customer

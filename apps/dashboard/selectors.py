@@ -561,7 +561,7 @@ def _adaptive_metric_widget(key, user):
             _metric("Borradores", values["draft"], tone="warning"),
             _metric("Emitidas", values["issued"], tone="info"),
             _metric("Pagadas", values["paid"], tone="success"),
-            _metric("Facturado este mes", values["month_total"], tone="success"),
+            _metric("Total comercial emitido este mes", values["month_total"], tone="success"),
         ], values
     if key == "customers":
         values = accessible_customer_queryset(user).aggregate(
@@ -612,7 +612,7 @@ def _adaptive_tasks(user, widget_keys, metric_values, permission_codes):
         count = metric_values.get("invoices", {}).get("draft", 0)
         if count:
             tasks.append({
-                "title": "Comprobantes en borrador",
+                "title": "Documentos comerciales en borrador",
                 "count": count,
                 "url": f'{reverse("invoices_internal:list")}?status={InvoiceRecord.Status.DRAFT}',
                 "tone": "info",
@@ -664,7 +664,7 @@ def _adaptive_activity(user, widget_keys, permission_codes):
     if "invoices" in widget_keys:
         for invoice in accessible_invoices_queryset(user).order_by("-updated_at")[:4]:
             activity.append({
-                "kind": "Factura",
+                "kind": "Documento comercial",
                 "title": invoice.number or "Borrador",
                 "detail": invoice.get_status_display(),
                 "at": invoice.updated_at,

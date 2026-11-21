@@ -36,8 +36,8 @@ class InvoiceSequence(TimeStampedModel):
         constraints = [models.UniqueConstraint(fields=["branch", "prefix"], name="unique_invoice_sequence_per_branch_prefix")]
         indexes = [models.Index(fields=["branch", "is_active"])]
         ordering = ["branch__name", "prefix"]
-        verbose_name = "Secuencia de factura"
-        verbose_name_plural = "Secuencias de facturas"
+        verbose_name = "Secuencia de documento comercial"
+        verbose_name_plural = "Secuencias de documentos comerciales"
 
     def __str__(self):
         return f"{self.branch} · {self.prefix}"
@@ -55,16 +55,16 @@ class InvoiceRecord(TimeStampedModel, SoftDeleteModel):
     class InvoiceType(models.TextChoices):
         PROFORMA = "proforma", "Proforma"
         INVOICE = "invoice", "Documento comercial"
-        RECEIPT = "receipt", "Comprobante interno"
+        RECEIPT = "receipt", "Recibo interno"
         CREDIT_NOTE = "credit_note", "Nota de crédito"
 
     class Status(models.TextChoices):
         DRAFT = "draft", "Borrador"
-        ISSUED = "issued", "Emitida"
+        ISSUED = "issued", "Emitido"
         PARTIAL = "partial", "Pago parcial"
-        PAID = "paid", "Pagada"
-        VOID = "void", "Anulada"
-        CANCELLED = "cancelled", "Cancelada"
+        PAID = "paid", "Pagado"
+        VOID = "void", "Anulado"
+        CANCELLED = "cancelled", "Cancelado"
 
     number = models.CharField(max_length=40, unique=True, db_index=True)
     invoice_type = models.CharField(max_length=20, choices=InvoiceType.choices, default=InvoiceType.INVOICE, db_index=True)
@@ -169,8 +169,8 @@ class InvoiceLine(TimeStampedModel):
     class Meta:
         ordering = ["id"]
         indexes = [models.Index(fields=["invoice"]), models.Index(fields=["source_sale_line"])]
-        verbose_name = "Línea de factura"
-        verbose_name_plural = "Líneas de factura"
+        verbose_name = "Línea de documento comercial"
+        verbose_name_plural = "Líneas de documentos comerciales"
 
     def __str__(self):
         return f"{self.invoice.number} · {self.description}"
@@ -230,5 +230,5 @@ class InvoiceStatusHistory(TimeStampedModel):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["invoice", "created_at"]), models.Index(fields=["new_status"])]
-        verbose_name = "Historial de factura"
-        verbose_name_plural = "Historial de facturas"
+        verbose_name = "Historial de documento comercial"
+        verbose_name_plural = "Historial de documentos comerciales"

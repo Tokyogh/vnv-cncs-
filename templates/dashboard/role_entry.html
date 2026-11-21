@@ -13,7 +13,7 @@
   {% if request.user.can_manage_branches %}<a class="dashboard-module-card" href="{% url 'dashboard:branch_home' %}"><strong>Sucursal</strong><span>Vista operativa por concesionaria o bodega.</span></a>{% endif %}
   {% if request.user.can_access_sales %}<a class="dashboard-module-card" href="{% url 'dashboard:seller_home' %}"><strong>Comercial</strong><span>Clientes, cotizaciones, reservas y ventas.</span></a>{% endif %}
   {% if request.user.can_view_inventory %}<a class="dashboard-module-card" href="{% url 'dashboard:inventory_home' %}"><strong>Inventario</strong><span>Stock, movimientos y alertas.</span></a>{% endif %}
-  {% if request.user.can_view_invoices %}<a class="dashboard-module-card" href="{% url 'dashboard:billing_home' %}"><strong>Facturación</strong><span>Comprobantes, pagos y documentos.</span></a>{% endif %}
+  {% if request.user.can_view_invoices %}<a class="dashboard-module-card" href="{% url 'dashboard:billing_home' %}"><strong>Facturación</strong><span>Documentos comerciales, pagos y expedientes SRI separados.</span></a>{% endif %}
   {% if request.user.can_view_notifications %}<a class="dashboard-module-card" href="{% url 'dashboard:support_home' %}"><strong>Atención</strong><span>Clientes, comunicaciones y seguimiento.</span></a>{% endif %}
   {% if request.user.can_view_reports or request.user.can_view_audit %}<a class="dashboard-module-card" href="{% url 'dashboard:auditor_home' %}"><strong>Auditoría</strong><span>Lectura, control y trazabilidad.</span></a>{% endif %}
 </section>

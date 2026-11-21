@@ -6,16 +6,16 @@
 {% block page_title %}Centro de facturación{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Documentos comerciales, pagos aplicados y estado tributario SRI claramente separados.</p>{% endblock %}
 {% block topbar_actions %}
-  {% if request.user.can_issue_invoices %}<a class="btn btn-primary" href="{% url 'invoices_internal:create_from_sale' %}">Crear desde venta</a>{% endif %}
+  {% if request.user.can_issue_invoices %}<a class="btn btn-primary" href="{% url 'invoices_internal:create_from_sale' %}">Crear desde operación</a>{% endif %}
   {% if optional_modules.sri %}<a class="btn btn-secondary" href="{% url 'sri_integration:documents' %}">Expedientes SRI</a>{% endif %}
   <a class="btn btn-light" href="{% url 'dashboard:billing_home' %}">Dashboard facturación</a>
 {% endblock %}
 {% block content %}
 <section class="metric-grid invoices-status-grid">
   <article class="metric-card"><span>Borradores</span><strong>{{ metrics.draft }}</strong></article>
-  <article class="metric-card"><span>Emitidas</span><strong>{{ metrics.issued }}</strong></article>
+  <article class="metric-card"><span>Emitidos</span><strong>{{ metrics.issued }}</strong></article>
   <article class="metric-card"><span>Pago parcial</span><strong>{{ metrics.partial }}</strong></article>
-  <article class="metric-card"><span>Total del mes</span><strong>${{ metrics.month_total }}</strong></article>
+  <article class="metric-card"><span>Total comercial emitido del mes</span><strong>${{ metrics.month_total }}</strong></article>
 </section>
 
 {% url 'invoices_internal:list' as filter_clear_url %}
@@ -23,7 +23,7 @@
 
 {% if ready_sales %}
 <section class="panel-card invoices-ready-card">
-  <div class="panel-header"><div><h2>Operaciones listas para facturar</h2><p>Se muestran ventas/reservas aprobadas sin comprobante activo.</p></div><a class="btn btn-secondary" href="{% url 'invoices_internal:create_from_sale' %}">Crear comprobante</a></div>
+  <div class="panel-header"><div><h2>Operaciones listas para documentar</h2><p>Ventas y reservas aprobadas que todavía no tienen un documento económico activo.</p></div><a class="btn btn-secondary" href="{% url 'invoices_internal:create_from_sale' %}">Crear documento comercial</a></div>
   <div class="timeline-list invoices-ready-list">
     {% for sale in ready_sales %}
       <a class="timeline-item" href="{% url 'invoices_internal:create_from_sale' %}?sale={{ sale.pk }}">
@@ -36,7 +36,7 @@
 {% endif %}
 
 <section class="panel-card table-panel">
-  <div class="panel-header"><div><h2>Comprobantes</h2><p>{{ page_obj.paginator.count }} resultado(s). Usa búsqueda en filtros para evitar listas enormes.</p></div></div>
+  <div class="panel-header"><div><h2>Documentos comerciales</h2><p>{{ page_obj.paginator.count }} resultado(s). El estado tributario se muestra por separado.</p></div></div>
   <div class="responsive-table">
     <table class="data-table mobile-card-table">
       <thead><tr><th>Número</th><th>Cliente</th><th>Sucursal</th><th>Fecha</th><th>Total</th><th>Estado comercial</th><th>Estado tributario</th><th></th></tr></thead>
@@ -58,7 +58,7 @@
             </td>
             <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'invoices_internal:detail' invoice.pk %}">Gestionar</a></td>
           </tr>
-        {% empty %}<tr class="empty-table-row"><td colspan="8">No hay comprobantes con estos filtros.</td></tr>{% endfor %}
+        {% empty %}<tr class="empty-table-row"><td colspan="8">No hay documentos comerciales con estos filtros.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

@@ -94,7 +94,7 @@ def rows_for_report(report_type, filters, user, *, limit=5000, offset=0):
         ]
     elif report_type == "branches":
         ctx = selectors.branches_context(filters, user)
-        headers = ["Sucursal", "Ciudad", "Ventas", "Total ventas", "Facturas", "Total facturas", "Vehículos disponibles", "Stock bajo"]
+        headers = ["Sucursal", "Ciudad", "Ventas", "Total ventas", "Documentos comerciales", "Total documentado", "Vehículos disponibles", "Stock bajo"]
         data = [
             [x["branch"].name, x["branch"].city, x["sales_count"], x["sales_total"], x["invoices_count"], x["invoices_total"], x["available_vehicles"], x["low_stock"]]
             for x in ctx["branch_cards"][row_slice]

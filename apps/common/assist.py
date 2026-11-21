@@ -74,7 +74,7 @@ ASSIST_INTENTS = (
         query=(("overdue", "on"),),
     ),
     AssistIntent(
-        key="issue_invoice", title="Crear comprobante desde venta", url_name="invoices_internal:create_from_sale",
+        key="issue_invoice", title="Crear documento comercial desde operación", url_name="invoices_internal:create_from_sale",
         allow="can_issue_invoices", description="Abre el flujo real de emisión desde una venta autorizada.",
         keywords=("crear factura", "emitir factura", "nuevo comprobante", "facturar venta"),
     ),

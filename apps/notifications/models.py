@@ -80,7 +80,7 @@ class NotificationMessage(TimeStampedModel, SoftDeleteModel):
     class MessageType(models.TextChoices):
         MESSAGE = "message", "Mensaje"
         ALERT = "alert", "Alerta"
-        INVOICE = "invoice", "Factura"
+        INVOICE = "invoice", "Documento comercial"
         DOCUMENT = "document", "Documento"
         MAINTENANCE = "maintenance", "Mantenimiento"
         SYSTEM = "system", "Sistema"

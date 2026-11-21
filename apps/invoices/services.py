@@ -42,7 +42,7 @@ def _delete_generated_pdf(storage, name: str) -> None:
     try:
         storage.delete(name)
     except Exception as exc:  # noqa: BLE001 - cleanup must not mask the original failure
-        logger.warning("No se pudo limpiar un PDF de factura incompleto (%s).", exc.__class__.__name__)
+        logger.warning("No se pudo limpiar un PDF comercial incompleto (%s).", exc.__class__.__name__)
 
 
 def _money(value) -> Decimal:
@@ -51,10 +51,10 @@ def _money(value) -> Decimal:
 
 def _require_invoice_branch_access(*, actor, branch, permission_codes) -> None:
     if actor is None or not getattr(actor, "is_authenticated", False):
-        raise ValidationError("Debes autenticarte para operar facturas.")
+        raise ValidationError("Debes autenticarte para operar documentos comerciales.")
     branch_ids = accessible_branch_ids(actor, permission_codes=permission_codes)
     if branch_ids is not None and (branch is None or branch.pk not in branch_ids):
-        raise ValidationError("No tienes permiso para operar facturas en esta sucursal.")
+        raise ValidationError("No tienes permiso para operar documentos comerciales en esta sucursal.")
 
 
 def _invoice_snapshot(invoice: InvoiceRecord) -> dict:
@@ -176,7 +176,7 @@ def create_invoice_from_sale(
         .get(pk=sale.pk)
     )
     if sale.status not in {SaleRecord.Status.SOLD, SaleRecord.Status.APPROVED, SaleRecord.Status.RESERVED}:
-        raise ValidationError("Solo se puede facturar una operación aprobada, reservada o vendida.")
+        raise ValidationError("Solo se puede documentar una operación aprobada, reservada o vendida.")
     economic_types = {InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT}
     active_statuses = {
         InvoiceRecord.Status.DRAFT,
@@ -245,7 +245,7 @@ def create_invoice_from_sale(
 def add_invoice_line(*, actor, invoice: InvoiceRecord, form) -> InvoiceLine:
     _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_ISSUE_PERMISSIONS)
     if invoice.status != InvoiceRecord.Status.DRAFT:
-        raise ValidationError("Solo se pueden agregar líneas a facturas en borrador.")
+        raise ValidationError("Solo se pueden agregar líneas a documentos comerciales en borrador.")
     line = form.save(commit=False)
     line.invoice = invoice
     line.calculate_totals()
@@ -325,9 +325,9 @@ def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> Priva
         or customer.account_id != getattr(actor, "pk", None)
         or not actor.has_perm_code("portal.access")
     ):
-        raise ValidationError("No tienes permiso para generar este comprobante.")
+        raise ValidationError("No tienes permiso para generar este documento comercial.")
     if locked.status == InvoiceRecord.Status.DRAFT:
-        raise ValidationError("No se puede generar el PDF de un comprobante en borrador.")
+        raise ValidationError("No se puede generar el PDF de un documento comercial en borrador.")
     if locked.linked_document_id:
         return locked.linked_document
 
@@ -336,7 +336,7 @@ def ensure_invoice_pdf(*, actor, invoice: InvoiceRecord, customer=None) -> Priva
     safe_number = re.sub(r"[^A-Za-z0-9_-]+", "-", locked.number).strip("-") or str(locked.pk)
     filename = f"documento-comercial-{safe_number}.pdf"
     document = PrivateDocument(
-        title=f"Comprobante {locked.number}",
+        title=f"Documento comercial {locked.number}",
         document_type=PrivateDocument.DocumentType.INVOICE,
         status=PrivateDocument.Status.ACTIVE,
         branch=locked.branch,
@@ -393,7 +393,7 @@ def apply_payment(*, actor, invoice: InvoiceRecord, amount, sale_payment=None, n
     if not invoice.is_economic_document:
         raise ValidationError("Los pagos solo pueden aplicarse a documentos comerciales económicos.")
     if invoice.status in {InvoiceRecord.Status.DRAFT, InvoiceRecord.Status.VOID, InvoiceRecord.Status.CANCELLED}:
-        raise ValidationError("Solo se pueden aplicar pagos a facturas emitidas, parciales o pagadas.")
+        raise ValidationError("Solo se pueden aplicar pagos a documentos comerciales emitidos, parciales o pagados.")
     amount = _money(amount)
     if amount <= 0:
         raise ValidationError("El monto aplicado debe ser mayor a cero.")
@@ -470,7 +470,7 @@ def apply_confirmed_sale_payments(*, actor, invoice: InvoiceRecord, note=""):
 def void_invoice(*, actor, invoice: InvoiceRecord, reason: str) -> InvoiceRecord:
     _require_invoice_branch_access(actor=actor, branch=invoice.branch, permission_codes=INVOICE_VOID_PERMISSIONS)
     if not invoice.can_be_voided:
-        raise ValidationError("Esta factura ya no puede anularse desde su estado actual.")
+        raise ValidationError("Este documento comercial ya no puede anularse desde su estado actual.")
     if not reason.strip():
         raise ValidationError("Debes indicar el motivo de anulación.")
     before = _invoice_snapshot(invoice)

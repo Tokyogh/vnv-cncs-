@@ -21,7 +21,7 @@ from apps.sales.models import SaleRecord
 
 
 class Command(BaseCommand):
-    help = "Crea un comprobante demo desde una operación comercial para validar facturación v0.12."
+    help = "Crea un documento comercial demo desde una operación para validar el flujo interno."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -32,11 +32,11 @@ class Command(BaseCommand):
             .first()
         )
         if not sale:
-            self.stdout.write(self.style.WARNING("No hay ventas/reservas listas para facturar. Ejecuta primero seed_demo_sales."))
+            self.stdout.write(self.style.WARNING("No hay ventas/reservas listas para documentar. Ejecuta primero seed_demo_sales."))
             return
         existing = InvoiceRecord.objects.filter(sale=sale, is_deleted=False).first()
         if existing:
-            self.stdout.write(self.style.SUCCESS(f"Ya existe comprobante demo: {existing.number}"))
+            self.stdout.write(self.style.SUCCESS(f"Ya existe un documento comercial demo: {existing.number}"))
             return
         invoice = create_invoice_from_sale(
             actor=actor,
@@ -44,8 +44,8 @@ class Command(BaseCommand):
             invoice_type=InvoiceRecord.InvoiceType.INVOICE,
             issue_date=timezone.localdate(),
             due_date=timezone.localdate() + timedelta(days=15),
-            notes="Comprobante demo generado desde una operación comercial.",
-            internal_notes="Demo seguro: no corresponde a facturación tributaria real.",
+            notes="Documento comercial demo generado desde una operación.",
+            internal_notes="Demo seguro: no es un comprobante tributario autorizado.",
         )
         if invoice.total > 0:
             try:
@@ -53,4 +53,4 @@ class Command(BaseCommand):
             except Exception:
                 # Se mantiene como borrador si el entorno demo no permite emisión.
                 pass
-        self.stdout.write(self.style.SUCCESS(f"Comprobante demo creado: {invoice.number}"))
+        self.stdout.write(self.style.SUCCESS(f"Documento comercial demo creado: {invoice.number}"))

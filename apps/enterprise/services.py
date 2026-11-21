@@ -18,7 +18,7 @@ DEFAULT_APPROVAL_POLICIES = {
     ApprovalPolicy.Action.PRICE_CHANGE: {"mode": ApprovalPolicy.Mode.REQUIRE_APPROVAL, "notes": "Cambio de precio de vehículo requiere control."},
     ApprovalPolicy.Action.DISCOUNT: {"mode": ApprovalPolicy.Mode.THRESHOLD, "threshold_percent": 10, "notes": "Descuentos normales pueden ser automáticos; descuentos altos requieren autorización."},
     ApprovalPolicy.Action.SALE_CONFIRMATION: {"mode": ApprovalPolicy.Mode.AUTOMATIC, "notes": "Venta normal no debe frenar la operación."},
-    ApprovalPolicy.Action.INVOICE_VOID: {"mode": ApprovalPolicy.Mode.REQUIRE_APPROVAL, "notes": "Anular comprobantes debe registrar motivo y autorización."},
+    ApprovalPolicy.Action.INVOICE_VOID: {"mode": ApprovalPolicy.Mode.REQUIRE_APPROVAL, "notes": "Anular documentos comerciales debe registrar motivo y autorización."},
     ApprovalPolicy.Action.STOCK_ADJUSTMENT: {"mode": ApprovalPolicy.Mode.THRESHOLD, "threshold_amount": 10, "notes": "Ajustes bajos pueden ser operativos; ajustes fuertes deben revisarse."},
     ApprovalPolicy.Action.PERMANENT_DELETE: {"mode": ApprovalPolicy.Mode.REQUIRE_APPROVAL, "notes": "Eliminar permanentemente siempre debe estar controlado."},
     ApprovalPolicy.Action.CRITICAL_STATUS_CHANGE: {"mode": ApprovalPolicy.Mode.REQUIRE_APPROVAL, "notes": "Cambios críticos se controlan por trazabilidad."},

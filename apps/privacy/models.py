@@ -70,7 +70,7 @@ class DataSubjectRequest(TimeStampedModel):
     class Status(models.TextChoices):
         RECEIVED = "received", "Recibida"
         IDENTITY_PENDING = "identity_pending", "Identidad pendiente"
-        VERIFIED = "verified", "Identidad verificada"
+        VERIFIED = "verified", "Identidad revisada para la solicitud"
         IN_PROGRESS = "in_progress", "En proceso"
         APPROVED = "approved", "Aprobada"
         COMPLETED = "completed", "Completada"

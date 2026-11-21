@@ -43,7 +43,7 @@
           <dd>{{ data_request.customer|default:'Sin relacionar' }}</dd>
         </div>
         <div>
-          <dt>Identidad</dt>
+          <dt>Identidad revisada para esta solicitud</dt>
           <dd>{{ data_request.identity_verified_at|date:'d/m/Y H:i'|default:'Pendiente' }}</dd>
         </div>
         <div>
@@ -128,7 +128,7 @@
       <div class="panel-header">
         <div>
           <h2>Anonimización irreversible</h2>
-          <p>Elimina datos identificativos del perfil y relaciones no legales. Facturas, ventas y documentos sujetos a retención se conservan para revisión.</p>
+          <p>Elimina datos identificativos del perfil y relaciones no legales. Documentos comerciales, comprobantes tributarios, ventas y archivos sujetos a retención se conservan para revisión.</p>
         </div>
       </div>
       <form method="post" action="{% url 'privacy:request_anonymize' data_request.public_id %}" class="stacked-form">

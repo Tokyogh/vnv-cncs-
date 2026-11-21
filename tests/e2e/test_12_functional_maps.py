@@ -408,8 +408,8 @@ class TestFunctionalMaps(VinovaE2EBase):
                 "07b-facturas.png",
                 "/mi-cuenta/facturas/",
                 [
-                    (".portal-filter-form", "Filtros de comprobantes"),
-                    (".portal-invoice-list", "Facturas emitidas del cliente"),
+                    (".portal-filter-form", "Filtros de documentos comerciales"),
+                    (".portal-invoice-list", "Documentos comerciales del cliente"),
                 ],
             ),
             (

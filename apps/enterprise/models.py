@@ -105,7 +105,7 @@ class ApprovalPolicy(TimeStampedModel):
         PRICE_CHANGE = "price_change", "Cambio de precio de vehículo"
         DISCOUNT = "discount", "Descuento comercial"
         SALE_CONFIRMATION = "sale_confirmation", "Confirmación de venta"
-        INVOICE_VOID = "invoice_void", "Anulación de comprobante"
+        INVOICE_VOID = "invoice_void", "Anulación de documento comercial"
         STOCK_ADJUSTMENT = "stock_adjustment", "Ajuste de stock"
         PERMANENT_DELETE = "permanent_delete", "Eliminación permanente"
         CRITICAL_STATUS_CHANGE = "critical_status_change", "Cambio de estado crítico"

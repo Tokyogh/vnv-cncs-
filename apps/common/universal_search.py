@@ -172,10 +172,10 @@ def _invoice_results(user, query: str) -> list[dict]:
         {
             "key": f"entity:invoice:{record.pk}",
             "title": record.number,
-            "description": f"Factura · {record.customer_name} · {record.get_status_display()}",
+            "description": f"Documento comercial · {record.customer_name} · {record.get_status_display()}",
             "url": reverse("invoices_internal:detail", args=[record.pk]),
             "kind": "entity",
-            "area": "Facturas",
+            "area": "Documentos comerciales",
             "keywords": [record.number, record.customer_document],
         }
         for record in records

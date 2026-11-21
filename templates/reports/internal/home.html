@@ -33,7 +33,7 @@
 <section class="metric-grid reports-status-grid">
   <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}&sale_status=sold"><span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total }}</small></a>
   <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}"><span>Pagos confirmados</span><strong>${{ metrics.payments_total }}</strong><small>Saldo pendiente: ${{ metrics.pending_balance }}</small></a>
-  <article class="metric-card"><span>Facturas en rango</span><strong>{{ metrics.invoices_count }}</strong><small>${{ metrics.invoices_total }}</small></article>
+  <article class="metric-card"><span>Documentos comerciales en rango</span><strong>{{ metrics.invoices_count }}</strong><small>${{ metrics.invoices_total }}</small></article>
   <a class="metric-card" href="{% url 'reports_internal:detail' 'vehicles' %}?{{ request.GET.urlencode }}"><span>Vehículos disponibles</span><strong>{{ metrics.available_vehicles }}</strong><small>Reservados: {{ metrics.reserved_vehicles }}</small></a>
   <a class="metric-card" href="{% url 'reports_internal:detail' 'inventory' %}?{{ request.GET.urlencode }}"><span>Stock bajo</span><strong>{{ metrics.low_stock }}</strong><small>Requiere revisión</small></a>
 </section>
@@ -76,14 +76,14 @@
     </div>
   </article>
   <article class="panel-card">
-    <div class="panel-header"><div><h2>Comprobantes recientes</h2><p>Últimos movimientos de facturación.</p></div></div>
+    <div class="panel-header"><div><h2>Documentos comerciales recientes</h2><p>Últimas emisiones comerciales; su estado tributario se consulta por separado.</p></div></div>
     <div class="timeline-list">
       {% for invoice in recent_invoices %}
         <a class="timeline-item" href="{% url 'invoices_internal:detail' invoice.pk %}">
           <strong>{{ invoice.number }} · {{ invoice.customer_name }}</strong>
           <span class="table-subtext">{{ invoice.get_status_display }} · {{ invoice.branch.name }} · ${{ invoice.total }}</span>
         </a>
-      {% empty %}<p class="empty-inline">No hay comprobantes recientes.</p>{% endfor %}
+      {% empty %}<p class="empty-inline">No hay documentos comerciales recientes.</p>{% endfor %}
     </div>
   </article>
 </section>

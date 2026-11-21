@@ -88,7 +88,7 @@ DASHBOARD_PROFILES = {
         code="billing",
         name="Facturación y documentos",
         url_name="dashboard:billing_home",
-        description="Ventas listas para facturar, pagos, comprobantes y documentación privada.",
+        description="Ventas listas para documentar, pagos, documentos comerciales y expedientes SRI separados.",
     ),
     "support": DashboardProfile(
         code="support",
@@ -184,7 +184,7 @@ DASHBOARD_WIDGETS = (
     DashboardWidget(
         "invoices",
         "Facturación",
-        "Comprobantes y valores del periodo dentro de tu alcance.",
+        "Documentos comerciales y valores del periodo dentro de tu alcance.",
         ("invoices.view", "invoices.issue", "invoices.manage"),
     ),
     DashboardWidget(
@@ -258,7 +258,7 @@ DASHBOARD_ACTIONS = (
         "inventory_internal:movement_create", ("inventory.manage_stock",),
     ),
     DashboardAction(
-        "new_invoice", "Crear comprobante", "Facturar una operación autorizada.",
+        "new_invoice", "Crear documento comercial", "Documentar una operación autorizada sin iniciar SRI.",
         "invoices_internal:create_from_sale", ("invoices.issue", "invoices.manage"),
     ),
     DashboardAction(
