@@ -1,5 +1,9 @@
 # Manual del administrador de sucursal
 
+> **Propósito y alcance.** Orienta supervisión dentro de sucursales autorizadas;
+> está dirigido a los roles indicados. No amplía scope ni permisos del backend.
+> **Estado:** vigente.
+
 Supervisión de operación, equipos y datos dentro de una sucursal.
 
 - Tipo: `manual`

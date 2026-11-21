@@ -1,5 +1,9 @@
 # Manual de importaciones masivas
 
+> **Propósito y alcance.** Orienta cargas autorizadas para roles con el permiso
+> indicado. Cubre plantillas actuales y confirmación trazable; no autoriza
+> importaciones históricas LITE. **Estado:** vigente.
+
 Plantillas, previsualización, validación, confirmación e historial de cargas.
 
 - Tipo: `manual`

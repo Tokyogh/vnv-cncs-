@@ -1,5 +1,9 @@
 # Manual de CRM y leads
 
+> **Propósito y alcance.** Orienta gestión de oportunidades para roles con el
+> permiso indicado y dentro de su sucursal. Resume la interfaz; servicios y
+> validaciones de backend prevalecen. **Estado:** vigente.
+
 Pipeline, asignación, actividades, test drives y conversión de oportunidades.
 
 - Tipo: `manual`

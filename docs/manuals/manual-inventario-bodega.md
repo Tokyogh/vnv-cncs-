@@ -1,5 +1,9 @@
 # Manual de inventario y bodega
 
+> **Propósito y alcance.** Orienta stock y movimientos para roles con el permiso
+> indicado y dentro de su sucursal. No permite editar existencias fuera de los
+> servicios trazables. **Estado:** vigente.
+
 Artículos, stock, movimientos, transferencias y alertas de mínimos.
 
 - Tipo: `manual`

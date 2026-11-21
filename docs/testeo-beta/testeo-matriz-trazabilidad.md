@@ -13,7 +13,7 @@ La matriz enlaza capacidades reales, permisos, casos manuales y evidencia automa
 | clientes y cuenta | `customers.*`, `portal.access` | `CP-001..CP-010` | customer scope y client access |
 | inventario, stock y repuestos públicos | `inventory.*`; sucursal; flag público | `INV-001..INV-012` | inventory services/scope/concurrency/public catalog |
 | CRM, leads y venta | `leads.*`, `sales.*` | `CV-001..CV-012` | leads/sales lifecycle y D7 |
-| comprobantes y pagos | `invoices.*`; venta/sucursal | `FD-001..FD-007` | invoices y portal invoice tests |
+| documentos comerciales y pagos | `invoices.*`; venta/sucursal | `FD-001..FD-008` | invoices y portal invoice tests |
 | documentos privados | `documents.*`; relación con el titular | `FD-008..FD-012` | document scope/download/security |
 | postventa opcional | `post_sales.*`; módulo ON/OFF | `PN-001..PN-005` | post_sales y module-flag tests |
 | mensajes y campañas | `notifications.*`, `campaigns.*`, consentimiento | `PN-006..PN-013` | notification/campaign tests |

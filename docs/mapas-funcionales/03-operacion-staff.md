@@ -4,7 +4,7 @@
 
 Evidencia: [10-dashboard-staff.png](capturas/10-dashboard-staff.png)
 
-`dashboard_manifest_for_user` obtiene roles y permisos activos, resuelve un perfil con `dashboard_profile_for_user` y filtra widgets y acciones contra permisos reales y módulos ON/OFF antes de aplicar el orden preferido. Ser `is_staff` no sustituye un `PermissionCode`. El panel administrativo agrega indicadores desde los modelos de compañías, sedes, usuarios, vehículos, clientes, ventas, documentos, notificaciones, facturas, leads y analítica; las acciones solo enlazan operaciones que el manifiesto autorizó.
+`dashboard_manifest_for_user` obtiene roles y permisos activos, resuelve un perfil con `dashboard_profile_for_user` y filtra widgets y acciones contra permisos reales y módulos ON/OFF antes de aplicar el orden preferido. Ser `is_staff` no sustituye un `PermissionCode`. El panel administrativo agrega indicadores desde los modelos de compañías, sedes, usuarios, vehículos, clientes, ventas, documentos, notificaciones, documentos comerciales, leads y analítica; las acciones solo enlazan operaciones que el manifiesto autorizó.
 
 Sin datos, los indicadores son cero y las listas recientes quedan vacías. Sin una capacidad requerida, el widget o acción no se incorpora. Las vistas destino vuelven a exigir su permiso, por lo que ocultar un enlace no es la defensa principal.
 

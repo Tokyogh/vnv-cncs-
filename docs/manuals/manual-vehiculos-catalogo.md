@@ -1,5 +1,9 @@
 # Guía de vehículos y catálogo
 
+> **Propósito y alcance.** Orienta publicación y multimedia para roles con el
+> permiso indicado. Los originales permanecen privados y solo los derivados de
+> recursos publicables pueden exponerse. **Estado:** vigente.
+
 Creación, edición, publicación y control del estado comercial de vehículos.
 
 - Tipo: `context`

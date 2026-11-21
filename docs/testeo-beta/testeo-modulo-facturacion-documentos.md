@@ -2,7 +2,8 @@
 
 ## Objetivo
 
-Validar comprobantes internos, pagos, anulaciones, PDF y archivos privados.
+Validar documentos comerciales, pagos, anulaciones, PDF y archivos privados,
+sin confundirlos con comprobantes tributarios autorizados.
 
 ## Roles y permisos
 
@@ -18,14 +19,14 @@ Validar comprobantes internos, pagos, anulaciones, PDF y archivos privados.
 
 | ID | Módulo | Precondiciones | Pasos numerados | Resultado esperado observable | Resultado obtenido | Estado | Evidencia | Observaciones |
 |---|---|---|---|---|---|---|---|---|
-| FD-001 | Crear desde venta | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Generar comprobante desde una venta elegible. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Cliente, sede, líneas y totales se copian una vez sin duplicar. |  | pendiente |  |  |
+| FD-001 | Crear desde venta | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Generar el documento comercial desde una venta elegible. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Cliente, sede, líneas y totales se copian una vez sin duplicar; no se inicia SRI automáticamente. |  | pendiente |  |  |
 | FD-002 | Emitir | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Emitir borrador con numeración válida. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Estado/número/fecha persisten y una reemisión inválida se bloquea. |  | pendiente |  |  |
 | FD-003 | Registrar pago | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Añadir pago menor/igual al saldo y recargar. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Pagado/saldo se recalculan en servidor con precisión decimal. |  | pendiente |  |  |
 | FD-004 | Anular pago | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Anular pago sintético con motivo. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Saldo revierte y el registro conserva historial. |  | pendiente |  |  |
-| FD-005 | Anular factura | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Anular comprobante elegible con permiso y motivo. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Estado anulado persiste; no se borra ni aparece como vigente. |  | pendiente |  |  |
+| FD-005 | Anular documento comercial | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Anular un documento elegible con permiso y motivo. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Estado anulado persiste; no se borra ni aparece como vigente. |  | pendiente |  |  |
 | FD-006 | PDF | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Generar/descargar PDF y comparar número, cliente, líneas y total. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | PDF válido coincide con datos y no incluye secretos internos. |  | pendiente |  |  |
-| FD-007 | Portal de factura | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Abrir la factura con su cliente propietario. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Se visualiza/descarga sólo información del expediente propio. |  | pendiente |  |  |
-| FD-008 | Factura de otro cliente | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Cambiar ID por factura de otro cliente/sucursal. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Respuesta controlada sin contenido, PDF ni auditoría falsa de éxito. |  | pendiente |  |  |
+| FD-007 | Portal de documento comercial | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Abrir el documento con su cliente propietario. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Se visualiza/descarga sólo información del expediente propio; XML/RIDE aparecen únicamente si el SRI está autorizado. |  | pendiente |  |  |
+| FD-008 | Documento de otro cliente | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Cambiar ID por un documento comercial de otro cliente/sucursal. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Respuesta controlada sin contenido, PDF ni auditoría falsa de éxito. |  | pendiente |  |  |
 | FD-009 | Crear documento privado | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Cargar archivo permitido asociado a cliente/vehículo/venta. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Metadatos, hash, relación con el titular y almacenamiento privado quedan correctos. |  | pendiente |  |  |
 | FD-010 | Descarga auditada | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Descargar con permiso y revisar evento. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Sólo autorizado recibe archivo y la descarga exitosa queda auditada. |  | pendiente |  |  |
 | FD-011 | Archivo inválido | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Subir extensión/MIME/contenido prohibido, nombre traversal o tamaño fuera de límite. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Validación server-side rechaza y no deja blob ni registro parcial. |  | pendiente |  |  |
@@ -51,7 +52,9 @@ Validar comprobantes internos, pagos, anulaciones, PDF y archivos privados.
 
 ## Integraciones, bloqueos y conformidad
 
-La factura interna no equivale a SRI; no probar firma/envío fiscal.
+El documento comercial interno no equivale a autorización SRI. Las pruebas de
+firma/transporte solo se ejecutan en el entorno QA expresamente autorizado; no
+se contacta producción.
 
 - Incidencias:
 - Bloqueos externos:

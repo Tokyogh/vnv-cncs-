@@ -1,5 +1,9 @@
 # Guía de reportes y analítica
 
+> **Propósito y alcance.** Orienta lectura y exportación para roles con el
+> permiso indicado. Cubre BI interno; no describe GA4 público ni autoriza
+> compartir datos personales. **Estado:** vigente.
+
 Filtros, exportaciones y lectura responsable de indicadores.
 
 - Tipo: `context`

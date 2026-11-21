@@ -1,5 +1,10 @@
 # Manuales operativos de Vinova Pro 2.0.0
 
+> **Propósito.** Guía exclusiva de la colección de manuales para usuarios y
+> capacitación. El mapa general del repositorio está en
+> [`../../INDICE.md`](../../INDICE.md). **Alcance:** contenido sembrable del
+> centro de ayuda. **Estado:** vigente.
+
 Estos documentos corresponden al contenido funcional cargado por `seed_help_center`.
 Dentro de Vinova Pro, el acceso se filtra por permisos y roles.
 

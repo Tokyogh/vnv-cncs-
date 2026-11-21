@@ -1,5 +1,9 @@
 # Guía de documentos y notificaciones
 
+> **Propósito y alcance.** Orienta el flujo operativo descrito abajo; está
+> dirigida a los roles con el permiso indicado. Resume uso seguro de la
+> interfaz, mientras las reglas de backend prevalecen. **Estado:** vigente.
+
 Manejo seguro de archivos privados y comunicación interna.
 
 - Tipo: `guide`

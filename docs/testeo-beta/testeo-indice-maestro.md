@@ -1,5 +1,9 @@
 # Testeo beta — índice maestro
 
+> **Propósito.** Organiza casos manuales por rol y módulo para responsables de
+> beta y QA. Su alcance es local/QA/staging autorizado; todos los resultados
+> permanecen pendientes hasta ejecución humana con evidencia. **Estado:** vigente.
+
 Estas guías describen pruebas manuales sobre funciones reales de VINOVA PRO. No contienen resultados de personas, credenciales ni datos empresariales. Cada ejecución debe hacerse sobre una copia de la plantilla y custodiarse fuera del repositorio si incluye nombres, firmas o evidencia sensible.
 
 ## Reglas de ejecución
@@ -59,7 +63,7 @@ Estas guías describen pruebas manuales sobre funciones reales de VINOVA PRO. No
 | inventario vehicular, publicación, multimedia y códigos | [Vehículos](testeo-modulo-vehiculos.md) |
 | artículos, stock, movimientos, transferencias y catálogo público de repuestos | [Inventario](testeo-modulo-inventario.md) |
 | leads, pipeline, cotización, reserva y venta | [CRM y ventas](testeo-modulo-crm-ventas.md) |
-| comprobantes, pagos, anulaciones, PDF y archivos privados | [Facturación y documentos](testeo-modulo-facturacion-documentos.md) |
+| documentos comerciales, pagos, anulaciones, PDF y expedientes SRI separados | [Facturación y documentos](testeo-modulo-facturacion-documentos.md) |
 | órdenes, historial, mensajes, preferencias y campañas | [Postventa y notificaciones](testeo-modulo-postventa-notificaciones.md) |
 | reportes, exportaciones, BI, analítica e importaciones | [Reportes, analítica e imports](testeo-modulo-reportes-analitica-imports.md) |
 | cookies, consentimiento, solicitudes, export, anonimización y eventos | [Privacidad y auditoría](testeo-modulo-privacidad-auditoria.md) |

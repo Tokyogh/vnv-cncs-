@@ -1,5 +1,9 @@
 # Manual de seguridad
 
+> **Propósito y alcance.** Orienta controles y respuesta inicial para personal
+> autorizado. No sustituye el plan de incidentes ni una evaluación independiente.
+> **Estado:** vigente.
+
 2FA, contraseñas, sesiones, alertas y respuesta inicial ante incidentes.
 
 - Tipo: `manual`

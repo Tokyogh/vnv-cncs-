@@ -1,5 +1,9 @@
 # Manual de backups y recuperación
 
+> **Propósito y alcance.** Orienta continuidad desde la interfaz para personal
+> autorizado. No permite sobrescribir el único respaldo ni sustituye una prueba
+> de restore aislada. **Estado:** vigente.
+
 Creación, verificación, descarga protegida y preparación de restauraciones.
 
 - Tipo: `manual`

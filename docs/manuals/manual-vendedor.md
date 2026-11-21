@@ -1,5 +1,9 @@
 # Manual del vendedor
 
+> **Propósito y alcance.** Orienta atención, reserva y venta para los roles
+> indicados dentro de su alcance. Reserva, venta y pago son pasos distintos y
+> las validaciones de backend prevalecen. **Estado:** vigente.
+
 Atención de clientes, leads, cotizaciones, reservas y seguimiento comercial.
 
 - Tipo: `manual`

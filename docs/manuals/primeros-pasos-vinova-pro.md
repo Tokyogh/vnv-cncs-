@@ -1,5 +1,9 @@
 # Primeros pasos en Vinova Pro
 
+> **Propósito y alcance.** Introduce navegación y reglas básicas a usuarios
+> internos con acceso al panel. No amplía permisos ni sustituye los manuales por
+> rol. **Estado:** vigente.
+
 Recorrido inicial por el área interna, la navegación y las reglas básicas de operación.
 
 - Tipo: `guide`

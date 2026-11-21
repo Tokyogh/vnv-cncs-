@@ -3,6 +3,9 @@
 Esta guía es para revisión humana; no registra resultados automáticamente ni
 constituye certificación.
 
+RBAC significa control de acceso basado en roles; la interfaz debe reflejarlo,
+pero la autorización efectiva se valida siempre en backend.
+
 ## Preparación
 
 Use únicamente cuentas y datos de prueba. Repita cada caso en 320, 360, 375,

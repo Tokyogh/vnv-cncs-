@@ -1,6 +1,11 @@
 # Mapas funcionales de VINOVA PRO
 
-Fecha de actualización: 2026-11-04
+> **Propósito.** Relaciona rutas, componentes, permisos, estados y capturas para
+> QA y revisión funcional. Las imágenes son evidencia sintética generada en el
+> corte indicado; las aclaraciones terminológicas se actualizaron en RCT-08 sin
+> afirmar una nueva captura. **Estado:** colección vigente.
+
+Fecha de capturas: 2026-11-04. Revisión documental: 2026-11-21.
 
 Escenarios automatizados: `tests/e2e/test_12_functional_maps.py` y
 `tests/e2e/test_13_f19_scheduling_approvals.py` y
@@ -25,7 +30,7 @@ La evidencia no contiene credenciales, tokens, claves de proveedores ni datos pe
 | [05 — Vinculación por código](capturas/05-vinculacion-codigo.png) | `/mi-cuenta/vehiculos/agregar/` | Canje VNV privado sin solicitar kilometraje al cliente. |
 | [06 — Historial de servicios](capturas/06-historial-servicios.png) | `/mi-cuenta/servicios/?view=history` | Órdenes no borrador asociadas a vehículos propios. |
 | [07 — Documentos](capturas/07-documentos.png) | `/mi-cuenta/documentos/` | Documentos privados activos autorizados. |
-| [07b — Facturas](capturas/07b-facturas.png) | `/mi-cuenta/facturas/` | Comprobantes no borrador del expediente. |
+| [07b — Documentos comerciales](capturas/07b-facturas.png) | `/mi-cuenta/facturas/` | Documentos comerciales no borrador del expediente; SRI autorizado se presenta aparte. |
 | [08 — Notificaciones](capturas/08-notificaciones.png) | `/mi-cuenta/notificaciones/` | Mensajes enviados al cliente o a su cuenta. |
 | [09 — Instituciones y mapa](capturas/09-instituciones-mapa.png) | `/instituciones/` | Sedes públicas, filtros, mapa y panel de detalle. |
 | [10 — Dashboard Staff](capturas/10-dashboard-staff.png) | `/dashboard/admin/` | Perfil operativo, indicadores y acciones resueltas por RBAC. |
@@ -39,7 +44,7 @@ La evidencia no contiene credenciales, tokens, claves de proveedores ni datos pe
 
 ## Lectura técnica
 
-- [Portal cliente](01-portal-cliente.md): ownership, cálculos, documentos, facturas y notificaciones.
+- [Portal cliente](01-portal-cliente.md): ownership, cálculos, documentos comerciales y notificaciones.
 - [Instituciones públicas](02-instituciones-publicas.md): publicación, coordenadas, filtros y proveedor cartográfico.
 - [Operación Staff](03-operacion-staff.md): dashboard, inventario, ventas y administración vehicular.
 - [Ayuda y método de evidencia](04-ayuda-y-metodo.md): visibilidad, versionado, permisos y reproducción.

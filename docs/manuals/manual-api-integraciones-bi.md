@@ -1,5 +1,9 @@
 # Manual de API, webhooks y BI
 
+> **Propósito y alcance.** Orienta integraciones técnicas autorizadas; está
+> dirigido a administradores e integradores con el permiso indicado. No confirma
+> proveedor, TLS ni credenciales productivas. **Estado:** vigente.
+
 Clientes API, alcances, tokens, idempotencia, webhooks y datasets estables.
 
 - Tipo: `manual`

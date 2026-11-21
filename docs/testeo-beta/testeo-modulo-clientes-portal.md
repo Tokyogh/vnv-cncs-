@@ -10,7 +10,7 @@ Personal con `customers.view/manage`; cuenta `cliente` con `portal.access`.
 
 ## Requisitos previos
 
-- Dos clientes, dos cuentas cliente, dos sucursales y datos sintéticos de vehículo/factura/documento.
+- Dos clientes, dos cuentas cliente, dos sucursales y datos sintéticos de vehículo/documento comercial/archivo privado.
 - Entorno y commit registrados en la plantilla individual.
 - Datos sintéticos identificables y evidencia sin secretos.
 
@@ -26,7 +26,7 @@ Personal con `customers.view/manage`; cuenta `cliente` con `portal.access`.
 | CP-006 | Cliente heredado vinculado | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Iniciar sesión con una cuenta antigua que ya tiene relación válida. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Accede al dashboard sin crear Customer ni duplicar relación. |  | pendiente |  |  |
 | CP-007 | Sin expediente o inactivo | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Entrar con `portal.access` sin Customer y luego con expediente inactivo/eliminado lógicamente. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Se muestra página segura de vinculación/activación, nunca 404 técnico ni traceback. |  | pendiente |  |  |
 | CP-008 | Perfil y preferencias | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Editar contacto/preferencias permitidas desde el portal y recargar. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Sólo campos propios autorizados cambian; datos empresariales permanecen intactos. |  | pendiente |  |  |
-| CP-009 | Datos de otro cliente | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Cambiar IDs/URLs para vehículo, factura, documento y notificación del segundo cliente. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Todos los intentos de abrir datos ajenos se deniegan sin revelar metadatos. |  | pendiente |  |  |
+| CP-009 | Datos de otro cliente | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Cambiar IDs/URLs para vehículo, documento comercial, archivo y notificación del segundo cliente. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Todos los intentos de abrir datos ajenos se deniegan sin revelar metadatos. |  | pendiente |  |  |
 | CP-010 | Cliente contra staff | Requisitos previos del módulo y permiso aplicable. | 1. Registrar estado inicial. 2. Abrir `/dashboard/`; con staff sin `portal.access`, abrir `/mi-cuenta/`. 3. Recargar y contrastar persistencia/auditoría. 4. Guardar evidencia redactada. | Cliente no entra al backoffice y staff no recibe privilegio de cliente implícito. |  | pendiente |  |  |
 
 ## Checklist

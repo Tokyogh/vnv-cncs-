@@ -1,5 +1,9 @@
 # Manual de facturación
 
+> **Propósito y alcance.** Orienta documentos comerciales, pagos y expediente
+> SRI opcional para personal autorizado. No sustituye asesoría tributaria ni
+> convierte un PDF comercial en comprobante autorizado. **Estado:** vigente.
+
 Este manual orienta a personal de facturación sobre documentos comerciales,
 pagos y expedientes SRI opcionales. No sustituye asesoría tributaria ni autoriza
 emisión productiva.

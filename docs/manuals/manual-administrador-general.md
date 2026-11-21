@@ -1,5 +1,9 @@
 # Manual del administrador general
 
+> **Propósito y alcance.** Orienta el flujo operativo descrito abajo; está
+> dirigido a administración global con el permiso indicado. Resume uso seguro
+> de la interfaz, no decisiones jurídicas o productivas. **Estado:** vigente.
+
 Empresa, sucursales, usuarios, roles, configuración y supervisión del sistema.
 
 - Tipo: `manual`

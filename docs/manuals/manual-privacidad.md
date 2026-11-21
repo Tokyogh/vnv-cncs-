@@ -1,5 +1,9 @@
 # Manual de protección de datos
 
+> **Propósito y alcance.** Orienta solicitudes y retención para personal con el
+> permiso indicado. La revisión de identidad aplica a cada solicitud y no
+> equivale a comprobación oficial. Requiere criterio jurídico. **Estado:** vigente.
+
 Consentimientos, solicitudes de titulares, exportación, retención y anonimización.
 
 - Tipo: `manual`

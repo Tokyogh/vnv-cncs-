@@ -1,5 +1,9 @@
 # Manual del auditor
 
+> **Propósito y alcance.** Orienta consulta y exportación trazable para los roles
+> de auditoría indicados. Es una guía de solo lectura y no sustituye un sink
+> externo inmutable. **Estado:** vigente.
+
 Consulta de eventos, integridad, alertas y exportaciones de solo lectura.
 
 - Tipo: `manual`
