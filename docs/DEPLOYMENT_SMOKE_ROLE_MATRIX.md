@@ -1,5 +1,9 @@
 # Matriz automática de roles
 
+> **Propósito.** Explica el smoke de acceso para los roles canónicos y una
+> cuenta inactiva. Está dirigido a QA/Seguridad y cubre rutas controladas, no una
+> certificación completa de RBAC. **Estado:** vigente.
+
 La matriz crea cuentas temporales para los 13 roles de sistema y un usuario inactivo. Evalúa el dashboard asignado y rutas de lectura/gestión mediante acceso directo, no solo por visibilidad de botones.
 
 ## Local automático

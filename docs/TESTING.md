@@ -1,5 +1,9 @@
 # Testing y calidad
 
+> **Propósito.** Describe capas, perfiles, entornos y límites de QA para
+> desarrollo y release. Los resultados históricos pertenecen a su commit; una
+> prueba focal no reemplaza una corrida integral fallida. **Estado:** vigente.
+
 | Capa | Herramienta | Demuestra |
 |---|---|---|
 | checks | Django y migration drift | configuración/esquema coherentes |

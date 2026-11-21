@@ -1,5 +1,9 @@
 # Base de datos e integridad
 
+> **Propósito.** Resume motor, modelos, migraciones, transacciones e integridad
+> para desarrollo, DBA y QA. Describe el esquema del HEAD; las cifras históricas
+> pertenecen a sus informes fechados. **Estado:** vigente.
+
 ## Motores
 
 PostgreSQL 16 es el motor objetivo de operación y concurrencia. SQLite se usa
@@ -7,7 +11,8 @@ solo para pruebas locales rápidas; no demuestra locks ni carreras equivalentes.
 
 ## Modelo
 
-La auditoría inventarió 85 modelos propios y 57 migraciones numeradas. La
+El runtime al 21-nov-2026 carga 104 modelos propios (109 al incluir modelos del
+framework) y el repositorio contiene 85 migraciones numeradas. La
 instalación es monocompañía; `Branch` expresa alcance operativo, no tenant.
 
 ```text

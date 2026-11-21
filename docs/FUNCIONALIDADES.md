@@ -1,17 +1,21 @@
 # Funcionalidades reales
 
-Estado al 2026-10-16. “Implementado” indica código y pruebas locales; no implica
+> **Propósito.** Inventario funcional para producto, desarrollo, QA y soporte.
+> Distingue implementación local, módulos opcionales y dependencias externas;
+> no promete disponibilidad productiva. **Estado:** vigente.
+
+Estado al 2026-11-21. “Implementado” indica código y pruebas locales; no implica
 validación de proveedores o staging.
 
 | Dominio | Capacidades | Estado |
 |---|---|---|
 | cuentas | login email/usuario, logout POST, perfil/avatar, reset, invitación/registro cliente, usuarios y roles | implementado y probado |
 | seguridad | política, historial de contraseña, sesiones, 2FA/TOTP, códigos de respaldo, acceso Staff adaptativo y reset administrativo | implementado; 2FA y política Staff no se fuerzan por defecto |
-| empresa | perfil, branding, contacto, legales, sitio público y políticas de aprobación | implementado |
+| empresa | perfil, branding, contacto, legales, sitio público, GA4 público opcional, Open Graph y políticas de aprobación | implementado; GA4 OFF por defecto y sujeto a consentimiento |
 | sucursales | CRUD, contacto, horarios, servicios, publicación, coordenadas, foto, website, directorio y mapa | implementado; multimedia real depende del storage configurado |
-| clientes | expediente, notas/intereses, identificación, scope y asociación segura a cuenta | implementado |
-| portal | dashboard, perfil, preferencias, garaje, documentos, facturas, notificaciones y postventa opcional | implementado y ownership probado |
-| vehículos | marcas/modelos, CRUD, publicación, multimedia, specs, recursos, catálogo, favoritos y códigos | implementado |
+| clientes | expediente, notas/intereses, identificación, scope, asociación segura a cuenta y perfil verificado revocable | implementado; la insignia no autoriza ni equivale a comprobación oficial |
+| portal | dashboard, perfil, preferencias, garaje, documentos comerciales, comprobantes SRI autorizados, notificaciones y postventa opcional | implementado y ownership probado |
+| vehículos | marcas/modelos, CRUD, publicación, original privado, variantes WebP/AVIF, specs, recursos, catálogo, favoritos y códigos | implementado; derivados públicos acotados |
 | inventario | categorías/items, stock por sede, mínimos/ubicación, entradas/salidas/ajustes/transferencias y catálogo público acotado | implementado; catálogo público bajo feature flag |
 | CRM/leads | captura pública limitada, pipeline, asignación, actividades, test drive, conversión y export | implementado |
 | ventas | cotización, reserva, venta, líneas, pagos, anulaciones, estados y aprobaciones | implementado |

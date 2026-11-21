@@ -1,5 +1,10 @@
 # Escaneo de seguridad con Trivy
 
+> **Propósito.** Define actualización, escaneo y lectura de resultados Trivy
+> para Seguridad y release. No permite ocultar vulnerabilidades sin parche ni
+> reutilizar una base obsoleta como evidencia vigente. **Estado:** procedimiento
+> vigente; la actualización RCT-09 está pendiente.
+
 ## Objetivo
 
 Trivy es un gate previo a staging y a la entrega. No forma parte del runtime de Vinova Pro ni modifica automáticamente dependencias o imágenes.

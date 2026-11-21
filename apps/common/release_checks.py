@@ -79,7 +79,7 @@ REQUIRED_RELEASE_FILES = {
     "docker-compose.qa-cli.yml",
     "docker/qa/Dockerfile",
     "apps/quality/migrations/0001_initial.py",
-    "docs/README.md",
+    "INDICE.md",
     "docs/INSTALACION.md",
     "docs/PRODUCCION.md",
     "docs/CONFIGURACION.md",

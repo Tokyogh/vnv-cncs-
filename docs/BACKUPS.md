@@ -1,5 +1,10 @@
 # Backups de Vinova Pro
 
+> **Propósito.** Define creación, verificación, publicación y restauración de
+> respaldos para Operaciones y continuidad. Cubre mecanismos de VINOVA; la
+> copia externa, retención y RPO/RTO deben aprobarse por instalación.
+> **Estado:** vigente.
+
 ## Flujo web asíncrono
 
 Desde `/dashboard/continuity/` el registro pasa por:

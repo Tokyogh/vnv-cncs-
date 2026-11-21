@@ -1,5 +1,9 @@
 # Lifecycle y compatibilidad de VINOVA PRO
 
+> **Propósito.** Define identificadores de versión, compatibilidad y estados de
+> esquema/backup para desarrollo y Operaciones. No debe usarse para inferir una
+> migración compatible sin el ledger real. **Estado:** implementado y vigente.
+
 Estado: **IMPLEMENTED / VERIFIED (foundation N11)**.
 
 ## Identificadores independientes

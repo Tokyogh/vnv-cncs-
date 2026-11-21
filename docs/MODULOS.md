@@ -1,5 +1,9 @@
 # Módulos y feature flags
 
+> **Propósito.** Explica módulos opcionales y su aislamiento para producto,
+> desarrollo y Operaciones. Habilitar un módulo no demuestra disponibilidad de
+> su proveedor. **Estado:** vigente; SRI y proveedores permanecen OFF por defecto.
+
 La instalación es single-tenant: una organización por despliegue. Los feature flags son globales para esa instalación.
 
 ## Postventa

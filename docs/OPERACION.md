@@ -1,5 +1,9 @@
 # Operación de Vinova Pro 2.0.0
 
+> **Propósito.** Runbook diario, semanal y mensual para Operaciones. Incluye
+> salud, capacidad, colas, seguridad y mantenimiento; debe adaptarse a la
+> infraestructura aprobada y no autoriza producción por sí solo. **Estado:** vigente.
+
 ## Diario
 
 - Revisar `/health/live/`, `/health/ready/` y `/health/dependencies/`.

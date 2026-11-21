@@ -1,5 +1,9 @@
 # Conexión de Vinova Pro con Power BI
 
+> **Propósito.** Orienta integraciones BI de solo lectura para analistas e
+> integradores. Cubre datasets versionados y minimizados; Power BI es opcional y
+> no comparte datos con GA4 público. **Estado:** vigente.
+
 Vinova Pro 2.0.0 ofrece datasets JSON/CSV preparados para BI. Power BI es opcional y no forma parte del runtime de Vinova Pro.
 
 ## Requisitos

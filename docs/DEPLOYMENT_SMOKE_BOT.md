@@ -1,5 +1,9 @@
 # Vinova Deployment Smoke Bot
 
+> **Propósito.** Describe el runner que verifica una instalación externa y
+> genera evidencia privada para QA y Operaciones. No sustituye la suite local ni
+> autoriza pruebas de escritura fuera de un entorno aprobado. **Estado:** vigente.
+
 Estado del código fuente: **Vinova Pro 2.0.0**. Este bot es una capa separada de `qa-full`, `qa-release` y los E2E aislados de Docker.
 
 ## Alcance

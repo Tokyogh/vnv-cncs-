@@ -1,8 +1,13 @@
 # Release Readiness — Estado activo / Active status
 
+> **Estado documental:** este checkpoint de R5.2 quedó reemplazado el
+> 20-nov-2026 por [`ESTADO_RCT.md`](ESTADO_RCT.md). Se conserva sin reescribir
+> sus resultados porque documenta el candidato R5.2. No es el estado activo del
+> HEAD ni autoriza producción.
+
 Última actualización: 2026-11-19.
 
-## Contexto vigente / Current context
+## Contexto R5.2 / R5.2 context
 
 - Misión: limpieza, hardening y preparación productiva posterior a F22, sin
   expansión funcional.

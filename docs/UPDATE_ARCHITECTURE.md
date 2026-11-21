@@ -1,5 +1,10 @@
 # Arquitectura segura de actualizaciones VINOVA
 
+> **Propósito.** Define la frontera entre aplicación y agente privilegiado para
+> arquitectura, Seguridad y Operaciones. El agente externo no se implementa
+> dentro de Django. **Estado:** preflight y contrato implementados; despliegue
+> privilegiado externo pendiente.
+
 Estado: **IMPLEMENTED / VERIFIED (N13 architecture and preflight)**. El despliegue privilegiado no está implementado
 dentro de Django y no debe añadirse al request processing.
 

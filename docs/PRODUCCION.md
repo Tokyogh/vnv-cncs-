@@ -1,5 +1,10 @@
 # Operación en producción
 
+> **Propósito.** Define requisitos y controles para una futura instalación
+> productiva, dirigido a Operaciones, Seguridad y responsables de release. Es
+> una guía condicional: VINOVA PRO no está declarado `PRODUCTION READY` y ningún
+> paso sustituye la autorización de despliegue. **Estado:** vigente.
+
 ## 1. Requisitos
 
 - Docker Engine/Compose actual o Docker Desktop.

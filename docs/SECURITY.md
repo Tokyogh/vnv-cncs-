@@ -1,4 +1,10 @@
 # VINOVA SECURITY
+
+> **Propósito.** Norma técnica de seguridad para desarrollo, QA, revisión y
+> Operaciones. Cubre controles de aplicación y despliegue; no atribuye
+> certificación ASVS/NIST ni seguridad absoluta. **Estado:** vigente, con el gate
+> de vulnerabilidades del candidato pendiente de RCT-09.
+
 Always: VALIDATE+AUTHENTICATE+AUTHORIZE+ISOLATE+LIMIT+AUDIT. External input=untrusted; frontend!=security boundary.
 
 INPUT: validate type/length/format/range/allowlist/relations/state/permissions via Forms/DRF serializers/model/domain validators. Backend validation mandatory.

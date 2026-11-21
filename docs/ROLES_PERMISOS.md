@@ -1,5 +1,9 @@
 # Roles y permisos
 
+> **Propósito.** Describe RBAC, alcance por sucursal, vigencia y ownership para
+> administradores, desarrollo, QA y Seguridad. La fuente ejecutable prevalece;
+> ocultar controles en UI no concede ni revoca acceso. **Estado:** vigente.
+
 Fuente ejecutable: `apps/accounts/management/commands/seed_roles.py`. El corte
 actual contiene 13 roles y 75 `PermissionCode`.
 

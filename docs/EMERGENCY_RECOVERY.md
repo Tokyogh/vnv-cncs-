@@ -1,5 +1,9 @@
 # Procedimiento de emergencia y recuperación
 
+> **Propósito.** Ordena contención, identificación, restauración y validación
+> para Operaciones durante un incidente. Aplica a recuperación autorizada; no
+> permite borrar volúmenes ni sobrescribir el único respaldo. **Estado:** vigente.
+
 ## 1. Contener
 
 - Detener escrituras si hay corrupción o incidente activo.

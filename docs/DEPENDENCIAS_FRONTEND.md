@@ -1,5 +1,9 @@
 # Dependencias frontend autocontenidas
 
+> **Propósito.** Registra recursos frontend de terceros, versión, licencia y
+> procedimiento de verificación para desarrollo y cadena de suministro. No
+> documenta uploads ni assets generados. **Estado:** vigente.
+
 Vinova Pro debe continuar operando aunque el concesionario pierda acceso a un
 CDN público. Por esa razón HTMX se sirve desde los archivos estáticos de
 Django/Nginx.

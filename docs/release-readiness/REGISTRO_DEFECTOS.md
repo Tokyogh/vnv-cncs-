@@ -1,11 +1,15 @@
 # Registro de defectos y riesgos
 
+> **Propósito.** Mantiene defectos, riesgos y evidencia de cierre para
+> desarrollo, QA, Seguridad y release. No se elimina historial ni se rebaja una
+> gravedad para aprobar gates. **Estado:** vigente durante RCT.
+
 | ID | Tipo | Descripción | Gravedad | Estado | Evidencia / acción |
 |---|---|---|---|---|---|
 | D-001 | Dependencia | Host cryptography 46.0.7; `requirements/base.txt` exige `>=50.0.2,<51` y `production.lock` fija 50.0.2 | Alta | CORREGIDO | Candidato construido desde el lock: cryptography 50.0.2; el host global no es la referencia |
 | D-002 | Dependencia | QA usa Django 5.2.19; `production.lock` fija 5.2.18 | Media | CORREGIDO | Candidato reconstruido: Django 5.2.18 verificado en `vinova-pro:2.0.0` |
 | D-003 | Proceso | `AGENTS.md` actualizado sin commit | Baja | CORREGIDO | Incorporado en `e93c293d` |
-| D-004 | Propietario | `.gitignore` modificado y `docs/ui/reference-v2.png` eliminado localmente | Informativa | PRESERVADO | No incluir en commits |
+| D-004 | Propietario | `.gitignore` y `AGENTS.md` modificados y `docs/ui/reference-v2.png` eliminado localmente | Informativa | PRESERVADO | No incluir en commits RCT |
 | D-005 | Evidencia | XSD oficial SRI validado desde ruta privada; el archivo no está en Git y el test se omite sin variable | Media | PARCIAL | R2.1: paquete privado y gate externo; nunca publicar el XSD |
 | D-006 | Proveedor | SMTP/WhatsApp/SRI/CDR/ClamAV sin proveedores productivos | Alta | BLOCKED EXTERNAL | Clasificar por integración |
 | D-007 | Seguridad | Strix no ejecutado; sin revisión ofensiva independiente | Alta | BLOCKED EXTERNAL | Autorización, LLM y aislamiento |
@@ -29,6 +33,7 @@
 | D-025 | Imagen base | R5.1/Bookworm presentaba 38 CVE HIGH/CRITICAL únicas; R5.2/Trixie reduce a 25 CVE HIGH únicas y elimina las 2 CRITICAL. Trivy registra 106 ocurrencias HIGH, todas sin `FixedVersion` | Alta | BLOCKED UPSTREAM / RIESGO RESIDUAL | 0 hallazgos accionables con `--ignore-unfixed`, pero no equivale a 0 vulnerabilidades. Aceptación Owner/Seguridad pendiente; revisar como máximo 2026-12-15 |
 | D-026 | Pruebas/infraestructura | La corrida release R5.2 tuvo un salto de reloj del host que expiró una sesión Firefox y dos esperas WebKit ambiguas por query/ruta y sincronización OTP | Media | CORREGIDO QA LOCAL | Esperas por `urlsplit(...).path`, ausencia del formulario autenticado y visibilidad del OTP; 12/12 escenarios únicos focalizados en Chromium, Firefox y WebKit. Repetir release completo antes de promoción formal |
 | D-027 | Runtime/Windows | El archivo Git de `docker/entrypoint.sh` podía entrar al contexto de build con CRLF; Linux encontraba el archivo pero no el intérprete del shebang y reiniciaba Celery con código 255 | Alta | CORREGIDO QA LOCAL | Normalización determinista en el Dockerfile, regresión QA 7/7, byte LF verificado, arranque real `ENTRYPOINT_OK` y Worker/Beat `healthy` |
+| D-028 | Reproducibilidad/desarrollo | La imagen Compose de desarrollo previa a RCT no incluye `lxml` aunque el host y el lock candidato sí; los comandos Django del contenedor fallan antes de migrar | Media | ABIERTO / CANDIDATO | No debilitó migraciones: RCT-06/07 se aplicaron desde host validado a PostgreSQL. Reconstruir y probar la imagen definitiva en RCT-10 |
 
 ## Regla
 

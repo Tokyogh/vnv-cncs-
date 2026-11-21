@@ -1,12 +1,16 @@
 # Paridad VINOVA LITE → PRO
 
+> **Propósito.** Resume qué experiencia de LITE se preserva o mejora en PRO para
+> producto y QA. `web_carros/` es referencia protegida, no fuente publicable ni
+> objetivo de sincronización. **Estado:** vigente como criterio de paridad.
+
 `web_carros/` es la referencia LITE de solo lectura. PRO replica el portal
 cliente y reemplaza lógica insegura/obsoleta por servicios, modelos, permisos,
 ownership y auditoría empresariales.
 
 ## Resultado
 
-- portal privado, garaje, documentos, facturas, notificaciones e instituciones:
+- portal privado, garaje, documentos comerciales, notificaciones e instituciones:
   paridad principal verificada;
 - PRO mejora permisos, privacidad, archivos y transacciones;
 - códigos revocados no se reactivan: se emite uno nuevo, decisión intencional;

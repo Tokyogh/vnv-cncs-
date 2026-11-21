@@ -1,5 +1,10 @@
 # Configurar la base SRI de VINOVA PRO
 
+> **Propósito.** Orienta a Operaciones, desarrollo y responsables tributarios
+> sobre la capa SRI opcional. Su alcance es técnico/QA; no reemplaza asesoría,
+> homologación ni autorización del SRI. **Estado:** vigente y producción
+> bloqueada.
+
 Fecha de corte: 2026-11-20.
 
 Esta guía describe la capa técnica consolidada en F22/RCT. **No convierte

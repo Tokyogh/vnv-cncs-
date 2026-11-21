@@ -1,7 +1,14 @@
 # VINOVA ROADMAP
+
+> **Propósito.** Conserva el roadmap funcional acumulado para producto y
+> desarrollo. Su marca de completitud corresponde al corte histórico 2.0.0; el
+> estado actual y los gates RCT se consultan en
+> [`release-readiness/ESTADO_RCT.md`](release-readiness/ESTADO_RCT.md).
+
 Fuente real=code+migrations+DB+tests. Antes de cada punto: inspeccionar; no duplicar existente.
 
-Estado: v1.0.1 → v2.0.0. **ROADMAP COMPLETO**. Verificada la implementación por código+migraciones+tests+staging.
+Estado histórico: v1.0.1 → v2.0.0. **ALCANCE DEL ROADMAP IMPLEMENTADO
+LOCALMENTE**. No implica staging vigente, certificación ni autorización productiva.
 
 v1.0.1: base técnica estable. ✅
 

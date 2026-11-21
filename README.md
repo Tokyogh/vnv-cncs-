@@ -1,15 +1,20 @@
 # VINOVA PRO
 
+> **Propósito y audiencia.** Punto de entrada para responsables del producto,
+> desarrollo, QA, Seguridad y Operaciones. Resume capacidades, arquitectura,
+> puesta en marcha y límites de la rama de integración; no sustituye los
+> manuales operativos ni autoriza producción.
+
 Plataforma empresarial para administrar la operación comercial y operativa de
 una empresa automotriz con múltiples sucursales. VINOVA PRO integra portal
 público, portal cliente, CRM, vehículos, inventario, ventas, facturación
 interna, documentos, analítica, privacidad, auditoría e integraciones sobre una
 arquitectura Django modular.
 
-> **Estado:** candidato apto para beta controlada según la evidencia local F16
-> a F21. No está declarado `PRODUCTION READY`; staging, TLS, proveedores,
-> restauración real, revisión jurídica y beta humana siguen siendo gates
-> externos.
+> **Estado:** RCT-00 a RCT-07 cerrados con evidencia local; RCT-08 está en
+> curso. No está declarado `PRODUCTION READY`; seguridad final, candidato,
+> staging, TLS, proveedores, restauración real, revisión jurídica y beta humana
+> continúan sujetos a sus gates.
 
 ## Identidad del repositorio
 
@@ -35,16 +40,16 @@ transacciones y controles propios.
 
 ## Estado verificable
 
-Inventario del runtime de la rama activa al 4 de noviembre de 2026:
+Inventario del runtime de la rama activa al 21 de noviembre de 2026:
 
 | Métrica | Resultado |
 |---|---:|
 | Apps de producto | 29 |
-| Modelos propios cargados por Django | 101 |
-| Patrones URL resueltos | 1.444 |
+| Modelos propios cargados por Django | 104 |
+| Patrones URL resueltos | 1.458 |
 | Roles canónicos | 13 |
 | Permisos sembrados | 75 |
-| Migraciones numeradas | 72 |
+| Migraciones numeradas | 85 |
 
 Los documentos anteriores a F17 pueden conservar cifras menores. El inventario
 de esta página fue recalculado contra el runtime actual; no representa una
@@ -57,7 +62,7 @@ certificación externa.
 | Cuentas | Login por usuario/correo, recuperación, perfil, avatar, sesiones, 2FA/TOTP y verificación de correo/teléfono | 2FA no se fuerza globalmente; entrega real exige proveedores configurados |
 | Empresa y sucursales | Perfil, branding, datos de contacto, sedes, horarios, servicios, foto, website, coordenadas y publicación | Multimedia y mapas dependen del storage/proveedor configurado |
 | RBAC | Roles múltiples, permisos por código, alcance global o por sucursal, vigencia y revocación | El acceso efectivo combina cuenta, rol, permiso, vigencia y scope |
-| Clientes y portal | Expediente, ownership, perfil, preferencias, garaje, documentos, facturas y notificaciones | Los recursos privados se filtran por `Customer.account` |
+| Clientes y portal | Expediente, ownership, perfil, preferencias, garaje, documentos comerciales y notificaciones | Los recursos privados se filtran por `Customer.account`; XML/RIDE solo se muestran si existe autorización SRI real |
 | Vehículos | Marcas/modelos, CRUD, publicación, galería, recursos, especificaciones, favoritos y códigos de vinculación | Identificadores sensibles requieren controles reforzados |
 | Inventario | Categorías, artículos, stock por sede, mínimos, movimientos, transferencias y catálogo público acotado | El catálogo público no expone costos, cantidades ni movimientos |
 | CRM | Captación limitada, pipeline, asignación, actividades, test drive, conversión y exportación | Formularios públicos mantienen rate limiting y validación backend |
@@ -79,7 +84,7 @@ certificación externa.
 | Ayuda | Artículos, checklists, contexto por ruta, publicación y versionado | La gestión requiere `help.manage`; `is_staff` no basta |
 
 El inventario ampliado está en
-[`docs/FUNCIONALIDADES.md`](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/FUNCIONALIDADES.md).
+[`docs/FUNCIONALIDADES.md`](docs/FUNCIONALIDADES.md).
 
 ## Arquitectura
 
@@ -126,8 +131,8 @@ Responsabilidades por capa:
 - `models.py`: relaciones, constraints y estado persistente;
 - `tasks.py`: trabajo asíncrono idempotente y acotado.
 
-Detalles: [arquitectura](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/ARQUITECTURA.md)
-y [base de datos](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/BASE_DATOS.md).
+Detalles: [arquitectura](docs/ARQUITECTURA.md) y
+[base de datos](docs/BASE_DATOS.md).
 
 ## Flujos funcionales
 
@@ -135,7 +140,8 @@ y [base de datos](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro
 
 ```text
 Catálogo público → Lead → Actividad/Test drive → Cliente
-                 → Cotización/Reserva → Venta → Pago/Factura interna
+                 → Cotización/Reserva → Venta → Pago
+                 → Documento comercial → Expediente SRI opcional
                  → Documento/Notificación → Analítica
 ```
 
@@ -183,8 +189,8 @@ inicio, vencimiento o revocación. `superadmin` como rol de negocio no equivale
 automáticamente a `is_superuser` de Django. Los recursos del portal cliente
 añaden ownership a través de su expediente.
 
-Fuente y matriz: [roles y permisos](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/ROLES_PERMISOS.md)
-y [matriz RBAC](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/auditoria-integral/04-matriz-rbac.md).
+Fuente y matriz: [roles y permisos](docs/ROLES_PERMISOS.md) y
+[matriz RBAC](docs/auditoria-integral/04-matriz-rbac.md).
 
 ## API e integraciones
 
@@ -201,7 +207,7 @@ y [matriz RBAC](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/d
 Los tokens técnicos nunca reemplazan los permisos de negocio. En producción,
 la documentación API debe permanecer restringida salvo decisión explícita.
 
-Contrato completo: [`docs/API.md`](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/API.md).
+Contrato completo: [`docs/API.md`](docs/API.md).
 
 ## Seguridad y privacidad
 
@@ -228,10 +234,10 @@ La referencia de control es OWASP ASVS 5.0 con objetivo L2, complementada por
 CIA/STRIDE, OWASP Top 10/API Security, NIST SSDF y OWASP SAMM. Esto expresa el
 modelo de trabajo, no una certificación ni una garantía de seguridad absoluta.
 
-Consulte el [estado de seguridad avanzada](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/seguridad-avanzada/ESTADO_ACTIVO.md)
-y el [informe F16](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/seguridad-avanzada/16-informe-final.md).
+Consulte el [estado de seguridad avanzada](docs/seguridad-avanzada/ESTADO_ACTIVO.md)
+y el [informe F16](docs/seguridad-avanzada/16-informe-final.md).
 La arquitectura y el análisis focal F19 están en
-[`docs/f19-agendamiento-seguridad/`](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/f19-agendamiento-seguridad).
+[`docs/f19-agendamiento-seguridad/`](docs/f19-agendamiento-seguridad/).
 
 ## Tecnologías verificadas
 
@@ -295,7 +301,7 @@ Accesos locales:
 | Mailpit | `http://localhost:8025` |
 
 No ejecute comandos `seed_demo_*` sobre datos reales sin autorización.
-Instrucciones completas: [instalación](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/INSTALACION.md).
+Instrucciones completas: [instalación](docs/INSTALACION.md).
 
 ## Configuración
 
@@ -317,7 +323,7 @@ contratos sin valores reales. Los `.env` efectivos nunca se versionan.
 política Staff se administra y audita dentro de la aplicación; no debe activarse
 en `enforce` sin red confiable, 2FA, aprobadores y recuperación probados.
 
-Referencia: [`docs/CONFIGURACION.md`](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/CONFIGURACION.md).
+Referencia: [`docs/CONFIGURACION.md`](docs/CONFIGURACION.md).
 
 ## Testing y evidencia
 
@@ -355,16 +361,16 @@ Perfiles empresariales:
 Estos resultados son históricos y están vinculados a los candidatos descritos
 en cada informe; no sustituyen una nueva ejecución sobre otro commit.
 
-- [Informe F17](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/correcciones-f17/INFORME_FINAL.md)
-- [Informe F19](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f19-agendamiento-seguridad/INFORME_FINAL.md)
-- [Estado F20](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f20/ESTADO_ACTIVO.md)
-- [Informe final F20](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f20/INFORME_FINAL.md)
-- [Informe final F21](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/f21-integraciones-responsive/INFORME_FINAL.md)
-- [Biblioteca responsive F21](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/capturas-responsive/README.md)
-- [Configurar la base SRI](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/CONFIGURAR-SRI-VINOVA.md)
-- [Testing](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/TESTING.md)
-- [Mapas funcionales](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/mapas-funcionales)
-- [Guías beta](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/testeo-beta/testeo-indice-maestro.md)
+- [Informe F17](docs/correcciones-f17/INFORME_FINAL.md)
+- [Informe F19](docs/f19-agendamiento-seguridad/INFORME_FINAL.md)
+- [Estado F20](docs/f20/ESTADO_ACTIVO.md)
+- [Informe final F20](docs/f20/INFORME_FINAL.md)
+- [Informe final F21](docs/f21-integraciones-responsive/INFORME_FINAL.md)
+- [Biblioteca responsive F21](docs/capturas-responsive/README.md)
+- [Configurar la base SRI](docs/CONFIGURAR-SRI-VINOVA.md)
+- [Testing](docs/TESTING.md)
+- [Mapas funcionales](docs/mapas-funcionales/)
+- [Guías beta](docs/testeo-beta/testeo-indice-maestro.md)
 
 ## Despliegue y continuidad
 
@@ -384,10 +390,10 @@ Antes de desplegar se exige, como mínimo:
 
 No use `docker compose down -v` durante una actualización normal.
 
-- [Producción](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/PRODUCCION.md)
-- [Backups](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/BACKUPS.md)
-- [Recuperación](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/EMERGENCY_RECOVERY.md)
-- [Operación](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/OPERACION.md)
+- [Producción](docs/PRODUCCION.md)
+- [Backups](docs/BACKUPS.md)
+- [Recuperación](docs/EMERGENCY_RECOVERY.md)
+- [Operación](docs/OPERACION.md)
 
 ## Límites y pendientes
 
@@ -406,17 +412,17 @@ No use `docker compose down -v` durante una actualización normal.
 
 ## Documentación
 
-El índice canónico está en
-[`docs/README.md`](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/README.md).
+El único índice general descriptivo está en [`INDICE.md`](INDICE.md). Distingue
+documentación vigente, evidencia histórica y rutas protegidas.
 Puntos de entrada recomendados:
 
-- [estado actual](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/ESTADO_ACTUAL.md);
-- [arquitectura](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/ARQUITECTURA.md);
-- [funcionalidades](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/FUNCIONALIDADES.md);
-- [API](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/API.md);
-- [seguridad](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/SECURITY.md);
-- [manuales](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro/docs/manuals);
-- [paridad LITE → PRO](https://github.com/Tokyogh/vnv-cncs-/blob/integration/lite-pro/docs/PARIDAD_LITE_PRO.md).
+- [estado RCT](docs/release-readiness/ESTADO_RCT.md);
+- [arquitectura](docs/ARQUITECTURA.md);
+- [funcionalidades](docs/FUNCIONALIDADES.md);
+- [API](docs/API.md);
+- [seguridad](docs/SECURITY.md);
+- [manuales](docs/manuals/);
+- [paridad LITE → PRO](docs/PARIDAD_LITE_PRO.md).
 
 ## Flujo de trabajo y publicación
 

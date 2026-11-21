@@ -1,5 +1,9 @@
 # Configuración de Vinova Pro 2.0.0
 
+> **Propósito.** Documenta variables, políticas administradas y proveedores
+> opcionales para desarrollo y Operaciones. Cubre los contratos `.example`; no
+> contiene secretos ni confirma disponibilidad externa. **Estado:** vigente.
+
 Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `.env.production.example` para producción. Los archivos `.env` reales nunca deben versionarse.
 
 ## Núcleo

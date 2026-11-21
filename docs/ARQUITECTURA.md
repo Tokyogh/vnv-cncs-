@@ -1,5 +1,10 @@
 # Arquitectura
 
+> **Propósito.** Explica fronteras de dominio, capas, datos, integraciones y
+> controles para desarrollo, arquitectura y Seguridad. Describe la rama activa,
+> no una certificación externa ni una topología productiva aprobada.
+> **Estado:** vigente durante RCT.
+
 Cada app debe separar: `models.py`, `views.py`, `forms.py`, `services.py`, `selectors.py`, `permissions.py`, `api/`, `tests/` y `docs/`.
 
 ## Roles múltiples
@@ -104,6 +109,21 @@ petición → cookie firmada/versionada → categoría permitida
 Sin consentimiento no se renderizan MapTiler/MapLibre ni se registra analítica
 de catálogo. Sesión y CSRF siguen siendo tecnologías necesarias y conservan
 sus controles independientes.
+
+GA4 es una integración pública distinta del BI interno. El servidor exige
+configuración empresarial válida, visitante anónimo y consentimiento
+`analytics`; las superficies Staff, administración, CRM, facturación y portal
+privado nunca amplían CSP ni cargan la etiqueta. Las URLs enviadas omiten query
+strings y los eventos pertenecen a una allowlist sin campos libres.
+
+## Verificación de perfiles
+
+`CustomerIdentityVerification` conserva revisión humana, evidencia y
+revocación. La insignia «Usuario verificado» se deriva únicamente cuando la
+cuenta, el expediente, correo, teléfono y revisión siguen vigentes y
+coincidentes. Validar el formato de una cédula o revisar identidad para una
+solicitud de privacidad no equivale a comprobación oficial. La insignia nunca
+otorga permisos: RBAC, sucursal y ownership siguen siendo obligatorios.
 
 ## Datos y archivos
 

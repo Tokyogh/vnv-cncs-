@@ -1,5 +1,9 @@
 # Instalación de Vinova Pro 2.0.0
 
+> **Propósito.** Guía de instalación y actualización local para desarrollo y
+> Operaciones. Cubre Docker Compose y datos iniciales indispensables; no genera
+> datos demo ni configura proveedores reales. **Estado:** vigente.
+
 ## Requisitos
 
 - Docker Desktop con WSL2 en Windows, o Docker Engine/Compose.

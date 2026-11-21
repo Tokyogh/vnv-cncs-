@@ -1,5 +1,9 @@
 # Integración CI/CD del Deployment Smoke
 
+> **Propósito.** Muestra cómo integrar el smoke externo en CI/CD para equipos
+> de plataforma. Requiere credenciales efímeras y un staging autorizado; los
+> ejemplos no deben apuntarse a producción sin aprobación. **Estado:** vigente.
+
 ## Staging
 
 ```bash

@@ -1,5 +1,10 @@
 # Matriz de gates — Release Readiness
 
+> **Propósito.** Consolida gates, evidencia y bloqueos para QA, Seguridad,
+> Operaciones y responsables de release. Las mediciones tabuladas corresponden
+> al candidato R5.2 hasta que RCT-10 ejecute la certificación integral; los
+> avances RCT se registran en [`ESTADO_RCT.md`](ESTADO_RCT.md).
+
 Actualizada: 2026-11-19. Criterios: PASS, FAIL, BLOCKED, SKIP y NOT
 APPLICABLE. Un gate solo pasa con evidencia reproducible en el commit indicado.
 

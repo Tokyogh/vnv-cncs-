@@ -1,5 +1,21 @@
 # Changelog
 
+> **Propósito.** Registra cambios funcionales y técnicos duraderos para
+> desarrollo, QA y Operaciones. No almacena resultados efímeros ni sustituye
+> manifiestos de candidato. **Estado:** acumulativo y vigente.
+
+## Refinamiento RCT — 2026-11-21
+
+- GA4 público opcional con consentimiento previo, allowlist de eventos y
+  exclusión de superficies privadas.
+- Originales fotográficos privados, variantes WebP/AVIF acotadas y Open Graph
+  únicamente para contenido público.
+- Integridad de documentos comerciales centralizada y expediente SRI separado.
+- Perfil verificado derivado, accesible, auditable y sin elevar permisos.
+- Terminología consistente para citas, ventas, pagos, privacidad, proveedores y
+  estados tributarios.
+- Índice general único del repositorio y documentación canónica actualizada.
+
 Este registro comienza con la línea estable 2.x. Los cambios futuros deben documentarse aquí sin incorporar resultados temporales de QA, manifests ni notas internas de desarrollo.
 
 ## Consolidación de seguridad y beta — 2026-10-16

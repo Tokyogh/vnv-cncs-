@@ -1,5 +1,10 @@
 # Transfer de instalaciones VINOVA
 
+> **Propósito.** Explica exportación/importación portable para Operaciones. No
+> actualiza el producto, no contiene código y no sustituye un respaldo de
+> recuperación. **Estado:** primitivas/CLI implementadas; validar destino antes
+> de transferir datos reales.
+
 Estado: **IMPLEMENTED / VERIFIED (N12 primitives/CLI)**.
 
 Transfer mueve el estado portable de una instalación single-tenant a otra infraestructura. No actualiza VINOVA, no

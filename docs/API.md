@@ -1,5 +1,9 @@
 # API REST de Vinova Pro
 
+> **Propósito.** Describe contratos HTTP, autenticación, scopes, idempotencia,
+> webhooks y BI para integradores y desarrollo. Cubre la API implementada; la
+> disponibilidad de proveedores y TLS depende del entorno. **Estado:** vigente.
+
 ## Versiones
 
 - `/api/`: compatibilidad con endpoints acumulados anteriores.
