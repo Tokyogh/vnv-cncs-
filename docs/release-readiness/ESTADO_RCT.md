@@ -19,8 +19,8 @@ Actualizado: 2026-11-21. Rama: `integration/lite-pro`.
 | RCT-06 Usuarios verificados | PASS | Política central revocable, insignia accesible y no elevación de permisos verificadas |
 | RCT-07 Claridad | PASS | Distinciones comerciales, tributarias, de identidad e integración verificadas |
 | RCT-08 Documentación | PASS | Índice central, documentos vigentes, manuales y guías beta verificados |
-| RCT-09 Seguridad | IN_PROGRESS | Refrescar Trivy y reevaluar D-025; repetir gates de seguridad |
-| RCT-10 Certificación | PENDING | Candidato, regresión integral, E2E y responsive |
+| RCT-09 Seguridad | BLOCKED_EXTERNAL | Controles locales completos; D-025 espera parche o aceptación Owner/Seguridad y D-010 evidencia operativa |
+| RCT-10 Certificación | IN_PROGRESS | Construir candidato definitivo desde el HEAD RCT y ejecutar release integral |
 | RCT-11 Cierre | PENDING | Matriz, publicación segura y veredicto condicionado |
 
 ## RCT-00 — Evidencia de partida
@@ -335,13 +335,61 @@ Commit de implementación: `d0ff1f44`.
 
 Commits de implementación: `98c0da24`, `48776da5`.
 
+## RCT-09 — Resultado y bloqueos externos
+
+- Trivy `0.76.2` se ejecutó desde la imagen oficial fijada por digest. El
+  mirror GCR volvió a estancarse al 100 % y no se reutilizó; una caché nueva
+  con `ghcr.io/aquasecurity/trivy-db:2` terminó correctamente. Metadatos:
+  `UpdatedAt=2026-11-22T01:10:45Z`, descarga `06:42:42Z`, SHA-256 de
+  `trivy.db` `b1acb84c7552b79e3b3458664cb1c145542da75e5cca35860180aa43025ff79a`.
+- Los escaneos completos, sin `--ignore-unfixed`, de R5.2 y RCT-04 son
+  equivalentes: 354 ocurrencias Debian, 135 CVE únicas y 53 paquetes; 7
+  UNKNOWN, 107 LOW, 130 MEDIUM, 109 HIGH y 0 CRITICAL. Hay 28 ocurrencias
+  inferiores con parche y 326 sin parche. Frente a la evidencia R5.2 se suma
+  `CVE-2026-124709` de OpenSSL/QUIC: 26 HIGH únicas y 109 ocurrencias HIGH.
+- Debian Security Tracker se contrastó para las 26 CVE: todas permanecen
+  `open` y sin versión corregida para Trixie. VINOVA no sirve QUIC; OpenSSL no
+  puede retirarse con seguridad porque sostiene PostgreSQL, TLS, APT,
+  Kerberos/LDAP y la cadena de certificados. Las condiciones, mitigaciones y
+  decisiones de paquetes están en `D-025_DEBIAN_R5_2.md`.
+- Python: `pip-audit 2.10.1`, 53 paquetes y 0 vulnerabilidades conocidas;
+  `pip check`, 0 dependencias rotas. El historial de build confirma `pip check`
+  antes de retirar `pip` del runtime. SBOM CycloneDX 1.7: 162 componentes,
+  SHA-256
+  `06F3AB2E6E32088E983BDB3FB3131F312647B1426E15826A08075564FDFBD957`.
+- Secretos: Gitleaks `8.30.1`, 371 commits y 0 hallazgos, con `nd.txt`
+  expresamente excluido; Trivy en la imagen, 0 secretos. Configuración: 0
+  HIGH/CRITICAL y dos LOW por `HEALTHCHECK` ausente en Dockerfiles de Nginx y
+  QA; producción ya define healthchecks para Nginx/web/Celery en Compose y QA
+  no es una imagen productiva, por lo que no se duplicó el control.
+- `check --deploy` con configuración sintética aislada: 0 incidencias. Suite
+  de seguridad en el runner bloqueado: 1.929 aprobadas y 1 omitida; cubre
+  permisos, RBAC, ownership/sucursal, revocación, CSRF, XSS, exposición,
+  exportaciones, negociación HTTP y escalada de privilegios. El host global
+  no es representativo: 1.919 aprobaron, 1 se omitió y 10 fallaron por DRF,
+  Pillow y certifi anteriores al lock; la repetición con DRF 3.18.3, Pillow
+  13.0.0 y certifi 2026.10.23 quedó verde.
+- Las pruebas fueron locales, aisladas y autorizadas; no se enviaron código o
+  datos a servicios externos y no se presentan como pentest independiente.
+- D-010 queda `BLOCKED_EXTERNAL`: un escaneo limpio no demuestra rotación de
+  credenciales reales compartidas fuera de Git. `docs/ACTUALIZACION.md` define
+  revocación, sustitución, smoke y evidencia redactada; Owner/Operaciones debe
+  proporcionar el inventario y la prueba legítima.
+- D-025 queda `BLOCKED UPSTREAM / OWNER`: no existe parche oficial accionable
+  para las 26 HIGH y Codex no acepta el riesgo en nombre del responsable. Los
+  controles RCT-09 ejecutables localmente están completos.
+
+Commit de seguridad y evidencia: `46c4391e`.
+
 ## Bloqueos y próxima acción
 
-- `BLOCKED_EXTERNAL`: staging, DNS/TLS, proveedores reales, revisión jurídica,
+- `BLOCKED_EXTERNAL`: aceptación o actualización para D-025, evidencia de
+  rotación D-010, staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: ejecutar RCT-09, actualizar la base Trivy desde una
-  fuente oficial soportada, escanear sin ocultar vulnerabilidades sin parche y
-  reevaluar cada hallazgo D-025 junto con los gates de secretos y dependencias.
+- Próxima acción exacta: ejecutar RCT-10 desde el HEAD RCT, construir el
+  candidato reproducible con `requirements/production.lock`, registrar digest
+  y SBOM y lanzar la corrida release integral sin sustituir resultados fallidos
+  por reintentos focalizados.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or
