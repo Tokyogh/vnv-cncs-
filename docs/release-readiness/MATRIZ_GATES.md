@@ -14,7 +14,7 @@ APPLICABLE. Un gate solo pasa con evidencia reproducible en el commit indicado.
 | R0.1 | Dependencias | PASS QA LOCAL | Lock con DRF 3.18.3, Pillow 13.0.0, certifi 2026.10.23; `pip-audit` 0; runtime sin `pip` | Repetir auditoría en cada rebuild |
 | R0.2 | Regresión integral | PARCIAL | PostgreSQL: 2.840 passed, 42 skipped; E2E inicial 111/114; revalidación única 12/12 | No afirmar una nueva corrida integral 114/114; 2 warnings esperados por host inválido |
 | R0.3 | Concurrencia PostgreSQL 16 | PASS QA LOCAL | Línea base R0: 17 passed, 116 deselected | Repetir en staging si cambia infraestructura |
-| R0.4 | Documentación/secretos | PASS QA LOCAL | Auditor bilingüe; Gitleaks 8.30.1: 0 en 354 commits | Evidencia privada ignorada no se publica |
+| R0.4 | Documentación/secretos | PASS QA LOCAL | Auditor bilingüe; Gitleaks 8.30.1: 0 en 371 commits, con `nd.txt` expresamente fuera del alcance | Evidencia privada ignorada no se publica |
 | R1 | Staging e infraestructura | BLOCKED EXTERNAL | Compose y candidato locales verificados | Requiere entorno autorizado |
 | R1.1 | Despliegue reproducible | PASS QA LOCAL | Imagen exacta `3c632f8e`, digest `sha256:d920a046…`; 1.546/1.546 archivos, entrypoint real y topología endurecida validados | Borde real pendiente |
 | R1.2 | Configuración segura | PASS QA LOCAL | `check --deploy` y aislamiento del `.env` empresarial aprobados | Repetir con secretos de staging |
@@ -27,9 +27,9 @@ APPLICABLE. Un gate solo pasa con evidencia reproducible en el commit indicado.
 | R2.3 | WhatsApp | BLOCKED EXTERNAL | Adaptador/mocks | Cuenta Meta y credenciales |
 | R2.4 | ClamAV/CDR | BLOCKED EXTERNAL | Controles locales previos; CDR no disponible | Motores y política operativa |
 | R3 | Seguridad/resiliencia/capacidad | PARCIAL | Regresión verde; recuperación local aprobada; D-025 abierto | Upstream, pentest y capacidad formal |
-| R3.1 | Seguridad | PARCIAL | Python 0 vulnerabilidades; Trivy: 0 CRITICAL y 0 hallazgos con parche disponible con DB actualizada 2026-11-14 | Refrescar DB; 25 CVE Debian HIGH únicas sin parche; aceptación Owner/Seguridad pendiente (D-025) |
+| R3.1 | Seguridad | PARCIAL | Python 0 vulnerabilidades; Trivy 0.76.2 con DB oficial actualizada 2026-11-22: 0 CRITICAL, 26 CVE Debian HIGH únicas/109 ocurrencias, ninguna con parche para Trixie | Mitigaciones revisadas; aceptación Owner/Seguridad o actualización oficial pendiente (D-025) |
 | R3.2 | Pentesting | BLOCKED EXTERNAL | Strix no ejecutado | Autorización, entorno, LLM y presupuesto |
-| R3.3 | Secretos históricos | PASS QA LOCAL | Gitleaks 0 hallazgos en 354 commits | Rotación operativa externa si aplica |
+| R3.3 | Secretos históricos | BLOCKED EXTERNAL | Gitleaks 0 hallazgos actuales en 371 commits; procedimiento de rotación formalizado | Owner/Operaciones debe aportar inventario redactado y evidencia legítima de rotación/revocación (D-010) |
 | R3.4 | Capacidad | PARCIAL | Smoke 10×100 por ruta, 100 % 200 | Falta carga representativa acordada |
 | R3.5 | Recuperación | PASS QA LOCAL | Fallos controlados de Redis, Celery y PostgreSQL con recuperación | Repetir en staging |
 | R4 | Beta humana | BLOCKED EXTERNAL | — | Personas y aceptación externa |

@@ -1,23 +1,36 @@
 # D-025 — Riesgo residual Debian del candidato R5.2
 
-Fecha de evaluación: 2026-11-15. Evidencia consolidada: 2026-11-19. Imagen:
-`vinova-pro:2.0.1-r5.2` (`sha256:d920a046b7c917a178adce64000dded6db2a496fed8438eb2fe380871eb2afd7`).
+> **Propósito / Purpose.** Reevaluar para Seguridad, Operaciones y el Owner
+> cada vulnerabilidad Debian HIGH/CRITICAL del candidato histórico R5.2 y de
+> la imagen intermedia RCT-04, sin ocultar hallazgos no corregidos ni aceptar
+> riesgos en nombre del responsable. **Estado:** vigente; decisión externa
+> pendiente.
+
+Fecha de evaluación inicial: 2026-11-15. Reevaluación RCT-09: 2026-11-22.
+Imágenes: `vinova-pro:2.0.1-r5.2`
+(`sha256:d920a046b7c917a178adce64000dded6db2a496fed8438eb2fe380871eb2afd7`)
+y `vinova-pro:rct04`
+(`sha256:32d20ee26b858674dd4da0320e32361598baf880475c45b7f1857bf527b6c179`).
 
 ## Resumen ejecutivo / Executive summary
 
 **ES.** El cambio de Debian 12 Bookworm a Debian 13 Trixie, ambas imágenes
 oficiales fijadas por digest, redujo las vulnerabilidades Debian
-HIGH/CRITICAL únicas de 38 a 25 y eliminó las 2 CRITICAL. Trivy 0.76.2
-informa 106 ocurrencias HIGH, 0 CRITICAL y 0 versiones corregidas disponibles
-para estas 25 CVE. El informe `--ignore-unfixed` contiene 0 hallazgos, pero
-eso no significa ausencia de vulnerabilidades. D-025 continúa abierto.
+HIGH/CRITICAL únicas de 38 a 25 y eliminó las 2 CRITICAL. La reevaluación
+RCT-09 con una base vigente incorpora `CVE-2026-124709`: Trivy 0.76.2 informa
+109 ocurrencias HIGH en 26 CVE únicas, 0 CRITICAL y ninguna versión corregida
+para Trixie. El escaneo completo contiene 354 ocurrencias Debian en 135 CVE
+únicas: 7 UNKNOWN, 107 LOW, 130 MEDIUM y 109 HIGH; 28 ocurrencias de severidad
+inferior tienen parche y 326 no. D-025 continúa abierto.
 
 **EN.** Moving from the digest-pinned official Debian 12 Bookworm image to
 Debian 13 Trixie reduced unique Debian HIGH/CRITICAL vulnerabilities from 38
-to 25 and removed both CRITICAL findings. Trivy 0.76.2 reports 106 HIGH
-occurrences, 0 CRITICAL, and no fixed version for these 25 CVEs. The
-`--ignore-unfixed` report has no findings, which does not mean there are no
-vulnerabilities. D-025 remains open.
+to 25 and removed both CRITICAL findings. The current RCT-09 database adds
+`CVE-2026-124709`: Trivy 0.76.2 reports 109 HIGH occurrences across 26 unique
+CVEs, 0 CRITICAL, and no fixed Trixie version. The complete scan contains 354
+Debian occurrences across 135 unique CVEs: 7 UNKNOWN, 107 LOW, 130 MEDIUM,
+and 109 HIGH; 28 lower-severity occurrences have a fix and 326 do not. D-025
+remains open.
 
 ## Alcance y controles / Scope and controls
 
@@ -44,6 +57,7 @@ mount operations.
 | ncurses | `ncurses-base`, `ncurses-bin`, `libncursesw6`, `libtinfo6` | `6.5+20250216-2` |
 | MIT Kerberos | `libgssapi-krb5-2`, `libk5crypto3`, `libkrb5-3`, `libkrb5support0` | `1.21.3-5+deb13u1` |
 | SQLite | `libsqlite3-0` | `3.46.1-7+deb13u2` |
+| OpenSSL | `libssl3t64`, `openssl`, `openssl-provider-legacy` | `3.5.7-1~deb13u3` |
 | systemd | `libsystemd0`, `libudev1` | `257.13-1~deb13u1` |
 | ACL | `libacl1` | `2.3.2-2+b1` |
 | util-linux | `bsdutils`, `libblkid1`, `liblastlog2-2`, `libmount1`, `libsmartcols1`, `libuuid1`, `login`, `mount`, `util-linux` | `2.41.5-0+deb13u1` (`login`: variante `shadow`/util-linux) |
@@ -51,7 +65,7 @@ mount operations.
 
 ## Matriz de riesgo residual / Residual-risk matrix
 
-Las 25 excepciones son temporales y están **pendientes de aceptación** por el
+Las 26 excepciones son temporales y están **pendientes de aceptación** por el
 Owner o responsable de seguridad. Codex no acepta riesgos HIGH en su nombre.
 Revisión máxima: 2026-12-15, o antes si Debian publica una actualización.
 
@@ -73,6 +87,7 @@ Revisión máxima: 2026-12-15, o antes si Debian publica una actualización.
 | CVE-2026-119373 | SQLite FTS5; corrupción de heap/DoS con tabla y consulta manipuladas | Muy baja: producción usa PostgreSQL; no se aceptan DB SQLite | No procesar bases SQLite externas; archivos validados y aislados | `affected`; sin parche | Owner/Seguridad pendiente; cerrar al actualizar SQLite oficial |
 | CVE-2026-119374 | SQLite FTS5; corrupción de heap con índice manipulado | Muy baja: no se abren bases SQLite de usuarios | No procesar bases SQLite externas; PostgreSQL en producción | `affected`; sin parche | Owner/Seguridad pendiente; cerrar al actualizar SQLite oficial |
 | CVE-2026-119379 | SQLite session; corrupción de heap con changeset manipulado | Muy baja: la extensión/session no forma parte de flujos VINOVA | No aceptar ni aplicar changesets SQLite | `affected`; sin parche | Owner/Seguridad pendiente; cerrar al actualizar SQLite oficial |
+| [CVE-2026-124709](https://security-tracker.debian.org/tracker/CVE-2026-124709) | OpenSSL QUIC server; un cliente remoto mantiene una conexión y reinicia streams rechazados hasta agotar memoria | No expuesta: Gunicorn/Nginx no habilitan QUIC y VINOVA no implementa un servidor QUIC | Mantener QUIC ausente; límites de proceso/contenedor y proxy frontal | Debian Trixie `open`; sin versión corregida; Debian/OpenSSL la califican como DoS LOW | Owner/Seguridad pendiente; actualizar el paquete oficial y repetir escaneo |
 | CVE-2026-16742 | `systemd-homed`; escalada local | No expuesta: binario/servicio ausente y contenedor no root | UID 10001, sin capacidades, raíz de solo lectura | `affected`; sin parche | Owner/Seguridad pendiente; cerrar al actualizar systemd oficial |
 | CVE-2026-54369 | libacl; seguimiento de symlink por llamada privilegiada | Baja: aplicación no hace ACL privilegiadas | No root, `cap_drop: ALL`, raíz de solo lectura, rutas privadas controladas | `affected`; sin parche | Owner/Seguridad pendiente; cerrar al actualizar ACL oficial |
 | CVE-2026-71199 | KDC/CAMMAC; bypass de indicadores por atacante autenticado | No expuesta: KDC ausente | Solo bibliotecas cliente transitivas | `affected`; sin parche | Owner/Seguridad pendiente; cerrar al actualizar krb5 oficial |
@@ -87,6 +102,11 @@ Revisión máxima: 2026-12-15, o antes si Debian publica una actualización.
 
 **ES.** Las bibliotecas Kerberos y Perl permanecen como dependencias del
 cliente PostgreSQL 16 y de `pg_dump`, necesario para operación y respaldos.
+`libssl3t64` es dependencia de PostgreSQL, APT, Kerberos, LDAP y Python;
+`openssl-provider-legacy` es dependencia directa de `libssl3t64`, y
+`ca-certificates` depende del paquete `openssl`. Retirarlos rompe TLS, la
+cadena de confianza o el cliente PostgreSQL sin eliminar de forma segura el
+riesgo de la biblioteca.
 `libsqlite3-0`, `libsystemd0`, `libudev1`, `libacl1` y bibliotecas util-linux
 son dependencias esenciales o transitivas de Python/Debian. Eliminarlas rompe
 el runtime o los procedimientos operativos y no constituye una mitigación
@@ -94,7 +114,11 @@ segura. `curl` y sus bibliotecas, que sí eran prescindibles, fueron retirados;
 el healthcheck usa Python estándar.
 
 **EN.** Kerberos libraries and Perl remain PostgreSQL 16 client and `pg_dump`
-dependencies required for operations and backups. `libsqlite3-0`,
+dependencies required for operations and backups. `libssl3t64` is required by
+PostgreSQL, APT, Kerberos, LDAP, and Python; `openssl-provider-legacy` is a
+direct `libssl3t64` dependency, while `ca-certificates` requires `openssl`.
+Removing them breaks TLS, trust-chain maintenance, or the PostgreSQL client
+without safely removing the library risk. `libsqlite3-0`,
 `libsystemd0`, `libudev1`, `libacl1`, and util-linux libraries are essential
 or transitive Python/Debian dependencies. Removing them breaks the runtime or
 operational procedures and is not a safe mitigation. Unneeded `curl` and its
@@ -102,21 +126,26 @@ libraries were removed; the health check now uses the Python standard library.
 
 ## Evidencia y condición del gate / Evidence and gate condition
 
-- Informe completo privado:
-  `private/qa_reports/r5.2/trivy-vinova-pro-2.0.1-r5.2-final-full.json`
-  (SHA-256 `F066558222B8AE10A592B656B0D9676BE55FEE90F8772FFFA9256405C3AA4738`).
-- Informe accionable privado:
-  `private/qa_reports/r5.2/trivy-vinova-pro-2.0.1-r5.2-final-actionable.json`
-  (SHA-256 `9739D1A98958060063897734AF2959F25FF090BA5BF385F5C2BD0A5517C9B60C`).
-- SBOM CycloneDX privado:
-  `private/qa_reports/r5.2/sbom-vinova-pro-2.0.1-r5.2-final.cdx.json`
-  (162 componentes; SHA-256
-  `9DDA57C47923EBF39161E1D3A8AE7545F28E0221A68C0689C16BE5BA3A5872A0`).
-- Metadatos de la base usada: `UpdatedAt=2026-11-14T19:00:12Z` y
-  `DownloadedAt=2026-11-14T19:53:31Z`. Dos intentos de refresco del
-  2026-11-19 (mirror predeterminado y GHCR oficial) quedaron bloqueados tras
-  descargar el payload; sus cachés parciales fueron eliminadas. Repetir el
-  escaneo con una base actualizada es condición previa a cualquier promoción.
+- Trivy `0.76.2`, imagen oficial fijada por digest
+  `sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb`.
+- Base oficial `ghcr.io/aquasecurity/trivy-db:2`: `UpdatedAt`
+  `2026-11-22T01:10:45Z`, `DownloadedAt` `2026-11-22T06:42:42Z`, próxima
+  actualización `2026-11-23T01:10:45Z`; `trivy.db` íntegra con SHA-256
+  `b1acb84c7552b79e3b3458664cb1c145542da75e5cca35860180aa43025ff79a`.
+  El mirror GCR volvió a estancarse al 100 %; se descartó su caché parcial y
+  GHCR oficial completó la descarga en una caché nueva y aislada.
+- Informes privados RCT-09: R5.2
+  `722D4C9E1BB4929055E8BC1DF9C82BE2C4C450FA0316B83814A558532EB4AF69`;
+  RCT-04
+  `8C3645E4CDA88513C3AFC763C8FBDA363FDF1E3DF0D49CDD533E70716EF92B0F`.
+  Ambos producen el mismo inventario Debian y ninguna exclusión
+  `--ignore-unfixed` se usó para el resultado.
+- SBOM CycloneDX 1.7 de RCT-04: 162 componentes, SHA-256
+  `06F3AB2E6E32088E983BDB3FB3131F312647B1426E15826A08075564FDFBD957`.
+- Debian Security Tracker JSON y las páginas oficiales de cada CVE se
+  contrastaron el 2026-11-22: las 26 permanecen `open` para Trixie y no
+  publican versión corregida. Los `no-dsa`/`postponed` se conservan como
+  contexto, nunca como ausencia de vulnerabilidad.
 - Estado oficial de versiones: <https://www.debian.org/releases/>.
 - Contraste puntual del cambio Bookworm/Trixie:
   <https://security-tracker.debian.org/tracker/CVE-2026-85091> y
@@ -124,8 +153,9 @@ libraries were removed; the health check now uses the Python standard library.
 - Condición y clasificación Debian de CVE-2026-78410:
   <https://security-tracker.debian.org/tracker/CVE-2026-78410>.
 
-R3.1 permanece **PARCIAL** y R5 permanece **PARCIAL**. Para cerrar D-025 se
-requiere una actualización oficial compatible, reconstrucción reproducible,
-Trivy completo, regresión y decisión documentada del responsable autorizado.
+R3.1 permanece **PARCIAL** y R5 permanece **PARCIAL**. La actualización de
+base, el escaneo completo y la regresión local ya se ejecutaron; para cerrar
+D-025 aún se requiere una actualización oficial compatible o una decisión
+documentada del Owner/Seguridad sobre las 26 excepciones temporales.
 No declarar `PRODUCTION READY` con esta excepción abierta ni con los gates
 externos pendientes.
