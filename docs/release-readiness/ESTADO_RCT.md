@@ -343,9 +343,9 @@ Commits de implementación: `98c0da24`, `48776da5`.
   `UpdatedAt=2026-11-22T01:10:45Z`, descarga `06:42:42Z`, SHA-256 de
   `trivy.db` `b1acb84c7552b79e3b3458664cb1c145542da75e5cca35860180aa43025ff79a`.
 - Los escaneos completos, sin `--ignore-unfixed`, de R5.2 y RCT-04 son
-  equivalentes: 354 ocurrencias Debian, 135 CVE únicas y 53 paquetes; 7
+  equivalentes: 353 ocurrencias Debian, 135 CVE únicas y 53 paquetes; 7
   UNKNOWN, 107 LOW, 130 MEDIUM, 109 HIGH y 0 CRITICAL. Hay 28 ocurrencias
-  inferiores con parche y 326 sin parche. Frente a la evidencia R5.2 se suma
+  inferiores con parche y 325 sin parche. Frente a la evidencia R5.2 se suma
   `CVE-2026-124709` de OpenSSL/QUIC: 26 HIGH únicas y 109 ocurrencias HIGH.
 - Debian Security Tracker se contrastó para las 26 CVE: todas permanecen
   `open` y sin versión corregida para Trixie. VINOVA no sirve QUIC; OpenSSL no

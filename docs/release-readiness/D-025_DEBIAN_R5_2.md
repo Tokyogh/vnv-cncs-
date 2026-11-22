@@ -19,17 +19,17 @@ oficiales fijadas por digest, redujo las vulnerabilidades Debian
 HIGH/CRITICAL únicas de 38 a 25 y eliminó las 2 CRITICAL. La reevaluación
 RCT-09 con una base vigente incorpora `CVE-2026-124709`: Trivy 0.76.2 informa
 109 ocurrencias HIGH en 26 CVE únicas, 0 CRITICAL y ninguna versión corregida
-para Trixie. El escaneo completo contiene 354 ocurrencias Debian en 135 CVE
+para Trixie. El escaneo completo contiene 353 ocurrencias Debian en 135 CVE
 únicas: 7 UNKNOWN, 107 LOW, 130 MEDIUM y 109 HIGH; 28 ocurrencias de severidad
-inferior tienen parche y 326 no. D-025 continúa abierto.
+inferior tienen parche y 325 no. D-025 continúa abierto.
 
 **EN.** Moving from the digest-pinned official Debian 12 Bookworm image to
 Debian 13 Trixie reduced unique Debian HIGH/CRITICAL vulnerabilities from 38
 to 25 and removed both CRITICAL findings. The current RCT-09 database adds
 `CVE-2026-124709`: Trivy 0.76.2 reports 109 HIGH occurrences across 26 unique
-CVEs, 0 CRITICAL, and no fixed Trixie version. The complete scan contains 354
+CVEs, 0 CRITICAL, and no fixed Trixie version. The complete scan contains 353
 Debian occurrences across 135 unique CVEs: 7 UNKNOWN, 107 LOW, 130 MEDIUM,
-and 109 HIGH; 28 lower-severity occurrences have a fix and 326 do not. D-025
+and 109 HIGH; 28 lower-severity occurrences have a fix and 325 do not. D-025
 remains open.
 
 ## Alcance y controles / Scope and controls
