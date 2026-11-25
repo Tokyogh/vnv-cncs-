@@ -11,7 +11,7 @@ from __future__ import annotations
 from apps.common.validators import safe_hex_color
 from apps.enterprise.ga4 import ga4_template_context
 from apps.enterprise.open_graph import public_open_graph_context
-from apps.enterprise.selectors import get_primary_company
+from apps.enterprise.selectors import get_primary_company, get_public_settings
 
 
 def enterprise_public_context(request):
@@ -27,6 +27,12 @@ def enterprise_public_context(request):
         context["vinova_open_graph"] = public_open_graph_context(request)
         return context
     settings = getattr(company, "public_settings", None)
+    # ES: Conserva los valores públicos seguros aun cuando una empresa previa
+    # exista sin la configuración uno-a-uno; el flujo histórico ya la creaba.
+    # EN: Preserve safe public defaults when a legacy company exists without its
+    # one-to-one settings row; the historical flow already created that row.
+    if settings is None:
+        settings = get_public_settings(company)
     context = {
         "vinova_brand_primary": safe_hex_color(company.primary_color, "#006BC7"),
         "vinova_brand_secondary": safe_hex_color(company.secondary_color, "#0057A8"),

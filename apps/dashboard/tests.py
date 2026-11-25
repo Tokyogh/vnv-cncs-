@@ -12,7 +12,9 @@ import re
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.companies.models import Company
 from apps.dashboard.services import dashboard_manifest_for_user, dashboard_profile_for_user
+from apps.enterprise.models import CompanyPublicSettings
 
 
 def assign_role(user, *, code, permission_codes):
@@ -32,6 +34,22 @@ def test_public_home_is_available_without_login(client):
     assert response.status_code == 200
     assert b"Concesionaria automotriz" in response.content
     assert b"Usuarios y roles" not in response.content
+
+
+@pytest.mark.django_db
+def test_public_home_restores_safe_defaults_for_company_without_settings(client):
+    Company.objects.create(
+        legal_name="Vinova Legacy S.A.",
+        commercial_name="Vinova Legacy",
+        ruc="1799999999052",
+    )
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert b'id="servicios"' in response.content
+    assert b'id="nosotros"' in response.content
+    assert CompanyPublicSettings.objects.count() == 1
 
 
 def _public_navigation(response):

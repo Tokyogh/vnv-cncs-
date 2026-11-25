@@ -407,6 +407,11 @@
 .enterprise-hero { margin-top: 0; }
 .enterprise-form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .enterprise-form-grid .span-2, .span-2 { grid-column: 1 / -1; }
+/* ES: La etiqueta completa amplía el objetivo táctil de listas de opciones. */
+/* EN: The full label expands the touch target for option lists. */
+.enterprise-form-grid .choice-field label {
+  display: flex; align-items: center; gap: 8px; min-height: 24px;
+}
 .sri-warning-card { margin-bottom: 16px; background: var(--warning-bg); border-color: var(--warning); }
 .sri-warning-card strong { color: var(--warning); }
 .sri-warning-card p { margin: 4px 0 0; color: var(--warning); }

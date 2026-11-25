@@ -17,6 +17,22 @@ pytestmark = pytest.mark.e2e
 
 
 class TestRctGoogleAnalytics(VinovaE2EBase):
+    def test_ga4_allowed_events_have_mobile_touch_targets(self):
+        self.login(self.admin)
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.goto(f"{self.live_server_url}/dashboard/company/analytics/", wait_until="networkidle")
+
+        labels = self.page.locator('input[name="ga4_allowed_events"]')
+        assert labels.count() > 0
+        sizes = labels.evaluate_all(
+            """inputs => inputs.map(input => {
+              const target = input.closest('label') || input;
+              const rect = target.getBoundingClientRect();
+              return {width: Math.round(rect.width), height: Math.round(rect.height)};
+            })"""
+        )
+        assert all(size["width"] >= 24 and size["height"] >= 24 for size in sizes), sizes
+
     def test_ga4_network_is_public_consent_bound_and_failure_safe(self):
         public_settings, _created = CompanyPublicSettings.objects.get_or_create(company=self.company)
         public_settings.ga4_enabled = True
