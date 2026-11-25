@@ -29,8 +29,20 @@ class BusinessIntelligenceScopeTests(TestCase):
         self.branch_b = Branch.objects.create(company=company, name="BI B", code="bi-b", city="Cuenca")
         view = PermissionCode.objects.create(module="analytics", code="analytics.view", name="Ver BI")
         export = PermissionCode.objects.create(module="analytics", code="analytics.export", name="Exportar BI")
+        granular = [
+            PermissionCode.objects.get(code=code)
+            for code in (
+                "analytics.view_sales",
+                "analytics.view_revenue",
+                "analytics.view_costs",
+                "analytics.view_profitability",
+                "analytics.view_inventory",
+                "analytics.view_crm",
+                "analytics.view_global",
+            )
+        ]
         role = Role.objects.create(code="bi_branch_test", name="BI sucursal")
-        role.permissions.add(view, export)
+        role.permissions.add(view, export, *granular)
         User = get_user_model()
         self.user = User.objects.create_user(username="bi-a", email="bi-a@example.com", password="x")
         UserRole.objects.create(user=self.user, role=role, branch=self.branch_a)

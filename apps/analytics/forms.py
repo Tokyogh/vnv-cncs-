@@ -32,6 +32,7 @@ class CommercialAnalyticsFilterForm(forms.Form):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
         permission_codes = kwargs.pop("permission_codes", ("analytics.view",))
+        visibility = kwargs.pop("visibility", None)
         super().__init__(*args, **kwargs)
         self.fields["branch"].queryset = accessible_branches_queryset(
             user, permission_codes=permission_codes
@@ -41,6 +42,12 @@ class CommercialAnalyticsFilterForm(forms.Form):
         )
         self.fields["branch"].empty_label = "Todas las sucursales"
         self.fields["advisor"].empty_label = "Todos los asesores"
+        if visibility is not None and not visibility.crm:
+            # ES: Un filtro no debe revelar usuarios de CRM cuando su dataset
+            # está denegado. EN: A filter must not reveal CRM users when its
+            # dataset is denied.
+            self.fields["advisor"].queryset = User.objects.none()
+            self.fields["source"].choices = [("", "Todos los orígenes")]
         if not self.is_bound:
             today = timezone.localdate()
             self.fields["start_date"].initial = today.replace(day=1)

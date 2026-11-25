@@ -1,0 +1,142 @@
+"""ES: Centraliza la visibilidad granular de inteligencia empresarial.
+
+EN: Centralizes granular business-intelligence visibility.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+
+ANALYTICS_SECTION_PERMISSIONS = {
+    "executive": "analytics.view_executive",
+    "sales": "analytics.view_sales",
+    "revenue": "analytics.view_revenue",
+    "costs": "analytics.view_costs",
+    "profitability": "analytics.view_profitability",
+    "inventory": "analytics.view_inventory",
+    "crm": "analytics.view_crm",
+    "billing": "analytics.view_billing",
+}
+ANALYTICS_GLOBAL_PERMISSION = "analytics.view_global"
+ANALYTICS_MANAGE_PERMISSION = "analytics.manage_visibility"
+
+
+@dataclass(frozen=True)
+class AnalyticsVisibility:
+    executive: bool = False
+    sales: bool = False
+    revenue: bool = False
+    costs: bool = False
+    profitability: bool = False
+    inventory: bool = False
+    crm: bool = False
+    billing: bool = False
+    global_branches: bool = False
+    export: bool = False
+    manage_visibility: bool = False
+
+    @property
+    def has_sections(self) -> bool:
+        return any(
+            (
+                self.executive,
+                self.sales,
+                self.revenue,
+                self.costs,
+                self.profitability,
+                self.inventory,
+                self.crm,
+                self.billing,
+            )
+        )
+
+    def as_context(self) -> dict[str, bool]:
+        return {**asdict(self), "has_sections": self.has_sections}
+
+
+def analytics_visibility_for(user) -> AnalyticsVisibility:
+    """Resolve current section grants from active role assignments."""
+
+    if not getattr(user, "is_authenticated", False) or not getattr(user, "is_active", False):
+        return AnalyticsVisibility()
+    if getattr(user, "is_superuser", False):
+        return AnalyticsVisibility(
+            executive=True,
+            sales=True,
+            revenue=True,
+            costs=True,
+            profitability=True,
+            inventory=True,
+            crm=True,
+            billing=True,
+            global_branches=True,
+            export=True,
+            manage_visibility=True,
+        )
+
+    assignments = user.active_role_assignments()
+    permission_codes = set(assignments.values_list("role__permissions__code", flat=True).distinct())
+    global_branches = ANALYTICS_GLOBAL_PERMISSION in permission_codes and assignments.filter(
+        branch__isnull=True,
+        role__permissions__code=ANALYTICS_GLOBAL_PERMISSION,
+    ).exists()
+    values = {
+        field: permission in permission_codes
+        for field, permission in ANALYTICS_SECTION_PERMISSIONS.items()
+    }
+    return AnalyticsVisibility(
+        **values,
+        global_branches=global_branches,
+        export="analytics.export" in permission_codes,
+        manage_visibility=ANALYTICS_MANAGE_PERMISSION in permission_codes,
+    )
+
+
+def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> dict:
+    """Remove unauthorized BI sections before a response or template sees them."""
+
+    result = dict(data)
+    metrics = dict(result.get("metrics", {}))
+    crm_metrics = {
+        "total", "open", "won", "lost", "conversion", "close_rate", "overdue",
+        "quotes", "test_drives", "interactions", "customers", "activities",
+    }
+    sales_metrics = {"sales_count"}
+    revenue_metrics = {"sales_total", "payments_total", "balance_total", "previous_sales_total", "sales_change"}
+    inventory_metrics = {"stock_records", "stock_units", "low_stock"}
+    allowed_metrics = set()
+    if visibility.crm:
+        allowed_metrics.update(crm_metrics)
+    if visibility.sales:
+        allowed_metrics.update(sales_metrics)
+    if visibility.revenue:
+        allowed_metrics.update(revenue_metrics)
+    if visibility.inventory:
+        allowed_metrics.update(inventory_metrics)
+    result["metrics"] = {key: value for key, value in metrics.items() if key in allowed_metrics}
+
+    if not visibility.crm:
+        for key in ("funnel", "vehicles", "cities", "sources", "advisors", "recent_leads", "recent_activity"):
+            result.pop(key, None)
+    if not visibility.inventory:
+        result.pop("vehicle_inventory", None)
+    if not (visibility.costs and visibility.profitability):
+        result.pop("inventory_profitability", None)
+    if not visibility.sales:
+        result.pop("sales_trend", None)
+        result.pop("branch_performance", None)
+    else:
+        if not visibility.revenue:
+            result["sales_trend"] = [
+                {key: value for key, value in row.items() if key != "total"}
+                for row in result.get("sales_trend", [])
+            ]
+            result["branch_performance"] = [
+                {key: value for key, value in row.items() if key != "total"}
+                for row in result.get("branch_performance", [])
+            ]
+        if not visibility.global_branches:
+            result.pop("branch_performance", None)
+    result["analytics_access"] = visibility.as_context()
+    return result

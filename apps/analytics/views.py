@@ -22,6 +22,7 @@ from apps.accounts.models import User
 from apps.accounts.scopes import accessible_users_queryset, scope_queryset_to_user_branches
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.analytics.forms import CommercialAnalyticsFilterForm
+from apps.analytics.permissions import analytics_visibility_for, restrict_analytics_payload
 from apps.analytics.selectors import commercial_dashboard_data, filtered_commercial_leads
 from apps.audit.services import audit_log
 from apps.customers.selectors import customer_detail_queryset
@@ -39,10 +40,15 @@ class CommercialAnalyticsView(AnalyticsAccessMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        form = CommercialAnalyticsFilterForm(self.request.GET or None, user=self.request.user)
+        visibility = analytics_visibility_for(self.request.user)
+        form = CommercialAnalyticsFilterForm(
+            self.request.GET or None,
+            user=self.request.user,
+            visibility=visibility,
+        )
         cleaned = form.cleaned_data if form.is_valid() else {}
         ctx["filter_form"] = form
-        ctx.update(commercial_dashboard_data(self.request.user, cleaned))
+        ctx.update(restrict_analytics_payload(commercial_dashboard_data(self.request.user, cleaned), visibility))
         ctx["filter_query"] = self.request.GET.urlencode()
         return ctx
 
@@ -63,19 +69,33 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
         EN: Processes GET requests on CommercialAnalyticsExportView using the analytics domain flow. It also records auditable effects, rejects invalid input or state.
         """
 
+        visibility = analytics_visibility_for(request.user)
         form = CommercialAnalyticsFilterForm(
             request.GET,
             user=request.user,
             permission_codes=("analytics.export",),
+            visibility=visibility,
         )
         if not form.is_valid():
             return HttpResponse("Filtros inválidos.", status=400, content_type="text/plain; charset=utf-8")
         cleaned = form.cleaned_data
-        leads = filtered_commercial_leads(request.user, cleaned, permission_codes=("analytics.export",))[:10000]
-        data = commercial_dashboard_data(request.user, cleaned, permission_codes=("analytics.export",))
+        leads = (
+            filtered_commercial_leads(request.user, cleaned, permission_codes=("analytics.export",))[:10000]
+            if visibility.crm
+            else []
+        )
+        data = restrict_analytics_payload(
+            commercial_dashboard_data(request.user, cleaned, permission_codes=("analytics.export",)),
+            visibility,
+        )
         wb = Workbook()
         ws = wb.active
-        ws.title = "leads_dataset"
+        ws.title = "resumen"
+        ws.append(["metrica", "valor"])
+        for key, value in data["metrics"].items():
+            ws.append([key, value])
+        if visibility.crm:
+            ws = wb.create_sheet("leads_dataset")
         headers = [
             "lead_code",
             "created_at",
@@ -96,37 +116,40 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
             "sale_number",
             "won",
         ]
-        ws.append(headers)
-        for cell in ws[1]:
-            cell.font = Font(bold=True, color="FFFFFF")
-            cell.fill = PatternFill("solid", fgColor="1F4E78")
-        for lead in leads:
-            ws.append(
-                [
-                    lead.code,
-                    lead.created_at.isoformat(),
-                    lead.status,
-                    lead.priority,
-                    lead.source,
-                    lead.request_type,
-                    lead.city,
-                    lead.province,
-                    lead.branch.name if lead.branch else "",
-                    lead.assigned_advisor.username if lead.assigned_advisor else "",
-                    lead.vehicle.internal_code if lead.vehicle else "",
-                    lead.vehicle.brand.name if lead.vehicle else lead.interested_brand,
-                    lead.vehicle.model.name if lead.vehicle else lead.interested_model,
-                    lead.vehicle.year if lead.vehicle else "",
-                    lead.score,
-                    lead.customer_id or "",
-                    lead.linked_sale.number if lead.linked_sale else "",
-                    1 if lead.status == Lead.Status.WON else 0,
-                ]
-            )
-        ws.freeze_panes = "A2"
-        ws.auto_filter.ref = ws.dimensions
-        for title, rows, fields in [
-            ("funnel", data["funnel"], ["code", "label", "count"]),
+        if visibility.crm:
+            ws.append(headers)
+            for cell in ws[1]:
+                cell.font = Font(bold=True, color="FFFFFF")
+                cell.fill = PatternFill("solid", fgColor="1F4E78")
+            for lead in leads:
+                ws.append(
+                    [
+                        lead.code,
+                        lead.created_at.isoformat(),
+                        lead.status,
+                        lead.priority,
+                        lead.source,
+                        lead.request_type,
+                        lead.city,
+                        lead.province,
+                        lead.branch.name if lead.branch else "",
+                        lead.assigned_advisor.username if lead.assigned_advisor else "",
+                        lead.vehicle.internal_code if lead.vehicle else "",
+                        lead.vehicle.brand.name if lead.vehicle else lead.interested_brand,
+                        lead.vehicle.model.name if lead.vehicle else lead.interested_model,
+                        lead.vehicle.year if lead.vehicle else "",
+                        lead.score,
+                        lead.customer_id or "",
+                        lead.linked_sale.number if lead.linked_sale else "",
+                        1 if lead.status == Lead.Status.WON else 0,
+                    ]
+                )
+            ws.freeze_panes = "A2"
+            ws.auto_filter.ref = ws.dimensions
+        sheets = []
+        if visibility.crm:
+            sheets.extend([
+                ("funnel", data["funnel"], ["code", "label", "count"]),
             (
                 "vehicles",
                 data["vehicles"],
@@ -144,11 +167,22 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
             ("cities", data["cities"], ["city", "province", "leads", "won"]),
             ("sources", data["sources"], ["source", "label", "leads", "won", "conversion"]),
             ("advisors", data["advisors"], ["display", "leads", "quotes", "won", "conversion"]),
+            ])
+        if visibility.sales:
+            sales_fields = ["day", "count"] + (["total"] if visibility.revenue else [])
+            branch_fields = ["branch_id", "branch__name", "sales"] + (["total"] if visibility.revenue else [])
+            sheets.append(("sales_trend", data.get("sales_trend", []), sales_fields))
+            if visibility.global_branches:
+                sheets.append(("branch_performance", data.get("branch_performance", []), branch_fields))
+        if visibility.inventory:
+            sheets.append(
             (
                 "vehicle_aging",
                 data["vehicle_inventory"]["rows"],
                 ["internal_code", "label", "branch", "days_in_system", "low_rotation", "price"],
-            ),
+            ))
+        if visibility.costs and visibility.profitability:
+            sheets.append(
             (
                 "stock_profitability",
                 data["inventory_profitability"]["rows"],
@@ -164,8 +198,8 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
                     "outgoing_units",
                     "rotation_ratio",
                 ],
-            ),
-        ]:
+            ))
+        for title, rows, fields in sheets:
             sheet = wb.create_sheet(title)
             sheet.append(fields)
             for cell in sheet[1]:
@@ -192,6 +226,11 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
 class CustomerExecutiveProfileView(AnalyticsAccessMixin, DetailView):
     template_name = "analytics/internal/customer_profile.html"
     context_object_name = "customer"
+
+    def dispatch(self, request, *args, **kwargs):
+        if not analytics_visibility_for(request.user).crm:
+            raise PermissionDenied("No tienes permiso para consultar analítica CRM.")
+        return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
         return customer_detail_queryset(user=self.request.user, permission_codes=("analytics.view",))
@@ -232,6 +271,11 @@ class UserCommercialProfileView(AnalyticsAccessMixin, DetailView):
     template_name = "analytics/internal/user_profile.html"
     context_object_name = "advisor"
     model = User
+
+    def dispatch(self, request, *args, **kwargs):
+        if not analytics_visibility_for(request.user).crm:
+            raise PermissionDenied("No tienes permiso para consultar analítica CRM.")
+        return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
         return accessible_users_queryset(

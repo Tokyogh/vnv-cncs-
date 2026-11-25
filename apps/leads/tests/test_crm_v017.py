@@ -47,9 +47,18 @@ def crm_context(django_user_model):
     )
     codes = [
         "dashboard.view", "leads.view", "leads.manage", "leads.assign", "leads.export",
-        "analytics.view", "analytics.export", "sales.quote", "customers.view", "customers.manage", "vehicles.view",
+        "analytics.view", "analytics.view_sales", "analytics.view_revenue", "analytics.view_costs",
+        "analytics.view_profitability", "analytics.view_inventory", "analytics.view_crm",
+        "analytics.view_global", "analytics.export", "sales.quote", "customers.view", "customers.manage",
+        "vehicles.view",
     ]
-    permissions = [PermissionCode.objects.create(module=code.split(".")[0], code=code, name=code) for code in codes]
+    permissions = [
+        PermissionCode.objects.get_or_create(
+            code=code,
+            defaults={"module": code.split(".")[0], "name": code},
+        )[0]
+        for code in codes
+    ]
     role = Role.objects.create(code="crm-manager-test", name="CRM Manager", level=5)
     role.permissions.set(permissions)
     UserRole.objects.create(user=user, role=role)

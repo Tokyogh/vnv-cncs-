@@ -6,7 +6,7 @@
 {% block page_subtitle %}
   <p class="page-lead">Embudo, demanda, origen, rendimiento por asesor e interacciones del catálogo, con datasets preparados para BI.</p>
 {% endblock %}
-{% block topbar_actions %}<a class="btn btn-light" href="{% url 'leads_internal:list' %}">CRM</a>{% if request.user.can_export_analytics %}<a class="btn btn-secondary" href="{% url 'analytics_internal:export' %}?{{ filter_query }}">Descargar dataset BI</a>{% endif %}
+{% block topbar_actions %}{% if analytics_access.crm %}<a class="btn btn-light" href="{% url 'leads_internal:list' %}">CRM</a>{% endif %}{% if analytics_access.export and analytics_access.has_sections %}<a class="btn btn-secondary" href="{% url 'analytics_internal:export' %}?{{ filter_query }}">Descargar dataset BI</a>{% endif %}
 {% endblock %}
 {% block content %}
   {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
@@ -18,29 +18,47 @@
       <label class="filter-field"><span>{{ filter_form.start_date.label }}</span>{{ filter_form.start_date }}</label>
       <label class="filter-field"><span>{{ filter_form.end_date.label }}</span>{{ filter_form.end_date }}</label>
       <label class="filter-field"><span>{{ filter_form.branch.label }}</span>{{ filter_form.branch }}</label>
+      {% if analytics_access.crm %}
       <label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}</label>
       <label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}</label>
+      {% endif %}
+      {% if analytics_access.inventory %}
       <label class="filter-field"><span>{{ filter_form.low_rotation_days.label }}</span>{{ filter_form.low_rotation_days }}</label>
+      {% endif %}
       <div class="filter-actions"><button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a></div>
     </form>
   </section>
+  {% if not analytics_access.has_sections %}
+    <section class="panel-card"><h2>Sin indicadores concedidos</h2><p class="muted">Tu cuenta puede abrir el centro de analítica, pero ningún dominio de información está visible para sus roles actuales.</p></section>
+  {% endif %}
+  {% if analytics_access.inventory or analytics_access.profitability %}
   <section class="metric-grid analytics-metric-grid">
+    {% if analytics_access.inventory %}
     <article class="metric-card"><span>Vehículos disponibles</span><strong>{{ vehicle_inventory.available }}</strong><small>Antigüedad desde alta en VINOVA</small></article>
     <article class="metric-card"><span>Promedio hasta venta</span><strong>{% if vehicle_inventory.average_sold_days != None %}{{ vehicle_inventory.average_sold_days }} días{% else %}N/D{% endif %}</strong><small>Solo ventas con trazabilidad temporal</small></article>
     <article class="metric-card"><span>Baja rotación</span><strong>{% if vehicle_inventory.low_rotation != None %}{{ vehicle_inventory.low_rotation }}{% else %}Sin clasificar{% endif %}</strong><small>{% if vehicle_inventory.threshold_days %}Umbral elegido: {{ vehicle_inventory.threshold_days }} días{% else %}Define un umbral para clasificar{% endif %}</small></article>
+    {% endif %}
+    {% if analytics_access.costs and analytics_access.profitability %}
     <article class="metric-card"><span>Margen potencial de repuestos</span><strong>${{ inventory_profitability.potential_margin_total }}</strong><small>Sin coste registrado: {{ inventory_profitability.missing_cost }}</small></article>
+    {% endif %}
   </section>
   <section class="detail-grid two-columns">
+    {% if analytics_access.inventory %}
     <article class="panel-card table-panel">
       <div class="panel-header"><div><h2>Antigüedad de vehículos disponibles</h2><p>Tiempo desde el alta en VINOVA; no se presenta como fecha física de ingreso.</p></div></div>
       <div class="responsive-table"><table class="data-table"><thead><tr><th>Vehículo</th><th>Sucursal</th><th>Días</th><th>Indicador</th></tr></thead><tbody>{% for row in vehicle_inventory.rows %}<tr><td>{{ row.label }}<span class="table-subtext">{{ row.internal_code }}</span></td><td>{{ row.branch }}</td><td>{{ row.days_in_system }}</td><td>{% if vehicle_inventory.threshold_days %}{% if row.low_rotation %}<span class="state">Supera umbral</span>{% else %}Dentro del umbral{% endif %}{% else %}Sin umbral{% endif %}</td></tr>{% empty %}<tr><td colspan="4">No hay vehículos disponibles dentro del alcance.</td></tr>{% endfor %}</tbody></table></div>
       <p class="table-subtext">No se calcula margen vehicular: VINOVA no registra todavía un coste de adquisición verificable por vehículo.</p>
     </article>
+    {% endif %}
+    {% if analytics_access.costs and analytics_access.profitability %}
     <article class="panel-card table-panel">
       <div class="panel-header"><div><h2>Rentabilidad potencial de inventario</h2><p>{{ inventory_profitability.basis }}</p></div></div>
       <div class="responsive-table"><table class="data-table"><thead><tr><th>Artículo</th><th>Stock</th><th>Margen/u.</th><th>Margen potencial</th><th>Salidas</th><th>Rotación</th></tr></thead><tbody>{% for row in inventory_profitability.rows %}<tr><td>{{ row.name }}<span class="table-subtext">{{ row.sku }}</span></td><td>{{ row.quantity }}</td><td>${{ row.unit_margin }}{% if row.margin_percent != None %}<span class="table-subtext">{{ row.margin_percent }}%</span>{% endif %}</td><td>${{ row.potential_margin }}</td><td>{{ row.outgoing_units }}</td><td>{% if row.rotation_ratio != None %}{{ row.rotation_ratio }}×{% else %}N/D{% endif %}</td></tr>{% empty %}<tr><td colspan="6">No hay artículos con coste verificable dentro del alcance.</td></tr>{% endfor %}</tbody></table></div>
     </article>
+    {% endif %}
   </section>
+  {% endif %}
+  {% if analytics_access.crm %}
   <section class="metric-grid analytics-metric-grid">
     <article class="metric-card">
       <span>Leads</span><strong>{{ metrics.total }}</strong><small>Abiertos: {{ metrics.open }}</small>
@@ -61,21 +79,34 @@
       <span>Seguimientos vencidos</span><strong>{{ metrics.overdue }}</strong><small>Requieren atención</small>
     </article>
   </section>
+  {% endif %}
+  {% if analytics_access.sales or analytics_access.revenue or analytics_access.inventory %}
   <section class="metric-grid analytics-metric-grid">
+    {% if analytics_access.sales %}
     <article class="metric-card">
-      <span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total }} ·
+      <span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong>{% if analytics_access.revenue %}<small>${{ metrics.sales_total }} ·
         {% if metrics.sales_change != None %}{{ metrics.sales_change }}% vs. período anterior{% else %}Sin base anterior{% endif %}</small>
+      {% endif %}
     </article>
+    {% endif %}
+    {% if analytics_access.revenue %}
     <article class="metric-card">
       <span>Pagos confirmados</span><strong>${{ metrics.payments_total }}</strong><small>Saldo: ${{ metrics.balance_total }}</small>
     </article>
+    {% endif %}
+    {% if analytics_access.crm %}
     <article class="metric-card">
       <span>Clientes nuevos</span><strong>{{ metrics.customers }}</strong><small>En el período</small>
     </article>
+    {% endif %}
+    {% if analytics_access.inventory %}
     <article class="metric-card">
       <span>Inventario</span><strong>{{ metrics.stock_units }}</strong><small>Stock bajo: {{ metrics.low_stock }}</small>
     </article>
+    {% endif %}
   </section>
+  {% endif %}
+  {% if analytics_access.sales %}
   <section class="detail-grid two-columns">
     <article class="panel-card">
       <h2>Tendencia de ventas</h2>
@@ -85,7 +116,9 @@
             <tr>
               <th>Fecha</th>
               <th>Ventas</th>
+              {% if analytics_access.revenue %}
               <th>Total</th>
+              {% endif %}
             </tr>
           </thead>
           <tbody>
@@ -93,17 +126,20 @@
               <tr>
                 <td>{{ row.day }}</td>
                 <td>{{ row.count }}</td>
+                {% if analytics_access.revenue %}
                 <td>${{ row.total }}</td>
+                {% endif %}
               </tr>
               {% empty %}
               <tr>
-                <td colspan="3">Sin ventas.</td>
+                <td colspan="{% if analytics_access.revenue %}3{% else %}2{% endif %}">Sin ventas.</td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     </article>
+    {% if analytics_access.global_branches %}
     <article class="panel-card">
       <h2>Rendimiento por sucursal</h2>
       <div class="responsive-table">
@@ -112,7 +148,9 @@
             <tr>
               <th>Sucursal</th>
               <th>Ventas</th>
+              {% if analytics_access.revenue %}
               <th>Total</th>
+              {% endif %}
             </tr>
           </thead>
           <tbody>
@@ -120,18 +158,23 @@
               <tr>
                 <td>{{ row.branch__name }}</td>
                 <td>{{ row.sales }}</td>
+                {% if analytics_access.revenue %}
                 <td>${{ row.total }}</td>
+                {% endif %}
               </tr>
               {% empty %}
               <tr>
-                <td colspan="3">Sin ventas.</td>
+                <td colspan="{% if analytics_access.revenue %}3{% else %}2{% endif %}">Sin ventas.</td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     </article>
+    {% endif %}
   </section>
+  {% endif %}
+  {% if analytics_access.crm %}
   <section class="detail-grid two-columns analytics-main-grid">
     <article class="panel-card">
       <div class="panel-header">
@@ -327,4 +370,5 @@
       {% endfor %}
     </div>
   </section>
+  {% endif %}
 {% endblock %}

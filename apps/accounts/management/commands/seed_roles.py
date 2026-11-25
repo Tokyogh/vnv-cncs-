@@ -41,7 +41,18 @@ PERMISSIONS = [
     ('campaigns', 'campaigns.send', 'Confirmar campanas'),
     ('leads', 'leads.view', 'Ver CRM y leads'), ('leads', 'leads.manage', 'Gestionar CRM y leads'),
     ('leads', 'leads.assign', 'Asignar leads a sucursales y asesores'), ('leads', 'leads.export', 'Exportar leads'),
-    ('analytics', 'analytics.view', 'Ver analítica comercial'), ('analytics', 'analytics.export', 'Exportar datasets comerciales y BI'),
+    ('analytics', 'analytics.view', 'Ver analítica comercial'),
+    ('analytics', 'analytics.view_executive', 'Consultar resumen ejecutivo'),
+    ('analytics', 'analytics.view_sales', 'Consultar analítica de ventas'),
+    ('analytics', 'analytics.view_revenue', 'Consultar ingresos y cobros'),
+    ('analytics', 'analytics.view_costs', 'Consultar costes registrados'),
+    ('analytics', 'analytics.view_profitability', 'Consultar rentabilidad'),
+    ('analytics', 'analytics.view_inventory', 'Consultar inventario analítico'),
+    ('analytics', 'analytics.view_crm', 'Consultar CRM analítico'),
+    ('analytics', 'analytics.view_billing', 'Consultar facturación analítica'),
+    ('analytics', 'analytics.view_global', 'Consultar analítica global de sucursales'),
+    ('analytics', 'analytics.export', 'Exportar datasets comerciales y BI'),
+    ('analytics', 'analytics.manage_visibility', 'Administrar visibilidad analítica'),
     ('continuity', 'continuity.view', 'Ver continuidad y backups'), ('continuity', 'continuity.manage', 'Ejecutar y verificar backups'),
     ('continuity', 'continuity.restore', 'Preparar y registrar restauraciones'),
     ('privacy', 'privacy.view', 'Ver protección de datos'), ('privacy', 'privacy.manage', 'Gestionar solicitudes y retención'),
@@ -76,6 +87,12 @@ ROLE_PERMISSION_MAP = {
 for _role_code, _permissions in ROLE_PERMISSION_MAP.items():
     if _role_code != 'cliente' and 'help.view' not in _permissions:
         _permissions.append('help.view')
+    if 'analytics.view' in _permissions:
+        _permissions.extend(
+            code
+            for _module, code, _name in PERMISSIONS
+            if code.startswith('analytics.view_') and code not in _permissions
+        )
 
 
 class Command(BaseCommand):

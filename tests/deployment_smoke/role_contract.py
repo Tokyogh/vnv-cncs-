@@ -35,6 +35,22 @@ BRANCH_REQUIRED_ROLE_CODES = {
     "bodega",
 }
 
+# ES: Todo rol R6 que ya consultaba analítica conserva sus dominios al aplicar
+# la migración R7; luego el Owner puede retirar concesiones por rol.
+# EN: Every R6 role that already viewed analytics preserves its domains when
+# the R7 migration is applied; the Owner can then remove grants per role.
+ANALYTICS_VISIBILITY_PERMISSIONS = {
+    "analytics.view_executive",
+    "analytics.view_sales",
+    "analytics.view_revenue",
+    "analytics.view_costs",
+    "analytics.view_profitability",
+    "analytics.view_inventory",
+    "analytics.view_crm",
+    "analytics.view_billing",
+    "analytics.view_global",
+}
+
 ROLE_PERMISSION_MAP = {
     "admin_general": {"*"},
     "superadmin": {"*"},
@@ -96,6 +112,10 @@ ROLE_PERMISSION_MAP = {
     },
     "cliente": {"portal.access"},
 }
+
+for _role_permissions in ROLE_PERMISSION_MAP.values():
+    if "analytics.view" in _role_permissions:
+        _role_permissions.update(ANALYTICS_VISIBILITY_PERMISSIONS)
 
 EXPECTED_DASHBOARD_PATH = {
     "superadmin": "/dashboard/admin/",
