@@ -5,9 +5,9 @@
 > evidencia sin recorrer directorios generados o privados. **Audiencia:**
 > desarrollo, QA, Seguridad, Operaciones y responsables del producto.
 > **Alcance:** rama `integration/lite-pro`; no describe el contenido interno de
-> dependencias ni datos locales. **Estado:** vigente durante RCT; el estado
+> dependencias ni datos locales. **Estado:** vigente durante R7; el estado
 > ejecutable se registra en
-> [`docs/release-readiness/ESTADO_RCT.md`](docs/release-readiness/ESTADO_RCT.md).
+> [`docs/release-readiness/ESTADO_R7.md`](docs/release-readiness/ESTADO_R7.md).
 
 Este es el único índice general descriptivo. Los `README.md` especializados de
 manuales, mapas o evidencia visual son guías de sus colecciones, no índices
@@ -428,8 +428,10 @@ regresiones. Las interfaces compartidas se encuentran en [`templates/`](template
 
 ### Release Readiness activo
 
+- 🎯 [`docs/release-readiness/ESTADO_R7.md`](docs/release-readiness/ESTADO_R7.md)
+  — Único checkpoint activo de R7.
 - 🎯 [`docs/release-readiness/ESTADO_RCT.md`](docs/release-readiness/ESTADO_RCT.md)
-  — Único checkpoint activo de RCT.
+  — Cierre histórico de RCT y candidato R6.
 - 🚦 [`docs/release-readiness/MATRIZ_GATES.md`](docs/release-readiness/MATRIZ_GATES.md)
   — Gates, evidencia y bloqueo.
 - ⚠️ [`docs/release-readiness/D-025_DEBIAN_R6.md`](docs/release-readiness/D-025_DEBIAN_R6.md)
