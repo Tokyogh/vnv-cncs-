@@ -48,7 +48,7 @@ def _strongest_role_level(user) -> int | None:
     return min(levels)
 
 
-def assignable_role_queryset_for(user):
+def assignable_role_queryset_for(user, *, active_only: bool = True):
     """Active roles the actor may assign, derived from the role hierarchy.
 
     The actor cannot grant a role strictly more privileged (lower level) than
@@ -56,7 +56,9 @@ def assignable_role_queryset_for(user):
     """
     from apps.accounts.models import Role
 
-    qs = Role.objects.filter(is_active=True)
+    qs = Role.objects.all()
+    if active_only:
+        qs = qs.filter(is_active=True)
     if not getattr(user, "is_active", False):
         return qs.none()
     if user.is_superuser:

@@ -23,9 +23,11 @@ from django.contrib.auth.views import (
 )
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, TemplateView, UpdateView
 
@@ -45,6 +47,7 @@ from apps.accounts.forms import (
     EmailVerificationResendForm,
     InternalUserCreateForm,
     InternalUserUpdateForm,
+    RoleAnalyticsVisibilityForm,
     UserRoleAssignForm,
     UserSearchForm,
     VinovaPasswordResetForm,
@@ -52,13 +55,17 @@ from apps.accounts.forms import (
     VinovaLoginForm,
 )
 from apps.accounts.models import ClientInvitation, User, UserRole
+from apps.accounts.scopes import has_global_permission
 from apps.accounts.selectors import (
+    ROLE_CATEGORY_BY_CODE,
     active_user_roles_for,
+    analytics_visibility_roles_queryset,
     effective_permission_rows_for,
     manageable_users_queryset,
     user_detail_queryset,
     user_list_queryset,
     visible_user_roles_for,
+    role_business_category,
 )
 from apps.accounts.services import (
     assign_role_to_user,
@@ -67,7 +74,9 @@ from apps.accounts.services import (
     set_user_password_by_admin,
     toggle_user_active_state,
     update_internal_user,
+    update_role_analytics_visibility,
 )
+from apps.analytics.permissions import ANALYTICS_MANAGE_PERMISSION, ANALYTICS_VISIBILITY_OPTIONS
 from apps.accounts.storage import resolved_avatar_provider
 from apps.common.http import safe_next_url
 from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
@@ -393,6 +402,101 @@ class PermissionCodeRequiredMixin(LoginRequiredMixin):
         return super().dispatch(request, *args, **kwargs)
 
 
+class AnalyticsVisibilityAdminMixin(PermissionCodeRequiredMixin):
+    permission_code = ANALYTICS_MANAGE_PERMISSION
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not (
+            request.user.is_superuser or has_global_permission(request.user, ANALYTICS_MANAGE_PERMISSION)
+        ):
+            raise PermissionDenied("La visibilidad por rol requiere autoridad global.")
+        return super().dispatch(request, *args, **kwargs)
+
+
+class RoleAnalyticsVisibilityListView(AnalyticsVisibilityAdminMixin, ListView):
+    template_name = "accounts/role_analytics_list.html"
+    context_object_name = "roles"
+    paginate_by = 20
+
+    def get_queryset(self):
+        self.query = self.request.GET.get("q", "").strip()[:120]
+        self.category = self.request.GET.get("category", "").strip()[:80]
+        return analytics_visibility_roles_queryset(
+            self.request.user,
+            query=self.query,
+            category=self.category,
+        )
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        for role in ctx["roles"]:
+            role.business_category = role_business_category(role)
+        ctx["query"] = self.query
+        ctx["selected_category"] = self.category
+        ctx["role_categories"] = sorted(set(ROLE_CATEGORY_BY_CODE.values()) | {"Operación", "Personalizado"})
+        return ctx
+
+
+class RoleAnalyticsVisibilityUpdateView(AnalyticsVisibilityAdminMixin, View):
+    template_name = "accounts/role_analytics_form.html"
+
+    def get_role(self):
+        return get_object_or_404(analytics_visibility_roles_queryset(self.request.user), pk=self.kwargs["pk"])
+
+    def render_form(self, form, role):
+        selected = set(form["visibility"].value() or ())
+        sensitive_codes = {
+            "analytics.view_revenue",
+            "analytics.view_costs",
+            "analytics.view_profitability",
+            "analytics.view_global",
+            "analytics.export",
+        }
+        options = [
+            {
+                "code": code,
+                "label": label,
+                "description": description,
+                "selected": code in selected,
+                "sensitive": code in sensitive_codes,
+            }
+            for code, label, description in ANALYTICS_VISIBILITY_OPTIONS
+        ]
+        now = timezone.now()
+        branches = list(
+            role.user_roles.filter(is_active=True, role__is_active=True, branch__isnull=False)
+            .filter(
+                Q(starts_at__isnull=True) | Q(starts_at__lte=now),
+                Q(expires_at__isnull=True) | Q(expires_at__gt=now),
+            )
+            .values_list("branch__name", flat=True)
+            .distinct()
+            .order_by("branch__name")
+        )
+        return render(
+            self.request,
+            self.template_name,
+            {"role": role, "form": form, "visibility_options": options, "affected_branches": branches},
+        )
+
+    def get(self, request, *args, **kwargs):
+        role = self.get_role()
+        return self.render_form(RoleAnalyticsVisibilityForm(role=role), role)
+
+    def post(self, request, *args, **kwargs):
+        role = self.get_role()
+        form = RoleAnalyticsVisibilityForm(request.POST, role=role)
+        if not form.is_valid():
+            return self.render_form(form, role)
+        update_role_analytics_visibility(
+            actor=request.user,
+            role=role,
+            selected_codes=form.cleaned_data["selected_codes"],
+        )
+        messages.success(request, f"Visibilidad analítica de {role.name} actualizada y auditada.")
+        return redirect("accounts:role_analytics_edit", pk=role.pk)
+
+
 class UserListView(PermissionCodeRequiredMixin, ListView):
     permission_code = "accounts.manage_users"
     template_name = "accounts/user_list.html"
@@ -411,6 +515,10 @@ class UserListView(PermissionCodeRequiredMixin, ListView):
         ctx["search_form"] = self.search_form
         ctx["query"] = self.request.GET.get("q", "")
         ctx["total_users"] = self.object_list.count()
+        ctx["can_manage_analytics_visibility"] = self.request.user.is_superuser or has_global_permission(
+            self.request.user,
+            ANALYTICS_MANAGE_PERMISSION,
+        )
         return ctx
 
 

@@ -4,7 +4,7 @@
 {% block title %}Usuarios y roles | Vinova Pro{% endblock %}
 {% block page_title %}Usuarios y roles{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Administra usuarios internos, estado de acceso, sucursal principal y roles activos.</p>{% endblock %}
-{% block topbar_actions %}<a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Crear usuario</a>{% endblock %}
+{% block topbar_actions %}{% if can_manage_analytics_visibility %}<a class="btn btn-secondary" href="{% url 'accounts:role_analytics_list' %}">Visibilidad por rol</a>{% endif %}<a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Crear usuario</a>{% endblock %}
 {% block content %}
 <section class="panel-card compact toolbar">
   <form method="get" class="internal-filter-form dense-filter-form">

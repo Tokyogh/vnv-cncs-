@@ -22,7 +22,14 @@ SECTION_PERMISSIONS = (
 def add_analytics_visibility_permissions(apps, schema_editor):
     PermissionCode = apps.get_model("accounts", "PermissionCode")
     Role = apps.get_model("accounts", "Role")
-    legacy_permission = PermissionCode.objects.filter(code="analytics.view").first()
+    legacy_permission, _ = PermissionCode.objects.update_or_create(
+        code="analytics.view",
+        defaults={"module": "analytics", "name": "Ver analítica comercial"},
+    )
+    PermissionCode.objects.update_or_create(
+        code="analytics.export",
+        defaults={"module": "analytics", "name": "Exportar datasets comerciales y BI"},
+    )
     created_permissions = []
     for code, name in SECTION_PERMISSIONS:
         permission, _ = PermissionCode.objects.update_or_create(
@@ -34,9 +41,8 @@ def add_analytics_visibility_permissions(apps, schema_editor):
         code="analytics.manage_visibility",
         defaults={"module": "analytics", "name": "Administrar visibilidad analítica"},
     )
-    if legacy_permission is not None:
-        for role in Role.objects.filter(permissions=legacy_permission).distinct():
-            role.permissions.add(*created_permissions)
+    for role in Role.objects.filter(permissions=legacy_permission).distinct():
+        role.permissions.add(*created_permissions)
     for role in Role.objects.filter(code__in=("superadmin", "admin_general")):
         role.permissions.add(manage_permission)
 

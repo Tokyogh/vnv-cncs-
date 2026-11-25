@@ -20,6 +20,18 @@ ANALYTICS_SECTION_PERMISSIONS = {
 }
 ANALYTICS_GLOBAL_PERMISSION = "analytics.view_global"
 ANALYTICS_MANAGE_PERMISSION = "analytics.manage_visibility"
+ANALYTICS_VISIBILITY_OPTIONS = (
+    ("analytics.view_executive", "Resumen ejecutivo", "Indicadores consolidados de dirección."),
+    ("analytics.view_sales", "Ventas", "Volumen, estados y evolución de ventas."),
+    ("analytics.view_revenue", "Ingresos y cobros", "Importes vendidos, cobros y saldos pendientes."),
+    ("analytics.view_costs", "Costes", "Costes directos registrados en inventario."),
+    ("analytics.view_profitability", "Rentabilidad", "Márgenes calculados sobre costes verificables."),
+    ("analytics.view_inventory", "Inventario", "Antigüedad, unidades, rotación y stock bajo."),
+    ("analytics.view_crm", "CRM", "Embudo, leads, clientes y rendimiento por responsable."),
+    ("analytics.view_billing", "Facturación", "Estados e importes de documentos comerciales y tributarios."),
+    ("analytics.view_global", "Comparativo de sucursales", "Desgloses entre sucursales solo con asignación global."),
+    ("analytics.export", "Exportar reportes", "Descarga únicamente los dominios que el rol puede consultar."),
+)
 
 
 @dataclass(frozen=True)

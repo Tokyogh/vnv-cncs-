@@ -1,0 +1,45 @@
+{# ES: Lista roles administrables y su visibilidad analítica efectiva. #}
+{# EN: Lists manageable roles and their effective analytics visibility. #}
+{% extends 'base/base.html' %}
+{% block title %}Visibilidad analítica por rol | Vinova Pro{% endblock %}
+{% block page_title %}Visibilidad analítica por rol{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Controla qué dominios de inteligencia empresarial concede cada rol, sin cambiar su alcance territorial.</p>{% endblock %}
+{% block topbar_actions %}<a class="btn btn-light" href="{% url 'accounts:user_list' %}">Usuarios</a>{% endblock %}
+{% block content %}
+<section class="panel-card compact toolbar">
+  <form method="get" class="internal-filter-form dense-filter-form">
+    <label class="filter-field"><span>Buscar rol o permiso</span><input class="form-control" type="search" name="q" value="{{ query }}" maxlength="120" placeholder="Nombre, descripción, módulo o permiso"></label>
+    <label class="filter-field"><span>Categoría organizativa</span><select class="form-control" name="category"><option value="">Todas</option>{% for category in role_categories %}<option value="{{ category }}"{% if category == selected_category %} selected{% endif %}>{{ category }}</option>{% endfor %}</select></label>
+    <div class="filter-actions"><button class="btn btn-primary">Filtrar</button>{% if query or selected_category %}<a class="btn btn-light" href="{% url 'accounts:role_analytics_list' %}">Limpiar</a>{% endif %}</div>
+  </form>
+</section>
+<section class="panel-card table-panel">
+  <div class="panel-header"><div><h2>Roles dentro de tu autoridad</h2><p>Las categorías solo organizan; no conceden permisos.</p></div></div>
+  <div class="responsive-table">
+    <table class="data-table mobile-card-table">
+      <thead><tr><th>Rol</th><th>Categoría</th><th>Visibilidad actual</th><th>Impacto</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for role in roles %}
+          <tr>
+            <td data-label="Rol"><strong>{{ role.name }}</strong><span class="table-subtext"><code>{{ role.code }}</code> · nivel {{ role.level }}</span>{% if role.description %}<span class="table-subtext">{{ role.description }}</span>{% endif %}</td>
+            <td data-label="Categoría"><span class="state">{{ role.business_category }}</span><span class="table-subtext">{{ role.get_role_type_display }}</span></td>
+            <td data-label="Visibilidad actual"><div class="role-badge-wrap">{% for permission in role.analytics_permissions %}<span class="role-badge">{{ permission.name }}</span>{% empty %}<span class="muted">Sin acceso BI</span>{% endfor %}</div></td>
+            <td data-label="Impacto"><strong>{{ role.active_users_count }} usuario{{ role.active_users_count|pluralize }}</strong><span class="table-subtext">{{ role.active_assignments_count }} asignaciones · {{ role.branch_count }} sucursales</span></td>
+            <td data-label="Estado">{% if role.is_active %}<span class="state state-ok">Activo</span>{% else %}<span class="state state-danger">Inactivo</span>{% endif %}</td>
+            <td data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'accounts:role_analytics_edit' role.pk %}">Gestionar</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">No hay roles que coincidan dentro de tu autoridad.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="pagination-bar" aria-label="Paginación de roles">
+      {% if page_obj.has_previous %}<a class="btn btn-light" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}">Anterior</a>{% endif %}
+      <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="btn btn-light" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}">Siguiente</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

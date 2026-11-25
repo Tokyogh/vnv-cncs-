@@ -22,7 +22,9 @@ def intelligence_context(django_user_model):
     company = Company.objects.create(legal_name="Analytics F20 SA", commercial_name="Analytics F20", ruc="1795556667001")
     branch_a = Branch.objects.create(company=company, name="Analítica A", code="ANA-A", city="Quito")
     branch_b = Branch.objects.create(company=company, name="Analítica B", code="ANA-B", city="Cuenca")
-    permission = PermissionCode.objects.create(module="analytics", code="analytics.view", name="Ver analítica")
+    permission, _ = PermissionCode.objects.get_or_create(
+        module="analytics", code="analytics.view", defaults={"name": "Ver analítica"}
+    )
     role = Role.objects.create(code="analytics-f20", name="Analítica F20")
     role.permissions.add(permission)
     user = django_user_model.objects.create_user(username="analytics-f20", email="analytics-f20@example.com", password="x")

@@ -27,8 +27,12 @@ class BusinessIntelligenceScopeTests(TestCase):
         company = Company.objects.create(legal_name="BI Scope S.A.", commercial_name="BI Scope", ruc="0999999996001")
         self.branch_a = Branch.objects.create(company=company, name="BI A", code="bi-a", city="Quito")
         self.branch_b = Branch.objects.create(company=company, name="BI B", code="bi-b", city="Cuenca")
-        view = PermissionCode.objects.create(module="analytics", code="analytics.view", name="Ver BI")
-        export = PermissionCode.objects.create(module="analytics", code="analytics.export", name="Exportar BI")
+        view, _ = PermissionCode.objects.get_or_create(
+            module="analytics", code="analytics.view", defaults={"name": "Ver BI"}
+        )
+        export, _ = PermissionCode.objects.get_or_create(
+            module="analytics", code="analytics.export", defaults={"name": "Exportar BI"}
+        )
         granular = [
             PermissionCode.objects.get(code=code)
             for code in (

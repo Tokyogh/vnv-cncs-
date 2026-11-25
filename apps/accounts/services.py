@@ -12,11 +12,18 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.forms import BRANCH_REQUIRED_ROLE_CODES
-from apps.accounts.models import Role, UserRole
-from apps.accounts.scopes import accessible_branch_ids, role_binding_in_authority
+from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.accounts.scopes import (
+    accessible_branch_ids,
+    assignable_role_queryset_for,
+    has_global_permission,
+    role_binding_in_authority,
+)
+from apps.analytics.permissions import ANALYTICS_MANAGE_PERMISSION, ANALYTICS_VISIBILITY_OPTIONS
 from apps.audit.services import audit_log
 
 User = get_user_model()
@@ -136,6 +143,63 @@ def remove_user_role(*, actor, user_role: UserRole):
     user_role.save(update_fields=["is_active", "updated_at"])
     audit_log(user=actor, action="accounts.role.remove", target=user, before=before, after={"is_active": False})
     return user_role
+
+
+@transaction.atomic
+def update_role_analytics_visibility(*, actor, role: Role, selected_codes: set[str]):
+    """Update a role's BI grants after global authority and hierarchy checks."""
+
+    if not getattr(actor, "is_active", False) or not (
+        getattr(actor, "is_superuser", False) or has_global_permission(actor, ANALYTICS_MANAGE_PERMISSION)
+    ):
+        raise PermissionDenied("Se requiere autoridad global para modificar la visibilidad analítica de un rol.")
+    if not assignable_role_queryset_for(actor, active_only=False).filter(pk=role.pk).exists():
+        raise PermissionDenied("No puedes modificar un rol con autoridad superior a la tuya.")
+
+    allowed_codes = {code for code, _label, _description in ANALYTICS_VISIBILITY_OPTIONS}
+    selected_codes = set(selected_codes)
+    if not selected_codes.issubset(allowed_codes):
+        raise ValueError("La selección contiene permisos analíticos no administrables desde esta interfaz.")
+
+    base_permission = PermissionCode.objects.get(code="analytics.view")
+    managed_permissions = list(PermissionCode.objects.filter(code__in=allowed_codes))
+    selected_permissions = [permission for permission in managed_permissions if permission.code in selected_codes]
+    before_codes = set(
+        role.permissions.filter(code__in=allowed_codes | {base_permission.code}).values_list("code", flat=True)
+    )
+    now = timezone.now()
+    effective_assignments = role.user_roles.filter(is_active=True, role__is_active=True).filter(
+        Q(starts_at__isnull=True) | Q(starts_at__lte=now),
+        Q(expires_at__isnull=True) | Q(expires_at__gt=now),
+    )
+    affected_assignments = effective_assignments.count()
+    affected_users = effective_assignments.filter(user__is_active=True).values("user_id").distinct().count()
+
+    role.permissions.remove(*managed_permissions)
+    if selected_permissions:
+        role.permissions.add(*selected_permissions)
+        role.permissions.add(base_permission)
+    else:
+        role.permissions.remove(base_permission)
+
+    after_codes = set(
+        role.permissions.filter(code__in=allowed_codes | {base_permission.code}).values_list("code", flat=True)
+    )
+    audit_log(
+        user=actor,
+        action="accounts.role.analytics_visibility_updated",
+        target=role,
+        before={"permissions": sorted(before_codes)},
+        after={"permissions": sorted(after_codes)},
+        metadata={
+            "affected_users": affected_users,
+            "affected_assignments": affected_assignments,
+            "added": sorted(after_codes - before_codes),
+            "removed": sorted(before_codes - after_codes),
+        },
+        is_sensitive=True,
+    )
+    return role
 
 
 @transaction.atomic

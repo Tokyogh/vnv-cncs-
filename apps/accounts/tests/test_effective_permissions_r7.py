@@ -30,7 +30,9 @@ def permission_context(django_user_model):
         module="accounts", code="accounts.assign_roles", name="Asignar roles"
     )
     view_sales = PermissionCode.objects.create(module="sales", code="sales.quote", name="Consultar ventas")
-    view_bi = PermissionCode.objects.create(module="analytics", code="analytics.view", name="Consultar BI")
+    view_bi, _ = PermissionCode.objects.get_or_create(
+        module="analytics", code="analytics.view", defaults={"name": "Consultar BI"}
+    )
 
     owner_role = Role.objects.create(code="owner_r7", name="Owner R7", level=1)
     owner_role.permissions.add(manage_users, assign_roles)

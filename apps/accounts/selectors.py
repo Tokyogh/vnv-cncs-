@@ -9,9 +9,11 @@ Read queries and authorization-aware selectors for the accounts domain.
 from __future__ import annotations
 
 from django.db.models import Count, Prefetch, Q, QuerySet
+from django.utils import timezone
 
-from apps.accounts.models import Role, User, UserRole
-from apps.accounts.scopes import accessible_management_branch_ids
+from apps.accounts.models import PermissionCode, Role, User, UserRole
+from apps.accounts.scopes import accessible_management_branch_ids, assignable_role_queryset_for
+from apps.analytics.permissions import ANALYTICS_GLOBAL_PERMISSION, ANALYTICS_SECTION_PERMISSIONS
 
 
 # ES: Estos módulos contienen capacidades que pueden ampliar privilegios, exponer
@@ -33,6 +35,22 @@ SENSITIVE_PERMISSION_MODULES = {
     "reports",
     "security",
     "sri",
+}
+
+ROLE_CATEGORY_BY_CODE = {
+    "superadmin": "Dirección",
+    "admin_general": "Dirección",
+    "admin_sucursal": "Administración",
+    "gerente_comercial": "Ventas",
+    "vendedor": "Ventas",
+    "marketing": "CRM",
+    "soporte_cliente": "Atención al cliente",
+    "facturacion": "Facturación",
+    "jefe_inventario": "Inventario",
+    "bodega": "Logística",
+    "asesor_postventa": "Postventa",
+    "auditor": "Administración",
+    "cliente": "Atención al cliente",
 }
 
 
@@ -88,6 +106,77 @@ def user_detail_queryset(user) -> QuerySet[User]:
 
 def active_roles_queryset() -> QuerySet[Role]:
     return Role.objects.filter(is_active=True).prefetch_related("permissions").order_by("level", "name")
+
+
+def analytics_visibility_roles_queryset(
+    actor: User,
+    *,
+    query: str = "",
+    category: str = "",
+) -> QuerySet[Role]:
+    """Return roles within the actor hierarchy with BI impact annotations."""
+
+    analytics_codes = tuple(ANALYTICS_SECTION_PERMISSIONS.values()) + (
+        ANALYTICS_GLOBAL_PERMISSION,
+        "analytics.view",
+        "analytics.export",
+    )
+    now = timezone.now()
+    effective_assignment = (
+        Q(user_roles__is_active=True, user_roles__role__is_active=True)
+        & (Q(user_roles__starts_at__isnull=True) | Q(user_roles__starts_at__lte=now))
+        & (Q(user_roles__expires_at__isnull=True) | Q(user_roles__expires_at__gt=now))
+    )
+    qs = (
+        assignable_role_queryset_for(actor, active_only=False)
+        .prefetch_related(
+            Prefetch(
+                "permissions",
+                queryset=PermissionCode.objects.filter(code__in=analytics_codes).order_by("code"),
+                to_attr="analytics_permissions",
+            )
+        )
+        .annotate(
+            active_users_count=Count(
+                "user_roles__user_id",
+                filter=effective_assignment & Q(user_roles__user__is_active=True),
+                distinct=True,
+            ),
+            active_assignments_count=Count("user_roles", filter=effective_assignment, distinct=True),
+            branch_count=Count(
+                "user_roles__branch_id",
+                filter=effective_assignment & Q(user_roles__branch__isnull=False),
+                distinct=True,
+            ),
+        )
+        .order_by("level", "name")
+    )
+    if query:
+        qs = qs.filter(
+            Q(name__icontains=query)
+            | Q(code__icontains=query)
+            | Q(description__icontains=query)
+            | Q(permissions__name__icontains=query)
+            | Q(permissions__code__icontains=query)
+            | Q(permissions__module__icontains=query)
+        ).distinct()
+    if category:
+        category_codes = [code for code, label in ROLE_CATEGORY_BY_CODE.items() if label == category]
+        if category_codes:
+            qs = qs.filter(code__in=category_codes)
+        elif category == "Personalizado":
+            qs = qs.filter(role_type=Role.RoleType.CUSTOM)
+        elif category == "Operación":
+            qs = qs.exclude(code__in=ROLE_CATEGORY_BY_CODE).exclude(role_type=Role.RoleType.CUSTOM)
+        else:
+            qs = qs.none()
+    return qs
+
+
+def role_business_category(role: Role) -> str:
+    """Return an organizational label that never grants permissions."""
+
+    return ROLE_CATEGORY_BY_CODE.get(role.code, "Personalizado" if role.role_type == Role.RoleType.CUSTOM else "Operación")
 
 
 def active_user_roles_for(user: User) -> QuerySet[UserRole]:

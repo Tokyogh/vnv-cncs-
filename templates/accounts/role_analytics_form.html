@@ -1,0 +1,34 @@
+{# ES: Edita únicamente los permisos BI de un rol autorizado. #}
+{# EN: Edits only the BI permissions of an authorized role. #}
+{% extends 'base/base.html' %}
+{% block title %}{{ role.name }} · Visibilidad BI | Vinova Pro{% endblock %}
+{% block page_title %}{{ role.name }}{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Revisa la información que este rol podrá consultar. El alcance por sucursal continúa determinado por cada asignación.</p>{% endblock %}
+{% block topbar_actions %}<a class="btn btn-light" href="{% url 'accounts:role_analytics_list' %}">Volver a roles</a>{% endblock %}
+{% block content %}
+<section class="metric-grid">
+  <article class="metric-card"><span>Usuarios activos afectados</span><strong>{{ role.active_users_count }}</strong><small>Con al menos una asignación vigente</small></article>
+  <article class="metric-card"><span>Asignaciones activas</span><strong>{{ role.active_assignments_count }}</strong><small>Globales o por sucursal</small></article>
+  <article class="metric-card"><span>Sucursales alcanzadas</span><strong>{{ role.branch_count }}</strong><small>{% for branch in affected_branches %}{{ branch }}{% if not forloop.last %}, {% endif %}{% empty %}Sin asignaciones territoriales{% endfor %}</small></article>
+</section>
+<form method="post" class="panel-card form-grid" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="panel-header"><div><h2>Dominios de información</h2><p>Los permisos sensibles pueden exponer importes financieros o información consolidada. Ninguna opción sustituye el alcance por sucursal.</p></div></div>
+  <div class="detail-grid two-columns">
+    {% for option in visibility_options %}
+      <label class="panel-card checkbox-field">
+        <input type="checkbox" name="visibility" value="{{ option.code }}"{% if option.selected %} checked{% endif %}>
+        <span><strong>{{ option.label }}</strong>{% if option.sensitive %} <span class="state state-warning">Sensible</span>{% endif %}<small>{{ option.description }}</small><small><code>{{ option.code }}</code></small></span>
+      </label>
+    {% endfor %}
+  </div>
+  {% if form.visibility.errors %}<div class="alert alert-danger" role="alert">{{ form.visibility.errors }}</div>{% endif %}
+  <label class="checkbox-field">
+    {{ form.confirm_changes }}
+    <span>{{ form.confirm_changes.label }}{% if form.confirm_changes.errors %}<small class="field-error">{{ form.confirm_changes.errors|join:' ' }}</small>{% endif %}</span>
+  </label>
+  <div class="alert alert-warning" role="note">Al guardar se añadirá o retirará el acceso base a analítica según existan dominios seleccionados. El cambio se registrará en auditoría con usuarios y asignaciones afectados.</div>
+  <div class="form-actions"><button class="btn btn-primary">Guardar visibilidad</button><a class="btn btn-light" href="{% url 'accounts:role_analytics_list' %}">Cancelar</a></div>
+</form>
+{% endblock %}

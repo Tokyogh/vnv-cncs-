@@ -16,6 +16,7 @@ from django.contrib.auth.password_validation import validate_password
 from apps.accounts.models import Role
 from apps.accounts.scopes import accessible_branches_queryset, assignable_role_queryset_for
 from apps.branches.models import Branch
+from apps.analytics.permissions import ANALYTICS_VISIBILITY_OPTIONS
 from apps.common.form_widgets import make_searchable_select
 from apps.common.validators import validate_avatar_image, validate_human_name, validate_phone_number
 
@@ -325,6 +326,64 @@ class UserRoleAssignForm(forms.Form):
             raise forms.ValidationError(
                 "Este rol es operativo y requiere una sucursal específica para registrar correctamente ventas, documentos comerciales, stock o atención."
             )
+        return cleaned
+
+
+class RoleAnalyticsVisibilityForm(forms.Form):
+    """Edit only the BI permissions owned by the R7 visibility policy."""
+
+    visibility = forms.MultipleChoiceField(
+        label="Información visible",
+        required=False,
+        choices=[(code, label) for code, label, _description in ANALYTICS_VISIBILITY_OPTIONS],
+        widget=forms.CheckboxSelectMultiple,
+    )
+    confirm_changes = forms.BooleanField(
+        label="Confirmo que revisé el impacto sobre los usuarios asignados",
+        required=False,
+    )
+
+    def __init__(self, *args, role=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.role = role
+        allowed_codes = {code for code, _label, _description in ANALYTICS_VISIBILITY_OPTIONS}
+        self.before_codes = set(
+            role.permissions.filter(code__in=allowed_codes).values_list("code", flat=True)
+        ) if role is not None else set()
+        self.initial.setdefault("visibility", sorted(self.before_codes))
+
+    def clean(self):
+        cleaned = super().clean()
+        selected = set(cleaned.get("visibility") or ())
+        data_domains = {
+            "analytics.view_sales",
+            "analytics.view_revenue",
+            "analytics.view_costs",
+            "analytics.view_inventory",
+            "analytics.view_crm",
+        }
+        dependent_options = {
+            "analytics.view_executive",
+            "analytics.view_billing",
+            "analytics.view_global",
+            "analytics.export",
+        }
+        if selected.intersection(dependent_options) and not selected.intersection(data_domains):
+            self.add_error(
+                "visibility",
+                "El resumen, la facturación, el comparativo y la exportación requieren al menos un dominio de datos.",
+            )
+        if "analytics.view_profitability" in selected and "analytics.view_costs" not in selected:
+            self.add_error(
+                "visibility",
+                "La rentabilidad requiere acceso a los costes registrados que sustentan su cálculo.",
+            )
+        if selected != self.before_codes and not cleaned.get("confirm_changes"):
+            self.add_error(
+                "confirm_changes",
+                "Debes confirmar el impacto antes de modificar visibilidad analítica.",
+            )
+        cleaned["selected_codes"] = selected
         return cleaned
 
 

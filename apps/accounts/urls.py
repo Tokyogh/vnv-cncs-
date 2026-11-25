@@ -15,6 +15,8 @@ from apps.accounts.views import (
     ClientRegistrationDoneView,
     ClientRegistrationView,
     EmailVerificationResendView,
+    RoleAnalyticsVisibilityListView,
+    RoleAnalyticsVisibilityUpdateView,
     UserAdminPasswordView,
     UserAssignRoleView,
     UserCreateView,
@@ -56,4 +58,6 @@ urlpatterns = [
     path("users/<int:pk>/password/", UserAdminPasswordView.as_view(), name="user_admin_password"),
     path("users/<int:pk>/roles/add/", UserAssignRoleView.as_view(), name="user_assign_role"),
     path("users/<int:pk>/roles/<int:user_role_pk>/remove/", UserRemoveRoleView.as_view(), name="user_remove_role"),
+    path("roles/analytics/", RoleAnalyticsVisibilityListView.as_view(), name="role_analytics_list"),
+    path("roles/<int:pk>/analytics/", RoleAnalyticsVisibilityUpdateView.as_view(), name="role_analytics_edit"),
 ]
