@@ -11,9 +11,10 @@ público, portal cliente, CRM, vehículos, inventario, ventas, facturación
 interna, documentos, analítica, privacidad, auditoría e integraciones sobre una
 arquitectura Django modular.
 
-> **Estado:** RCT-00 a RCT-07 cerrados con evidencia local; RCT-08 está en
-> curso. No está declarado `PRODUCTION READY`; seguridad final, candidato,
-> staging, TLS, proveedores, restauración real, revisión jurídica y beta humana
+> **Estado:** RCT-00 a RCT-08 cerrados con evidencia local; los controles
+> ejecutables de RCT-09 terminaron con D-025 y D-010 bloqueados externamente,
+> y RCT-10 certifica el candidato R6. No está declarado `PRODUCTION READY`;
+> staging, TLS, proveedores, capacidad formal, revisión jurídica y beta humana
 > continúan sujetos a sus gates.
 
 ## Identidad del repositorio
@@ -417,6 +418,8 @@ documentación vigente, evidencia histórica y rutas protegidas.
 Puntos de entrada recomendados:
 
 - [estado RCT](docs/release-readiness/ESTADO_RCT.md);
+- [candidato técnico R6](docs/release-readiness/CANDIDATO_R6.md) y
+  [riesgo Debian D-025](docs/release-readiness/D-025_DEBIAN_R6.md);
 - [arquitectura](docs/ARQUITECTURA.md);
 - [funcionalidades](docs/FUNCIONALIDADES.md);
 - [API](docs/API.md);

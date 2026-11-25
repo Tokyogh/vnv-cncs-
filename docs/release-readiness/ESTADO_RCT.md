@@ -4,7 +4,7 @@
 > optimización y certificación final. Está dirigido a desarrollo, QA, Seguridad
 > y Operaciones; no sustituye evidencias históricas ni autoriza producción.
 
-Actualizado: 2026-11-21. Rama: `integration/lite-pro`.
+Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 
 ## Estado de bloques / Block status
 
@@ -20,8 +20,8 @@ Actualizado: 2026-11-21. Rama: `integration/lite-pro`.
 | RCT-07 Claridad | PASS | Distinciones comerciales, tributarias, de identidad e integración verificadas |
 | RCT-08 Documentación | PASS | Índice central, documentos vigentes, manuales y guías beta verificados |
 | RCT-09 Seguridad | BLOCKED_EXTERNAL | Controles locales completos; D-025 espera parche o aceptación Owner/Seguridad y D-010 evidencia operativa |
-| RCT-10 Certificación | IN_PROGRESS | Construir candidato definitivo desde el HEAD RCT y ejecutar release integral |
-| RCT-11 Cierre | PENDING | Matriz, publicación segura y veredicto condicionado |
+| RCT-10 Certificación | PASS QA LOCAL | R6 reproducible, escaneado y release integral 17/17; E2E 123/123 |
+| RCT-11 Cierre | IN_PROGRESS | Consolidar matriz, commits y publicación fast-forward del veredicto condicionado |
 
 ## RCT-00 — Evidencia de partida
 
@@ -381,15 +381,69 @@ Commits de implementación: `98c0da24`, `48776da5`.
 
 Commit de seguridad y evidencia: `46c4391e`.
 
+## RCT-10 — Certificación en curso
+
+- La primera corrida release integral RCT-10
+  (`qa-b93408206e1843af98caa40f271d0f3c`) registró 15/17 gates: 2.896
+  pruebas aprobadas, 45 omitidas y 2 fallidas en la regresión; Chromium 41/41
+  y Firefox 41/41, mientras WebKit quedó 40/41 por LCP de 8.325 ms con video.
+- Los dos defectos de regresión eran reales: faltaba `can_manage_sri_settings`
+  en el catálogo de capacidades y una prueba histórica fijaba 15 archivos E2E
+  pese a que RCT incorporó 17. Ambos se corrigieron y quedaron cubiertos por
+  18 pruebas focalizadas.
+- La comparación reprodujo la sobrecarga de grabación WebKit: la misma matriz
+  sin video aprobó los seis recorridos con LCP entre 257 y 3.853 ms; Chromium
+  sin video conservó el límite estricto ≤4 s. La evidencia con video mantiene
+  controles funcionales, CSS y recursos, pero declara explícitamente que no es
+  una medición LCP comparable. No se amplió el presupuesto.
+- Regresión posterior: 2.890 aprobadas, 54 omitidas y 0 fallos; WebKit con
+  video y Chromium sin video focalizados aprobaron. Ruff, auditor bilingüe
+  estricto y `diff --check`: PASS. Corrección: `253a756f`.
+- El candidato se construyó sin caché desde un `git archive` limpio del commit
+  `253a756fe608053a68c0263ecf95c29753fa0d83`: 1.583 archivos, archivo fuente
+  SHA-256 `E54082FDAF4A7E8D40ED9CC78E5891D56174792AFF7E6E023EA7633D602C1EFB`.
+  La imagen `vinova-pro:2.0.1-r6` tiene digest
+  `sha256:ee66c7ed5be55006fd62774b016e0628ac331e53d574a56aebd91935f302839e`,
+  703.289.363 bytes y usuario UID/GID 10001.
+- `check` y deriva de migraciones: limpios. Runtime: Python 3.12.16, Django
+  5.2.18, DRF 3.18.3, Pillow 13.0.0, OpenSSL 3.5.9 y `pg_dump` 16.16; sin
+  `pip`, `curl`, `gcc` ni `make`.
+- Trivy 0.76.2, base del 25-nov-2026: 267 ocurrencias, 113 CVE únicas, 56
+  HIGH en 13 CVE únicas y 0 CRITICAL; ninguna HIGH con `FixedVersion`.
+  Secretos: 0. SBOM CycloneDX: 162 componentes. El contraste oficial confirma
+  que Trixie sigue vulnerable, por lo que D-025 permanece abierto.
+- Corrida release definitiva `qa-af8ee05f1a4044d4affe4a3ad399370f`:
+  17/17 gates, 0 advertencias, 0 fallos, `release_ready=true` local y
+  5.181,255 s. Regresión: 2.899 aprobadas, 45 omitidas y 2 warnings esperados;
+  smoke esencial 58/58. PostgreSQL aislado fue retirado al terminar.
+- E2E 123/123: Chromium, Firefox y WebKit 41/41 cada uno. Chromium sin video
+  mantuvo LCP 168–960 ms, CLS 0, TBT máximo 132 ms, 31–32 CSS y 37–41
+  recursos. Firefox/WebKit conservaron evidencia con video sin aplicar su
+  sobrecarga al gate LCP; WebKit midió 201–989 ms en esta corrida.
+- Evidencia release: JSON SHA-256
+  `7D37967CCC76525F117C0801826A3751A34260789A6671A60122BD9035CDB2EE`;
+  ZIP E2E de 2.129.253.417 bytes SHA-256
+  `C4BE00BB94E046B4A7FD9F0D9FE44E3B2AE9A2C1E42E1DDDE452C4F08A05EEAD`.
+- Smoke acotado R6/Gunicorn/PostgreSQL temporal: 600/600 HTTP 200. En caliente,
+  p95 health 28,86 ms, login 322,42 ms e instituciones 397,24 ms; la primera
+  carga de login alcanzó 2.576,37 ms y permanece como observación de warm-up.
+  No sustituye capacidad formal ni define SLA.
+- RCT-10 queda **PASS QA LOCAL**. El manifiesto
+  [`CANDIDATO_R6.md`](CANDIDATO_R6.md) asigna veredicto B, condicionado para
+  staging y explícitamente no autorizado para producción.
+
+**EN.** The first full run and its failures remain recorded. The exact R6
+candidate then passed the complete release profile and closes RCT-10 locally;
+external gates remain open and no production authorization is implied.
+
 ## Bloqueos y próxima acción
 
 - `BLOCKED_EXTERNAL`: aceptación o actualización para D-025, evidencia de
   rotación D-010, staging, DNS/TLS, proveedores reales, revisión jurídica,
   beta humana y autorización productiva.
-- Próxima acción exacta: ejecutar RCT-10 desde el HEAD RCT, construir el
-  candidato reproducible con `requirements/production.lock`, registrar digest
-  y SBOM y lanzar la corrida release integral sin sustituir resultados fallidos
-  por reintentos focalizados.
+- Próxima acción exacta: cerrar RCT-11 con matriz y publicación fast-forward;
+  después, Owner/Operaciones debe resolver D-010 y decidir D-025, habilitar un
+  staging autorizado con DNS/TLS y ejecutar allí los gates externos aplicables.
 
 **EN.** This is the sole active RCT resume point. Evidence remains local and
 does not imply provider reception, legal approval, staging approval, or

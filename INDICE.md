@@ -432,10 +432,14 @@ regresiones. Las interfaces compartidas se encuentran en [`templates/`](template
   — Único checkpoint activo de RCT.
 - 🚦 [`docs/release-readiness/MATRIZ_GATES.md`](docs/release-readiness/MATRIZ_GATES.md)
   — Gates, evidencia y bloqueo.
-- ⚠️ [`docs/release-readiness/D-025_DEBIAN_R5_2.md`](docs/release-readiness/D-025_DEBIAN_R5_2.md)
-  — Riesgo Debian pendiente de reevaluación en RCT-09.
-- 🐳 [`docs/release-readiness/CANDIDATO_R5_2.md`](docs/release-readiness/CANDIDATO_R5_2.md)
-  — Manifiesto histórico del candidato local R5.2; no es el candidato RCT final.
+- ⚠️ [`docs/release-readiness/D-025_DEBIAN_R6.md`](docs/release-readiness/D-025_DEBIAN_R6.md)
+  — Riesgo Debian vigente del candidato R6; requiere actualización oficial o
+  decisión del Owner/Seguridad.
+- 🐳 [`docs/release-readiness/CANDIDATO_R6.md`](docs/release-readiness/CANDIDATO_R6.md)
+  — Identidad reproducible, evidencia y veredicto condicionado de R6.
+- 🗃️ [`D-025_DEBIAN_R5_2.md`](docs/release-readiness/D-025_DEBIAN_R5_2.md)
+  y [`CANDIDATO_R5_2.md`](docs/release-readiness/CANDIDATO_R5_2.md) — Riesgo y
+  manifiesto históricos de R5.2, preservados sin representar el HEAD actual.
 - 🐞 [`docs/release-readiness/REGISTRO_DEFECTOS.md`](docs/release-readiness/REGISTRO_DEFECTOS.md)
   y 🔌 [`REGISTRO_INTEGRACIONES.md`](docs/release-readiness/REGISTRO_INTEGRACIONES.md)
   — Trazabilidad de defectos e integraciones.
