@@ -159,10 +159,10 @@ def test_product_version_is_v02325():
     assert settings.SPECTACULAR_SETTINGS["VERSION"] == settings.VINOVA_PRODUCT_VERSION
 
 
-def test_e2e_suite_has_fifteen_independent_business_scenarios():
+def test_e2e_suite_has_seventeen_independent_business_scenarios():
     directory = Path(settings.BASE_DIR) / "tests" / "e2e"
     scenario_files = sorted(directory.glob("test_[0-9][0-9]_*.py"))
-    assert len(scenario_files) == 15
+    assert len(scenario_files) == 17
     combined = "\n".join(path.read_text(encoding="utf-8") for path in scenario_files)
     for module_name in (
         "vehicle_creation_flow",
@@ -177,5 +177,16 @@ def test_e2e_suite_has_fifteen_independent_business_scenarios():
         "test_f19_critical_request_and_owner_configuration_ui",
         "test_f20_public_portal_staff_at_eight_widths",
         "test_f21_static_inventory_and_critical_matrix",
+        "test_ga4_network_is_public_consent_bound_and_failure_safe",
+        "test_17_rct_frontend_metrics_and_responsive_gallery",
     ):
         assert module_name in combined
+
+
+def test_rct_frontend_keeps_performance_budget_separate_from_video_evidence():
+    frontend_test = (
+        Path(settings.BASE_DIR) / "tests" / "e2e" / "test_17_rct_frontend.py"
+    ).read_text(encoding="utf-8")
+    assert "VINOVA_E2E_RECORD_VIDEO" in frontend_test
+    assert 'metrics["performance_budget_enforced"]' in frontend_test
+    assert 'metrics["lcp_ms"] <= 4_000' in frontend_test

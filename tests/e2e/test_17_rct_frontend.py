@@ -23,6 +23,10 @@ from tests.e2e.helpers.base import VinovaE2EBase
 pytestmark = pytest.mark.e2e
 
 
+def _env_enabled(name: str) -> bool:
+    return os.getenv(name, "False").strip().lower() in {"1", "true", "yes"}
+
+
 def _photo(name: str, color: tuple[int, int, int]):
     output = BytesIO()
     image = Image.new("RGB", (1600, 900), color=color)
@@ -128,6 +132,9 @@ class TestRctFrontend(VinovaE2EBase):
         self.page.on("console", lambda message: self.record_console_error(console_errors, message))
         routes = ("/", "/vehicles/", f"/vehicles/{self.vehicle.public_slug}/")
         results = []
+        label = re.sub(r"[^a-z0-9_-]+", "-", os.getenv("VINOVA_RCT_FRONTEND_LABEL", "candidate").lower())
+        destination = self.artifact_root / f"rct-frontend-metrics-{label}.json"
+        record_video = _env_enabled("VINOVA_E2E_RECORD_VIDEO")
         for width, height in ((390, 844), (1440, 900)):
             viewport = {"width": width, "height": height}
             self.page.set_viewport_size(viewport)
@@ -137,17 +144,28 @@ class TestRctFrontend(VinovaE2EBase):
                 self.page.wait_for_timeout(750)
                 assert_no_document_overflow(self.page, route, viewport)
                 metrics = self._metrics()
-                metrics.update({"route": route, "viewport": f"{width}x{height}"})
+                metrics.update(
+                    {
+                        "route": route,
+                        "viewport": f"{width}x{height}",
+                        # ES: La grabación contamina LCP, pero no los presupuestos de recursos.
+                        # EN: Video recording contaminates LCP, but not resource budgets.
+                        "video_recording": record_video,
+                        "performance_budget_enforced": not record_video,
+                    }
+                )
                 results.append(metrics)
-                assert metrics["encoded_bytes"] > 0, metrics
-                assert metrics["css_count"] <= 32, metrics
-                assert metrics["resource_count"] <= 42, metrics
-                if metrics["supports_lcp"]:
-                    assert 0 < metrics["lcp_ms"] <= 4_000, metrics
+                destination.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+                evidence = json.dumps(metrics, ensure_ascii=False, sort_keys=True)
+                assert metrics["encoded_bytes"] > 0, evidence
+                assert metrics["css_count"] <= 32, evidence
+                assert metrics["resource_count"] <= 42, evidence
+                if metrics["supports_lcp"] and metrics["performance_budget_enforced"]:
+                    assert 0 < metrics["lcp_ms"] <= 4_000, evidence
                 if metrics["supports_cls"]:
-                    assert metrics["cls"] <= 0.1, metrics
+                    assert metrics["cls"] <= 0.1, evidence
                 if metrics["supports_longtask"]:
-                    assert metrics["tbt_ms"] <= 500, metrics
+                    assert metrics["tbt_ms"] <= 500, evidence
 
         detail_url = f"{self.live_server_url}/vehicles/{self.vehicle.public_slug}/"
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -170,6 +188,4 @@ class TestRctFrontend(VinovaE2EBase):
         assert thumbs.nth(1).get_attribute("aria-current") == "true"
         assert not console_errors, console_errors
 
-        label = re.sub(r"[^a-z0-9_-]+", "-", os.getenv("VINOVA_RCT_FRONTEND_LABEL", "candidate").lower())
-        destination = self.artifact_root / f"rct-frontend-metrics-{label}.json"
         destination.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")

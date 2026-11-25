@@ -34,6 +34,7 @@ CAPABILITY_PERMISSION_CODES = {
     "can_manage_imports": ("imports.manage",),
     "can_view_integrations": ("integrations.view", "integrations.manage"),
     "can_manage_enterprise_settings": ("enterprise.manage",),
+    "can_manage_sri_settings": ("sri.manage",),
     "can_manage_companies": ("companies.manage",),
     "can_manage_branches": ("branches.manage",),
     "can_manage_users": ("accounts.manage_users",),
