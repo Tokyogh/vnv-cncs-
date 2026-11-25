@@ -21,7 +21,7 @@ Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 | RCT-08 Documentación | PASS | Índice central, documentos vigentes, manuales y guías beta verificados |
 | RCT-09 Seguridad | BLOCKED_EXTERNAL | Controles locales completos; D-025 espera parche o aceptación Owner/Seguridad y D-010 evidencia operativa |
 | RCT-10 Certificación | PASS QA LOCAL | R6 reproducible, escaneado y release integral 17/17; E2E 123/123 |
-| RCT-11 Cierre | IN_PROGRESS | Consolidar matriz, commits y publicación fast-forward del veredicto condicionado |
+| RCT-11 Cierre | PASS CONDICIONADO | Matriz, manifiesto y publicación fast-forward cerrados; gates externos abiertos |
 
 ## RCT-00 — Evidencia de partida
 
@@ -435,6 +435,28 @@ Commit de seguridad y evidencia: `46c4391e`.
 **EN.** The first full run and its failures remain recorded. The exact R6
 candidate then passed the complete release profile and closes RCT-10 locally;
 external gates remain open and no production authorization is implied.
+
+## RCT-11 — Cierre condicionado
+
+- Manifiesto R6, riesgo D-025, matriz de gates, registro de defectos, README e
+  índice central consolidados en `d078022c` y publicados por fast-forward en
+  `origin/integration/lite-pro`; remoto confirmado en ese commit y divergencia
+  `0/0` antes de este checkpoint final.
+- Validación documental final: 22 pruebas aprobadas; 33 guías y 252 casos beta
+  sin incidencias; auditor bilingüe estricto sobre 669 módulos Python, 197
+  símbolos complejos, 237 HTML, 54 CSS, 8 JS y 72 archivos operativos sin
+  faltantes. Ruff, Django check, migraciones y `diff --check`: PASS.
+- Se preservaron fuera de los commits RCT los cambios del propietario en
+  `.gitignore`, `AGENTS.md` y la eliminación de `docs/ui/reference-v2.png`.
+  `web_carros/` y `C:\VINOVA-COMERCIAL` no se modificaron ni publicaron.
+- RCT-11 queda **PASS CONDICIONADO**: la misión técnica local finaliza con
+  veredicto B. D-025, D-010, staging/DNS/TLS, proveedores, capacidad formal,
+  pentesting autorizado, beta humana y aceptación empresarial/jurídica
+  permanecen abiertos y fuera de la autoridad de este cierre.
+
+**EN.** RCT-11 closes the local technical mission with a conditioned verdict.
+The published branch is not production authorization; external evidence and
+Owner decisions remain mandatory.
 
 ## Bloqueos y próxima acción
 
