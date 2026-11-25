@@ -54,6 +54,7 @@ from apps.accounts.forms import (
 from apps.accounts.models import ClientInvitation, User, UserRole
 from apps.accounts.selectors import (
     active_user_roles_for,
+    effective_permission_rows_for,
     manageable_users_queryset,
     user_detail_queryset,
     user_list_queryset,
@@ -449,6 +450,7 @@ class UserDetailView(PermissionCodeRequiredMixin, DetailView):
         ctx["role_form"] = UserRoleAssignForm(user=self.request.user)
         ctx["password_form"] = AdminPasswordSetForm(user=self.object)
         ctx["active_roles"] = visible_user_roles_for(self.request.user, self.object)
+        ctx["effective_permissions"] = effective_permission_rows_for(self.request.user, self.object)
         return ctx
 
 

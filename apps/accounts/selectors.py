@@ -14,6 +14,28 @@ from apps.accounts.models import Role, User, UserRole
 from apps.accounts.scopes import accessible_management_branch_ids
 
 
+# ES: Estos módulos contienen capacidades que pueden ampliar privilegios, exponer
+# información financiera o afectar controles operativos. La marca es informativa;
+# la autorización continúa resolviéndose exclusivamente en backend.
+# EN: These modules contain capabilities that may expand privileges, expose
+# financial data, or affect operational controls. The marker is informational;
+# authorization continues to be resolved exclusively in the backend.
+SENSITIVE_PERMISSION_MODULES = {
+    "accounts",
+    "analytics",
+    "approvals",
+    "audit",
+    "continuity",
+    "data",
+    "enterprise",
+    "invoices",
+    "privacy",
+    "reports",
+    "security",
+    "sri",
+}
+
+
 def manageable_users_queryset(user, *, active_only: bool = False) -> QuerySet[User]:
     """Users the actor can manage in the HTML backend.
 
@@ -84,3 +106,71 @@ def visible_user_roles_for(actor: User, target_user: User) -> list[UserRole]:
     if getattr(actor, "is_superuser", False):
         return list(qs)
     return [binding for binding in qs if role_binding_in_authority(actor=actor, role=binding.role, branch=binding.branch)]
+
+
+def effective_permission_rows_for(actor: User, target_user: User) -> list[dict]:
+    """Explain current effective permissions without leaking hidden role bindings.
+
+    Only assignments that are effective now and that the actor is authorized to
+    manage are considered. Multiple roles can contribute the same permission; a
+    global source expands that permission to the whole company, otherwise the
+    result keeps the union of the explicitly assigned branches.
+    """
+
+    from apps.accounts.scopes import role_binding_in_authority
+
+    bindings = target_user.active_role_assignments().select_related("role", "branch").prefetch_related(
+        "role__permissions"
+    )
+    if not getattr(actor, "is_superuser", False):
+        bindings = [
+            binding
+            for binding in bindings
+            if role_binding_in_authority(actor=actor, role=binding.role, branch=binding.branch)
+        ]
+
+    permissions: dict[str, dict] = {}
+    for binding in bindings:
+        branch = binding.branch
+        for permission in binding.role.permissions.all():
+            row = permissions.setdefault(
+                permission.code,
+                {
+                    "code": permission.code,
+                    "name": permission.name,
+                    "description": permission.description,
+                    "module": permission.module,
+                    "is_sensitive": permission.module in SENSITIVE_PERMISSION_MODULES,
+                    "is_global": False,
+                    "branches": {},
+                    "sources": [],
+                },
+            )
+            if branch is None:
+                row["is_global"] = True
+                row["branches"].clear()
+            elif not row["is_global"]:
+                row["branches"][branch.pk] = branch.name
+            row["sources"].append(
+                {
+                    "role_code": binding.role.code,
+                    "role_name": binding.role.name,
+                    "branch_id": branch.pk if branch else None,
+                    "branch_name": branch.name if branch else "Toda la empresa",
+                }
+            )
+
+    rows = []
+    for row in permissions.values():
+        row["branches"] = [
+            {"id": branch_id, "name": name}
+            for branch_id, name in sorted(row["branches"].items(), key=lambda item: item[1].casefold())
+        ]
+        row["sources"].sort(
+            key=lambda source: (
+                source["role_name"].casefold(),
+                source["branch_name"].casefold(),
+            )
+        )
+        rows.append(row)
+    return sorted(rows, key=lambda row: (row["module"].casefold(), row["name"].casefold(), row["code"]))

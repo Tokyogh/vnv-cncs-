@@ -48,6 +48,54 @@
   </article>
 </section>
 
+<section class="panel-card user-effective-permissions">
+  <div class="panel-header">
+    <div>
+      <h2>Permisos efectivos</h2>
+      <p>Capacidades vigentes, su procedencia y el alcance territorial que realmente aportan los roles visibles para tu autoridad.</p>
+    </div>
+    <span class="state">{{ effective_permissions|length }} capacidades</span>
+  </div>
+  <div class="responsive-table">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Permiso</th>
+          <th>Alcance efectivo</th>
+          <th>Procedencia</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for permission in effective_permissions %}
+          <tr>
+            <td>
+              <strong>{{ permission.name }}</strong>
+              {% if permission.is_sensitive %}<span class="state state-warning" title="Puede exponer información sensible o ampliar capacidades administrativas">Sensible</span>{% endif %}
+              <span class="table-subtext"><code>{{ permission.code }}</code> · {{ permission.module }}</span>
+              {% if permission.description %}<span class="table-subtext">{{ permission.description }}</span>{% endif %}
+            </td>
+            <td>
+              {% if permission.is_global %}
+                <strong>Toda la empresa</strong>
+              {% else %}
+                {% for branch in permission.branches %}<span class="state">{{ branch.name }}</span>{% empty %}<span class="muted">Sin alcance vigente</span>{% endfor %}
+              {% endif %}
+            </td>
+            <td>
+              {% for source in permission.sources %}
+                <span class="table-subtext"><strong>{{ source.role_name }}</strong> · {{ source.branch_name }}</span>
+              {% endfor %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3">Este usuario no tiene permisos efectivos visibles en este momento.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="table-subtext">Las asignaciones futuras, vencidas, inactivas o fuera de tu autoridad no se presentan como acceso efectivo.</p>
+</section>
+
 <section class="detail-grid two-columns user-access-actions">
   <article class="panel-card">
     <h2>Asignar nuevo rol</h2>
