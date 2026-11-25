@@ -13,8 +13,8 @@ Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 | R7-00 Reconocimiento selectivo | PASS | Ruta, rama, remoto, HEAD, árbol local, BI, dashboards, RBAC y pruebas relacionados revisados |
 | R7-06 Permisos efectivos | PASS | Vista explicable por usuario, procedencia por rol, unión territorial y ocultación de asignaciones fuera de autoridad verificadas |
 | R7-04 Visibilidad de BI | PASS | Política por dominio aplicada en HTML, API, perfiles y XLSX; migración preserva roles R6 existentes |
-| R7-01/03 BI y filtros | PENDIENTE | Continuar sobre `apps/analytics`; no crear módulo paralelo |
-| R7-05 Roles avanzados | EN CURSO | Siguiente: administrar visibilidad analítica por rol con búsqueda, agrupación y auditoría |
+| R7-01/03 BI y filtros | EN CURSO | Siguiente: ampliar el resumen ejecutivo con definiciones financieras verificables y filtros temporales consistentes |
+| R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PENDIENTE | Refinamiento selectivo después de garantías P0/P1 |
 | R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
 
@@ -68,6 +68,35 @@ Archivos relevantes:
 - `apps/accounts/management/commands/seed_roles.py`
 - `apps/analytics/tests/test_visibility_r7.py`
 
+## Bloque cerrado: administración por rol / Completed block
+
+- Se añadió un listado paginado de roles dentro de la jerarquía del actor con
+  búsqueda por nombre, descripción, permiso o módulo y categorías organizativas
+  que no conceden capacidades implícitas.
+- Cada fila muestra estado, tipo, visibilidad BI actual, usuarios efectivos,
+  asignaciones vigentes y sucursales alcanzadas.
+- La edición exige `analytics.manage_visibility` en una asignación global; una
+  concesión limitada a sucursal recibe 403 y un rol de autoridad superior no es
+  recuperable por URL directa.
+- Los cambios preservan permisos ajenos a BI, añaden o retiran el acceso base
+  `analytics.view` de forma coherente y rechazan combinaciones sin sustento,
+  como rentabilidad sin costes o exportación sin dominio de datos.
+- Toda modificación requiere confirmación explícita y genera auditoría sensible
+  con permisos añadidos/retirados y usuarios/asignaciones efectivos afectados.
+- El cómputo de impacto excluye cuentas inactivas, roles desactivados,
+  asignaciones futuras y asignaciones vencidas.
+
+Archivos relevantes:
+
+- `apps/accounts/forms.py`
+- `apps/accounts/scopes.py`
+- `apps/accounts/selectors.py`
+- `apps/accounts/services.py`
+- `apps/accounts/views.py`
+- `templates/accounts/role_analytics_list.html`
+- `templates/accounts/role_analytics_form.html`
+- `apps/accounts/tests/test_role_analytics_visibility_r7.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -87,12 +116,21 @@ Archivos relevantes:
 - `python manage.py makemigrations --check --dry-run` → sin cambios de modelos;
   registró una advertencia local porque el host Docker `db` no resuelve fuera
   de Compose, sin invalidar la comprobación de archivos de migración.
+- R7-05 focalizada: primera ejecución **1 failed, 5 passed** por referencia a
+  un parcial de paginación inexistente; se sustituyó por el patrón nativo y la
+  repetición aprobó **6 passed**. Tras añadir validación semántica: **7 passed**.
+- Regresión ampliada inicial: **2 failed, 101 passed, 1 skipped, 8 errors**;
+  causa identificada: tres fixtures intentaban recrear los permisos base que la
+  migración ahora garantiza. Se corrigieron para reutilizar esos registros; la
+  repetición focalizada aprobó **17 passed** y la ampliada final **111 passed,
+  1 skipped**.
 
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
 - HEAD de partida: `d7b5392d75b14b8ea39f605863b54e4a39799094`.
 - Commit funcional del bloque: `ab263ac5` (`feat(accounts): explicar permisos efectivos`).
 - Commit de visibilidad BI: `96a789b3` (`feat(analytics): controlar visibilidad por dominio`).
+- Commit de administración por rol: `d05c0180` (`feat(accounts): administrar visibilidad BI por rol`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -103,7 +141,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Implementar la administración avanzada de roles y visibilidad analítica: listado
-con búsqueda y categorías, detalle comprensible de permisos, edición restringida
-por autoridad, confirmación de cambios sensibles, vista previa de usuarios
-afectados y auditoría de la modificación.
+Perfeccionar el resumen ejecutivo reutilizando los selectores actuales: separar
+ventas registradas, cobros, saldos, ticket promedio y margen potencial; aplicar
+la visibilidad R7, estados válidos, `Decimal`, periodos comparables y alcance por
+sucursal, con regresiones de doble conteo y división por cero.
