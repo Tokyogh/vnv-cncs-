@@ -14,7 +14,8 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 | R8-03 Registro público | PASS | Cliente autoservicio activo, Staff denegado, activación y retorno seguro verificados |
 | R8-04 Agendamiento flexible | PASS | Solicitud sin sede, residencia separada, asignación global y confirmación con disponibilidad verificadas |
 | R8-05 Contacto simplificado | PASS | Seis motivos claros, sin entrevista comercial, prefill y asociación por ownership verificados |
-| R8-06/07 Teléfono y ubicación | PENDIENTE | Normalización E.164 y selectores reutilizables |
+| R8-06 Teléfono internacional | PASS | 245 regiones, Ecuador por defecto, E.164 y contratos API/UI verificados |
+| R8-07 Provincia y ciudad | PENDIENTE | Implementar selectores dependientes con fallback válido |
 | R8-01/02/08–17 UX pública | PENDIENTE | Navegación, contenido, responsive y componentes reutilizables |
 | R8-11 Acceso QA temporal | PENDIENTE | Diseñar mecanismo local, explícito y denegado fuera de QA |
 | R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
@@ -45,6 +46,12 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 - Las consultas autenticadas precargan el perfil propio y se asocian únicamente
   mediante `Customer.account`; cambiar el teléfono de la consulta no altera el
   expediente ni apropia clientes existentes.
+- El campo telefónico compartido muestra país, bandera ISO y prefijo, conserva
+  el nombre histórico del input y funciona sin JavaScript; Ecuador es el valor
+  predeterminado y la lista procede de 245 regiones de `phonenumbers`.
+- Formularios y serializers normalizan nuevas entradas válidas a E.164. El
+  normalizador conserva `+` y no existe migración masiva de números históricos
+  ambiguos; estos se presentan sin reescribir su valor persistido.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -71,6 +78,12 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 - `python -m pytest apps/leads/tests/test_crm_v017.py -q` → **13 passed**.
 - Contacto público y envío E2E → **2 passed** en cada uno de Chromium, Firefox
   y WebKit; migración `leads.0002_alter_lead_request_type` aplicada en Docker.
+- Teléfonos: suite focalizada ampliada → **101 passed** y repetición de los
+  módulos críticos → **54 passed**; flujo internacional E2E → **PASS** en
+  Chromium, Firefox y WebKit.
+- `pip-audit -r requirements/production.lock --disable-pip` → **0
+  vulnerabilidades conocidas**. La imagen reconstruida con hashes y
+  `phonenumbers==9.0.44` dejó web, worker y beat saludables; LAN respondió 200.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -85,6 +98,6 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 
 ## Próxima acción exacta / Exact next action
 
-Implementar el componente telefónico internacional reutilizable: Ecuador por
-defecto, selección completa de países, validación nacional y almacenamiento
-E.164 sin destruir los números históricos ambiguos.
+Implementar provincia y ciudad dependientes para Ecuador con una fuente
+versionada, validación backend, fallback sin JavaScript y reutilización en
+registro, perfil, contacto, clientes y citas.

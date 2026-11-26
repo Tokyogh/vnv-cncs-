@@ -12,7 +12,7 @@ import re
 
 from django.db.models import Q
 
-from apps.common.normalization import identification_digits, normalize_phone
+from apps.common.normalization import identification_digits, phone_digits
 
 
 SEARCH_MIN_LENGTH = 2
@@ -49,7 +49,7 @@ def clean_identification_query(value: str | None) -> str:
 
 
 def clean_phone_query(value: str | None) -> str:
-    digits = normalize_phone(value)
+    digits = phone_digits(value)
     if len(digits) < PHONE_MIN_DIGITS:
         return ""
     return digits

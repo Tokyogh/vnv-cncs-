@@ -8,10 +8,10 @@ Server-side forms and input validation for the portal domain.
 
 from django import forms
 
+from apps.common.phone import InternationalPhoneField
 from apps.common.validators import (
     validate_human_name,
     validate_no_unsafe_control_characters,
-    validate_phone_number,
 )
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
@@ -27,8 +27,8 @@ class PortalCustomerProfileForm(forms.Form):
     EN: Validates editable contact data without making the entire profile mandatory.
     """
 
-    phone = forms.CharField(label="Teléfono", max_length=30, required=False, validators=[validate_phone_number], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel", "inputmode": "tel"}))
-    whatsapp = forms.CharField(label="WhatsApp", max_length=30, required=False, validators=[validate_phone_number], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel", "inputmode": "tel"}))
+    phone = InternationalPhoneField(label="Teléfono", required=False)
+    whatsapp = InternationalPhoneField(label="WhatsApp", required=False)
     address = forms.CharField(label="Dirección", max_length=220, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "street-address"}))
     city = forms.CharField(label="Ciudad", max_length=90, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "address-level2"}))
     province = forms.CharField(label="Provincia", max_length=90, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "address-level1"}))

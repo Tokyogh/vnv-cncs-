@@ -10,10 +10,10 @@ Server-side forms and input validation for the branches domain.
 
 from django import forms
 from apps.branches.models import Branch
+from apps.common.phone import use_international_phone_field
 from apps.common.validators import (
     validate_human_name,
     validate_no_unsafe_control_characters,
-    validate_phone_number,
 )
 
 
@@ -107,8 +107,7 @@ class BranchForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in ("city", "province"):
             self.fields[name].validators.append(validate_human_name)
-        self.fields["phone"].validators.append(validate_phone_number)
-        self.fields["phone"].widget.attrs.setdefault("inputmode", "tel")
+        use_international_phone_field(self, "phone")
         for name in ("name", "address", "description", "opening_hours"):
             self.fields[name].validators.append(validate_no_unsafe_control_characters)
         if self.instance and self.instance.pk:

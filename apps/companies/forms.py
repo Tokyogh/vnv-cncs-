@@ -8,11 +8,11 @@ Server-side forms and input validation for the companies domain.
 
 from django import forms
 from apps.companies.models import Company
+from apps.common.phone import use_international_phone_field
 from apps.common.validators import (
     validate_ec_ruc,
     validate_hex_color,
     validate_no_unsafe_control_characters,
-    validate_phone_number,
 )
 
 
@@ -65,8 +65,7 @@ class CompanyForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["ruc"].validators.append(validate_ec_ruc)
-        self.fields["phone"].validators.append(validate_phone_number)
-        self.fields["phone"].widget.attrs.setdefault("inputmode", "tel")
+        use_international_phone_field(self, "phone")
         for name in ("legal_name", "commercial_name", "address"):
             self.fields[name].validators.append(validate_no_unsafe_control_characters)
         for name in ("primary_color", "secondary_color"):

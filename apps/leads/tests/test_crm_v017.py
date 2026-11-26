@@ -227,7 +227,7 @@ def test_authenticated_contact_prefills_and_links_owned_customer_without_mutatin
     assert response.status_code == 302
     lead = Lead.objects.get(customer=customer)
     assert lead.created_by is None
-    assert lead.phone == "0987654321"
+    assert lead.phone == "+593987654321"
     assert lead.budget_min is None
     assert lead.expected_purchase_date is None
     customer.refresh_from_db()
@@ -509,6 +509,7 @@ def test_crm_api_uses_services_and_keeps_history_append_only(client, crm_context
     assert lead.status == Lead.Status.NEW
     assert lead.closed_at is None
     assert lead.created_by == user
+    assert lead.phone == "+593993000001"
     assert lead.assigned_advisor == user
     assert lead.score > 0
     assert LeadActivity.objects.filter(lead=lead, activity_type=LeadActivity.ActivityType.SYSTEM).exists()

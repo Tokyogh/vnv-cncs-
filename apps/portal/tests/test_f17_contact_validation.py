@@ -3,14 +3,13 @@
 EN: F17 regressions for contact data, contextual requirements, and persistence.
 """
 
-from decimal import Decimal
 from io import StringIO
 
 import pytest
 from django.core.management import call_command
 
 from apps.customers.models import Customer
-from apps.leads.forms import MAX_COMMERCIAL_BUDGET, PublicLeadForm
+from apps.leads.forms import PublicLeadForm
 from apps.portal.forms import PortalCustomerProfileForm
 from apps.privacy.forms import PublicDataSubjectRequestForm
 
@@ -30,7 +29,7 @@ def _profile_data(**overrides):
 
 def _lead_data(**overrides):
     data = {
-        "request_type": "quote",
+        "request_type": "information",
         "full_name": "Persona Pruebas",
         "email": "pruebas@example.com",
         "phone": "",
@@ -92,19 +91,21 @@ def test_privacy_request_rejects_invalid_phone_without_persisting(db):
     assert "requester_phone" in form.errors
 
 
-@pytest.mark.parametrize("value", ["5 usd", "12.345", str(MAX_COMMERCIAL_BUDGET + Decimal("0.01"))])
-def test_public_commercial_request_rejects_malformed_or_out_of_range_budget(value):
+@pytest.mark.parametrize("value", ["5 usd", "12.345", "10000000000.00"])
+def test_public_contact_ignores_injected_budget(value):
     form = PublicLeadForm(data=_lead_data(budget_min=value))
 
-    assert not form.is_valid()
-    assert "budget_min" in form.errors
+    assert form.is_valid(), form.errors
+    assert "budget_min" not in form.cleaned_data
 
 
-def test_public_commercial_request_accepts_decimal_budget_and_stays_public():
+def test_public_contact_omits_commercial_interview_fields():
     form = PublicLeadForm(data=_lead_data())
 
     assert form.is_valid(), form.errors
-    assert form.cleaned_data["budget_min"] == Decimal("15000.25")
+    assert "budget_min" not in form.fields
+    assert "budget_max" not in form.fields
+    assert "expected_purchase_date" not in form.fields
 
 
 def test_public_request_requires_the_selected_contact_channel():

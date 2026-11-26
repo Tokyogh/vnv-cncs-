@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.accounts.scopes import accessible_branch_ids
+from apps.common.phone import normalize_phone_e164
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.customers.selectors import (
     accessible_customer_advisors_queryset,
@@ -80,6 +81,12 @@ class CustomerSerializer(serializers.ModelSerializer):
             )
         except DjangoValidationError as exc:
             raise _as_serializer_error(exc) from exc
+
+    def validate_phone(self, value):
+        return normalize_phone_e164(value)
+
+    def validate_whatsapp(self, value):
+        return normalize_phone_e164(value)
 
     class Meta:
         model = Customer

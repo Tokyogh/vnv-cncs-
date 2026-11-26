@@ -16,10 +16,10 @@ from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
 from apps.common.form_widgets import make_searchable_select
+from apps.common.phone import use_international_phone_field
 from apps.common.validators import (
     validate_human_name,
     validate_no_unsafe_control_characters,
-    validate_phone_number,
 )
 from apps.customers.selectors import accessible_customer_queryset
 from apps.leads.models import Lead, LeadActivity, TestDrive
@@ -81,8 +81,7 @@ class PublicLeadForm(forms.ModelForm):
         self.fields["request_type"].choices = [(value, value.label) for value in choices]
         self.fields["full_name"].validators.append(validate_human_name)
         for name in ("phone", "whatsapp"):
-            self.fields[name].validators.append(validate_phone_number)
-            self.fields[name].widget.attrs.setdefault("inputmode", "tel")
+            use_international_phone_field(self, name)
         for name in ("city", "province"):
             self.fields[name].validators.append(validate_human_name)
         self.fields["message"].validators.append(validate_no_unsafe_control_characters)
@@ -182,8 +181,7 @@ class InternalLeadForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["full_name"].validators.append(validate_human_name)
         for name in ("phone", "whatsapp"):
-            self.fields[name].validators.append(validate_phone_number)
-            self.fields[name].widget.attrs.setdefault("inputmode", "tel")
+            use_international_phone_field(self, name)
         for name in ("city", "province"):
             self.fields[name].validators.append(validate_human_name)
         for name in ("message", "internal_notes", "lost_reason"):

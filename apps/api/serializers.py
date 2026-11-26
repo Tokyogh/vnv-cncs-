@@ -19,6 +19,7 @@ from apps.common.validators import (
     validate_no_unsafe_control_characters,
     validate_phone_number,
 )
+from apps.common.phone import normalize_phone_e164
 from apps.leads.models import Lead
 
 
@@ -259,6 +260,12 @@ class ExternalLeadSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"branch": "La sucursal está fuera del alcance del cliente API."})
             attrs["branch"] = client.branch
         return attrs
+
+    def validate_phone(self, value):
+        return normalize_phone_e164(value)
+
+    def validate_whatsapp(self, value):
+        return normalize_phone_e164(value)
 
     def create(self, validated_data):
         lead = Lead(**validated_data)

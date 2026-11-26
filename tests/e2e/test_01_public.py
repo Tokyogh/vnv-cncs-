@@ -413,6 +413,30 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
 
         assert self.page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
 
+    def test_05b_public_contact_normalizes_international_phone(self):
+        """ES: Recorre país, número nacional, validación y persistencia E.164.
+
+        EN: Covers country, national number, validation, and E.164 persistence.
+        """
+
+        self.page.goto(f"{self.live_server_url}/leads/request/")
+        self.page.locator("select[name='phone_region']").select_option("US")
+        self.page.locator("input[name='phone']").fill("415 555 2671")
+        self.page.locator("input[name='full_name']").fill("Contacto Internacional QA")
+        self.page.locator("select[name='request_type']").select_option(Lead.RequestType.OTHER)
+        self.page.locator("select[name='preferred_contact_method']").select_option("phone")
+        self.page.locator("textarea[name='message']").fill("Consulta internacional sintética.")
+        self.page.locator("input[name='consent_data_processing']").check()
+        submit_and_wait_for_url(
+            self.page,
+            self.page.get_by_role("button", name="Enviar solicitud"),
+            re.compile(r".*/leads/request/success/.*"),
+        )
+
+        lead = Lead.objects.get(full_name="Contacto Internacional QA")
+        assert lead.phone == "+14155552671"
+        assert lead.customer is None
+
     def test_01_public_catalog_and_requests(self):
         self.page.goto(f"{self.live_server_url}/")
         assert self.page.get_by_role("main").is_visible()

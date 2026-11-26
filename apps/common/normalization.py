@@ -16,6 +16,12 @@ def normalize_email(value: str | None) -> str:
 
 
 def normalize_phone(value: str | None) -> str:
+    text = (value or "").strip()
+    digits = re.sub(r"\D", "", text)
+    return f"+{digits}" if text.startswith("+") and digits else digits
+
+
+def phone_digits(value: str | None) -> str:
     return re.sub(r"\D", "", value or "")
 
 

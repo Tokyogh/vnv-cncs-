@@ -8,6 +8,7 @@ REST serializers and API validation for the enterprise domain.
 
 from rest_framework import serializers
 
+from apps.common.phone import normalize_phone_e164
 from apps.common.validators import validate_no_unsafe_control_characters, validate_phone_number
 from apps.enterprise.ga4 import GA4_EVENT_NAMES, normalize_measurement_id
 from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
@@ -50,6 +51,12 @@ class CompanyPublicSettingsSerializer(serializers.ModelSerializer):
 
     def validate_ga4_measurement_id(self, value):
         return normalize_measurement_id(value)
+
+    def validate_whatsapp(self, value):
+        return normalize_phone_e164(value)
+
+    def validate_public_phone(self, value):
+        return normalize_phone_e164(value)
 
     def validate_ga4_allowed_events(self, value):
         if not isinstance(value, list) or len(value) != len(set(value)):

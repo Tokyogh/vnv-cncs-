@@ -8,6 +8,7 @@ REST serializers and API validation for the companies domain.
 
 from rest_framework import serializers
 from apps.companies.models import Company
+from apps.common.phone import normalize_phone_e164
 from apps.common.validators import (
     validate_ec_ruc,
     validate_hex_color,
@@ -46,3 +47,6 @@ class CompanySerializer(serializers.ModelSerializer):
             "primary_color": {"validators": [validate_hex_color]},
             "secondary_color": {"validators": [validate_hex_color]},
         }
+
+    def validate_phone(self, value):
+        return normalize_phone_e164(value)

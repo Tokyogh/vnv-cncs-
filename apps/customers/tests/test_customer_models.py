@@ -36,5 +36,5 @@ def test_customer_normalizes_email_and_phone_contacts():
     )
 
     assert customer.email == "ana@example.com"
-    assert customer.phone == "593991112233"
+    assert customer.phone == "+593991112233"
     assert customer.whatsapp == "0994445566"

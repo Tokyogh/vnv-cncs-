@@ -14,10 +14,10 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
 from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
+from apps.common.phone import use_international_phone_field
 from apps.common.validators import (
     validate_human_name,
     validate_no_unsafe_control_characters,
-    validate_phone_number,
 )
 from apps.customers.identification import (
     find_exact_duplicate,
@@ -171,8 +171,7 @@ class CustomerForm(forms.ModelForm):
         for name in ("first_name", "last_name", "city", "province"):
             self.fields[name].validators.append(validate_human_name)
         for name in ("phone", "whatsapp"):
-            self.fields[name].validators.append(validate_phone_number)
-            self.fields[name].widget.attrs.setdefault("inputmode", "tel")
+            use_international_phone_field(self, name)
         for name in ("business_name", "address", "source", "internal_notes"):
             self.fields[name].validators.append(validate_no_unsafe_control_characters)
         self.fields["assigned_branch"].queryset = accessible_customer_branches_queryset(

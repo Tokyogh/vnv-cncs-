@@ -10,6 +10,7 @@ REST serializers and API validation for the branches domain.
 
 from rest_framework import serializers
 from apps.branches.models import Branch
+from apps.common.phone import normalize_phone_e164
 from apps.common.validators import (
     validate_human_name,
     validate_no_unsafe_control_characters,
@@ -70,3 +71,6 @@ class BranchSerializer(serializers.ModelSerializer):
             if service and service not in normalized:
                 normalized.append(service[:80])
         return normalized[:12]
+
+    def validate_phone(self, value):
+        return normalize_phone_e164(value)

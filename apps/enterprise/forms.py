@@ -11,11 +11,11 @@ from django import forms
 from apps.accounts.scopes import accessible_branches_queryset
 from apps.branches.models import Branch
 from apps.companies.models import Company
+from apps.common.phone import use_international_phone_field
 from apps.common.validators import (
     validate_ec_ruc,
     validate_hex_color,
     validate_no_unsafe_control_characters,
-    validate_phone_number,
 )
 from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
 from apps.enterprise.ga4 import GA4_EVENT_CHOICES, normalize_measurement_id
@@ -78,8 +78,7 @@ class CompanyCoreForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["ruc"].validators.append(validate_ec_ruc)
-        self.fields["phone"].validators.append(validate_phone_number)
-        self.fields["phone"].widget.attrs.setdefault("inputmode", "tel")
+        use_international_phone_field(self, "phone")
         for name in ("legal_name", "commercial_name", "address"):
             self.fields[name].validators.append(validate_no_unsafe_control_characters)
         for name in ("primary_color", "secondary_color"):
@@ -141,8 +140,7 @@ class PublicContactForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name in ("whatsapp", "public_phone"):
-            self.fields[name].validators.append(validate_phone_number)
-            self.fields[name].widget.attrs.setdefault("inputmode", "tel")
+            use_international_phone_field(self, name)
         for name in ("public_address", "opening_hours"):
             self.fields[name].validators.append(validate_no_unsafe_control_characters)
 

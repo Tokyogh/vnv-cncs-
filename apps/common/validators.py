@@ -557,21 +557,14 @@ def validate_human_name(value):
 
 
 def validate_phone_number(value):
-    """ES: Valida teléfonos locales/internacionales sin destruir su formato.
+    """ES: Valida teléfonos locales/internacionales con metadatos nacionales.
 
-    EN: Validates local/international phone numbers without destructively
-    rewriting their presentation.
+    EN: Validates local/international phone numbers against national metadata.
     """
 
-    text = str(value or "").strip()
-    if not text:
-        return
-    validate_no_unsafe_control_characters(text)
-    if not re.fullmatch(r"\+?[0-9() .-]+", text):
-        raise ValidationError("Usa únicamente dígitos y los signos + ( ) espacio punto o guion.")
-    digits = re.sub(r"\D", "", text)
-    if not 7 <= len(digits) <= 15:
-        raise ValidationError("El teléfono debe contener entre 7 y 15 dígitos.")
+    from apps.common.phone import normalize_phone_e164
+
+    normalize_phone_e164(value)
 
 
 def validate_vehicle_plate(value):

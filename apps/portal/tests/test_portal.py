@@ -239,7 +239,7 @@ def test_profile_updates_only_allowed_contact_fields(client, portal_context):
     )
     assert response.status_code == 302
     customer.refresh_from_db()
-    assert customer.phone == "0981112233"
+    assert customer.phone == "+593981112233"
     assert customer.city == "Quito"
     assert customer.identification_number == "0911453215"
     assert customer.first_name == "Ana"
