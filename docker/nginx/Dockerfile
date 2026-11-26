@@ -1,12 +1,12 @@
 # NGINX estable, no privilegiado y fijado por digest para builds reproducibles.
-# Tag: 1.30.4-alpine3.24
-# Digest OCI (GHCR): sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c
+# Tag: 1.30.7-alpine3.24
+# Digest OCI (GHCR): sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd
 # ES: Rebuild del mismo tag con paquetes Alpine corregidos, validado por el gate Trivy F11.
 # EN: Same-tag rebuild with fixed Alpine packages, validated by the F11 Trivy gate.
-FROM ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c
+FROM ghcr.io/nginx/nginx-unprivileged:1.30.7-alpine3.24@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd
 
 LABEL org.opencontainers.image.title="Vinova Pro NGINX" \
-      org.opencontainers.image.version="1.0.1" \
+      org.opencontainers.image.version="1.0.2" \
       org.opencontainers.image.description="Reverse proxy NGINX no privilegiado para Vinova Pro" \
       org.opencontainers.image.source="https://github.com/nginx/docker-nginx-unprivileged"
 
@@ -18,7 +18,8 @@ COPY --chown=101:101 entrypoint.sh /usr/local/bin/vinova-nginx-entrypoint
 # ES: Fija únicamente las revisiones Alpine que corrigen los CVE detectados por F11.
 # EN: Pin only the Alpine revisions that remediate the CVEs detected during F11.
 RUN apk add --no-cache --upgrade \
-        libexpat=2.10.0-r0 \
+        libexpat=2.11.0-r0 \
+        libxml2=2.13.9-r3 \
         pcre2=10.49-r0 \
         tiff=4.7.2-r0 \
         zlib=1.4-r0 \

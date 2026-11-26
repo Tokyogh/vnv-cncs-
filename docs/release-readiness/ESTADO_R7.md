@@ -17,7 +17,7 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`.
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PASS | Autorización SRI verificable, estados documentales, pagos, accesibilidad y responsive corregidos |
 | R7-15 Rendimiento | PASS | Panel analítico reducido de 80 a 44 consultas; páginas públicas estables en 11/13/12 |
-| R7-16 Infraestructura | EN CURSO | Imagen, borde y bases vigentes bajo validación reproducible; sin aplicar red real |
+| R7-16 Infraestructura | PASS | Nginx reproducible, entradas cerradas, keepalive y gate Trivy vigentes; sin aplicar red real |
 
 ## Bloque cerrado: permisos efectivos / Completed block
 
@@ -346,6 +346,37 @@ Archivos relevantes:
 - `tests/performance/test_staff_page_query_budget.py`
 - `tests/performance/test_public_page_query_budget.py`
 
+## Bloque cerrado: infraestructura reproducible / Completed block
+
+- La imagen no privilegiada se actualizó a Nginx `1.30.7-alpine3.24` y quedó
+  fijada al digest OCI multiarquitectura
+  `sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd`.
+  Trivy había detectado vulnerabilidades HIGH corregibles en 1.30.4.
+- La reconstrucción volvió a ser determinista con `libexpat=2.11.0-r0` y
+  `libxml2=2.13.9-r3`; esta última revisión corrige el único HIGH restante
+  observado después de elevar Nginx.
+- El entrypoint rechaza valores no literales o fuera de formato en nombre de
+  servidor, tamaño, timeout, protocolo, selector TLS y rutas de certificados
+  antes de interpolarlos en la configuración.
+- Login, API y tráfico general reutilizan conexiones HTTP/1.1 al upstream y
+  aplican timeouts simétricos. Se preservan rate limiting, bloqueo de
+  almacenamiento privado, compresión, ETag y caché inmutable de nombres con
+  hash.
+- La preparación no instala ni declara activo un WAF externo. Permanecen los
+  controles de aplicación y borde existentes; una política WAF real requiere
+  proveedor, reglas, staging y autorización posteriores.
+- No se aplicaron cambios de firewall, DNS, certificados reales, despliegue ni
+  configuración productiva.
+
+Archivos relevantes:
+
+- `docker/nginx/Dockerfile`
+- `docker/nginx/entrypoint.sh`
+- `docker/nginx/templates/http.conf.template`
+- `docker/nginx/templates/https.conf.template`
+- `apps/common/release_checks.py`
+- `docs/SECURITY_SCANNING_TRIVY.md`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -463,6 +494,17 @@ Archivos relevantes:
   presupuesto de páginas Staff aprobó con analítica en **44/45 consultas**;
   inicio, catálogo y detalle públicos permanecieron en **11/13/12** con 5 y 30
   filas. Ruff y `git diff --check` → **PASS**.
+- Imagen Nginx reconstruida desde el digest fijado → **PASS**; identidad de
+  runtime `uid=101(nginx)`. `nginx -t` aprobó las plantillas HTTP y HTTPS y el
+  caso de inyección por `NGINX_SERVER_NAME` fue rechazado antes del render.
+- Trivy 0.76.2 vigente: configuración **0 HIGH/CRITICAL** e imagen final **0
+  HIGH/CRITICAL corregibles**. La primera imagen 1.30.4 y la primera
+  reconstrucción 1.30.7 fueron rechazadas por hallazgos corregibles; no se
+  añadieron excepciones ni filtros nuevos.
+- Regresión Docker/Nginx, staging, settings y entrega estática → **47 passed, 1
+  skipped**. La omisión corresponde exclusivamente a permisos POSIX no
+  ejecutables en el host Windows; la identidad no privilegiada sí se verificó
+  dentro del contenedor Linux.
 
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
@@ -477,6 +519,7 @@ Archivos relevantes:
 - Commit de flujos de inventario: `a18efa88` (`feat(analytics): auditar flujos de inventario`).
 - Commit de analítica de facturación: `cb3e3dba` (`feat(analytics): separar inteligencia de facturacion`).
 - Commit de UX e integridad documental: `7a94e6d2` (`fix(invoices): exigir autorizacion SRI verificable`).
+- Commit de rendimiento analítico: `94cfb498` (`perf(analytics): consolidar consultas del panel`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -487,7 +530,8 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Cerrar R7-16 con la reconstrucción fijada de Nginx, validación HTTP/HTTPS,
-escaneo Trivy vigente, pruebas de configuración y controles de entrada del
-borde. No aplicar firewall, DNS, TLS o despliegues reales y no iniciar campañas
-VINOVA LAB.
+Ejecutar el cierre automatizado integral del candidato R7: Pytest, migraciones,
+checks Django, Ruff, auditor bilingüe, dependencias, secretos y E2E
+multinavegador afectado. Conservar como gates externos las pruebas humanas,
+VINOVA LAB, staging real, proveedores y autorizaciones empresarial/jurídica y
+productiva.

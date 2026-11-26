@@ -465,8 +465,9 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
 
     nginx_dockerfile = (root / "docker/nginx/Dockerfile").read_text(encoding="utf-8")
     for token in (
-        "FROM ghcr.io/nginx/nginx-unprivileged:1.30.4-alpine3.24@sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c",
-        "libexpat=2.10.0-r0",
+        "FROM ghcr.io/nginx/nginx-unprivileged:1.30.7-alpine3.24@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd",
+        "libexpat=2.11.0-r0",
+        "libxml2=2.13.9-r3",
         "pcre2=10.49-r0",
         "tiff=4.7.2-r0",
         "zlib=1.4-r0",

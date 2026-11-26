@@ -160,6 +160,20 @@ def test_nginx_validator_replaces_login_rate_placeholders():
     assert "burst=10" in rendered
 
 
+def test_nginx_entrypoint_validates_every_interpolated_value():
+    root = Path(__file__).resolve().parents[3]
+    entrypoint = (root / "docker/nginx/entrypoint.sh").read_text(encoding="utf-8")
+
+    assert "^(_|[A-Za-z0-9.-]+)$" in entrypoint
+    assert "^[1-9][0-9]*(k|m|g)?$" in entrypoint
+    assert "^[1-9][0-9]*(ms|s|m|h)$" in entrypoint
+    assert 'NGINX_FORWARDED_PROTO" != "http"' in entrypoint
+    assert "true|1|yes)" in entrypoint
+    assert "false|0|no)" in entrypoint
+    assert "^/[A-Za-z0-9_./-]+$" in entrypoint
+    assert "Las rutas TLS deben ser absolutas" in entrypoint
+
+
 def test_gunicorn_disables_control_socket_on_read_only_runtime():
     root = Path(__file__).resolve().parents[3]
     config = (root / "config/gunicorn.conf.py").read_text(encoding="utf-8")

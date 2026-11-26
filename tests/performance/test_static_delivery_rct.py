@@ -32,3 +32,7 @@ def test_nginx_compresses_only_static_text_and_versions_immutable_cache():
         assert "image/avif" not in static_block
         assert 'default "public, max-age=3600, must-revalidate";' in content
         assert '"public, max-age=31536000, immutable";' in content
+        assert content.count("proxy_http_version 1.1;") == 3
+        assert content.count('proxy_set_header Connection "";') == 3
+        assert content.count("proxy_read_timeout ${NGINX_PROXY_READ_TIMEOUT};") == 3
+        assert content.count("proxy_send_timeout ${NGINX_PROXY_READ_TIMEOUT};") == 3
