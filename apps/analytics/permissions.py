@@ -143,7 +143,10 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
         result.pop("executive_summary", None)
 
     if not visibility.crm:
-        for key in ("funnel", "vehicles", "cities", "sources", "advisors", "recent_leads", "recent_activity"):
+        for key in (
+            "funnel", "vehicles", "cities", "sources", "advisors", "recent_leads", "recent_activity",
+            "sales_by_advisor",
+        ):
             result.pop(key, None)
     if not visibility.inventory:
         result.pop("vehicle_inventory", None)
@@ -154,6 +157,15 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
         result.pop("trend_granularity", None)
         result.pop("trend_granularity_label", None)
         result.pop("branch_performance", None)
+        for key in (
+            "operations_by_status",
+            "operations_by_kind",
+            "top_sold_vehicles",
+            "sales_by_segment",
+            "reservation_conversion",
+            "sales_by_advisor",
+        ):
+            result.pop(key, None)
     else:
         if not visibility.revenue:
             result["sales_trend"] = [
@@ -172,7 +184,22 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
                 branch_performance,
                 key=lambda row: (-row.get("sales", 0), row.get("branch__name", "")),
             )
+            for key, count_field, label_field in (
+                ("sales_by_advisor", "sales", "display"),
+                ("top_sold_vehicles", "units", "vehicle__model__name"),
+                ("sales_by_segment", "units", "segment"),
+            ):
+                rows = [
+                    {field: value for field, value in row.items() if field != "total"}
+                    for row in result.get(key, [])
+                ]
+                result[key] = sorted(
+                    rows,
+                    key=lambda row: (-row.get(count_field, 0), row.get(label_field, "")),
+                )
         if not visibility.global_branches:
             result.pop("branch_performance", None)
+    if not visibility.crm:
+        result.pop("sales_by_advisor", None)
     result["analytics_access"] = visibility.as_context()
     return result

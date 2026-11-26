@@ -20,6 +20,11 @@
       <label class="filter-field"><span>{{ filter_form.end_date.label }}</span>{{ filter_form.end_date }}{% for error in filter_form.end_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       <label class="filter-field"><span>{{ filter_form.granularity.label }}</span>{{ filter_form.granularity }}{% for error in filter_form.granularity.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       <label class="filter-field"><span>{{ filter_form.branch.label }}</span>{{ filter_form.branch }}{% for error in filter_form.branch.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      {% if analytics_access.sales %}
+      <label class="filter-field"><span>{{ filter_form.sale_status.label }}</span>{{ filter_form.sale_status }}{% for error in filter_form.sale_status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="filter-field"><span>{{ filter_form.operation_kind.label }}</span>{{ filter_form.operation_kind }}{% for error in filter_form.operation_kind.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="filter-field"><span>{{ filter_form.vehicle_segment.label }}</span>{{ filter_form.vehicle_segment }}{% for error in filter_form.vehicle_segment.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      {% endif %}
       {% if analytics_access.crm %}
       <label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}{% for error in filter_form.advisor.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       <label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}{% for error in filter_form.source.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
@@ -69,6 +74,8 @@
     <article class="metric-card"><span>Margen potencial de repuestos</span><strong>${{ inventory_profitability.potential_margin_total }}</strong><small>Sin coste registrado: {{ inventory_profitability.missing_cost }}</small></article>
     {% endif %}
   </section>
+  {% endif %}
+  {% if analytics_access.sales %}
   <section class="detail-grid two-columns">
     {% if analytics_access.inventory %}
     <article class="panel-card table-panel">
@@ -84,6 +91,36 @@
     </article>
     {% endif %}
   </section>
+  <section class="detail-grid two-columns">
+    <article class="panel-card">
+      <div class="panel-header"><div><h2>Operaciones por estado</h2><p>Estado actual de las operaciones registradas en el periodo.</p></div></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Estado</th><th>Operaciones</th></tr></thead><tbody>{% for row in operations_by_status %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div>
+    </article>
+    <article class="panel-card">
+      <div class="panel-header"><div><h2>Tipos y conversión de reservas</h2><p>{{ reservation_conversion.basis }}</p></div></div>
+      <div class="metric-grid analytics-metric-grid">
+        <div class="metric-card"><span>Reservas trazables</span><strong>{{ reservation_conversion.reservations }}</strong><small>Entradas auditadas a reservado</small></div>
+        <div class="metric-card"><span>Convertidas</span><strong>{{ reservation_conversion.converted }}</strong><small>{% if reservation_conversion.rate != None %}{{ reservation_conversion.rate }}%{% else %}Sin base calculable{% endif %}</small></div>
+      </div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Tipo</th><th>Operaciones</th></tr></thead><tbody>{% for row in operations_by_kind %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div>
+    </article>
+  </section>
+  <section class="detail-grid two-columns">
+    <article class="panel-card">
+      <div class="panel-header"><div><h2>Vehículos más comercializados</h2><p>Unidades vendidas agrupadas por marca y modelo.</p></div></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Vehículo</th><th>Segmento</th><th>Unidades</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in top_sold_vehicles %}<tr><td>{{ row.vehicle__brand__name }} {{ row.vehicle__model__name }}</td><td>{{ row.vehicle__model__segment|default:'Sin segmento' }}</td><td>{{ row.units }}</td>{% if analytics_access.revenue %}<td>${{ row.total }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}4{% else %}3{% endif %}">Sin ventas vehiculares.</td></tr>{% endfor %}</tbody></table></div>
+    </article>
+    <article class="panel-card">
+      <div class="panel-header"><div><h2>Ventas por segmento</h2><p>Distribución de unidades vendidas según el segmento registrado en el modelo.</p></div></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Segmento</th><th>Unidades</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in sales_by_segment %}<tr><td>{{ row.segment }}</td><td>{{ row.units }}</td>{% if analytics_access.revenue %}<td>${{ row.total }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}3{% else %}2{% endif %}">Sin segmentos vendidos.</td></tr>{% endfor %}</tbody></table></div>
+    </article>
+  </section>
+  {% if analytics_access.crm %}
+  <section class="panel-card">
+    <div class="panel-header"><div><h2>Ventas por responsable autorizado</h2><p>Solo se muestran identidades cuando el rol también puede consultar CRM.</p></div></div>
+    <div class="responsive-table"><table class="data-table"><thead><tr><th>Responsable</th><th>Ventas</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in sales_by_advisor %}<tr><td>{{ row.display }}</td><td>{{ row.sales }}</td>{% if analytics_access.revenue %}<td>${{ row.total }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}3{% else %}2{% endif %}">Sin responsables con ventas.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  {% endif %}
   {% endif %}
   {% if analytics_access.crm %}
   <section class="metric-grid analytics-metric-grid">

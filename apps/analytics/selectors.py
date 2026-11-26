@@ -12,7 +12,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate, TruncMonth, TruncQuarter, TruncYear
 from django.utils import timezone
 
@@ -22,7 +22,7 @@ from apps.customers.models import Customer
 from apps.inventory.models import BranchStock, InventoryItem, StockMovement
 from apps.leads.models import Lead, LeadActivity
 from apps.leads.selectors import scoped_lead_queryset
-from apps.sales.models import SalePayment, SaleRecord
+from apps.sales.models import SalePayment, SaleRecord, SaleStatusHistory
 from apps.vehicles.models import Vehicle
 
 
@@ -78,7 +78,7 @@ def filtered_sales(user, cleaned, *, permission_codes=("analytics.view",)):
         qs = qs.filter(branch=cleaned["branch"])
     if cleaned.get("advisor"):
         qs = qs.filter(advisor=cleaned["advisor"])
-    return qs
+    return _apply_sale_dimensions(qs, cleaned)
 
 
 def filtered_payments(user, cleaned, *, permission_codes=("analytics.view",)):
@@ -93,6 +93,16 @@ def filtered_payments(user, cleaned, *, permission_codes=("analytics.view",)):
         qs = qs.filter(sale__branch=cleaned["branch"])
     if cleaned.get("advisor"):
         qs = qs.filter(sale__advisor=cleaned["advisor"])
+    return _apply_sale_dimensions(qs, cleaned, prefix="sale__")
+
+
+def _apply_sale_dimensions(qs, cleaned, *, prefix=""):
+    if cleaned.get("sale_status"):
+        qs = qs.filter(**{f"{prefix}status": cleaned["sale_status"]})
+    if cleaned.get("operation_kind"):
+        qs = qs.filter(**{f"{prefix}kind": cleaned["operation_kind"]})
+    if cleaned.get("vehicle_segment"):
+        qs = qs.filter(**{f"{prefix}vehicle__model__segment": cleaned["vehicle_segment"]})
     return qs
 
 
@@ -378,6 +388,81 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         .annotate(sales=Count("id"), total=Sum("total"))
         .order_by("-total")[:12]
     )
+    status_counts = dict(sales.values_list("status").annotate(count=Count("id")))
+    operations_by_status = [
+        {"code": code, "label": label, "count": status_counts.get(code, 0)}
+        for code, label in SaleRecord.Status.choices
+    ]
+    kind_counts = dict(sales.values_list("kind").annotate(count=Count("id")))
+    operations_by_kind = [
+        {"code": code, "label": label, "count": kind_counts.get(code, 0)}
+        for code, label in SaleRecord.Kind.choices
+    ]
+    sales_by_advisor = list(
+        sold_sales.values(
+            "advisor_id",
+            "advisor__username",
+            "advisor__first_name",
+            "advisor__last_name",
+        )
+        .annotate(sales=Count("id"), total=Sum("total"))
+        .order_by("-total", "advisor__username")[:15]
+    )
+    for row in sales_by_advisor:
+        row["display"] = (
+            " ".join(filter(None, (row["advisor__first_name"], row["advisor__last_name"])))
+            or row["advisor__username"]
+            or "Sin responsable"
+        )
+    top_sold_vehicles = list(
+        sold_sales.filter(vehicle__isnull=False)
+        .values(
+            "vehicle__brand__name",
+            "vehicle__model__name",
+            "vehicle__model__segment",
+        )
+        .annotate(units=Count("id"), total=Sum("total"))
+        .order_by("-units", "vehicle__brand__name", "vehicle__model__name")[:15]
+    )
+    segment_counts = list(
+        sold_sales.filter(vehicle__isnull=False)
+        .values("vehicle__model__segment")
+        .annotate(units=Count("id"), total=Sum("total"))
+        .order_by("-units", "vehicle__model__segment")
+    )
+    for row in segment_counts:
+        row["segment"] = row["vehicle__model__segment"] or "Sin segmento"
+
+    history_filters = {**cleaned, "start_date": None, "end_date": None}
+    history_sales = filtered_sales(user, history_filters, permission_codes=permission_codes)
+    reservation_events = _apply_range(
+        SaleStatusHistory.objects.filter(
+            sale_id__in=history_sales.values("pk"),
+            new_status=SaleRecord.Status.RESERVED,
+        ),
+        cleaned,
+    )
+    reserved_sale_ids = reservation_events.values("sale_id").distinct()
+    reserved_operations = reserved_sale_ids.count()
+    sold_after_reservation = SaleStatusHistory.objects.filter(
+        sale_id=OuterRef("sale_id"),
+        new_status=SaleRecord.Status.SOLD,
+        created_at__gte=OuterRef("created_at"),
+        created_at__lt=_day_boundary(cleaned["end_date"] + timedelta(days=1)),
+    )
+    converted_reservations = (
+        reservation_events.annotate(converted=Exists(sold_after_reservation))
+        .filter(converted=True)
+        .values("sale_id")
+        .distinct()
+        .count()
+    )
+    reservation_conversion = {
+        "reservations": reserved_operations,
+        "converted": converted_reservations,
+        "rate": round(converted_reservations / reserved_operations * 100, 1) if reserved_operations else None,
+        "basis": "Operaciones que entraron en reservado durante el periodo y registraron transición a vendido hasta su fecha final.",
+    }
     period_days = (cleaned["end_date"] - cleaned["start_date"]).days + 1
     previous = {
         **cleaned,
@@ -491,6 +576,12 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
             "year": "anual",
         }[granularity],
         "branch_performance": branch_performance,
+        "operations_by_status": operations_by_status,
+        "operations_by_kind": operations_by_kind,
+        "sales_by_advisor": sales_by_advisor,
+        "top_sold_vehicles": top_sold_vehicles,
+        "sales_by_segment": segment_counts,
+        "reservation_conversion": reservation_conversion,
         "recent_leads": leads[:10], "recent_activity": activities.select_related("lead", "created_by")[:10],
         "executive_summary": executive_summary,
         **inventory_data,

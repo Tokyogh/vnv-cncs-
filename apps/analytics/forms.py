@@ -15,6 +15,8 @@ from apps.accounts.scopes import accessible_branches_queryset, accessible_users_
 from apps.accounts.models import User
 from apps.branches.models import Branch
 from apps.leads.models import Lead
+from apps.sales.models import SaleRecord
+from apps.vehicles.models import VehicleModel
 
 
 class CommercialAnalyticsFilterForm(forms.Form):
@@ -47,6 +49,21 @@ class CommercialAnalyticsFilterForm(forms.Form):
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
     advisor = forms.ModelChoiceField(required=False, label="Asesor", queryset=User.objects.none())
     source = forms.ChoiceField(required=False, label="Origen", choices=[("", "Todos los orígenes")] + list(Lead.Source.choices))
+    sale_status = forms.ChoiceField(
+        required=False,
+        label="Estado comercial",
+        choices=[("", "Todos los estados")] + list(SaleRecord.Status.choices),
+    )
+    operation_kind = forms.ChoiceField(
+        required=False,
+        label="Tipo de operación",
+        choices=[("", "Todos los tipos")] + list(SaleRecord.Kind.choices),
+    )
+    vehicle_segment = forms.ChoiceField(
+        required=False,
+        label="Segmento vehicular",
+        choices=(("", "Todos los segmentos"),),
+    )
     low_rotation_days = forms.IntegerField(
         required=False,
         min_value=1,
@@ -66,6 +83,10 @@ class CommercialAnalyticsFilterForm(forms.Form):
         self.fields["advisor"].queryset = accessible_users_queryset(
             user, permission_codes=permission_codes
         )
+        segments = VehicleModel.objects.exclude(segment="").values_list("segment", flat=True).distinct().order_by("segment")
+        self.fields["vehicle_segment"].choices = [("", "Todos los segmentos")] + [
+            (segment, segment) for segment in segments
+        ]
         self.fields["branch"].empty_label = "Todas las sucursales"
         self.fields["advisor"].empty_label = "Todos los asesores"
         if visibility is not None and not visibility.crm:

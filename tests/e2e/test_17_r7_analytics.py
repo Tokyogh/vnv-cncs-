@@ -17,15 +17,20 @@ class TestR7AnalyticsFilters(VinovaE2EBase):
         response = self.page.goto(f"{self.live_server_url}/dashboard/analytics/")
         assert response is not None and response.status == 200
         assert self.page.get_by_role("heading", name="Analítica comercial").is_visible()
+        assert self.page.get_by_role("heading", name="Operaciones por estado").is_visible()
         assert self.page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
         self.page.get_by_label("Periodo").select_option("previous_quarter")
         self.page.get_by_label("Agrupación").select_option("quarter")
+        self.page.get_by_label("Estado comercial").select_option("sold")
+        self.page.get_by_label("Tipo de operación").select_option("sale")
         self.page.get_by_role("button", name="Actualizar").click()
         trend_basis = self.page.get_by_text("Agrupación trimestral")
         trend_basis.wait_for(state="visible")
         assert "period=previous_quarter" in self.page.url
         assert "granularity=quarter" in self.page.url
+        assert "sale_status=sold" in self.page.url
+        assert "operation_kind=sale" in self.page.url
         assert trend_basis.is_visible()
 
         self.page.get_by_label("Periodo").select_option("custom")

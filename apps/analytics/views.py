@@ -174,6 +174,29 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
             sheets.append(("sales_trend", data.get("sales_trend", []), sales_fields))
             if visibility.global_branches:
                 sheets.append(("branch_performance", data.get("branch_performance", []), branch_fields))
+            vehicle_fields = [
+                "vehicle__brand__name",
+                "vehicle__model__name",
+                "vehicle__model__segment",
+                "units",
+            ] + (["total"] if visibility.revenue else [])
+            segment_fields = ["segment", "units"] + (["total"] if visibility.revenue else [])
+            sheets.extend(
+                [
+                    ("operations_by_status", data.get("operations_by_status", []), ["code", "label", "count"]),
+                    ("operations_by_kind", data.get("operations_by_kind", []), ["code", "label", "count"]),
+                    ("sold_vehicle_models", data.get("top_sold_vehicles", []), vehicle_fields),
+                    ("sales_by_segment", data.get("sales_by_segment", []), segment_fields),
+                    (
+                        "reservation_conversion",
+                        [data.get("reservation_conversion", {})],
+                        ["reservations", "converted", "rate", "basis"],
+                    ),
+                ]
+            )
+            if visibility.crm:
+                advisor_fields = ["display", "sales"] + (["total"] if visibility.revenue else [])
+                sheets.append(("sales_by_advisor", data.get("sales_by_advisor", []), advisor_fields))
         if visibility.inventory:
             sheets.append(
             (
