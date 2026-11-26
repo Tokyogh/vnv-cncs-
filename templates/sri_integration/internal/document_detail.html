@@ -7,6 +7,13 @@
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'sri_integration:documents' %}">Volver a expedientes</a>{% endblock %}
 {% block content %}
 {% include 'enterprise/internal/_nav.html' %}
+{% if document.has_verifiable_authorization %}
+<div class="message message-success" role="status">Autorización SRI verificable en el expediente: estado autorizado, número y fecha registrados.</div>
+{% elif document.status == 'authorized' %}
+<div class="message message-warning" role="alert">Estado inconsistente: el expediente figura autorizado, pero no conserva número y fecha completos. No debe presentarse como comprobante autorizado.</div>
+{% else %}
+<div class="message message-info" role="status">El expediente aún no reúne evidencia completa de autorización SRI.</div>
+{% endif %}
 <section class="detail-grid two-columns">
   <article class="panel-card">
     <span class="eyebrow">{{ document.get_environment_display }}</span>
@@ -23,12 +30,12 @@
   <article class="panel-card">
     <h2>Identificadores tributarios</h2>
     <dl class="data-list">
-      <div><dt>Clave de acceso</dt><dd>{{ document.access_key }}</dd></div>
-      <div><dt>Número de autorización</dt><dd>{{ document.authorization_number|default:'No asignado' }}</dd></div>
+      <div><dt>Clave de acceso</dt><dd><code class="break-word">{{ document.access_key }}</code></dd></div>
+      <div><dt>Número de autorización</dt><dd><code class="break-word">{{ document.authorization_number|default:'No asignado' }}</code></dd></div>
       <div><dt>Fecha de autorización</dt><dd>{{ document.authorized_at|date:'d/m/Y H:i'|default:'No autorizada' }}</dd></div>
-      <div><dt>Huella XML</dt><dd>{{ document.xml_sha256|default:'No disponible' }}</dd></div>
+      <div><dt>Huella XML</dt><dd class="hash-text">{{ document.xml_sha256|default:'No disponible' }}</dd></div>
     </dl>
-    {% if document.last_error_code %}<div class="message error"><strong>{{ document.last_error_code }}</strong><p>{{ document.last_error_detail }}</p></div>{% endif %}
+    {% if document.last_error_code %}<div class="message message-error"><strong>{{ document.last_error_code }}</strong><p>{{ document.last_error_detail }}</p></div>{% endif %}
   </article>
 </section>
 

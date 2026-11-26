@@ -78,7 +78,7 @@ def _invoice_lines(invoice) -> list[str]:
     if invoice.notes:
         lines.extend(["", "Observaciones:", *wrap(" ".join(invoice.notes.split()), width=78)[:3]])
     sri_document = getattr(invoice, "sri_electronic_document", None)
-    if sri_document and sri_document.status == "authorized" and sri_document.authorization_number:
+    if sri_document and sri_document.has_verifiable_authorization:
         lines.extend(
             [
                 "",

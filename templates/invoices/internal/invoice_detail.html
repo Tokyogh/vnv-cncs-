@@ -6,7 +6,7 @@
 {% block page_subtitle %}<p class="page-lead">{{ invoice.get_invoice_type_display }} para {{ invoice.customer_name }}. Control de emisión, pagos, impresión y anulación.</p>{% endblock %}
 {% block topbar_actions %}
   <a class="btn btn-light" href="{% url 'invoices_internal:list' %}">Volver</a>
-  <a class="btn btn-secondary" target="_blank" href="{% url 'invoices_internal:print' invoice.pk %}">Vista imprimible</a>
+  <a class="btn btn-secondary" target="_blank" rel="noopener" href="{% url 'invoices_internal:print' invoice.pk %}">Vista imprimible</a>
   {% if invoice.status != 'draft' %}<a class="btn btn-primary" href="{% url 'invoices_internal:pdf_download' invoice.pk %}">Descargar PDF</a>{% endif %}
 {% endblock %}
 {% block content %}
@@ -16,7 +16,7 @@
     <h2>{{ invoice.customer_name }}</h2>
     <p>{{ invoice.notes|default:'Sin notas visibles.'|linebreaksbr }}</p>
     <div class="vehicle-detail-meta invoices-detail-meta">
-      <span><strong>Estado comercial</strong><em class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</em></span>
+      <span><strong>Estado del documento</strong><em class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</em></span>
       <span><strong>Sucursal</strong>{{ invoice.branch.name }}</span>
       <span><strong>Empresa</strong>{{ invoice.company.commercial_name }}</span>
       <span><strong>Cliente</strong>{{ invoice.customer_document|default:'Sin documento' }}</span>
@@ -29,13 +29,13 @@
     </div>
     <div class="action-row wrap sales-action-row">
       {% if request.user.can_issue_invoices and invoice.can_be_issued %}
-        <form method="post" action="{% url 'invoices_internal:action' invoice.pk 'issue' %}" class="mini-action-form">{% csrf_token %}{{ action_form.note }}<button class="btn btn-primary">Emitir</button></form>
+        <form method="post" action="{% url 'invoices_internal:action' invoice.pk 'issue' %}" class="mini-action-form">{% csrf_token %}<label class="form-field"><span>Nota de emisión (opcional)</span>{{ action_form.note }}</label><button class="btn btn-primary">Emitir documento</button></form>
       {% endif %}
       {% if request.user.can_issue_invoices and invoice.sale and invoice.status != 'draft' and invoice.balance_due > 0 %}
         <form method="post" action="{% url 'invoices_internal:action' invoice.pk 'apply_sale_payments' %}" class="mini-action-form">{% csrf_token %}<button class="btn btn-secondary">Aplicar pagos de venta</button></form>
       {% endif %}
       {% if request.user.can_void_invoices and invoice.can_be_voided %}
-        <form method="post" action="{% url 'invoices_internal:action' invoice.pk 'void' %}" class="mini-action-form">{% csrf_token %}{{ void_form.reason }}<button class="btn btn-danger">Anular</button></form>
+        <form method="post" action="{% url 'invoices_internal:action' invoice.pk 'void' %}" class="mini-action-form">{% csrf_token %}<label class="form-field"><span>Motivo de anulación</span>{{ void_form.reason }}</label><button class="btn btn-danger">Anular documento</button></form>
       {% endif %}
     </div>
   </article>
@@ -70,7 +70,7 @@
 
 <section class="detail-grid two-columns invoices-payments-grid">
   <article class="panel-card"><h2>Pagos aplicados</h2><div class="timeline-list">{% for payment in payments %}<div class="timeline-item"><strong>${{ payment.amount }}</strong><span class="table-subtext">{{ payment.applied_at|date:'d/m/Y H:i' }}{% if payment.sale_payment %} · {{ payment.sale_payment.get_method_display }}{% endif %}</span><p>{{ payment.notes|default:'Sin notas.' }}</p></div>{% empty %}<p class="muted">Sin pagos aplicados.</p>{% endfor %}</div></article>
-  <article class="panel-card"><h2>Aplicar pago manual</h2>{% if request.user.can_issue_invoices and invoice.status != 'draft' and invoice.can_be_voided %}<form method="post" action="{% url 'invoices_internal:payment_apply' invoice.pk %}" class="stacked-form">{% csrf_token %}{% for field in payment_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="btn btn-primary">Aplicar pago</button></form>{% else %}<p class="muted">Primero emite el documento comercial para aplicar pagos.</p>{% endif %}</article>
+  <article class="panel-card"><h2>Aplicar pago manual</h2>{% if request.user.can_issue_invoices and invoice.can_be_voided and invoice.balance_due > 0 %}<form method="post" action="{% url 'invoices_internal:payment_apply' invoice.pk %}" class="stacked-form">{% csrf_token %}{% for field in payment_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="btn btn-primary">Aplicar pago</button></form>{% elif invoice.status == 'draft' %}<p class="muted">Primero emite el documento comercial para aplicar pagos.</p>{% elif invoice.status == 'paid' or invoice.balance_due <= 0 %}<p class="muted">El documento no tiene saldo pendiente.</p>{% else %}<p class="muted">El estado actual no admite nuevas aplicaciones de pago.</p>{% endif %}</article>
 </section>
 
 <section class="panel-card"><h2>Historial</h2><div class="timeline-list">{% for item in history %}<div class="timeline-item"><strong>{{ item.previous_status|default:'Inicio' }} → {{ item.get_new_status_display }}</strong><span class="table-subtext">{{ item.created_at|date:'d/m/Y H:i' }}{% if item.changed_by %} · {{ item.changed_by.get_full_name|default:item.changed_by.username }}{% endif %}</span><p>{{ item.note|default:'Sin nota.' }}</p></div>{% empty %}<p class="muted">Sin historial.</p>{% endfor %}</div></section>

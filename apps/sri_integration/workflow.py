@@ -226,7 +226,7 @@ def authorized_document_snapshot(document: SriElectronicDocument) -> dict:
     EN: Minimal RIDE data; requires prior authorization.
     """
 
-    if document.status != Status.AUTHORIZED or not document.authorization_number:
+    if not document.has_verifiable_authorization:
         raise ValidationError("El RIDE solo puede generarse desde un comprobante autorizado.")
     invoice = document.invoice
     return {

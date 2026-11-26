@@ -49,6 +49,7 @@ def test_authorized_with_evidence_is_terminal(f22_validated_document, f22_admin)
     authorized.refresh_from_db()
     assert authorized.status == Status.AUTHORIZED
     assert authorized.authorization_number
+    assert authorized.has_verifiable_authorization is True
     with pytest.raises(ValidationError, match="no permitida"):
         transition_document(authorized, Status.REJECTED, actor=f22_admin, reason="downgrade")
 
@@ -57,6 +58,23 @@ def test_ride_requires_authorized_status(f22_validated_document, f22_admin):
     document, _xml_bytes = f22_validated_document
     signed = transition_document(document, Status.SIGNED, actor=f22_admin, reason="sign")
     received = transition_document(signed, Status.RECEIVED, actor=f22_admin, reason="received")
+    with pytest.raises(ValidationError, match="autorizado"):
+        generate_ride(actor=f22_admin, document=received)
+    assert not SriDocumentArtifact.objects.filter(document=received).exists()
+
+
+def test_ride_rejects_incomplete_legacy_authorization(f22_validated_document, f22_admin):
+    document, _xml_bytes = f22_validated_document
+    signed = transition_document(document, Status.SIGNED, actor=f22_admin, reason="sign")
+    received = transition_document(signed, Status.RECEIVED, actor=f22_admin, reason="received")
+    SriElectronicDocument.objects.filter(pk=received.pk).update(
+        status=Status.AUTHORIZED,
+        authorization_number="LEGACY-WITHOUT-DATE",
+        authorized_at=None,
+    )
+    received.refresh_from_db()
+
+    assert received.has_verifiable_authorization is False
     with pytest.raises(ValidationError, match="autorizado"):
         generate_ride(actor=f22_admin, document=received)
     assert not SriDocumentArtifact.objects.filter(document=received).exists()

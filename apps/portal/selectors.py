@@ -353,7 +353,9 @@ def portal_sri_receipt_detail(*, customer: Customer, invoice_pk: int) -> SriElec
             invoice__is_deleted=False,
             invoice_id=invoice_pk,
             status=SriElectronicDocument.Status.AUTHORIZED,
+            authorized_at__isnull=False,
         ).select_related("invoice", "configuration", "establishment").prefetch_related("artifacts")
+        .exclude(authorization_number="")
     )
 
 

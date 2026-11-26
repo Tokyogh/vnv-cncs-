@@ -13,6 +13,7 @@ from threading import Barrier
 import pytest
 from django.db import close_old_connections, connection
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.audit.models import AuditLog
@@ -21,6 +22,7 @@ from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.documents.models import PrivateDocument
 from apps.invoices.models import InvoiceLine, InvoiceRecord
+from apps.invoices.pdf import render_invoice_pdf
 from apps.invoices.services import ensure_invoice_pdf, issue_invoice, recalculate_invoice_totals, void_invoice
 from apps.notifications.models import NotificationMessage
 from apps.portal.selectors import portal_invoices_queryset
@@ -304,6 +306,7 @@ def test_buyer_downloads_only_own_authorized_sri_artifacts(client, invoice_porta
         access_key="1" * 49,
         idempotency_key="portal-sri-authorized",
         authorization_number="1" * 49,
+        authorized_at=timezone.now(),
     )
     artifact = store_artifact(
         document=receipt,
@@ -328,6 +331,67 @@ def test_buyer_downloads_only_own_authorized_sri_artifacts(client, invoice_porta
 
     client.force_login(other_user)
     assert client.get(url).status_code == 404
+
+
+@pytest.mark.django_db
+def test_incomplete_sri_evidence_never_reaches_portal_or_commercial_pdf(client, invoice_portal_context):
+    user, customer, _, _, _, company, branch = invoice_portal_context
+    invoice = _invoice(
+        number="DOC-PORTAL-SRI-INCOMPLETE",
+        customer=customer,
+        company=company,
+        branch=branch,
+        status=InvoiceRecord.Status.ISSUED,
+    )
+    configuration = SriConfiguration.objects.create(
+        company=company,
+        ruc=company.ruc,
+        legal_name=company.legal_name,
+        environment=SriConfiguration.Environment.TEST,
+    )
+    establishment = SriEstablishment.objects.create(
+        configuration=configuration,
+        establishment_code="001",
+        emission_point_code="001",
+        name="Matriz",
+        branch=branch,
+    )
+    receipt = SriElectronicDocument.objects.create(
+        invoice=invoice,
+        configuration=configuration,
+        establishment=establishment,
+        status=SriElectronicDocument.Status.AUTHORIZED,
+        environment=SriConfiguration.Environment.TEST,
+        sequential_number=1,
+        access_key="2" * 49,
+        idempotency_key="portal-sri-incomplete",
+        authorization_number="AUTH-WITHOUT-DATE",
+    )
+    artifact = store_artifact(
+        document=receipt,
+        kind=SriDocumentArtifact.Kind.AUTHORIZED_XML,
+        content=b"<autorizado>incompleto</autorizado>",
+        extension="xml",
+        content_type="application/xml",
+    )
+
+    assert receipt.has_verifiable_authorization is False
+    pdf = render_invoice_pdf(invoice)
+    assert b"NO ES UN COMPROBANTE TRIBUTARIO AUTORIZADO" in pdf
+    assert b"Referencia SRI autorizada" not in pdf
+
+    client.force_login(user)
+    detail = client.get(reverse("portal:invoice_detail", kwargs={"pk": invoice.pk}))
+    download = client.get(
+        reverse(
+            "portal:sri_artifact_download",
+            kwargs={"pk": invoice.pk, "artifact_pk": artifact.pk},
+        )
+    )
+    assert detail.status_code == 200
+    assert b"Expediente SRI" not in detail.content
+    assert b"no se presenta como comprobante tributario autorizado" in detail.content
+    assert download.status_code == 404
 
 
 @pytest.mark.django_db(transaction=True)

@@ -15,7 +15,7 @@
   <article class="metric-card"><span>Borradores</span><strong>{{ metrics.draft }}</strong></article>
   <article class="metric-card"><span>Emitidos</span><strong>{{ metrics.issued }}</strong></article>
   <article class="metric-card"><span>Pago parcial</span><strong>{{ metrics.partial }}</strong></article>
-  <article class="metric-card"><span>Total comercial emitido del mes</span><strong>${{ metrics.month_total }}</strong></article>
+  <article class="metric-card"><span>Valor de documentos económicos emitidos del mes</span><strong>${{ metrics.month_total }}</strong></article>
 </section>
 
 {% url 'invoices_internal:list' as filter_clear_url %}
@@ -39,7 +39,7 @@
   <div class="panel-header"><div><h2>Documentos comerciales</h2><p>{{ page_obj.paginator.count }} resultado(s). El estado tributario se muestra por separado.</p></div></div>
   <div class="responsive-table">
     <table class="data-table mobile-card-table">
-      <thead><tr><th>Número</th><th>Cliente</th><th>Sucursal</th><th>Fecha</th><th>Total</th><th>Estado comercial</th><th>Estado tributario</th><th></th></tr></thead>
+      <thead><tr><th>Número</th><th>Cliente</th><th>Sucursal</th><th>Fecha</th><th>Total</th><th>Estado del documento</th><th>Estado tributario</th><th></th></tr></thead>
       <tbody>
         {% for invoice in invoices %}
           <tr>
@@ -48,7 +48,7 @@
             <td data-label="Sucursal">{{ invoice.branch.name }}<span class="table-subtext">{{ invoice.company.commercial_name }}</span></td>
             <td data-label="Fecha">{{ invoice.issue_date|date:'d/m/Y' }}<span class="table-subtext">Vence: {{ invoice.due_date|date:'d/m/Y'|default:'N/D' }}</span></td>
             <td data-label="Total"><strong>${{ invoice.total }}</strong><span class="table-subtext">Saldo: ${{ invoice.balance_due }}</span></td>
-            <td data-label="Estado"><span class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</span></td>
+            <td data-label="Estado del documento"><span class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</span></td>
             <td data-label="Estado tributario">
               {% if invoice.sri_electronic_document %}
                 <span class="state">{{ invoice.sri_electronic_document.get_status_display }}</span>

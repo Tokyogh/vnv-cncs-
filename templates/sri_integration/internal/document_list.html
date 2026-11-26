@@ -25,7 +25,7 @@
             <td data-label="Fecha">{{ document.invoice.issue_date|date:'d/m/Y' }}<span class="table-subtext">Creado {{ document.created_at|date:'d/m/Y H:i' }}</span></td>
             <td data-label="Ambiente">{{ document.get_environment_display }}</td>
             <td data-label="Estado SRI"><span class="state">{{ document.get_status_display }}</span></td>
-            <td data-label="Autorización">{{ document.authorization_number|default:'No autorizada' }}<span class="table-subtext">Clave {{ document.access_key }}</span></td>
+            <td data-label="Autorización">{% if document.has_verifiable_authorization %}{{ document.authorization_number }}{% else %}No autorizada{% endif %}<span class="table-subtext">Clave {{ document.access_key }}</span></td>
             <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'sri_integration:document_detail' document.pk %}">Ver expediente</a></td>
           </tr>
         {% empty %}

@@ -158,6 +158,19 @@ class SriElectronicDocument(TimeStampedModel):
     def __str__(self):
         return f"{self.access_key} · {self.get_status_display()}"
 
+    @property
+    def has_verifiable_authorization(self) -> bool:
+        """ES: Exige estado, número y fecha para afirmar autorización SRI.
+
+        EN: Requires status, number, and timestamp before claiming SRI authorization.
+        """
+
+        return bool(
+            self.status == self.Status.AUTHORIZED
+            and (self.authorization_number or "").strip()
+            and self.authorized_at is not None
+        )
+
 
 class SriDocumentArtifact(TimeStampedModel):
     """ES: Artefacto tributario privado (XML firmado, respuestas, RIDE).

@@ -91,7 +91,7 @@
         <p>{{ invoice.notes|linebreaksbr }}</p>
       </section>
     {% endif %}
-    {% if invoice.sri_electronic_document and invoice.sri_electronic_document.status == 'authorized' %}
+    {% if invoice.sri_electronic_document and invoice.sri_electronic_document.has_verifiable_authorization %}
       <section><h3>Referencia tributaria autorizada</h3><p>Autorización: {{ invoice.sri_electronic_document.authorization_number }}<br>Clave de acceso: {{ invoice.sri_electronic_document.access_key }}</p></section>
       <p class="muted">Este PDF comercial no sustituye el XML autorizado ni su RIDE.</p>
     {% else %}

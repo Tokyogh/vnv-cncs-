@@ -18,6 +18,7 @@ from django.utils import timezone
 from apps.leads.models import Lead
 from apps.sales.models import SaleRecord
 from tests.e2e.helpers.base import VinovaE2EBase
+from tests.e2e.helpers.assertions import assert_controls_are_labeled, assert_no_document_overflow
 from tests.e2e.helpers.forms import submit_and_wait_for_url, wait_for_database_object
 
 pytestmark = pytest.mark.e2e
@@ -77,4 +78,20 @@ class TestSalesAndInvoicesFlow(VinovaE2EBase):
             self.page.get_by_role("button", name="Crear borrador"),
             re.compile(r".*/dashboard/invoices/\d+/$"),
         )
-        assert sale.invoices.exists()
+        invoice = sale.invoices.get()
+        assert self.page.get_by_role("heading", name=invoice.number).is_visible()
+        assert self.page.get_by_text("Estado del documento", exact=True).is_visible()
+        assert self.page.get_by_label("Nota de emisión (opcional)").is_visible()
+        assert self.page.get_by_label("Motivo de anulación").is_visible()
+        for width in (320, 390, 768, 1440):
+            viewport = {"width": width, "height": 900}
+            self.page.set_viewport_size(viewport)
+            assert_no_document_overflow(self.page, self.page.url, viewport)
+            assert_controls_are_labeled(self.page, self.page.url)
+
+        print_response = self.page.goto(f"{self.live_server_url}/dashboard/invoices/{invoice.pk}/print/")
+        assert print_response is not None and print_response.status == 200
+        assert self.page.get_by_text(
+            "Este documento comercial no es un comprobante tributario autorizado por el SRI.",
+            exact=True,
+        ).is_visible()
