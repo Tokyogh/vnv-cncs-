@@ -6,6 +6,8 @@ Contexto existente / Existing context:
 Server-side forms and input validation for the analytics domain.
 """
 
+from datetime import date, timedelta
+
 from django import forms
 from django.utils import timezone
 
@@ -16,8 +18,32 @@ from apps.leads.models import Lead
 
 
 class CommercialAnalyticsFilterForm(forms.Form):
+    """ES: Valida alcance, periodos y agrupación del centro de analítica.
+
+    EN: Validates scope, periods, and grouping for the analytics center.
+    """
+
+    PERIOD_CHOICES = (
+        ("custom", "Rango personalizado"),
+        ("current_month", "Mes actual (a la fecha)"),
+        ("previous_month", "Mes anterior"),
+        ("current_quarter", "Trimestre actual (a la fecha)"),
+        ("previous_quarter", "Trimestre anterior"),
+        ("current_year", "Año actual (a la fecha)"),
+        ("previous_year", "Año anterior"),
+    )
+    GRANULARITY_CHOICES = (
+        ("auto", "Granularidad automática"),
+        ("day", "Diaria"),
+        ("month", "Mensual"),
+        ("quarter", "Trimestral"),
+        ("year", "Anual"),
+    )
+
+    period = forms.ChoiceField(required=False, label="Periodo", choices=PERIOD_CHOICES)
     start_date = forms.DateField(required=False, label="Desde", widget=forms.DateInput(attrs={"type": "date"}))
     end_date = forms.DateField(required=False, label="Hasta", widget=forms.DateInput(attrs={"type": "date"}))
+    granularity = forms.ChoiceField(required=False, label="Agrupación", choices=GRANULARITY_CHOICES)
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
     advisor = forms.ModelChoiceField(required=False, label="Asesor", queryset=User.objects.none())
     source = forms.ChoiceField(required=False, label="Origen", choices=[("", "Todos los orígenes")] + list(Lead.Source.choices))
@@ -50,13 +76,62 @@ class CommercialAnalyticsFilterForm(forms.Form):
             self.fields["source"].choices = [("", "Todos los orígenes")]
         if not self.is_bound:
             today = timezone.localdate()
+            self.fields["period"].initial = "current_month"
             self.fields["start_date"].initial = today.replace(day=1)
             self.fields["end_date"].initial = today
+            self.fields["granularity"].initial = "auto"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
     def clean(self):
+        """ES: Normaliza presets o exige un rango personalizado completo.
+
+        EN: Normalizes presets or requires a complete custom range.
+        """
+
         cleaned = super().clean()
-        if cleaned.get("start_date") and cleaned.get("end_date") and cleaned["start_date"] > cleaned["end_date"]:
+        start = cleaned.get("start_date")
+        end = cleaned.get("end_date")
+        period = cleaned.get("period") or ("custom" if start or end else "current_month")
+        cleaned["period"] = period
+        cleaned["granularity"] = cleaned.get("granularity") or "auto"
+        if period != "custom":
+            start, end = _period_range(period, timezone.localdate())
+            cleaned["start_date"] = start
+            cleaned["end_date"] = end
+        elif not start or not end:
+            if not start:
+                self.add_error("start_date", "Indica la fecha inicial del rango personalizado.")
+            if not end:
+                self.add_error("end_date", "Indica la fecha final del rango personalizado.")
+        if start and end and start > end:
             self.add_error("end_date", "La fecha final debe ser posterior a la inicial.")
         return cleaned
+
+
+def _period_range(period: str, today: date) -> tuple[date, date]:
+    """ES: Resuelve periodos calendario sin incluir fechas futuras.
+
+    EN: Resolves calendar periods without including future dates.
+    """
+
+    month_start = today.replace(day=1)
+    quarter_month = ((today.month - 1) // 3) * 3 + 1
+    quarter_start = today.replace(month=quarter_month, day=1)
+    if period == "current_month":
+        return month_start, today
+    if period == "previous_month":
+        previous_end = month_start - timedelta(days=1)
+        return previous_end.replace(day=1), previous_end
+    if period == "current_quarter":
+        return quarter_start, today
+    if period == "previous_quarter":
+        previous_end = quarter_start - timedelta(days=1)
+        previous_month = ((previous_end.month - 1) // 3) * 3 + 1
+        return previous_end.replace(month=previous_month, day=1), previous_end
+    if period == "current_year":
+        return today.replace(month=1, day=1), today
+    if period == "previous_year":
+        year = today.year - 1
+        return date(year, 1, 1), date(year, 12, 31)
+    return month_start, today

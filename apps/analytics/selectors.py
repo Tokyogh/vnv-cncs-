@@ -8,10 +8,12 @@ Read queries and authorization-aware selectors for the analytics domain.
 
 from __future__ import annotations
 
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.db.models import Count, F, Q, Sum
-from django.db.models.functions import Coalesce, TruncDate
+from django.db.models.functions import Coalesce, TruncDate, TruncMonth, TruncQuarter, TruncYear
 from django.utils import timezone
 
 from apps.accounts.scopes import scope_queryset_to_user_branches
@@ -28,10 +30,15 @@ def _apply_range(qs, cleaned, field="created_at"):
     start = cleaned.get("start_date")
     end = cleaned.get("end_date")
     if start:
-        qs = qs.filter(**{f"{field}__date__gte": start})
+        qs = qs.filter(**{f"{field}__gte": _day_boundary(start)})
     if end:
-        qs = qs.filter(**{f"{field}__date__lte": end})
+        qs = qs.filter(**{f"{field}__lt": _day_boundary(end + timedelta(days=1))})
     return qs
+
+
+def _day_boundary(value):
+    boundary = datetime.combine(value, time.min)
+    return timezone.make_aware(boundary, timezone.get_current_timezone()) if settings.USE_TZ else boundary
 
 
 def filtered_commercial_leads(user, cleaned, *, permission_codes=("analytics.view",)):
@@ -93,6 +100,31 @@ def _period_filters(cleaned):
     end = cleaned.get("end_date") or timezone.localdate()
     start = cleaned.get("start_date") or end.replace(day=1)
     return {**cleaned, "start_date": start, "end_date": end}
+
+
+def _trend_granularity(cleaned):
+    requested = cleaned.get("granularity") or "auto"
+    if requested in {"day", "month", "quarter", "year"}:
+        return requested
+    days = (cleaned["end_date"] - cleaned["start_date"]).days + 1
+    if days <= 62:
+        return "day"
+    if days <= 730:
+        return "month"
+    if days <= 1826:
+        return "quarter"
+    return "year"
+
+
+def _period_label(value, granularity):
+    period = value.date() if isinstance(value, datetime) else value
+    if granularity == "day":
+        return period.strftime("%d/%m/%Y")
+    if granularity == "month":
+        return period.strftime("%m/%Y")
+    if granularity == "quarter":
+        return f"T{((period.month - 1) // 3) + 1} {period.year}"
+    return str(period.year)
 
 
 def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.view",)):
@@ -321,12 +353,26 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     stock_summary = stock.aggregate(records=Count("id"), units=Coalesce(Sum("quantity"), Decimal("0.00")))
     low_stock = stock.filter(item__track_stock=True, minimum_stock__gt=0, quantity__lte=F("minimum_stock")).count()
     activities = LeadActivity.objects.filter(lead__in=leads)
-    sales_trend = list(
-        sold_sales.annotate(day=TruncDate("created_at"))
-        .values("day")
+    granularity = _trend_granularity(cleaned)
+    truncation = {
+        "day": TruncDate("created_at"),
+        "month": TruncMonth("created_at"),
+        "quarter": TruncQuarter("created_at"),
+        "year": TruncYear("created_at"),
+    }[granularity]
+    trend_rows = list(
+        sold_sales.annotate(period_start=truncation)
+        .values("period_start")
         .annotate(count=Count("id"), total=Sum("total"))
-        .order_by("day")
+        .order_by("period_start")
     )
+    sales_trend = [
+        {
+            **row,
+            "period_label": _period_label(row["period_start"], granularity),
+        }
+        for row in trend_rows
+    ]
     branch_performance = list(
         sold_sales.values("branch_id", "branch__name")
         .annotate(sales=Count("id"), total=Sum("total"))
@@ -432,7 +478,19 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
             "previous_sales_total": previous_total, "sales_change": sales_change,
         },
         "funnel": funnel, "vehicles": vehicles, "cities": cities, "sources": sources, "advisors": advisors,
-        "sales_trend": sales_trend, "branch_performance": branch_performance,
+        "sales_trend": sales_trend,
+        "analytics_period": {
+            "start": cleaned["start_date"],
+            "end": cleaned["end_date"],
+        },
+        "trend_granularity": granularity,
+        "trend_granularity_label": {
+            "day": "diaria",
+            "month": "mensual",
+            "quarter": "trimestral",
+            "year": "anual",
+        }[granularity],
+        "branch_performance": branch_performance,
         "recent_leads": leads[:10], "recent_activity": activities.select_related("lead", "created_by")[:10],
         "executive_summary": executive_summary,
         **inventory_data,

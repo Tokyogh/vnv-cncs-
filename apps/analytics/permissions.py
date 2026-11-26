@@ -151,6 +151,8 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
         result.pop("inventory_profitability", None)
     if not visibility.sales:
         result.pop("sales_trend", None)
+        result.pop("trend_granularity", None)
+        result.pop("trend_granularity_label", None)
         result.pop("branch_performance", None)
     else:
         if not visibility.revenue:
@@ -158,10 +160,18 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
                 {key: value for key, value in row.items() if key != "total"}
                 for row in result.get("sales_trend", [])
             ]
-            result["branch_performance"] = [
+            branch_performance = [
                 {key: value for key, value in row.items() if key != "total"}
                 for row in result.get("branch_performance", [])
             ]
+            # ES: Al ocultar importes también se elimina el orden monetario,
+            # que revelaría una clasificación de ingresos por inferencia.
+            # EN: Hiding amounts also removes monetary ordering, which would
+            # reveal a revenue ranking by inference.
+            result["branch_performance"] = sorted(
+                branch_performance,
+                key=lambda row: (-row.get("sales", 0), row.get("branch__name", "")),
+            )
         if not visibility.global_branches:
             result.pop("branch_performance", None)
     result["analytics_access"] = visibility.as_context()

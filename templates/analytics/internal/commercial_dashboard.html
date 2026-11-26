@@ -15,18 +15,22 @@
     {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
     {# EN: The following form renders server errors; browser checks do not replace server validation. #}
     <form method="get" class="internal-filter-form dense-filter-form analytics-filter-form">
-      <label class="filter-field"><span>{{ filter_form.start_date.label }}</span>{{ filter_form.start_date }}</label>
-      <label class="filter-field"><span>{{ filter_form.end_date.label }}</span>{{ filter_form.end_date }}</label>
-      <label class="filter-field"><span>{{ filter_form.branch.label }}</span>{{ filter_form.branch }}</label>
+      <label class="filter-field"><span>{{ filter_form.period.label }}</span>{{ filter_form.period }}{% for error in filter_form.period.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="filter-field"><span>{{ filter_form.start_date.label }}</span>{{ filter_form.start_date }}{% for error in filter_form.start_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="filter-field"><span>{{ filter_form.end_date.label }}</span>{{ filter_form.end_date }}{% for error in filter_form.end_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="filter-field"><span>{{ filter_form.granularity.label }}</span>{{ filter_form.granularity }}{% for error in filter_form.granularity.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="filter-field"><span>{{ filter_form.branch.label }}</span>{{ filter_form.branch }}{% for error in filter_form.branch.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       {% if analytics_access.crm %}
-      <label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}</label>
-      <label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}</label>
+      <label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}{% for error in filter_form.advisor.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}{% for error in filter_form.source.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       {% endif %}
       {% if analytics_access.inventory %}
-      <label class="filter-field"><span>{{ filter_form.low_rotation_days.label }}</span>{{ filter_form.low_rotation_days }}</label>
+      <label class="filter-field"><span>{{ filter_form.low_rotation_days.label }}</span>{{ filter_form.low_rotation_days }}{% for error in filter_form.low_rotation_days.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       {% endif %}
+      {% for error in filter_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
       <div class="filter-actions"><button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a></div>
     </form>
+    <p class="table-subtext">Periodo aplicado: {{ analytics_period.start|date:'d/m/Y' }}–{{ analytics_period.end|date:'d/m/Y' }}. Los límites incluyen ambos días.</p>
   </section>
   {% if analytics_access.executive %}
   <section class="panel-card analytics-executive-summary" aria-labelledby="executive-summary-title">
@@ -133,6 +137,7 @@
   <section class="detail-grid two-columns">
     <article class="panel-card">
       <h2>Tendencia de ventas</h2>
+      <p class="table-subtext">Agrupación {{ trend_granularity_label }} dentro del periodo seleccionado.</p>
       <div class="responsive-table">
         <table class="data-table">
           <thead>
@@ -147,7 +152,7 @@
           <tbody>
             {% for row in sales_trend %}
               <tr>
-                <td>{{ row.day }}</td>
+                <td>{{ row.period_label }}</td>
                 <td>{{ row.count }}</td>
                 {% if analytics_access.revenue %}
                 <td>${{ row.total }}</td>

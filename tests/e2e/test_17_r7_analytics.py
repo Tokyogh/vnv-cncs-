@@ -1,0 +1,38 @@
+"""ES: Valida filtros temporales y responsive del centro BI de R7.
+
+EN: Validates R7 BI temporal filters and responsive behavior.
+"""
+
+import pytest
+
+from tests.e2e.helpers.base import VinovaE2EBase
+
+pytestmark = pytest.mark.e2e
+
+
+class TestR7AnalyticsFilters(VinovaE2EBase):
+    def test_temporal_presets_granularity_and_errors_are_actionable(self):
+        self.login(self.admin)
+        self.page.set_viewport_size({"width": 320, "height": 900})
+        response = self.page.goto(f"{self.live_server_url}/dashboard/analytics/")
+        assert response is not None and response.status == 200
+        assert self.page.get_by_role("heading", name="Analítica comercial").is_visible()
+        assert self.page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+        self.page.get_by_label("Periodo").select_option("previous_quarter")
+        self.page.get_by_label("Agrupación").select_option("quarter")
+        self.page.get_by_role("button", name="Actualizar").click()
+        trend_basis = self.page.get_by_text("Agrupación trimestral")
+        trend_basis.wait_for(state="visible")
+        assert "period=previous_quarter" in self.page.url
+        assert "granularity=quarter" in self.page.url
+        assert trend_basis.is_visible()
+
+        self.page.get_by_label("Periodo").select_option("custom")
+        self.page.get_by_label("Desde").fill("2026-11-26")
+        self.page.get_by_label("Hasta").fill("2026-11-25")
+        self.page.get_by_role("button", name="Actualizar").click()
+        error = self.page.get_by_text("La fecha final debe ser posterior a la inicial.")
+        error.wait_for(state="visible")
+        assert error.is_visible()
+        assert self.page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")

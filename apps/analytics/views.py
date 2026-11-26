@@ -169,7 +169,7 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
             ("advisors", data["advisors"], ["display", "leads", "quotes", "won", "conversion"]),
             ])
         if visibility.sales:
-            sales_fields = ["day", "count"] + (["total"] if visibility.revenue else [])
+            sales_fields = ["period_start", "period_label", "count"] + (["total"] if visibility.revenue else [])
             branch_fields = ["branch_id", "branch__name", "sales"] + (["total"] if visibility.revenue else [])
             sheets.append(("sales_trend", data.get("sales_trend", []), sales_fields))
             if visibility.global_branches:
