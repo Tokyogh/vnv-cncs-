@@ -13,7 +13,7 @@ Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 | R7-00 Reconocimiento selectivo | PASS | Ruta, rama, remoto, HEAD, árbol local, BI, dashboards, RBAC y pruebas relacionados revisados |
 | R7-06 Permisos efectivos | PASS | Vista explicable por usuario, procedencia por rol, unión territorial y ocultación de asignaciones fuera de autoridad verificadas |
 | R7-04 Visibilidad de BI | PASS | Política por dominio aplicada en HTML, API, perfiles y XLSX; migración preserva roles R6 existentes |
-| R7-01/03 BI y filtros | EN CURSO | Resumen, periodos, ventas y CRM/clientes cerrados; siguiente: inventario, rotación y rentabilidad verificable |
+| R7-01/03 BI y filtros | EN CURSO | Resumen, periodos, ventas, CRM e inventario cerrados; siguiente: facturación y documentos comerciales |
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PENDIENTE | Refinamiento selectivo después de garantías P0/P1 |
 | R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
@@ -221,6 +221,35 @@ Archivos relevantes:
 - `tests/e2e/test_17_r7_analytics.py`
 - `scripts/run_e2e.py`
 
+## Bloque cerrado: inventario, flujos y rentabilidad / Completed block
+
+- La antigüedad vehicular continúa definida como tiempo desde el alta en VINOVA
+  y no como fecha física de ingreso. El promedio hasta venta usa únicamente
+  operaciones vendidas con fecha trazable.
+- Entradas y salidas usan movimientos confirmados y su fecha efectiva. Las
+  transferencias se contabilizan como salida en origen y entrada en destino,
+  respetando el alcance de cada sucursal; movimientos anulados no se suman.
+- El neto del periodo excluye ajustes porque en ese tipo de movimiento la
+  cantidad representa el stock final y no un incremento. El panel informa el
+  número de ajustes por separado.
+- La razón antes rotulada como rotación se corrigió a «salidas / stock actual».
+  Se declara como indicador operativo y no como rotación contable, ya que no
+  existe inventario promedio histórico suficiente.
+- El margen potencial permanece limitado a artículos con coste registrado y
+  stock actual; se mantiene separado de utilidad contable o realizada.
+- HTML, API y XLSX aplican la visibilidad de inventario, costes y rentabilidad.
+  La exportación incorpora un resumen de flujos sin añadir modelos, migraciones
+  ni dependencias.
+
+Archivos relevantes:
+
+- `apps/analytics/selectors.py`
+- `apps/analytics/permissions.py`
+- `apps/analytics/views.py`
+- `templates/analytics/internal/commercial_dashboard.html`
+- `apps/analytics/tests/test_inventory_intelligence_f20.py`
+- `apps/analytics/tests/test_visibility_r7.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -295,6 +324,14 @@ Archivos relevantes:
 - Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
   **PASS**. Migraciones: sin cambios; se conserva la advertencia conocida de
   resolución del host `db` fuera de Compose.
+- Inventario y visibilidad focalizados → **8 passed**. Regresión ampliada de
+  analítica, operaciones e integridad de alcance de inventario → **39 passed**.
+- E2E de inventario integrado al centro BI, filtros, controles etiquetados y
+  responsive en ocho anchos → Chromium **1 passed (29,17 s)**, Firefox **1
+  passed (25,49 s)** y WebKit **1 passed (25,00 s)**, sin skips.
+- Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
+  **PASS**; `makemigrations --check --dry-run` sin cambios y con la advertencia
+  conocida del host Docker `db` fuera de Compose.
 
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
@@ -306,6 +343,7 @@ Archivos relevantes:
 - Commit de filtros temporales: `d25382a1` (`feat(analytics): normalizar periodos y tendencias`).
 - Commit de analítica de ventas: `cac9d076` (`feat(analytics): ampliar inteligencia de ventas`).
 - Commit de analítica CRM/clientes: `2c5f58ad` (`feat(analytics): definir embudo CRM auditable`).
+- Commit de flujos de inventario: `a18efa88` (`feat(analytics): auditar flujos de inventario`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -316,7 +354,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Perfeccionar inteligencia de inventario, rotación y rentabilidad sobre datos
-existentes: separar antigüedad en sistema de rotación real, definir entradas y
-salidas trazables, comprobar filtros y aislamiento por sucursal, y presentar
-márgenes solo cuando exista coste verificable sin atribuir utilidad contable.
+Perfeccionar analítica de facturación y presentación documental sobre modelos
+existentes: separar operación comercial, factura interna, comprobante
+tributario, autorización, cobros y saldos; aplicar filtros, permisos y alcance
+por sucursal sin duplicar importes ni afirmar emisión SRI no verificada.
