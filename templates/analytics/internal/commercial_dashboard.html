@@ -28,6 +28,29 @@
       <div class="filter-actions"><button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a></div>
     </form>
   </section>
+  {% if analytics_access.executive %}
+  <section class="panel-card analytics-executive-summary" aria-labelledby="executive-summary-title">
+    <div class="panel-header">
+      <div>
+        <h2 id="executive-summary-title">Resumen ejecutivo</h2>
+        <p>{{ executive_summary.period_start|date:'d/m/Y' }}–{{ executive_summary.period_end|date:'d/m/Y' }} · cada indicador conserva su definición contable u operativa.</p>
+      </div>
+      {% if analytics_access.revenue %}<span class="state">{% if executive_summary.sales_change != None %}{{ executive_summary.sales_change }}% vs. periodo anterior{% else %}Sin base comparable{% endif %}</span>{% endif %}
+    </div>
+    <div class="metric-grid analytics-metric-grid">
+      {% for card in executive_summary.cards %}
+        <article class="metric-card">
+          <span>{{ card.label }}</span>
+          <strong>{% if card.kind == 'currency' %}${% endif %}{{ card.value }}</strong>
+          <small>{{ card.basis }}</small>
+        </article>
+      {% empty %}
+        <p class="muted">El rol puede abrir el resumen, pero no tiene dominios de datos concedidos para componer indicadores.</p>
+      {% endfor %}
+    </div>
+    <p class="table-subtext">{{ executive_summary.profit_note }}{% if executive_summary.comparison_basis %} {{ executive_summary.comparison_basis }}{% endif %}</p>
+  </section>
+  {% endif %}
   {% if not analytics_access.has_sections %}
     <section class="panel-card"><h2>Sin indicadores concedidos</h2><p class="muted">Tu cuenta puede abrir el centro de analítica, pero ningún dominio de información está visible para sus roles actuales.</p></section>
   {% endif %}

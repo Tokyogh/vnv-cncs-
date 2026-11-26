@@ -342,6 +342,84 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     previous_total = previous_sales.aggregate(total=Coalesce(Sum("total"), Decimal("0.00")))["total"]
     sales_change = round((sales_summary["total"] - previous_total) / previous_total * 100, 1) if previous_total else None
     inventory_data = inventory_intelligence_data(user, cleaned, permission_codes=permission_codes)
+    ticket_average = (
+        (sales_summary["total"] / sales_summary["count"]).quantize(Decimal("0.01"))
+        if sales_summary["count"]
+        else Decimal("0.00")
+    )
+    executive_summary = {
+        "period_start": cleaned["start_date"],
+        "period_end": cleaned["end_date"],
+        "cards": [
+            {
+                "key": "sold_sales",
+                "label": "Ventas en estado vendido",
+                "value": sales_summary["count"],
+                "kind": "number",
+                "requires": ("sales",),
+                "basis": "Operaciones no anuladas registradas en el periodo y actualmente vendidas.",
+            },
+            {
+                "key": "sales_value",
+                "label": "Valor de ventas registradas",
+                "value": sales_summary["total"],
+                "kind": "currency",
+                "requires": ("revenue",),
+                "basis": "Suma del total de cada venta; no representa cobros ni utilidad.",
+            },
+            {
+                "key": "ticket_average",
+                "label": "Ticket promedio",
+                "value": ticket_average,
+                "kind": "currency",
+                "requires": ("sales", "revenue"),
+                "basis": "Valor de ventas dividido para ventas en estado vendido; cero cuando no hay ventas.",
+            },
+            {
+                "key": "payments_received",
+                "label": "Cobros confirmados",
+                "value": payments_total,
+                "kind": "currency",
+                "requires": ("revenue",),
+                "basis": "Pagos confirmados por su fecha de cobro; se muestran separados de las ventas.",
+            },
+            {
+                "key": "outstanding_balance",
+                "label": "Saldos pendientes",
+                "value": balance_total,
+                "kind": "currency",
+                "requires": ("revenue",),
+                "basis": "Saldo registrado en operaciones reservadas, aprobadas o vendidas del periodo.",
+            },
+            {
+                "key": "active_reservations",
+                "label": "Reservas activas",
+                "value": sales.filter(status=SaleRecord.Status.RESERVED).count(),
+                "kind": "number",
+                "requires": ("sales",),
+                "basis": "Operaciones registradas en el periodo cuyo estado actual es reservado.",
+            },
+            {
+                "key": "available_vehicles",
+                "label": "Vehículos disponibles",
+                "value": inventory_data["vehicle_inventory"]["available"],
+                "kind": "number",
+                "requires": ("inventory",),
+                "basis": "Unidades disponibles dentro del alcance de sucursales del usuario.",
+            },
+            {
+                "key": "open_prospects",
+                "label": "Prospectos abiertos",
+                "value": lead_summary["open"],
+                "kind": "number",
+                "requires": ("crm",),
+                "basis": "Leads del periodo que no están ganados ni perdidos.",
+            },
+        ],
+        "sales_change": sales_change,
+        "comparison_basis": "Periodo anterior inmediato de igual número de días.",
+        "profit_note": "No se calcula beneficio bruto vehicular sin un coste de adquisición verificable por unidad.",
+    }
     return {
         "metrics": {
             "total": total, "open": lead_summary["open"], "won": won, "lost": lost, "conversion": conversion,
@@ -356,5 +434,6 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         "funnel": funnel, "vehicles": vehicles, "cities": cities, "sources": sources, "advisors": advisors,
         "sales_trend": sales_trend, "branch_performance": branch_performance,
         "recent_leads": leads[:10], "recent_activity": activities.select_related("lead", "created_by")[:10],
+        "executive_summary": executive_summary,
         **inventory_data,
     }

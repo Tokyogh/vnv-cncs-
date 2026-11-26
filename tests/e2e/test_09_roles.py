@@ -26,6 +26,36 @@ pytestmark = pytest.mark.e2e
 
 
 class TestRoleAndPermissionBoundaries(VinovaE2EBase):
+    def test_role_analytics_visibility_admin_is_responsive_and_actionable(self):
+        role = Role.objects.create(
+            code="e2e-analytics-custom",
+            name="Analítica personalizada E2E",
+            role_type=Role.RoleType.CUSTOM,
+            level=60,
+        )
+        role.permissions.add(PermissionCode.objects.get(code="analytics.view_crm"))
+        self.login(self.admin)
+
+        for width in (320, 1440):
+            self.page.set_viewport_size({"width": width, "height": 900})
+            response = self.page.goto(f"{self.live_server_url}/accounts/roles/analytics/")
+            assert response is not None and response.status == 200
+            assert self.page.get_by_role("heading", name="Visibilidad analítica por rol").is_visible()
+            assert self.page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+        self.page.get_by_label("Buscar rol o permiso").fill("personalizada E2E")
+        self.page.get_by_role("button", name="Filtrar").click()
+        self.page.get_by_role("link", name="Gestionar").click()
+        assert self.page.get_by_role("heading", name="Analítica personalizada E2E").is_visible()
+        self.page.locator("input[name='visibility'][value='analytics.view_sales']").check()
+        self.page.get_by_label("Confirmo que revisé el impacto sobre los usuarios asignados").check()
+        self.page.get_by_role("button", name="Guardar visibilidad").click()
+        success_message = self.page.get_by_text("actualizada y auditada")
+        success_message.wait_for(state="visible")
+        assert success_message.is_visible()
+        role.refresh_from_db()
+        assert role.permissions.filter(code="analytics.view_sales").exists()
+
     def test_09_role_and_permission_boundaries(self):
         permission = PermissionCode.objects.create(module="sales", code="sales.quote", name="Cotizar")
         dashboard_permission = PermissionCode.objects.create(module="dashboard", code="dashboard.view", name="Dashboard")

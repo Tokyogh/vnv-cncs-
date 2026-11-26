@@ -128,6 +128,20 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
         allowed_metrics.update(inventory_metrics)
     result["metrics"] = {key: value for key, value in metrics.items() if key in allowed_metrics}
 
+    if visibility.executive:
+        summary = dict(result.get("executive_summary", {}))
+        summary["cards"] = [
+            {key: value for key, value in card.items() if key != "requires"}
+            for card in summary.get("cards", [])
+            if all(getattr(visibility, requirement, False) for requirement in card.get("requires", ()))
+        ]
+        if not visibility.revenue:
+            summary.pop("sales_change", None)
+            summary.pop("comparison_basis", None)
+        result["executive_summary"] = summary
+    else:
+        result.pop("executive_summary", None)
+
     if not visibility.crm:
         for key in ("funnel", "vehicles", "cities", "sources", "advisors", "recent_leads", "recent_activity"):
             result.pop(key, None)
