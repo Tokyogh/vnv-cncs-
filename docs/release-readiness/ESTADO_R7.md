@@ -16,7 +16,8 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`.
 | R7-01/03 BI y filtros | PASS | Resumen, periodos, ventas, CRM, inventario y facturación cerrados con definiciones auditables |
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PASS | Autorización SRI verificable, estados documentales, pagos, accesibilidad y responsive corregidos |
-| R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
+| R7-15 Rendimiento | PASS | Panel analítico reducido de 80 a 44 consultas; páginas públicas estables en 11/13/12 |
+| R7-16 Infraestructura | EN CURSO | Imagen, borde y bases vigentes bajo validación reproducible; sin aplicar red real |
 
 ## Bloque cerrado: permisos efectivos / Completed block
 
@@ -326,6 +327,25 @@ Archivos relevantes:
 - `apps/sri_integration/tests/test_sri_state_ride_f22.py`
 - `tests/e2e/test_06_sales.py`
 
+## Bloque cerrado: rendimiento analítico / Completed block
+
+- El panel reutiliza una única agregación condicional para el cohorte CRM,
+  hitos, anomalías, vencimientos y pruebas de manejo, sin cambiar sus
+  definiciones auditables.
+- Facturación consolida totales económicos, distribuciones y evidencia SRI sin
+  duplicar ventas, cobros, documentos ni autorizaciones incompletas.
+- Ventas, inventario y actividad reutilizan matrices compatibles y resultados
+  ya calculados. No se añadió caché compartida ni se relajó el presupuesto.
+- El panel bajó de 80 a 44 consultas frente al límite existente de 45. Las
+  páginas públicas conservaron 11 consultas en inicio, 13 en catálogo y 12 en
+  detalle tanto con 5 como con 30 filas.
+
+Archivos relevantes:
+
+- `apps/analytics/selectors.py`
+- `tests/performance/test_staff_page_query_budget.py`
+- `tests/performance/test_public_page_query_budget.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -439,6 +459,11 @@ Archivos relevantes:
   **PASS**; `makemigrations --check --dry-run` sin cambios y con la advertencia
   conocida del host Docker `db` fuera de Compose.
 
+- Suite completa de analítica tras consolidar consultas → **26 passed**. El
+  presupuesto de páginas Staff aprobó con analítica en **44/45 consultas**;
+  inicio, catálogo y detalle públicos permanecieron en **11/13/12** con 5 y 30
+  filas. Ruff y `git diff --check` → **PASS**.
+
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
 - HEAD de partida: `d7b5392d75b14b8ea39f605863b54e4a39799094`.
@@ -462,7 +487,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Iniciar R7-15/16 con revisión selectiva y reproducible de Docker, Nginx/WAF,
-cabeceras, caché, compresión, límites y rendimiento automatizado. Corregir solo
-defectos verificables; no aplicar firewall, DNS, TLS o despliegues reales y no
-iniciar campañas VINOVA LAB.
+Cerrar R7-16 con la reconstrucción fijada de Nginx, validación HTTP/HTTPS,
+escaneo Trivy vigente, pruebas de configuración y controles de entrada del
+borde. No aplicar firewall, DNS, TLS o despliegues reales y no iniciar campañas
+VINOVA LAB.

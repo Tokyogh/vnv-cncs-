@@ -12,14 +12,14 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import Count, Exists, F, OuterRef, Q, Sum
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate, TruncMonth, TruncQuarter, TruncYear
 from django.utils import timezone
 
 from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.analytics.models import VehicleInteraction
 from apps.customers.models import Customer
-from apps.inventory.models import BranchStock, InventoryItem, StockMovement
+from apps.inventory.models import BranchStock, StockMovement
 from apps.invoices.models import InvoicePaymentApplication, InvoiceRecord
 from apps.leads.models import Lead, LeadActivity
 from apps.leads.selectors import scoped_lead_queryset
@@ -181,10 +181,10 @@ def _percentage(part, total):
     return round(part / total * 100, 1) if total else None
 
 
-def _crm_analytics_data(leads, customers, activities):
-    """ES: Define el cohorte CRM y sus hitos sobre evidencia persistida.
+def _crm_lead_metrics(leads):
+    """ES: Consolida hitos y anomalías CRM en una sola consulta.
 
-    EN: Defines the CRM cohort and its milestones from persisted evidence.
+    EN: Consolidates CRM milestones and anomalies into a single query.
     """
 
     quoted_event = SaleStatusHistory.objects.filter(
@@ -199,29 +199,68 @@ def _crm_analytics_data(leads, customers, activities):
         has_quoted_event=Exists(quoted_event),
         has_reserved_event=Exists(reserved_event),
     )
-    contacts = traced_leads.count()
-    active_prospects = traced_leads.exclude(status__in=(Lead.Status.WON, Lead.Status.LOST)).count()
-    linked_customers = (
-        traced_leads.exclude(customer_id=None).values("customer_id").distinct().count()
+    active_filter = ~Q(status__in=(Lead.Status.WON, Lead.Status.LOST))
+    linked_sale_filter = Q(linked_sale__is_deleted=False)
+    sold_sale_filter = linked_sale_filter & Q(linked_sale__status=SaleRecord.Status.SOLD)
+    return traced_leads.aggregate(
+        contacts=Count("id", distinct=True),
+        won=Count("id", distinct=True, filter=Q(status=Lead.Status.WON)),
+        lost=Count("id", distinct=True, filter=Q(status=Lead.Status.LOST)),
+        active_prospects=Count("id", distinct=True, filter=active_filter),
+        overdue=Count(
+            "id",
+            distinct=True,
+            filter=active_filter & Q(next_follow_up_at__lt=timezone.now()),
+        ),
+        test_drives=Count("id", distinct=True, filter=Q(test_drives__isnull=False)),
+        linked_customers=Count(
+            "customer_id",
+            distinct=True,
+            filter=Q(customer_id__isnull=False),
+        ),
+        quotations=Count(
+            "id",
+            distinct=True,
+            filter=linked_sale_filter
+            & (Q(has_quoted_event=True) | Q(linked_sale__status=SaleRecord.Status.QUOTED)),
+        ),
+        reservations=Count(
+            "id",
+            distinct=True,
+            filter=linked_sale_filter
+            & (Q(has_reserved_event=True) | Q(linked_sale__status=SaleRecord.Status.RESERVED)),
+        ),
+        derived_sales=Count("id", distinct=True, filter=sold_sale_filter),
+        won_without_sold_sale=Count(
+            "id",
+            distinct=True,
+            filter=Q(status=Lead.Status.WON) & ~sold_sale_filter,
+        ),
+        sold_sale_without_won=Count(
+            "id",
+            distinct=True,
+            filter=sold_sale_filter & ~Q(status=Lead.Status.WON),
+        ),
     )
-    quotations = traced_leads.filter(linked_sale__is_deleted=False).filter(
-        Q(has_quoted_event=True) | Q(linked_sale__status=SaleRecord.Status.QUOTED)
-    ).count()
-    reservations = traced_leads.filter(linked_sale__is_deleted=False).filter(
-        Q(has_reserved_event=True) | Q(linked_sale__status=SaleRecord.Status.RESERVED)
-    ).count()
-    derived_sales = traced_leads.filter(
-        linked_sale__is_deleted=False,
-        linked_sale__status=SaleRecord.Status.SOLD,
-    ).count()
-    won_without_sold_sale = traced_leads.filter(status=Lead.Status.WON).exclude(
-        linked_sale__is_deleted=False,
-        linked_sale__status=SaleRecord.Status.SOLD,
-    ).count()
-    sold_sale_without_won = traced_leads.filter(
-        linked_sale__is_deleted=False,
-        linked_sale__status=SaleRecord.Status.SOLD,
-    ).exclude(status=Lead.Status.WON).count()
+
+
+def _crm_analytics_data(leads, customers, activities, *, lead_metrics=None):
+    """ES: Define el cohorte CRM y sus hitos sobre evidencia persistida.
+
+    EN: Defines the CRM cohort and its milestones from persisted evidence.
+    """
+
+    lead_metrics = lead_metrics or _crm_lead_metrics(leads)
+    contacts = lead_metrics["contacts"]
+    active_prospects = lead_metrics["active_prospects"]
+    linked_customers = lead_metrics["linked_customers"]
+    quotations = lead_metrics["quotations"]
+    reservations = lead_metrics["reservations"]
+    derived_sales = lead_metrics["derived_sales"]
+    won_without_sold_sale = lead_metrics["won_without_sold_sale"]
+    sold_sale_without_won = lead_metrics["sold_sale_without_won"]
+    customer_counts = dict(customers.values_list("status").annotate(count=Count("id")))
+    activity_counts = dict(activities.values_list("activity_type").annotate(count=Count("id")))
 
     stages = [
         {
@@ -262,7 +301,7 @@ def _crm_analytics_data(leads, customers, activities):
         {
             "key": "new_customers",
             "label": "Clientes nuevos",
-            "value": customers.count(),
+            "value": sum(customer_counts.values()),
             "rate": None,
             "basis": "Expedientes de cliente creados dentro del periodo y alcance seleccionados.",
         },
@@ -270,12 +309,10 @@ def _crm_analytics_data(leads, customers, activities):
     stage_summary = {row["key"]: row["value"] for row in stages}
     stage_summary["linked_customers"] = linked_customers
 
-    customer_counts = dict(customers.values_list("status").annotate(count=Count("id")))
     customer_statuses = [
         {"code": code, "label": label, "count": customer_counts.get(code, 0)}
         for code, label in Customer.Status.choices
     ]
-    activity_counts = dict(activities.values_list("activity_type").annotate(count=Count("id")))
     activity_by_type = [
         {"code": code, "label": label, "count": activity_counts.get(code, 0)}
         for code, label in LeadActivity.ActivityType.choices
@@ -311,46 +348,77 @@ def billing_analytics_data(user, cleaned, *, permission_codes=("analytics.view",
         cleaned,
         "applied_at",
     )
-    economic = invoices.filter(
+    economic_filter = Q(
         invoice_type__in=(InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT),
         status__in=(InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID),
     )
-    tax_eligible = invoices.filter(
+    tax_eligible_filter = Q(
         invoice_type=InvoiceRecord.InvoiceType.INVOICE,
         status__in=(InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID),
     )
+    tax_eligible = invoices.filter(tax_eligible_filter)
     tax_documents = SriElectronicDocument.objects.filter(invoice__in=tax_eligible)
-    authorized_complete = tax_documents.filter(
-        status=SriElectronicDocument.Status.AUTHORIZED,
-        authorized_at__isnull=False,
-    ).exclude(authorization_number="")
-    authorized_incomplete = tax_documents.filter(status=SriElectronicDocument.Status.AUTHORIZED).filter(
-        Q(authorized_at__isnull=True) | Q(authorization_number="")
-    )
-    internal_totals = economic.aggregate(
-        total=Coalesce(Sum("total"), Decimal("0.00")),
-        paid=Coalesce(Sum("amount_paid"), Decimal("0.00")),
-        balance=Coalesce(Sum("balance_due"), Decimal("0.00")),
+    invoice_summary = invoices.aggregate(
+        documents=Count("id", distinct=True),
+        economic_documents=Count("id", distinct=True, filter=economic_filter),
+        total=Coalesce(Sum("total", filter=economic_filter), Decimal("0.00")),
+        paid=Coalesce(Sum("amount_paid", filter=economic_filter), Decimal("0.00")),
+        balance=Coalesce(Sum("balance_due", filter=economic_filter), Decimal("0.00")),
+        tax_eligible=Count("id", distinct=True, filter=tax_eligible_filter),
+        tax_not_started=Count(
+            "id",
+            distinct=True,
+            filter=tax_eligible_filter & Q(sri_electronic_document__isnull=True),
+        ),
+        legacy_identifiers_without_dossier=Count(
+            "id",
+            distinct=True,
+            filter=tax_eligible_filter
+            & Q(sri_electronic_document__isnull=True)
+            & (Q(authorization_number__gt="") | Q(access_key__gt="")),
+        ),
     )
     applied_total = applications.aggregate(
         total=Coalesce(Sum("amount"), Decimal("0.00"))
     )["total"]
-    status_counts = dict(invoices.values_list("status").annotate(count=Count("id")))
-    type_counts = dict(invoices.values_list("invoice_type").annotate(count=Count("id")))
-    tax_counts = dict(tax_documents.values_list("status").annotate(count=Count("id")))
+    invoice_matrix = invoices.values("status", "invoice_type").annotate(count=Count("id"))
+    status_counts = {}
+    type_counts = {}
+    for row in invoice_matrix:
+        status_counts[row["status"]] = status_counts.get(row["status"], 0) + row["count"]
+        type_counts[row["invoice_type"]] = type_counts.get(row["invoice_type"], 0) + row["count"]
+    tax_rows = list(
+        tax_documents.values("status").annotate(
+            count=Count("id"),
+            authorized_complete=Count(
+                "id",
+                filter=Q(
+                    status=SriElectronicDocument.Status.AUTHORIZED,
+                    authorized_at__isnull=False,
+                )
+                & ~Q(authorization_number=""),
+            ),
+            authorized_incomplete=Count(
+                "id",
+                filter=Q(status=SriElectronicDocument.Status.AUTHORIZED)
+                & (Q(authorized_at__isnull=True) | Q(authorization_number="")),
+            ),
+        )
+    )
+    tax_counts = {row["status"]: row["count"] for row in tax_rows}
     return {
         "billing_summary": {
             "sri_module_enabled": bool(getattr(settings, "VINOVA_MODULE_SRI_ENABLED", False)),
-            "documents": invoices.count(),
-            "economic_documents": economic.count(),
-            "internal_document_value": internal_totals["total"],
-            "recorded_paid": internal_totals["paid"],
-            "outstanding_balance": internal_totals["balance"],
+            "documents": invoice_summary["documents"],
+            "economic_documents": invoice_summary["economic_documents"],
+            "internal_document_value": invoice_summary["total"],
+            "recorded_paid": invoice_summary["paid"],
+            "outstanding_balance": invoice_summary["balance"],
             "payment_allocations": applied_total,
-            "tax_eligible": tax_eligible.count(),
-            "tax_dossiers": tax_documents.count(),
-            "authorized_tax_documents": authorized_complete.count(),
-            "tax_not_started": tax_eligible.filter(sri_electronic_document__isnull=True).count(),
+            "tax_eligible": invoice_summary["tax_eligible"],
+            "tax_dossiers": sum(row["count"] for row in tax_rows),
+            "authorized_tax_documents": sum(row["authorized_complete"] for row in tax_rows),
+            "tax_not_started": invoice_summary["tax_not_started"],
         },
         "invoice_statuses": [
             {"code": code, "label": label, "count": status_counts.get(code, 0)}
@@ -365,10 +433,10 @@ def billing_analytics_data(user, cleaned, *, permission_codes=("analytics.view",
             for code, label in SriElectronicDocument.Status.choices
         ],
         "billing_traceability": {
-            "authorized_incomplete": authorized_incomplete.count(),
-            "legacy_identifiers_without_dossier": tax_eligible.filter(
-                sri_electronic_document__isnull=True,
-            ).filter(Q(authorization_number__gt="") | Q(access_key__gt="")).count(),
+            "authorized_incomplete": sum(row["authorized_incomplete"] for row in tax_rows),
+            "legacy_identifiers_without_dossier": invoice_summary[
+                "legacy_identifiers_without_dossier"
+            ],
             "basis": "Los importes documentales no se suman a ventas ni cobros; las aplicaciones asignan pagos y no representan efectivo adicional.",
             "tax_basis": "Solo el expediente SRI autorizado con número y fecha se cuenta como autorización tributaria verificable.",
         },
@@ -470,12 +538,21 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
     ).values("item_id").annotate(units=Sum("quantity"))
     outgoing_by_item = {row["item_id"]: row["units"] or Decimal("0") for row in outgoing}
     stock_by_item = {}
+    items_by_id = {}
+    stock_records = 0
+    stock_units = Decimal("0.00")
+    low_stock = 0
     for row in stock:
+        stock_records += 1
+        stock_units += row.quantity
+        if row.item.track_stock and row.minimum_stock > 0 and row.quantity <= row.minimum_stock:
+            low_stock += 1
         stock_by_item[row.item_id] = stock_by_item.get(row.item_id, Decimal("0")) + row.quantity
-    items = InventoryItem.objects.filter(pk__in=stock_by_item, is_deleted=False).order_by("name")
+        if not row.item.is_deleted:
+            items_by_id[row.item_id] = row.item
     profitability = []
     missing_cost = 0
-    for item in items:
+    for item in sorted(items_by_id.values(), key=lambda value: value.name):
         quantity = stock_by_item[item.pk]
         if item.cost is None:
             missing_cost += 1
@@ -501,20 +578,36 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
             }
         )
     profitability.sort(key=lambda row: (-row["potential_margin"], row["sku"]))
-    regular_inbound = period_movements.filter(
-        movement_type__in=(StockMovement.MovementType.IN, StockMovement.MovementType.RETURN)
-    ).aggregate(total=Coalesce(Sum("quantity"), Decimal("0.00")))["total"]
-    regular_outbound = period_movements.filter(
-        movement_type__in=(StockMovement.MovementType.OUT, StockMovement.MovementType.SALE)
-    ).aggregate(total=Coalesce(Sum("quantity"), Decimal("0.00")))["total"]
-    transfers_out = period_movements.filter(
-        movement_type=StockMovement.MovementType.TRANSFER
-    ).aggregate(total=Coalesce(Sum("quantity"), Decimal("0.00")))["total"]
+    movement_totals = period_movements.aggregate(
+        regular_inbound=Coalesce(
+            Sum(
+                "quantity",
+                filter=Q(
+                    movement_type__in=(StockMovement.MovementType.IN, StockMovement.MovementType.RETURN)
+                ),
+            ),
+            Decimal("0.00"),
+        ),
+        regular_outbound=Coalesce(
+            Sum(
+                "quantity",
+                filter=Q(
+                    movement_type__in=(StockMovement.MovementType.OUT, StockMovement.MovementType.SALE)
+                ),
+            ),
+            Decimal("0.00"),
+        ),
+        transfers_out=Coalesce(
+            Sum("quantity", filter=Q(movement_type=StockMovement.MovementType.TRANSFER)),
+            Decimal("0.00"),
+        ),
+        adjustments=Count("id", filter=Q(movement_type=StockMovement.MovementType.ADJUST)),
+    )
     transfers_in = period_incoming_transfers.aggregate(
         total=Coalesce(Sum("quantity"), Decimal("0.00"))
     )["total"]
-    inbound = regular_inbound + transfers_in
-    outbound = regular_outbound + transfers_out
+    inbound = movement_totals["regular_inbound"] + transfers_in
+    outbound = movement_totals["regular_outbound"] + movement_totals["transfers_out"]
     return {
         "vehicle_inventory": {
             "available": len(aging_rows),
@@ -528,6 +621,9 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
             "rows": profitability[:20],
             "missing_cost": missing_cost,
             "potential_margin_total": sum((row["potential_margin"] for row in profitability), Decimal("0.00")),
+            "stock_records": stock_records,
+            "stock_units": stock_units,
+            "low_stock": low_stock,
             "basis": "Margen potencial del stock actual usando precio y coste registrados; no es utilidad contable realizada.",
         },
         "stock_flow": {
@@ -535,10 +631,8 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
             "outbound": outbound,
             "net_without_adjustments": inbound - outbound,
             "transfers_in": transfers_in,
-            "transfers_out": transfers_out,
-            "adjustments": period_movements.filter(
-                movement_type=StockMovement.MovementType.ADJUST
-            ).count(),
+            "transfers_out": movement_totals["transfers_out"],
+            "adjustments": movement_totals["adjustments"],
             "basis": "Movimientos confirmados por fecha efectiva; el neto excluye ajustes porque registran un stock final, no una cantidad incremental.",
         },
     }
@@ -560,33 +654,31 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         branch_lookup="assigned_branch",
     )
     customers = _apply_range(customers, cleaned)
-    stock = scope_queryset_to_user_branches(
-        BranchStock.objects.select_related("branch", "item"),
-        user=user,
-        permission_codes=permission_codes,
-    )
     if cleaned.get("branch"):
         customers = customers.filter(assigned_branch=cleaned["branch"])
-        stock = stock.filter(branch=cleaned["branch"])
     if cleaned.get("advisor"):
         customers = customers.filter(assigned_advisor=cleaned["advisor"])
-    lead_summary = leads.aggregate(
-        total=Count("id"),
-        won=Count("id", filter=Q(status=Lead.Status.WON)),
-        lost=Count("id", filter=Q(status=Lead.Status.LOST)),
-        open=Count("id", filter=~Q(status__in=(Lead.Status.WON, Lead.Status.LOST))),
-    )
-    total = lead_summary["total"]
-    won = lead_summary["won"]
-    lost = lead_summary["lost"]
+    lead_metrics = _crm_lead_metrics(leads)
+    total = lead_metrics["contacts"]
+    won = lead_metrics["won"]
+    lost = lead_metrics["lost"]
     decided = won + lost
     conversion = round((won / total * 100), 1) if total else 0
     close_rate = round((won / decided * 100), 1) if decided else 0
-    open_leads = leads.exclude(status__in=[Lead.Status.WON, Lead.Status.LOST])
-    overdue = open_leads.filter(next_follow_up_at__lt=timezone.now()).count()
-    test_drive_count = leads.filter(test_drives__isnull=False).distinct().count()
+    overdue = lead_metrics["overdue"]
+    test_drive_count = lead_metrics["test_drives"]
 
-    funnel_counts = dict(leads.values_list("status").annotate(count=Count("id")))
+    lead_status_source_rows = list(
+        leads.values("status", "source").annotate(count=Count("id"))
+    )
+    funnel_counts = {}
+    source_counts = {}
+    for row in lead_status_source_rows:
+        funnel_counts[row["status"]] = funnel_counts.get(row["status"], 0) + row["count"]
+        source = source_counts.setdefault(row["source"], {"leads": 0, "won": 0})
+        source["leads"] += row["count"]
+        if row["status"] == Lead.Status.WON:
+            source["won"] += row["count"]
     funnel = [{"code": code, "label": label, "count": funnel_counts.get(code, 0)} for code, label in Lead.Status.choices]
     max_funnel = max([row["count"] for row in funnel] or [1])
     for row in funnel:
@@ -598,10 +690,9 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         .annotate(leads=Count("id"), won=Count("id", filter=Q(status=Lead.Status.WON)))
         .order_by("-leads", "vehicle__brand__name")[:12]
     )
-    click_map = {
-        row["vehicle_id"]: row["clicks"]
-        for row in interactions.filter(vehicle__isnull=False).values("vehicle_id").annotate(clicks=Count("id"))
-    }
+    interaction_rows = list(interactions.values("vehicle_id").annotate(clicks=Count("id")))
+    interaction_count = sum(row["clicks"] for row in interaction_rows)
+    click_map = {row["vehicle_id"]: row["clicks"] for row in interaction_rows if row["vehicle_id"]}
     for row in vehicles:
         row["clicks"] = click_map.get(row["vehicle_id"], 0)
         row["conversion"] = round(row["won"] / row["leads"] * 100, 1) if row["leads"] else 0
@@ -609,10 +700,11 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     cities = list(
         leads.exclude(city="").values("city", "province").annotate(leads=Count("id"), won=Count("id", filter=Q(status=Lead.Status.WON))).order_by("-leads", "city")[:15]
     )
-    sources = list(
-        leads.values("source").annotate(leads=Count("id"), won=Count("id", filter=Q(status=Lead.Status.WON))).order_by("-leads")
-    )
     source_labels = dict(Lead.Source.choices)
+    sources = [
+        {"source": code, **counts}
+        for code, counts in sorted(source_counts.items(), key=lambda item: (-item[1]["leads"], item[0]))
+    ]
     for row in sources:
         row["label"] = source_labels.get(row["source"], row["source"])
         row["conversion"] = round(row["won"] / row["leads"] * 100, 1) if row["leads"] else 0
@@ -627,16 +719,41 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         row["display"] = " ".join(filter(None, [row["assigned_advisor__first_name"], row["assigned_advisor__last_name"]])) or row["assigned_advisor__username"]
         row["conversion"] = round(row["won"] / row["leads"] * 100, 1) if row["leads"] else 0
 
-    sales_summary = sold_sales.aggregate(count=Count("id"), total=Coalesce(Sum("total"), Decimal("0.00")))
+    sales_status_rows = list(
+        sales.values("status", "kind").annotate(
+            count=Count("id"),
+            total=Coalesce(Sum("total"), Decimal("0.00")),
+            outstanding=Coalesce(
+                Sum("balance_due", filter=Q(balance_due__gt=0)),
+                Decimal("0.00"),
+            ),
+        )
+    )
+    status_rollup = {}
+    kind_counts = {}
+    for row in sales_status_rows:
+        status = status_rollup.setdefault(
+            row["status"],
+            {"count": 0, "total": Decimal("0.00"), "outstanding": Decimal("0.00")},
+        )
+        status["count"] += row["count"]
+        status["total"] += row["total"]
+        status["outstanding"] += row["outstanding"]
+        kind_counts[row["kind"]] = kind_counts.get(row["kind"], 0) + row["count"]
+    status_counts = {code: values["count"] for code, values in status_rollup.items()}
+    sold_status = status_rollup.get(SaleRecord.Status.SOLD)
+    sales_summary = {
+        "count": sold_status["count"] if sold_status else 0,
+        "total": sold_status["total"] if sold_status else Decimal("0.00"),
+    }
     payments_total = payments.aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
-    balance_total = sales.filter(
-        status__in=(SaleRecord.Status.RESERVED, SaleRecord.Status.APPROVED, SaleRecord.Status.SOLD),
-        balance_due__gt=0,
-    ).aggregate(total=Coalesce(Sum("balance_due"), Decimal("0.00")))["total"]
-    stock_summary = stock.aggregate(records=Count("id"), units=Coalesce(Sum("quantity"), Decimal("0.00")))
-    low_stock = stock.filter(item__track_stock=True, minimum_stock__gt=0, quantity__lte=F("minimum_stock")).count()
+    balance_statuses = (SaleRecord.Status.RESERVED, SaleRecord.Status.APPROVED, SaleRecord.Status.SOLD)
+    balance_total = sum(
+        (values["outstanding"] for code, values in status_rollup.items() if code in balance_statuses),
+        Decimal("0.00"),
+    )
     activities = filtered_lead_activities(user, cleaned, permission_codes=permission_codes)
-    crm_data = _crm_analytics_data(leads, customers, activities)
+    crm_data = _crm_analytics_data(leads, customers, activities, lead_metrics=lead_metrics)
     quote_count = crm_data["crm_stage_summary"]["quotations"]
     granularity = _trend_granularity(cleaned)
     truncation = {
@@ -658,38 +775,67 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         }
         for row in trend_rows
     ]
-    branch_performance = list(
-        sold_sales.values("branch_id", "branch__name")
-        .annotate(sales=Count("id"), total=Sum("total"))
-        .order_by("-total")[:12]
-    )
-    status_counts = dict(sales.values_list("status").annotate(count=Count("id")))
-    operations_by_status = [
-        {"code": code, "label": label, "count": status_counts.get(code, 0)}
-        for code, label in SaleRecord.Status.choices
-    ]
-    kind_counts = dict(sales.values_list("kind").annotate(count=Count("id")))
-    operations_by_kind = [
-        {"code": code, "label": label, "count": kind_counts.get(code, 0)}
-        for code, label in SaleRecord.Kind.choices
-    ]
-    sales_by_advisor = list(
+    branch_advisor_rows = list(
         sold_sales.values(
+            "branch_id",
+            "branch__name",
             "advisor_id",
             "advisor__username",
             "advisor__first_name",
             "advisor__last_name",
         )
         .annotate(sales=Count("id"), total=Sum("total"))
-        .order_by("-total", "advisor__username")[:15]
     )
+    branch_rollup = {}
+    advisor_rollup = {}
+    for row in branch_advisor_rows:
+        branch = branch_rollup.setdefault(
+            row["branch_id"],
+            {
+                "branch_id": row["branch_id"],
+                "branch__name": row["branch__name"],
+                "sales": 0,
+                "total": Decimal("0.00"),
+            },
+        )
+        branch["sales"] += row["sales"]
+        branch["total"] += row["total"]
+        advisor = advisor_rollup.setdefault(
+            row["advisor_id"],
+            {
+                "advisor_id": row["advisor_id"],
+                "advisor__username": row["advisor__username"],
+                "advisor__first_name": row["advisor__first_name"],
+                "advisor__last_name": row["advisor__last_name"],
+                "sales": 0,
+                "total": Decimal("0.00"),
+            },
+        )
+        advisor["sales"] += row["sales"]
+        advisor["total"] += row["total"]
+    branch_performance = sorted(
+        branch_rollup.values(),
+        key=lambda row: (-row["total"], row["branch__name"] or ""),
+    )[:12]
+    operations_by_status = [
+        {"code": code, "label": label, "count": status_counts.get(code, 0)}
+        for code, label in SaleRecord.Status.choices
+    ]
+    operations_by_kind = [
+        {"code": code, "label": label, "count": kind_counts.get(code, 0)}
+        for code, label in SaleRecord.Kind.choices
+    ]
+    sales_by_advisor = sorted(
+        advisor_rollup.values(),
+        key=lambda row: (-row["total"], row["advisor__username"] or ""),
+    )[:15]
     for row in sales_by_advisor:
         row["display"] = (
             " ".join(filter(None, (row["advisor__first_name"], row["advisor__last_name"])))
             or row["advisor__username"]
             or "Sin responsable"
         )
-    top_sold_vehicles = list(
+    sold_vehicle_rows = list(
         sold_sales.filter(vehicle__isnull=False)
         .values(
             "vehicle__brand__name",
@@ -697,13 +843,24 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
             "vehicle__model__segment",
         )
         .annotate(units=Count("id"), total=Sum("total"))
-        .order_by("-units", "vehicle__brand__name", "vehicle__model__name")[:15]
+        .order_by("-units", "vehicle__brand__name", "vehicle__model__name")
     )
-    segment_counts = list(
-        sold_sales.filter(vehicle__isnull=False)
-        .values("vehicle__model__segment")
-        .annotate(units=Count("id"), total=Sum("total"))
-        .order_by("-units", "vehicle__model__segment")
+    top_sold_vehicles = sold_vehicle_rows[:15]
+    segment_rollup = {}
+    for row in sold_vehicle_rows:
+        segment = segment_rollup.setdefault(
+            row["vehicle__model__segment"],
+            {
+                "vehicle__model__segment": row["vehicle__model__segment"],
+                "units": 0,
+                "total": Decimal("0.00"),
+            },
+        )
+        segment["units"] += row["units"]
+        segment["total"] += row["total"]
+    segment_counts = sorted(
+        segment_rollup.values(),
+        key=lambda row: (-row["units"], row["vehicle__model__segment"] or ""),
     )
     for row in segment_counts:
         row["segment"] = row["vehicle__model__segment"] or "Sin segmento"
@@ -717,21 +874,20 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         ),
         cleaned,
     )
-    reserved_sale_ids = reservation_events.values("sale_id").distinct()
-    reserved_operations = reserved_sale_ids.count()
     sold_after_reservation = SaleStatusHistory.objects.filter(
         sale_id=OuterRef("sale_id"),
         new_status=SaleRecord.Status.SOLD,
         created_at__gte=OuterRef("created_at"),
         created_at__lt=_day_boundary(cleaned["end_date"] + timedelta(days=1)),
     )
-    converted_reservations = (
-        reservation_events.annotate(converted=Exists(sold_after_reservation))
-        .filter(converted=True)
-        .values("sale_id")
-        .distinct()
-        .count()
+    reservation_summary = reservation_events.annotate(
+        converted=Exists(sold_after_reservation)
+    ).aggregate(
+        reservations=Count("sale_id", distinct=True),
+        converted=Count("sale_id", distinct=True, filter=Q(converted=True)),
     )
+    reserved_operations = reservation_summary["reservations"]
+    converted_reservations = reservation_summary["converted"]
     reservation_conversion = {
         "reservations": reserved_operations,
         "converted": converted_reservations,
@@ -749,6 +905,9 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     sales_change = round((sales_summary["total"] - previous_total) / previous_total * 100, 1) if previous_total else None
     inventory_data = inventory_intelligence_data(user, cleaned, permission_codes=permission_codes)
     billing_data = billing_analytics_data(user, cleaned, permission_codes=permission_codes)
+    inventory_summary = inventory_data["inventory_profitability"]
+    customer_count = sum(row["count"] for row in crm_data["customer_statuses"])
+    activity_count = sum(row["count"] for row in crm_data["activity_by_type"])
     ticket_average = (
         (sales_summary["total"] / sales_summary["count"]).quantize(Decimal("0.01"))
         if sales_summary["count"]
@@ -801,7 +960,7 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
             {
                 "key": "active_reservations",
                 "label": "Reservas activas",
-                "value": sales.filter(status=SaleRecord.Status.RESERVED).count(),
+                "value": status_counts.get(SaleRecord.Status.RESERVED, 0),
                 "kind": "number",
                 "requires": ("sales",),
                 "basis": "Operaciones registradas en el periodo cuyo estado actual es reservado.",
@@ -817,7 +976,7 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
             {
                 "key": "open_prospects",
                 "label": "Prospectos abiertos",
-                "value": lead_summary["open"],
+                "value": lead_metrics["active_prospects"],
                 "kind": "number",
                 "requires": ("crm",),
                 "basis": "Leads del periodo que no están ganados ni perdidos.",
@@ -829,17 +988,19 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     }
     return {
         "metrics": {
-            "total": total, "open": lead_summary["open"], "won": won, "lost": lost, "conversion": conversion,
+            "total": total, "open": lead_metrics["active_prospects"], "won": won, "lost": lost, "conversion": conversion,
             "close_rate": close_rate, "overdue": overdue, "quotes": quote_count, "test_drives": test_drive_count,
-            "interactions": interactions.count(), "sales_count": sales_summary["count"],
+            "interactions": interaction_count, "sales_count": sales_summary["count"],
             "sales_total": sales_summary["total"], "payments_total": payments_total,
-            "balance_total": balance_total, "customers": customers.count(),
+            "balance_total": balance_total, "customers": customer_count,
             "active_prospects": crm_data["crm_stage_summary"]["active_prospects"],
             "reservations": crm_data["crm_stage_summary"]["reservations"],
             "derived_sales": crm_data["crm_stage_summary"]["derived_sales"],
             "linked_customers": crm_data["crm_stage_summary"]["linked_customers"],
-            "stock_records": stock_summary["records"], "stock_units": stock_summary["units"],
-            "low_stock": low_stock, "activities": activities.count(),
+            "stock_records": inventory_summary["stock_records"],
+            "stock_units": inventory_summary["stock_units"],
+            "low_stock": inventory_summary["low_stock"],
+            "activities": activity_count,
             "previous_sales_total": previous_total, "sales_change": sales_change,
         },
         "funnel": funnel, "vehicles": vehicles, "cities": cities, "sources": sources, "advisors": advisors,
