@@ -149,6 +149,9 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
         sheets = []
         if visibility.crm:
             sheets.extend([
+                ("crm_stages", data["crm_stages"], ["key", "label", "value", "rate", "basis"]),
+                ("customer_statuses", data["customer_statuses"], ["code", "label", "count"]),
+                ("crm_activity", data["activity_by_type"], ["code", "label", "count"]),
                 ("funnel", data["funnel"], ["code", "label", "count"]),
             (
                 "vehicles",

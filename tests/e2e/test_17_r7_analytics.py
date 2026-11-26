@@ -6,19 +6,28 @@ EN: Validates R7 BI temporal filters and responsive behavior.
 import pytest
 
 from tests.e2e.helpers.base import VinovaE2EBase
+from tests.e2e.helpers.assertions import assert_controls_are_labeled, assert_no_document_overflow
 
 pytestmark = pytest.mark.e2e
 
 
 class TestR7AnalyticsFilters(VinovaE2EBase):
-    def test_temporal_presets_granularity_and_errors_are_actionable(self):
+    def test_17_r7_temporal_presets_crm_and_errors_are_actionable(self):
         self.login(self.admin)
         self.page.set_viewport_size({"width": 320, "height": 900})
         response = self.page.goto(f"{self.live_server_url}/dashboard/analytics/")
         assert response is not None and response.status == 200
         assert self.page.get_by_role("heading", name="Analítica comercial").is_visible()
         assert self.page.get_by_role("heading", name="Operaciones por estado").is_visible()
-        assert self.page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+        assert self.page.get_by_text("Contactos captados", exact=True).is_visible()
+        assert self.page.get_by_role("heading", name="Actividad CRM agregada").is_visible()
+        assert self.page.get_by_role("heading", name="Clientes nuevos por estado").is_visible()
+        assert self.page.get_by_role("heading", name="Embudo comercial por estado real").is_visible()
+        for width in (320, 360, 375, 390, 430, 768, 1024, 1440):
+            viewport = {"width": width, "height": 900}
+            self.page.set_viewport_size(viewport)
+            assert_no_document_overflow(self.page, "/dashboard/analytics/", viewport)
+            assert_controls_are_labeled(self.page, "/dashboard/analytics/")
 
         self.page.get_by_label("Periodo").select_option("previous_quarter")
         self.page.get_by_label("Agrupación").select_option("quarter")

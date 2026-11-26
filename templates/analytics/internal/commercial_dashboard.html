@@ -36,6 +36,7 @@
       <div class="filter-actions"><button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a></div>
     </form>
     <p class="table-subtext">Periodo aplicado: {{ analytics_period.start|date:'d/m/Y' }}–{{ analytics_period.end|date:'d/m/Y' }}. Los límites incluyen ambos días.</p>
+    <p class="table-subtext">Periodo, sucursal y responsable se aplican a sus datos relacionados. Origen filtra contactos y actividad CRM; estado, tipo y segmento filtran operaciones comerciales; el umbral clasifica solo inventario.</p>
   </section>
   {% if analytics_access.executive %}
   <section class="panel-card analytics-executive-summary" aria-labelledby="executive-summary-title">
@@ -124,23 +125,23 @@
   {% endif %}
   {% if analytics_access.crm %}
   <section class="metric-grid analytics-metric-grid">
-    <article class="metric-card">
-      <span>Leads</span><strong>{{ metrics.total }}</strong><small>Abiertos: {{ metrics.open }}</small>
+    {% for stage in crm_stages %}
+      <article class="metric-card">
+        <span>{{ stage.label }}</span><strong>{{ stage.value }}</strong>
+        <small>{% if stage.rate != None %}{{ stage.rate }}% de contactos · {% endif %}{{ stage.basis }}</small>
+      </article>
+    {% endfor %}
+  </section>
+  <section class="detail-grid two-columns">
+    <article class="panel-card">
+      <div class="panel-header"><div><h2>Actividad CRM agregada</h2><p>Registros creados durante el periodo, incluso sobre contactos captados antes; sin nombres ni datos de contacto.</p></div></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Tipo</th><th>Actividades</th></tr></thead><tbody>{% for row in activity_by_type %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div>
+      <p class="table-subtext">Total: {{ metrics.activities }} · Seguimientos abiertos vencidos: {{ metrics.overdue }}.</p>
     </article>
-    <article class="metric-card">
-      <span>Ganados</span><strong>{{ metrics.won }}</strong><small>Perdidos: {{ metrics.lost }}</small>
-    </article>
-    <article class="metric-card">
-      <span>Conversión total</span><strong>{{ metrics.conversion }}%</strong><small>Cierre decidido: {{ metrics.close_rate }}%</small>
-    </article>
-    <article class="metric-card">
-      <span>Cotizaciones</span><strong>{{ metrics.quotes }}</strong><small>Test drives: {{ metrics.test_drives }}</small>
-    </article>
-    <article class="metric-card">
-      <span>Interacciones web</span><strong>{{ metrics.interactions }}</strong><small>Fichas y solicitudes</small>
-    </article>
-    <article class="metric-card">
-      <span>Seguimientos vencidos</span><strong>{{ metrics.overdue }}</strong><small>Requieren atención</small>
+    <article class="panel-card">
+      <div class="panel-header"><div><h2>Clientes nuevos por estado</h2><p>Estado actual de los expedientes creados en el periodo; origen no se aplica porque el campo libre del cliente no equivale al catálogo de origen del lead.</p></div></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Estado</th><th>Clientes</th></tr></thead><tbody>{% for row in customer_statuses %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div>
+      <p class="table-subtext">Contactos vinculados a clientes únicos: {{ metrics.linked_customers }}. {{ crm_traceability.basis }} Ganados sin venta enlazada: {{ crm_traceability.won_without_sold_sale }}; ventas enlazadas sin lead ganado: {{ crm_traceability.sold_sale_without_won }}.</p>
     </article>
   </section>
   {% endif %}
@@ -156,11 +157,6 @@
     {% if analytics_access.revenue %}
     <article class="metric-card">
       <span>Pagos confirmados</span><strong>${{ metrics.payments_total }}</strong><small>Saldo: ${{ metrics.balance_total }}</small>
-    </article>
-    {% endif %}
-    {% if analytics_access.crm %}
-    <article class="metric-card">
-      <span>Clientes nuevos</span><strong>{{ metrics.customers }}</strong><small>En el período</small>
     </article>
     {% endif %}
     {% if analytics_access.inventory %}
@@ -244,8 +240,8 @@
     <article class="panel-card">
       <div class="panel-header">
         <div>
-          <h2>Embudo comercial</h2>
-          <p>Volumen actual por etapa del pipeline.</p>
+          <h2>Embudo comercial por estado real</h2>
+          <p>Estado actual de los contactos captados dentro del periodo; no representa una secuencia histórica.</p>
         </div>
       </div>
       <div class="funnel-list">
@@ -263,8 +259,8 @@
     <article class="panel-card">
       <div class="panel-header">
         <div>
-          <h2>Origen de los leads</h2>
-          <p>Calidad y conversión por canal.</p>
+          <h2>Captación por origen</h2>
+          <p>Contactos creados en el periodo y su estado ganado actual, agrupados sin datos personales.</p>
         </div>
       </div>
       <div class="responsive-table compact-table">

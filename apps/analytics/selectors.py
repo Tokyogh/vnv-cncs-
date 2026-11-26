@@ -52,6 +52,17 @@ def filtered_commercial_leads(user, cleaned, *, permission_codes=("analytics.vie
     return qs
 
 
+def filtered_lead_activities(user, cleaned, *, permission_codes=("analytics.view",)):
+    """ES: Filtra actividad por su fecha real sin perder el alcance del lead.
+
+    EN: Filters activity by its actual date while preserving the lead scope.
+    """
+
+    lead_scope = {**cleaned, "start_date": None, "end_date": None}
+    scoped_leads = filtered_commercial_leads(user, lead_scope, permission_codes=permission_codes)
+    return _apply_range(LeadActivity.objects.filter(lead__in=scoped_leads), cleaned)
+
+
 def filtered_interactions(user, cleaned, *, permission_codes=("analytics.view",)):
     qs = VehicleInteraction.objects.select_related("vehicle", "vehicle__brand", "vehicle__model", "branch", "lead")
     qs = _apply_range(
@@ -135,6 +146,122 @@ def _period_label(value, granularity):
     if granularity == "quarter":
         return f"T{((period.month - 1) // 3) + 1} {period.year}"
     return str(period.year)
+
+
+def _percentage(part, total):
+    return round(part / total * 100, 1) if total else None
+
+
+def _crm_analytics_data(leads, customers, activities):
+    """ES: Define el cohorte CRM y sus hitos sobre evidencia persistida.
+
+    EN: Defines the CRM cohort and its milestones from persisted evidence.
+    """
+
+    quoted_event = SaleStatusHistory.objects.filter(
+        sale_id=OuterRef("linked_sale_id"),
+        new_status=SaleRecord.Status.QUOTED,
+    )
+    reserved_event = SaleStatusHistory.objects.filter(
+        sale_id=OuterRef("linked_sale_id"),
+        new_status=SaleRecord.Status.RESERVED,
+    )
+    traced_leads = leads.annotate(
+        has_quoted_event=Exists(quoted_event),
+        has_reserved_event=Exists(reserved_event),
+    )
+    contacts = traced_leads.count()
+    active_prospects = traced_leads.exclude(status__in=(Lead.Status.WON, Lead.Status.LOST)).count()
+    linked_customers = (
+        traced_leads.exclude(customer_id=None).values("customer_id").distinct().count()
+    )
+    quotations = traced_leads.filter(linked_sale__is_deleted=False).filter(
+        Q(has_quoted_event=True) | Q(linked_sale__status=SaleRecord.Status.QUOTED)
+    ).count()
+    reservations = traced_leads.filter(linked_sale__is_deleted=False).filter(
+        Q(has_reserved_event=True) | Q(linked_sale__status=SaleRecord.Status.RESERVED)
+    ).count()
+    derived_sales = traced_leads.filter(
+        linked_sale__is_deleted=False,
+        linked_sale__status=SaleRecord.Status.SOLD,
+    ).count()
+    won_without_sold_sale = traced_leads.filter(status=Lead.Status.WON).exclude(
+        linked_sale__is_deleted=False,
+        linked_sale__status=SaleRecord.Status.SOLD,
+    ).count()
+    sold_sale_without_won = traced_leads.filter(
+        linked_sale__is_deleted=False,
+        linked_sale__status=SaleRecord.Status.SOLD,
+    ).exclude(status=Lead.Status.WON).count()
+
+    stages = [
+        {
+            "key": "contacts",
+            "label": "Contactos captados",
+            "value": contacts,
+            "rate": None,
+            "basis": "Leads creados dentro del periodo y alcance seleccionados; cada expediente cuenta una vez.",
+        },
+        {
+            "key": "active_prospects",
+            "label": "Prospectos activos",
+            "value": active_prospects,
+            "rate": _percentage(active_prospects, contacts),
+            "basis": "Contactos cuyo estado actual no es ganado ni perdido.",
+        },
+        {
+            "key": "quotations",
+            "label": "Cotizaciones trazables",
+            "value": quotations,
+            "rate": _percentage(quotations, contacts),
+            "basis": "Contactos con una operación enlazada que registra el hito cotizado o permanece cotizada.",
+        },
+        {
+            "key": "reservations",
+            "label": "Reservas trazables",
+            "value": reservations,
+            "rate": _percentage(reservations, contacts),
+            "basis": "Contactos con una operación enlazada que registra el hito reservado o permanece reservada.",
+        },
+        {
+            "key": "derived_sales",
+            "label": "Ventas derivadas",
+            "value": derived_sales,
+            "rate": _percentage(derived_sales, contacts),
+            "basis": "Contactos cuya operación enlazada, no eliminada, está actualmente en estado vendido.",
+        },
+        {
+            "key": "new_customers",
+            "label": "Clientes nuevos",
+            "value": customers.count(),
+            "rate": None,
+            "basis": "Expedientes de cliente creados dentro del periodo y alcance seleccionados.",
+        },
+    ]
+    stage_summary = {row["key"]: row["value"] for row in stages}
+    stage_summary["linked_customers"] = linked_customers
+
+    customer_counts = dict(customers.values_list("status").annotate(count=Count("id")))
+    customer_statuses = [
+        {"code": code, "label": label, "count": customer_counts.get(code, 0)}
+        for code, label in Customer.Status.choices
+    ]
+    activity_counts = dict(activities.values_list("activity_type").annotate(count=Count("id")))
+    activity_by_type = [
+        {"code": code, "label": label, "count": activity_counts.get(code, 0)}
+        for code, label in LeadActivity.ActivityType.choices
+    ]
+    return {
+        "crm_stages": stages,
+        "crm_stage_summary": stage_summary,
+        "customer_statuses": customer_statuses,
+        "activity_by_type": activity_by_type,
+        "crm_traceability": {
+            "won_without_sold_sale": won_without_sold_sale,
+            "sold_sale_without_won": sold_sale_without_won,
+            "basis": "Diferencias entre el estado actual del lead y el estado vendido de su operación enlazada.",
+        },
+    }
 
 
 def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.view",)):
@@ -310,7 +437,6 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     close_rate = round((won / decided * 100), 1) if decided else 0
     open_leads = leads.exclude(status__in=[Lead.Status.WON, Lead.Status.LOST])
     overdue = open_leads.filter(next_follow_up_at__lt=timezone.now()).count()
-    quote_count = leads.filter(Q(status=Lead.Status.QUOTED) | Q(linked_sale__isnull=False)).distinct().count()
     test_drive_count = leads.filter(test_drives__isnull=False).distinct().count()
 
     funnel_counts = dict(leads.values_list("status").annotate(count=Count("id")))
@@ -362,7 +488,9 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     ).aggregate(total=Coalesce(Sum("balance_due"), Decimal("0.00")))["total"]
     stock_summary = stock.aggregate(records=Count("id"), units=Coalesce(Sum("quantity"), Decimal("0.00")))
     low_stock = stock.filter(item__track_stock=True, minimum_stock__gt=0, quantity__lte=F("minimum_stock")).count()
-    activities = LeadActivity.objects.filter(lead__in=leads)
+    activities = filtered_lead_activities(user, cleaned, permission_codes=permission_codes)
+    crm_data = _crm_analytics_data(leads, customers, activities)
+    quote_count = crm_data["crm_stage_summary"]["quotations"]
     granularity = _trend_granularity(cleaned)
     truncation = {
         "day": TruncDate("created_at"),
@@ -558,6 +686,10 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
             "interactions": interactions.count(), "sales_count": sales_summary["count"],
             "sales_total": sales_summary["total"], "payments_total": payments_total,
             "balance_total": balance_total, "customers": customers.count(),
+            "active_prospects": crm_data["crm_stage_summary"]["active_prospects"],
+            "reservations": crm_data["crm_stage_summary"]["reservations"],
+            "derived_sales": crm_data["crm_stage_summary"]["derived_sales"],
+            "linked_customers": crm_data["crm_stage_summary"]["linked_customers"],
             "stock_records": stock_summary["records"], "stock_units": stock_summary["units"],
             "low_stock": low_stock, "activities": activities.count(),
             "previous_sales_total": previous_total, "sales_change": sales_change,
@@ -584,5 +716,6 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         "reservation_conversion": reservation_conversion,
         "recent_leads": leads[:10], "recent_activity": activities.select_related("lead", "created_by")[:10],
         "executive_summary": executive_summary,
+        **crm_data,
         **inventory_data,
     }

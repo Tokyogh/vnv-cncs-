@@ -113,6 +113,7 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
     crm_metrics = {
         "total", "open", "won", "lost", "conversion", "close_rate", "overdue",
         "quotes", "test_drives", "interactions", "customers", "activities",
+        "active_prospects", "reservations", "derived_sales", "linked_customers",
     }
     sales_metrics = {"sales_count"}
     revenue_metrics = {"sales_total", "payments_total", "balance_total", "previous_sales_total", "sales_change"}
@@ -145,7 +146,8 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
     if not visibility.crm:
         for key in (
             "funnel", "vehicles", "cities", "sources", "advisors", "recent_leads", "recent_activity",
-            "sales_by_advisor",
+            "sales_by_advisor", "crm_stages", "crm_stage_summary", "customer_statuses",
+            "activity_by_type", "crm_traceability",
         ):
             result.pop(key, None)
     if not visibility.inventory:

@@ -40,6 +40,7 @@ SCENARIOS = {
     "f21": ("tests/e2e/test_15_f21_responsive_library.py", "F21 biblioteca responsive"),
     "rct": ("tests/e2e/test_16_rct_ga4.py", "RCT analítica pública"),
     "rct_frontend": ("tests/e2e/test_17_rct_frontend.py", "RCT frontend y rendimiento"),
+    "r7_analytics": ("tests/e2e/test_17_r7_analytics.py", "R7 analítica empresarial"),
 }
 
 LEGACY_ALIASES = {
@@ -83,6 +84,7 @@ MODULE_BY_TEST_PREFIX = {
     "test_f21": SCENARIOS["f21"][1],
     "test_16": SCENARIOS["rct"][1],
     "test_rct": SCENARIOS["rct"][1],
+    "test_17_r7": SCENARIOS["r7_analytics"][1],
     "test_17": SCENARIOS["rct_frontend"][1],
 }
 

@@ -78,6 +78,11 @@ def test_restricted_payload_removes_unauthorized_values_and_monetary_totals():
         "sales_trend": [{"day": "2026-11-01", "count": 2, "total": Decimal("100.00")}],
         "branch_performance": [{"branch_id": 1, "sales": 2, "total": Decimal("100.00")}],
         "funnel": [{"code": "new", "count": 4}],
+        "crm_stages": [{"key": "contacts", "value": 4}],
+        "crm_stage_summary": {"contacts": 4},
+        "customer_statuses": [{"code": "prospect", "count": 1}],
+        "activity_by_type": [{"code": "call", "count": 1}],
+        "crm_traceability": {"won_without_sold_sale": 1},
         "vehicle_inventory": {"available": 1},
         "inventory_profitability": {"potential_margin_total": Decimal("5.00")},
     }
@@ -88,6 +93,11 @@ def test_restricted_payload_removes_unauthorized_values_and_monetary_totals():
     assert result["sales_trend"] == [{"day": "2026-11-01", "count": 2}]
     assert "branch_performance" not in result
     assert "funnel" not in result
+    assert "crm_stages" not in result
+    assert "crm_stage_summary" not in result
+    assert "customer_statuses" not in result
+    assert "activity_by_type" not in result
+    assert "crm_traceability" not in result
     assert "vehicle_inventory" not in result
     assert "inventory_profitability" not in result
 
