@@ -19,8 +19,17 @@ from apps.customers.models import Customer, CustomerNote, CustomerVehicleInteres
 @pytest.fixture
 def customer_permissions():
     perms = {}
-    for code in ["dashboard.view", "customers.view", "customers.manage", "analytics.view"]:
-        perms[code] = PermissionCode.objects.create(module=code.split(".")[0], code=code, name=code)
+    for code in [
+        "dashboard.view",
+        "customers.view",
+        "customers.manage",
+        "analytics.view",
+        "analytics.view_crm",
+    ]:
+        perms[code], _ = PermissionCode.objects.get_or_create(
+            code=code,
+            defaults={"module": code.split(".")[0], "name": code},
+        )
     return perms
 
 

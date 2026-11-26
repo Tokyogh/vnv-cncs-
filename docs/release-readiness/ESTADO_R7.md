@@ -18,6 +18,7 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`.
 | R7-07/14 UX y documentos | PASS | Autorización SRI verificable, estados documentales, pagos, accesibilidad y responsive corregidos |
 | R7-15 Rendimiento | PASS | Panel analítico reducido de 80 a 44 consultas; páginas públicas estables en 11/13/12 |
 | R7-16 Infraestructura | PASS | Nginx reproducible, entradas cerradas, keepalive y gate Trivy vigentes; sin aplicar red real |
+| R7-17 Cierre automatizado | EN CURSO | Primera suite integral diagnosticada y defectos corregidos; repetición integral pendiente |
 
 ## Bloque cerrado: permisos efectivos / Completed block
 
@@ -506,6 +507,16 @@ Archivos relevantes:
   ejecutables en el host Windows; la identidad no privilegiada sí se verificó
   dentro del contenedor Linux.
 
+- Primera suite Pytest integral → **12 failed, 2908 passed, 57 skipped, 9
+  errors**. Se conservaron y clasificaron todos los resultados: una agregación
+  de conversión de reservas, una fixture que recreaba permisos migrados, el
+  inventario E2E fijado todavía en 17 escenarios y el host local atrasado
+  respecto de los pisos de DRF, Pillow y certifi.
+- Correcciones focalizadas → **24 passed** para ventas, clientes y contrato E2E;
+  tras sincronizar `requirements/local.txt`, seguridad de dependencias,
+  negociación DRF, ventas y presupuesto Staff → **20 passed**, analítica en
+  **44/45 consultas**. `pip check` → **sin requisitos rotos**.
+
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
 - HEAD de partida: `d7b5392d75b14b8ea39f605863b54e4a39799094`.
@@ -520,6 +531,7 @@ Archivos relevantes:
 - Commit de analítica de facturación: `cb3e3dba` (`feat(analytics): separar inteligencia de facturacion`).
 - Commit de UX e integridad documental: `7a94e6d2` (`fix(invoices): exigir autorizacion SRI verificable`).
 - Commit de rendimiento analítico: `94cfb498` (`perf(analytics): consolidar consultas del panel`).
+- Commit de infraestructura reproducible: `4200ad36` (`fix(nginx): cerrar borde reproducible`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -530,7 +542,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Ejecutar el cierre automatizado integral del candidato R7: Pytest, migraciones,
+Repetir Pytest integral después de las correcciones y continuar con migraciones,
 checks Django, Ruff, auditor bilingüe, dependencias, secretos y E2E
 multinavegador afectado. Conservar como gates externos las pruebas humanas,
 VINOVA LAB, staging real, proveedores y autorizaciones empresarial/jurídica y

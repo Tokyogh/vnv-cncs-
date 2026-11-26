@@ -880,14 +880,17 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         created_at__gte=OuterRef("created_at"),
         created_at__lt=_day_boundary(cleaned["end_date"] + timedelta(days=1)),
     )
-    reservation_summary = reservation_events.annotate(
+    reservation_rows = reservation_events.annotate(
         converted=Exists(sold_after_reservation)
-    ).aggregate(
-        reservations=Count("sale_id", distinct=True),
-        converted=Count("sale_id", distinct=True, filter=Q(converted=True)),
-    )
-    reserved_operations = reservation_summary["reservations"]
-    converted_reservations = reservation_summary["converted"]
+    ).values_list("sale_id", "converted")
+    reserved_sale_ids = set()
+    converted_sale_ids = set()
+    for sale_id, converted in reservation_rows:
+        reserved_sale_ids.add(sale_id)
+        if converted:
+            converted_sale_ids.add(sale_id)
+    reserved_operations = len(reserved_sale_ids)
+    converted_reservations = len(converted_sale_ids)
     reservation_conversion = {
         "reservations": reserved_operations,
         "converted": converted_reservations,
