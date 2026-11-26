@@ -13,7 +13,7 @@ Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 | R7-00 Reconocimiento selectivo | PASS | Ruta, rama, remoto, HEAD, árbol local, BI, dashboards, RBAC y pruebas relacionados revisados |
 | R7-06 Permisos efectivos | PASS | Vista explicable por usuario, procedencia por rol, unión territorial y ocultación de asignaciones fuera de autoridad verificadas |
 | R7-04 Visibilidad de BI | PASS | Política por dominio aplicada en HTML, API, perfiles y XLSX; migración preserva roles R6 existentes |
-| R7-01/03 BI y filtros | EN CURSO | Resumen ejecutivo financiero cerrado; siguiente: auditar filtros temporales, tendencias y comparativos entre sucursales |
+| R7-01/03 BI y filtros | EN CURSO | Resumen y filtros temporales cerrados; siguiente: ventas por responsable, vehículo, estado y conversión de reservas |
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PENDIENTE | Refinamiento selectivo después de garantías P0/P1 |
 | R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
@@ -124,6 +124,36 @@ Archivos relevantes:
 - `apps/analytics/tests/test_executive_summary_r7.py`
 - `tests/e2e/test_09_roles.py`
 
+## Bloque cerrado: periodos y tendencias / Completed block
+
+- El filtro incorpora presets de mes, trimestre y año actual/anterior, además
+  de rango personalizado. Los periodos en curso terminan en la fecha actual y
+  los periodos anteriores abarcan el calendario completo correspondiente.
+- Un rango personalizado exige ambas fechas y rechaza límites invertidos en
+  backend. La interfaz muestra los errores y el periodo efectivo aplicado.
+- Las tendencias admiten granularidad diaria, mensual, trimestral y anual. El
+  modo automático evita un detalle diario desproporcionado en rangos extensos.
+- Los límites se aplican como inicio inclusivo y día posterior exclusivo sobre
+  el campo temporal real; así incluyen correctamente todo el último día y no
+  dependen de extraer `DATE` de cada fila.
+- La comparación anterior conserva exactamente el mismo número de días que el
+  periodo seleccionado.
+- Cuando el rol puede comparar sucursales pero no ver ingresos, se eliminan los
+  importes y se reordena por cantidad de ventas. Esto cierra la inferencia que
+  antes permitía deducir el ranking monetario por la posición de las filas.
+- La exportación XLSX conserva el inicio y la etiqueta legible de cada bucket.
+  No se añadieron modelos, migraciones ni dependencias.
+
+Archivos relevantes:
+
+- `apps/analytics/forms.py`
+- `apps/analytics/selectors.py`
+- `apps/analytics/permissions.py`
+- `apps/analytics/views.py`
+- `templates/analytics/internal/commercial_dashboard.html`
+- `apps/analytics/tests/test_temporal_filters_r7.py`
+- `tests/e2e/test_17_r7_analytics.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -165,6 +195,17 @@ Archivos relevantes:
 - Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
   **PASS**. `makemigrations --check --dry-run` no detectó cambios y conservó la
   advertencia conocida del host Docker `db` fuera de Compose.
+- Periodos, granularidad, límites inclusivos y canal lateral del comparativo →
+  **5 passed** focalizados; regresión ampliada de analítica, exportación y RBAC
+  → **74 passed, 1 skipped**, con la causa preexistente ya documentada.
+- E2E de presets, granularidad, errores backend y responsive a 320 px →
+  Chromium **1 passed (24,04 s)**, Firefox **1 passed (27,64 s)** y WebKit
+  **1 passed (25,94 s)**.
+- Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
+  **PASS**. El auditor detectó inicialmente dos docstrings bilingües pendientes
+  al superar el nuevo formulario su umbral de complejidad; se añadieron y la
+  repetición aprobó. Migraciones: sin cambios, con la advertencia conocida de
+  resolución del host `db` fuera de Compose.
 
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
@@ -173,6 +214,7 @@ Archivos relevantes:
 - Commit de visibilidad BI: `96a789b3` (`feat(analytics): controlar visibilidad por dominio`).
 - Commit de administración por rol: `d05c0180` (`feat(accounts): administrar visibilidad BI por rol`).
 - Commit de resumen ejecutivo: `728e7f8c` (`feat(analytics): añadir resumen ejecutivo verificable`).
+- Commit de filtros temporales: `d25382a1` (`feat(analytics): normalizar periodos y tendencias`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -183,7 +225,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Auditar los filtros temporales, tendencias y comparativos de sucursales del BI:
-unificar semántica de fechas, impedir rangos ambiguos, conservar alcance RBAC y
-añadir regresiones para límites inclusivos, periodos equivalentes y sucursales
-fuera de autoridad.
+Ampliar la analítica de ventas sobre los selectores existentes: operaciones por
+estado, ventas por responsable y vehículo, unidades más comercializadas y
+conversión de reservas cuando el historial real permita calcularla, conservando
+estados del dominio, visibilidad R7 y aislamiento por sucursal.
