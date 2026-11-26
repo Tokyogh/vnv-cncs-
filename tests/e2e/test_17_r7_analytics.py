@@ -23,6 +23,7 @@ class TestR7AnalyticsFilters(VinovaE2EBase):
         assert self.page.get_by_role("heading", name="Actividad CRM agregada").is_visible()
         assert self.page.get_by_role("heading", name="Clientes nuevos por estado").is_visible()
         assert self.page.get_by_role("heading", name="Embudo comercial por estado real").is_visible()
+        assert self.page.get_by_role("heading", name="Facturación y documentos").is_visible()
         for width in (320, 360, 375, 390, 430, 768, 1024, 1440):
             viewport = {"width": width, "height": 900}
             self.page.set_viewport_size(viewport)

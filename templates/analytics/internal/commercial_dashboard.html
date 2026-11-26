@@ -25,6 +25,10 @@
       <label class="filter-field"><span>{{ filter_form.operation_kind.label }}</span>{{ filter_form.operation_kind }}{% for error in filter_form.operation_kind.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       <label class="filter-field"><span>{{ filter_form.vehicle_segment.label }}</span>{{ filter_form.vehicle_segment }}{% for error in filter_form.vehicle_segment.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       {% endif %}
+      {% if analytics_access.billing %}
+      <label class="filter-field"><span>{{ filter_form.invoice_status.label }}</span>{{ filter_form.invoice_status }}{% for error in filter_form.invoice_status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="filter-field"><span>{{ filter_form.invoice_type.label }}</span>{{ filter_form.invoice_type }}{% for error in filter_form.invoice_type.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      {% endif %}
       {% if analytics_access.crm %}
       <label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}{% for error in filter_form.advisor.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
       <label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}{% for error in filter_form.source.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
@@ -147,6 +151,25 @@
       <div class="responsive-table"><table class="data-table"><thead><tr><th>Estado</th><th>Clientes</th></tr></thead><tbody>{% for row in customer_statuses %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div>
       <p class="table-subtext">Contactos vinculados a clientes únicos: {{ metrics.linked_customers }}. {{ crm_traceability.basis }} Ganados sin venta enlazada: {{ crm_traceability.won_without_sold_sale }}; ventas enlazadas sin lead ganado: {{ crm_traceability.sold_sale_without_won }}.</p>
     </article>
+  </section>
+  {% endif %}
+  {% if analytics_access.billing %}
+  <section class="panel-card" aria-labelledby="billing-analytics-title">
+    <div class="panel-header"><div><h2 id="billing-analytics-title">Facturación y documentos</h2><p>Documentos comerciales internos, asignaciones de pagos y expediente tributario se presentan como conceptos separados.</p></div><span class="state">Módulo SRI {% if billing_summary.sri_module_enabled %}habilitado{% else %}desactivado{% endif %}</span></div>
+    <div class="metric-grid analytics-metric-grid">
+      <article class="metric-card"><span>Documentos del periodo</span><strong>{{ billing_summary.documents }}</strong><small>Incluye borradores, proformas, recibos y notas; no equivale a ventas.</small></article>
+      <article class="metric-card"><span>Documentos económicos emitidos</span><strong>{{ billing_summary.economic_documents }}</strong><small>Documentos comerciales y recibos en estado emitido, parcial o pagado.</small></article>
+      <article class="metric-card"><span>Valor documental interno</span><strong>${{ billing_summary.internal_document_value }}</strong><small>No se suma nuevamente a ventas ni se presenta como efectivo.</small></article>
+      <article class="metric-card"><span>Pagado registrado en documentos</span><strong>${{ billing_summary.recorded_paid }}</strong><small>Acumulado del cohorte documental; no sustituye el indicador de cobros confirmados.</small></article>
+      <article class="metric-card"><span>Pagos asignados</span><strong>${{ billing_summary.payment_allocations }}</strong><small>Aplicaciones realizadas en el periodo; no son cobros adicionales.</small></article>
+      <article class="metric-card"><span>Saldo documental</span><strong>${{ billing_summary.outstanding_balance }}</strong><small>Saldo registrado en documentos económicos del cohorte.</small></article>
+      <article class="metric-card"><span>Autorizados por SRI</span><strong>{{ billing_summary.authorized_tax_documents }}</strong><small>{{ billing_summary.tax_dossiers }} expedientes de {{ billing_summary.tax_eligible }} documentos elegibles.</small></article>
+    </div>
+    <p class="table-subtext">{{ billing_traceability.basis }} {{ billing_traceability.tax_basis }} Sin trámite SRI: {{ billing_summary.tax_not_started }}; estados autorizados con evidencia incompleta: {{ billing_traceability.authorized_incomplete }}; identificadores heredados sin expediente: {{ billing_traceability.legacy_identifiers_without_dossier }}.</p>
+  </section>
+  <section class="detail-grid two-columns">
+    <article class="panel-card"><div class="panel-header"><div><h2>Estados y tipos documentales</h2><p>Estado actual de documentos internos creados en el periodo.</p></div></div><div class="responsive-table"><table class="data-table"><thead><tr><th>Estado</th><th>Cantidad</th></tr></thead><tbody>{% for row in invoice_statuses %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div><div class="responsive-table"><table class="data-table"><thead><tr><th>Tipo</th><th>Cantidad</th></tr></thead><tbody>{% for row in invoice_types %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div></article>
+    <article class="panel-card"><div class="panel-header"><div><h2>Expedientes tributarios</h2><p>Estados del flujo SRI separado; recibido o firmado no significa autorizado.</p></div></div><div class="responsive-table"><table class="data-table"><thead><tr><th>Estado tributario</th><th>Expedientes</th></tr></thead><tbody>{% for row in tax_statuses %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div></article>
   </section>
   {% endif %}
   {% if analytics_access.sales or analytics_access.revenue or analytics_access.inventory %}

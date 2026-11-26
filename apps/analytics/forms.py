@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset
 from apps.accounts.models import User
 from apps.branches.models import Branch
+from apps.invoices.models import InvoiceRecord
 from apps.leads.models import Lead
 from apps.sales.models import SaleRecord
 from apps.vehicles.models import VehicleModel
@@ -63,6 +64,16 @@ class CommercialAnalyticsFilterForm(forms.Form):
         required=False,
         label="Segmento vehicular",
         choices=(("", "Todos los segmentos"),),
+    )
+    invoice_status = forms.ChoiceField(
+        required=False,
+        label="Estado del documento",
+        choices=[("", "Todos los estados documentales")] + list(InvoiceRecord.Status.choices),
+    )
+    invoice_type = forms.ChoiceField(
+        required=False,
+        label="Tipo de documento",
+        choices=[("", "Todos los tipos documentales")] + list(InvoiceRecord.InvoiceType.choices),
     )
     low_rotation_days = forms.IntegerField(
         required=False,

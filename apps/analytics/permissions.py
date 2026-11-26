@@ -155,6 +155,15 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
         result.pop("stock_flow", None)
     if not (visibility.costs and visibility.profitability):
         result.pop("inventory_profitability", None)
+    if not visibility.billing:
+        for key in (
+            "billing_summary",
+            "invoice_statuses",
+            "invoice_types",
+            "tax_statuses",
+            "billing_traceability",
+        ):
+            result.pop(key, None)
     if not visibility.sales:
         result.pop("sales_trend", None)
         result.pop("trend_granularity", None)

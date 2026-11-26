@@ -86,6 +86,11 @@ def test_restricted_payload_removes_unauthorized_values_and_monetary_totals():
         "vehicle_inventory": {"available": 1},
         "stock_flow": {"inbound": Decimal("2.00")},
         "inventory_profitability": {"potential_margin_total": Decimal("5.00")},
+        "billing_summary": {"internal_document_value": Decimal("100.00")},
+        "invoice_statuses": [{"code": "issued", "count": 1}],
+        "invoice_types": [{"code": "invoice", "count": 1}],
+        "tax_statuses": [{"code": "authorized", "count": 1}],
+        "billing_traceability": {"authorized_incomplete": 1},
     }
 
     result = restrict_analytics_payload(payload, AnalyticsVisibility(sales=True))
@@ -102,6 +107,11 @@ def test_restricted_payload_removes_unauthorized_values_and_monetary_totals():
     assert "vehicle_inventory" not in result
     assert "stock_flow" not in result
     assert "inventory_profitability" not in result
+    assert "billing_summary" not in result
+    assert "invoice_statuses" not in result
+    assert "invoice_types" not in result
+    assert "tax_statuses" not in result
+    assert "billing_traceability" not in result
 
 
 @pytest.mark.django_db
@@ -122,6 +132,8 @@ def test_summary_api_never_returns_sections_without_grant(client, django_user_mo
     assert "funnel" not in body
     assert "vehicle_inventory" not in body
     assert "inventory_profitability" not in body
+    assert "billing_summary" not in body
+    assert "tax_statuses" not in body
     assert all("total" not in row for row in body.get("sales_trend", []))
     page = client.get("/dashboard/analytics/")
     assert page.status_code == 200

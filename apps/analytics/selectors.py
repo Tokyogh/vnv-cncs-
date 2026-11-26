@@ -20,9 +20,11 @@ from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.analytics.models import VehicleInteraction
 from apps.customers.models import Customer
 from apps.inventory.models import BranchStock, InventoryItem, StockMovement
+from apps.invoices.models import InvoicePaymentApplication, InvoiceRecord
 from apps.leads.models import Lead, LeadActivity
 from apps.leads.selectors import scoped_lead_queryset
 from apps.sales.models import SalePayment, SaleRecord, SaleStatusHistory
+from apps.sri_integration.models import SriElectronicDocument
 from apps.vehicles.models import Vehicle
 
 
@@ -104,6 +106,33 @@ def filtered_payments(user, cleaned, *, permission_codes=("analytics.view",)):
         qs = qs.filter(sale__branch=cleaned["branch"])
     if cleaned.get("advisor"):
         qs = qs.filter(sale__advisor=cleaned["advisor"])
+    return _apply_sale_dimensions(qs, cleaned, prefix="sale__")
+
+
+def filtered_invoices(user, cleaned, *, permission_codes=("analytics.view",), apply_period=True):
+    """ES: Filtra documentos internos sin confundirlos con comprobantes SRI.
+
+    EN: Filters internal documents without conflating them with SRI receipts.
+    """
+
+    qs = scope_queryset_to_user_branches(
+        InvoiceRecord.objects.filter(is_deleted=False).select_related("branch", "sale"),
+        user=user,
+        permission_codes=permission_codes,
+    )
+    if apply_period:
+        if cleaned.get("start_date"):
+            qs = qs.filter(issue_date__gte=cleaned["start_date"])
+        if cleaned.get("end_date"):
+            qs = qs.filter(issue_date__lte=cleaned["end_date"])
+    if cleaned.get("branch"):
+        qs = qs.filter(branch=cleaned["branch"])
+    if cleaned.get("advisor"):
+        qs = qs.filter(sale__advisor=cleaned["advisor"])
+    if cleaned.get("invoice_status"):
+        qs = qs.filter(status=cleaned["invoice_status"])
+    if cleaned.get("invoice_type"):
+        qs = qs.filter(invoice_type=cleaned["invoice_type"])
     return _apply_sale_dimensions(qs, cleaned, prefix="sale__")
 
 
@@ -260,6 +289,88 @@ def _crm_analytics_data(leads, customers, activities):
             "won_without_sold_sale": won_without_sold_sale,
             "sold_sale_without_won": sold_sale_without_won,
             "basis": "Diferencias entre el estado actual del lead y el estado vendido de su operación enlazada.",
+        },
+    }
+
+
+def billing_analytics_data(user, cleaned, *, permission_codes=("analytics.view",)):
+    """ES: Separa documentos internos, asignaciones de pago y evidencia SRI.
+
+    EN: Separates internal documents, payment allocations, and SRI evidence.
+    """
+
+    invoices = filtered_invoices(user, cleaned, permission_codes=permission_codes)
+    scoped_invoices = filtered_invoices(
+        user,
+        cleaned,
+        permission_codes=permission_codes,
+        apply_period=False,
+    )
+    applications = _apply_range(
+        InvoicePaymentApplication.objects.filter(invoice__in=scoped_invoices),
+        cleaned,
+        "applied_at",
+    )
+    economic = invoices.filter(
+        invoice_type__in=(InvoiceRecord.InvoiceType.INVOICE, InvoiceRecord.InvoiceType.RECEIPT),
+        status__in=(InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID),
+    )
+    tax_eligible = invoices.filter(
+        invoice_type=InvoiceRecord.InvoiceType.INVOICE,
+        status__in=(InvoiceRecord.Status.ISSUED, InvoiceRecord.Status.PARTIAL, InvoiceRecord.Status.PAID),
+    )
+    tax_documents = SriElectronicDocument.objects.filter(invoice__in=tax_eligible)
+    authorized_complete = tax_documents.filter(
+        status=SriElectronicDocument.Status.AUTHORIZED,
+        authorized_at__isnull=False,
+    ).exclude(authorization_number="")
+    authorized_incomplete = tax_documents.filter(status=SriElectronicDocument.Status.AUTHORIZED).filter(
+        Q(authorized_at__isnull=True) | Q(authorization_number="")
+    )
+    internal_totals = economic.aggregate(
+        total=Coalesce(Sum("total"), Decimal("0.00")),
+        paid=Coalesce(Sum("amount_paid"), Decimal("0.00")),
+        balance=Coalesce(Sum("balance_due"), Decimal("0.00")),
+    )
+    applied_total = applications.aggregate(
+        total=Coalesce(Sum("amount"), Decimal("0.00"))
+    )["total"]
+    status_counts = dict(invoices.values_list("status").annotate(count=Count("id")))
+    type_counts = dict(invoices.values_list("invoice_type").annotate(count=Count("id")))
+    tax_counts = dict(tax_documents.values_list("status").annotate(count=Count("id")))
+    return {
+        "billing_summary": {
+            "sri_module_enabled": bool(getattr(settings, "VINOVA_MODULE_SRI_ENABLED", False)),
+            "documents": invoices.count(),
+            "economic_documents": economic.count(),
+            "internal_document_value": internal_totals["total"],
+            "recorded_paid": internal_totals["paid"],
+            "outstanding_balance": internal_totals["balance"],
+            "payment_allocations": applied_total,
+            "tax_eligible": tax_eligible.count(),
+            "tax_dossiers": tax_documents.count(),
+            "authorized_tax_documents": authorized_complete.count(),
+            "tax_not_started": tax_eligible.filter(sri_electronic_document__isnull=True).count(),
+        },
+        "invoice_statuses": [
+            {"code": code, "label": label, "count": status_counts.get(code, 0)}
+            for code, label in InvoiceRecord.Status.choices
+        ],
+        "invoice_types": [
+            {"code": code, "label": label, "count": type_counts.get(code, 0)}
+            for code, label in InvoiceRecord.InvoiceType.choices
+        ],
+        "tax_statuses": [
+            {"code": code, "label": label, "count": tax_counts.get(code, 0)}
+            for code, label in SriElectronicDocument.Status.choices
+        ],
+        "billing_traceability": {
+            "authorized_incomplete": authorized_incomplete.count(),
+            "legacy_identifiers_without_dossier": tax_eligible.filter(
+                sri_electronic_document__isnull=True,
+            ).filter(Q(authorization_number__gt="") | Q(access_key__gt="")).count(),
+            "basis": "Los importes documentales no se suman a ventas ni cobros; las aplicaciones asignan pagos y no representan efectivo adicional.",
+            "tax_basis": "Solo el expediente SRI autorizado con número y fecha se cuenta como autorización tributaria verificable.",
         },
     }
 
@@ -637,6 +748,7 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     previous_total = previous_sales.aggregate(total=Coalesce(Sum("total"), Decimal("0.00")))["total"]
     sales_change = round((sales_summary["total"] - previous_total) / previous_total * 100, 1) if previous_total else None
     inventory_data = inventory_intelligence_data(user, cleaned, permission_codes=permission_codes)
+    billing_data = billing_analytics_data(user, cleaned, permission_codes=permission_codes)
     ticket_average = (
         (sales_summary["total"] / sales_summary["count"]).quantize(Decimal("0.01"))
         if sales_summary["count"]
@@ -753,5 +865,6 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         "recent_leads": leads[:10], "recent_activity": activities.select_related("lead", "created_by")[:10],
         "executive_summary": executive_summary,
         **crm_data,
+        **billing_data,
         **inventory_data,
     }

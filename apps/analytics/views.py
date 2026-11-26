@@ -230,6 +230,36 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
                     "demand_ratio",
                 ],
             ))
+        if visibility.billing:
+            sheets.extend(
+                [
+                    (
+                        "billing_summary",
+                        [data["billing_summary"]],
+                        [
+                            "sri_module_enabled",
+                            "documents",
+                            "economic_documents",
+                            "internal_document_value",
+                            "recorded_paid",
+                            "outstanding_balance",
+                            "payment_allocations",
+                            "tax_eligible",
+                            "tax_dossiers",
+                            "authorized_tax_documents",
+                            "tax_not_started",
+                        ],
+                    ),
+                    ("invoice_statuses", data["invoice_statuses"], ["code", "label", "count"]),
+                    ("invoice_types", data["invoice_types"], ["code", "label", "count"]),
+                    ("tax_statuses", data["tax_statuses"], ["code", "label", "count"]),
+                    (
+                        "billing_traceability",
+                        [data["billing_traceability"]],
+                        ["authorized_incomplete", "legacy_identifiers_without_dossier", "basis", "tax_basis"],
+                    ),
+                ]
+            )
         for title, rows, fields in sheets:
             sheet = wb.create_sheet(title)
             sheet.append(fields)
