@@ -528,7 +528,8 @@ Archivos relevantes:
   cuatro advertencias esperadas de HSTS, redirección SSL y cookies seguras; no
   representa settings productivos ni autoriza aplicar TLS/HSTS reales.
 - `pip-audit` sobre `requirements/production.lock` → **0 vulnerabilidades
-  conocidas**. Gitleaks sobre los 23 commits locales → **0 hallazgos**.
+  conocidas**. Gitleaks sobre los 25 commits anteriores al cierre documental →
+  **0 hallazgos**.
 - Playwright R7 analítica empresarial → Chromium **1 passed (38,52 s)**,
   Firefox **1 passed (34,71 s)** y WebKit **1 passed (31,94 s)**; matriz final
   **3 passed, 0 failed, 0 skipped**.
@@ -557,7 +558,7 @@ Archivos relevantes:
 - No se iniciaron pruebas humanas, VINOVA LAB, despliegues ni cambios reales de
   firewall/DNS.
 - Remoto verificado sin publicar: `origin/integration/lite-pro` permanece en
-  `d7b5392d`; la rama local está **0 detrás / 25 delante**. No se hizo push
+  `d7b5392d`; la rama local está **0 detrás / 26 delante**. No se hizo push
   porque esta misión no concedió autorización expresa de publicación.
 - Estado del candidato: **R7 técnicamente cerrado en QA local**, no
   `PRODUCTION READY`. Permanecen los gates externos y humanos indicados abajo.
@@ -568,5 +569,5 @@ Ejecutar, con autorización final separada, la revisión visual manual del
 propietario y las pruebas humanas por roles; después beta real, staging con
 DNS/TLS/proveedores, aceptación empresarial y jurídica y autorización
 productiva. VINOVA LAB continúa reservado para su campaña específica. Publicar
-los 25 commits solo tras autorización explícita y una comprobación fast-forward
+los 26 commits solo tras autorización explícita y una comprobación fast-forward
 inmediatamente anterior al push.
