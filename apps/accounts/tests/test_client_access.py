@@ -65,9 +65,39 @@ def registration_payload(email="nuevo@example.com"):
 
 
 @pytest.mark.django_db
-def test_public_registration_is_disabled_by_default(client, client_access_context):
+def test_public_client_registration_is_enabled_by_default(client, client_access_context):
     response = client.get(reverse("accounts:client_registration"))
-    assert response.status_code == 404
+    assert response.status_code == 200
+    assert "Crear una cuenta" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_public_registration_ignores_injected_staff_fields(client, client_access_context):
+    payload = registration_payload("solo-cliente@example.com")
+    payload.update({"role": "owner", "is_staff": "on", "is_superuser": "on"})
+
+    response = client.post(reverse("accounts:client_registration"), payload)
+
+    assert response.status_code == 302
+    user = User.objects.get(email="solo-cliente@example.com")
+    assert user.is_staff is False
+    assert user.is_superuser is False
+    assert list(user.user_roles.values_list("role__code", flat=True)) == ["cliente"]
+
+
+@pytest.mark.django_db
+def test_login_and_registration_preserve_safe_appointment_return(client, client_access_context):
+    destination = reverse("appointments_portal:create")
+
+    login_response = client.get(reverse("accounts:login"), {"next": destination})
+    registration_response = client.get(
+        reverse("accounts:client_registration"), {"next": destination}
+    )
+
+    login_html = login_response.content.decode()
+    registration_html = registration_response.content.decode()
+    assert f"next={destination.replace('/', '%2F')}" in login_html
+    assert f"next={destination.replace('/', '%2F')}" in registration_html
 
 
 @pytest.mark.django_db

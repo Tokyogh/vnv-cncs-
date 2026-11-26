@@ -1,0 +1,65 @@
+# R8 — Checkpoint activo / Active checkpoint
+
+> **Propósito.** Punto único de reanudación de R8 para desarrollo, QA y
+> responsables del producto. Conserva las garantías verificadas de R7 y no
+> autoriza pruebas humanas, VINOVA LAB, staging ni producción.
+
+Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
+
+## Estado de bloques / Block status
+
+| Bloque | Estado | Resultado o siguiente control |
+|---|---|---|
+| R8-00 Reconocimiento selectivo | PASS | Repositorio, rama, remoto, árbol local, R7 y superficies afectadas verificados |
+| R8-03 Registro público | PASS | Cliente autoservicio activo, Staff denegado, activación y retorno seguro verificados |
+| R8-04 Agendamiento flexible | EN CURSO | Hacer sucursal opcional y registrar provincia/ciudad sin relajar confirmación |
+| R8-05 Contacto simplificado | PENDIENTE | Retirar presupuesto y fecha solo del formulario público; añadir autocompletado seguro |
+| R8-06/07 Teléfono y ubicación | PENDIENTE | Normalización E.164 y selectores reutilizables |
+| R8-01/02/08–17 UX pública | PENDIENTE | Navegación, contenido, responsive y componentes reutilizables |
+| R8-11 Acceso QA temporal | PENDIENTE | Diseñar mecanismo local, explícito y denegado fuera de QA |
+| R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
+
+## Avance actual / Current progress
+
+- El registro existente ya crea una cuenta inactiva, un expediente nuevo y
+  exclusivamente el rol real `cliente`; la activación por correo es de un solo
+  uso y la continuidad usa una redirección local validada.
+- Se identificó como causa del bloqueo el valor histórico
+  `allow_client_registration=False`, no una dependencia técnica de cuentas
+  Staff.
+- R8 cambia el valor predeterminado a activo y migra instalaciones existentes,
+  conservando el interruptor empresarial para respuesta a incidentes.
+- El login público deja de promocionar CRM, panel de trabajadores o arquitectura
+  interna y conserva el destino de retorno al alternar entre login y registro.
+- La regresión inyecta `role=owner`, `is_staff` e `is_superuser` y comprueba que
+  la cuenta conserva únicamente el rol `cliente` y ninguna capacidad interna.
+- No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
+
+## Cambios locales del propietario preservados
+
+- `.gitignore` modificado.
+- `AGENTS.md` modificado.
+- `docs/ui/reference-v2.png` eliminado.
+
+## Pruebas / Tests
+
+- `python -m pytest apps/accounts/tests/test_client_access.py -q` → **12 passed**.
+- Ruff focalizado → **PASS**.
+- `python manage.py check` → **0 issues**.
+- `python manage.py makemigrations --check --dry-run` → **sin cambios**; el
+  host advirtió que `db` solo resuelve dentro de Docker, sin invalidar el grafo.
+
+## Riesgos y decisiones / Risks and decisions
+
+- La activación pública solo concede `cliente`; campos HTTP inyectados de rol,
+  Staff o superusuario no forman parte del formulario ni del servicio.
+- No se enlazan expedientes por coincidencia de correo para evitar apropiación
+  de cuentas de terceros.
+- Las referencias visuales disponibles en el repositorio se usarán como base;
+  el adjunto R8 no incluyó archivos de imagen adicionales.
+
+## Próxima acción exacta / Exact next action
+
+Implementar el cambio compatible de agendamiento: sucursal nullable, residencia
+separada y prohibición explícita de confirmar citas presenciales sin una
+sucursal acordada.

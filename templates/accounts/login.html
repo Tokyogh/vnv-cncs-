@@ -27,14 +27,14 @@
           </div>
         </div>
         <h1>Bienvenido de vuelta</h1>
-        <p>Tu concesionaria, tus vehículos y tu equipo en un solo lugar. Ingresa para continuar donde lo dejaste.</p>
+        <p>Consulta tus vehículos, documentos y solicitudes en un solo lugar. Ingresa para continuar donde lo dejaste.</p>
       </div>
       <div class="login-visual-foot">
         <span class="auth-cover-label">Showroom · VINOVA</span>
         <ul class="login-points">
           <li>Catálogo y cotizaciones</li>
-          <li>CRM comercial</li>
-          <li>Panel interno protegido</li>
+          <li>Solicitudes y citas</li>
+          <li>Documentos del cliente</li>
         </ul>
         {% if vinova_public_settings.opening_hours %}<p class="login-visual-meta">Horario de atención: {{ vinova_public_settings.opening_hours }}</p>{% endif %}
       </div>
@@ -42,7 +42,7 @@
     <section class="login-form-panel">
       <div class="login-form-inner">
         <h2>Iniciar sesión</h2>
-        <p class="login-form-sub">Accede de forma segura al portal de clientes o al panel interno, según los permisos de tu cuenta.</p>
+        <p class="login-form-sub">Accede de forma segura al espacio correspondiente a tu cuenta.</p>
         {% if messages %}{% for message in messages %}<div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}{% endif %}
         <form method="post" class="form-stack" novalidate>
           {% csrf_token %}
@@ -53,11 +53,11 @@
           <button class="btn btn-primary full">Ingresar</button>
         </form>
         <p class="login-form-note"><a href="{% url 'accounts:password_reset' %}">¿Olvidaste tu contraseña?</a></p>
-        {% if vinova_public_settings.allow_client_registration %}<p class="login-form-note"><a href="{% url 'accounts:client_registration' %}">Crear cuenta de cliente</a></p>{% endif %}
+        {% if vinova_public_settings.allow_client_registration %}<p class="login-form-note">¿No tienes cuenta? <a href="{% url 'accounts:client_registration' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Regístrate.</a></p>{% endif %}
         <div class="login-form-foot">
           <span class="login-form-support">{% if vinova_public_settings.public_phone %}Soporte: {{ vinova_public_settings.public_phone }}{% else %}Soporte: contacta al administrador de tu sucursal{% endif %}</span>
           {% if vinova_public_settings.public_email %}<span>{{ vinova_public_settings.public_email }}</span>{% endif %}
-          <a href="{% url 'vehicles:catalog' %}">Volver al catálogo público</a>
+          <a href="{% url 'dashboard:home' %}">Volver al inicio</a>
           <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a>
         </div>
       </div>

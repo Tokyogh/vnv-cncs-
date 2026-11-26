@@ -25,6 +25,6 @@
     {% endfor %}
     <button class="btn btn-primary full">Crear cuenta y enviar activación</button>
   </form>
-  <p><a href="{% url 'accounts:login' %}">Ya tengo una cuenta</a></p>
+  <p>¿Ya tienes cuenta? <a href="{% url 'accounts:login' %}{% if registration_next %}?next={{ registration_next|urlencode }}{% endif %}">Inicia sesión.</a></p>
 </section>
 {% endblock %}

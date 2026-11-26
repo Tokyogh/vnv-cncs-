@@ -53,8 +53,11 @@ class CompanyPublicSettings(TimeStampedModel):
     show_social_links = models.BooleanField(default=True)
     enable_public_contact_cta = models.BooleanField(default=True)
     allow_client_registration = models.BooleanField(
-        default=False,
-        help_text="Permite crear nuevas cuentas de cliente desde la web pública. No enlaza expedientes existentes.",
+        default=True,
+        help_text=(
+            "Permite crear cuentas públicas exclusivamente con acceso de cliente. "
+            "No crea Staff ni enlaza expedientes existentes."
+        ),
     )
 
     ga4_enabled = models.BooleanField(
