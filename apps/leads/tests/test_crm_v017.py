@@ -106,6 +106,9 @@ def test_public_vehicle_request_creates_lead_and_privacy_safe_interactions(clien
     assert lead.consent_data_processing is True
     assert lead.consent_at is not None
     assert lead.ip_hash and lead.session_hash
+    assert lead.budget_min is None
+    assert lead.budget_max is None
+    assert lead.expected_purchase_date is None
     assert "127.0.0.1" not in lead.ip_hash
     assert lead.score > 50
     assert VehicleInteraction.objects.filter(lead=lead, event_type=VehicleInteraction.EventType.QUOTE_REQUEST).exists()
@@ -132,6 +135,103 @@ def test_public_form_rejects_missing_contact(client):
     )
     assert response.status_code == 400
     assert Lead.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_general_contact_has_clear_categories_without_commercial_interview(client):
+    response = client.get("/leads/request/")
+
+    assert response.status_code == 200
+    form = response.context["form"]
+    assert list(form.fields) == [
+        "request_type",
+        "full_name",
+        "email",
+        "phone",
+        "whatsapp",
+        "preferred_contact_method",
+        "city",
+        "province",
+        "message",
+        "consent_data_processing",
+        "website",
+    ]
+    assert list(form.fields["request_type"].choices) == [
+        (Lead.RequestType.INFORMATION, "Información sobre un vehículo"),
+        (Lead.RequestType.PARTS, "Repuestos"),
+        (Lead.RequestType.SERVICES, "Servicios"),
+        (Lead.RequestType.APPOINTMENTS, "Citas"),
+        (Lead.RequestType.FINANCING, "Financiamiento"),
+        (Lead.RequestType.OTHER, "Consulta general"),
+    ]
+    content = response.content.decode()
+    assert 'name="budget_min"' not in content
+    assert 'name="budget_max"' not in content
+    assert 'name="expected_purchase_date"' not in content
+
+
+@pytest.mark.django_db
+def test_authenticated_contact_prefills_and_links_owned_customer_without_mutating_profile(
+    client,
+    django_user_model,
+):
+    user = django_user_model.objects.create_user(
+        username="contact-owner",
+        email="owner@example.com",
+        phone="0991112233",
+        password="contacto seguro",
+    )
+    customer = Customer.objects.create(
+        first_name="María",
+        last_name="Vega",
+        email=user.email,
+        phone=user.phone,
+        whatsapp="0991112244",
+        province="Pichincha",
+        city="Quito",
+        preferred_contact_method=Customer.ContactMethod.PHONE,
+        account=user,
+    )
+    client.force_login(user)
+
+    response = client.get("/leads/request/")
+    assert response.context["form"].initial == {
+        "full_name": "María Vega",
+        "email": "owner@example.com",
+        "phone": "0991112233",
+        "whatsapp": "0991112244",
+        "preferred_contact_method": Customer.ContactMethod.PHONE,
+        "city": "Quito",
+        "province": "Pichincha",
+    }
+
+    response = client.post(
+        "/leads/request/",
+        {
+            "request_type": Lead.RequestType.SERVICES,
+            "full_name": "María Vega",
+            "email": "owner@example.com",
+            "phone": "0987654321",
+            "whatsapp": "",
+            "preferred_contact_method": "phone",
+            "city": "Quito",
+            "province": "Pichincha",
+            "message": "Necesito información de mantenimiento.",
+            "consent_data_processing": "on",
+            "budget_min": "1.00",
+            "expected_purchase_date": "2030-01-01",
+            "website": "",
+        },
+    )
+
+    assert response.status_code == 302
+    lead = Lead.objects.get(customer=customer)
+    assert lead.created_by is None
+    assert lead.phone == "0987654321"
+    assert lead.budget_min is None
+    assert lead.expected_purchase_date is None
+    customer.refresh_from_db()
+    assert customer.phone == "0991112233"
 
 
 @pytest.mark.django_db

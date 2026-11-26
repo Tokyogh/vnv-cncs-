@@ -13,7 +13,7 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 | R8-00 Reconocimiento selectivo | PASS | Repositorio, rama, remoto, árbol local, R7 y superficies afectadas verificados |
 | R8-03 Registro público | PASS | Cliente autoservicio activo, Staff denegado, activación y retorno seguro verificados |
 | R8-04 Agendamiento flexible | PASS | Solicitud sin sede, residencia separada, asignación global y confirmación con disponibilidad verificadas |
-| R8-05 Contacto simplificado | PENDIENTE | Retirar presupuesto y fecha solo del formulario público; añadir autocompletado seguro |
+| R8-05 Contacto simplificado | PASS | Seis motivos claros, sin entrevista comercial, prefill y asociación por ownership verificados |
 | R8-06/07 Teléfono y ubicación | PENDIENTE | Normalización E.164 y selectores reutilizables |
 | R8-01/02/08–17 UX pública | PENDIENTE | Navegación, contenido, responsive y componentes reutilizables |
 | R8-11 Acceso QA temporal | PENDIENTE | Diseñar mecanismo local, explícito y denegado fuera de QA |
@@ -39,6 +39,12 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   alcance global. La asignación queda en historial, auditoría y notificación.
 - Confirmación y reprogramación rechazan toda solicitud sin sede real; después
   de asignarla se vuelven a validar alcance, vehículo, disponibilidad y cupo.
+- El contacto general solicita solo identidad, medios de respuesta, ubicación,
+  motivo y mensaje. Presupuestos y fecha estimada permanecen disponibles en el
+  CRM interno, pero se ignoran incluso si se inyectan en el POST público.
+- Las consultas autenticadas precargan el perfil propio y se asocian únicamente
+  mediante `Customer.account`; cambiar el teléfono de la consulta no altera el
+  expediente ni apropia clientes existentes.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -62,6 +68,9 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   430, 768, 1024 y 1440 px y controles etiquetados.
 - Migración `appointments.0002_optional_branch_and_customer_location` aplicada
   correctamente al entorno Docker local; todos los servicios continúan activos.
+- `python -m pytest apps/leads/tests/test_crm_v017.py -q` → **13 passed**.
+- Contacto público y envío E2E → **2 passed** en cada uno de Chromium, Firefox
+  y WebKit; migración `leads.0002_alter_lead_request_type` aplicada en Docker.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -76,6 +85,6 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 
 ## Próxima acción exacta / Exact next action
 
-Simplificar el contacto público: retirar presupuesto y fecha esperada solo de
-esa superficie, conservar los datos internos y asociar de forma segura al
-cliente autenticado sin exponer información privada.
+Implementar el componente telefónico internacional reutilizable: Ecuador por
+defecto, selección completa de países, validación nacional y almacenamiento
+E.164 sin destruir los números históricos ambiguos.

@@ -11,7 +11,6 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django import forms
-from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branch_ids
@@ -36,6 +35,14 @@ LEAD_VIEW_PERMISSION_CODES = ("leads.view",)
 LEAD_MANAGE_PERMISSION_CODES = ("leads.manage",)
 LEAD_ASSIGN_PERMISSION_CODES = ("leads.assign",)
 MAX_COMMERCIAL_BUDGET = Decimal("9999999999.99")
+PUBLIC_GENERAL_REQUEST_TYPES = (
+    Lead.RequestType.INFORMATION,
+    Lead.RequestType.PARTS,
+    Lead.RequestType.SERVICES,
+    Lead.RequestType.APPOINTMENTS,
+    Lead.RequestType.FINANCING,
+    Lead.RequestType.OTHER,
+)
 
 
 class PublicLeadForm(forms.ModelForm):
@@ -54,24 +61,24 @@ class PublicLeadForm(forms.ModelForm):
         model = Lead
         fields = [
             "request_type", "full_name", "email", "phone", "whatsapp", "preferred_contact_method",
-            "city", "province", "budget_min", "budget_max", "expected_purchase_date", "message",
-            "consent_data_processing",
+            "city", "province", "message", "consent_data_processing",
         ]
         labels = {
             "request_type": "¿Qué necesitas?", "full_name": "Nombre completo", "email": "Correo",
             "phone": "Teléfono", "whatsapp": "WhatsApp", "preferred_contact_method": "Canal preferido",
-            "city": "Ciudad", "province": "Provincia", "budget_min": "Presupuesto mínimo",
-            "budget_max": "Presupuesto máximo", "expected_purchase_date": "Fecha estimada de compra",
-            "message": "Mensaje o consulta",
+            "city": "Ciudad", "province": "Provincia", "message": "Mensaje o consulta",
         }
         widgets = {
-            "expected_purchase_date": forms.DateInput(attrs={"type": "date"}),
             "message": forms.Textarea(attrs={"rows": 4, "placeholder": "Cuéntanos qué vehículo buscas o qué información necesitas."}),
         }
 
     def __init__(self, *args, **kwargs):
         self.vehicle = kwargs.pop("vehicle", None)
         super().__init__(*args, **kwargs)
+        choices = list(PUBLIC_GENERAL_REQUEST_TYPES)
+        if self.vehicle:
+            choices[1:1] = [Lead.RequestType.QUOTE, Lead.RequestType.TEST_DRIVE]
+        self.fields["request_type"].choices = [(value, value.label) for value in choices]
         self.fields["full_name"].validators.append(validate_human_name)
         for name in ("phone", "whatsapp"):
             self.fields[name].validators.append(validate_phone_number)
@@ -79,11 +86,6 @@ class PublicLeadForm(forms.ModelForm):
         for name in ("city", "province"):
             self.fields[name].validators.append(validate_human_name)
         self.fields["message"].validators.append(validate_no_unsafe_control_characters)
-        for name in ("budget_min", "budget_max"):
-            self.fields[name].min_value = 0
-            self.fields[name].max_value = MAX_COMMERCIAL_BUDGET
-            self.fields[name].widget.attrs.update({"min": "0", "max": str(MAX_COMMERCIAL_BUDGET), "step": "0.01", "inputmode": "decimal"})
-            self.fields[name].help_text = "Valor referencial opcional en USD; usa solo números y hasta dos decimales."
         self.fields["preferred_contact_method"].widget = forms.Select(choices=[("whatsapp", "WhatsApp"), ("phone", "Teléfono"), ("email", "Correo")])
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
@@ -94,9 +96,9 @@ class PublicLeadForm(forms.ModelForm):
         return ""
 
     def clean(self):
-        """ES: Exige un contacto coherente y fechas futuras sin inventar reglas comerciales.
+        """ES: Exige un medio de contacto coherente sin entrevistar al visitante.
 
-        EN: Requires coherent contact data and future dates without inventing business rules.
+        EN: Requires coherent contact data without turning the form into an interview.
         """
 
         cleaned = super().clean()
@@ -109,9 +111,6 @@ class PublicLeadForm(forms.ModelForm):
             self.add_error("whatsapp", "Registra un número de WhatsApp para usarlo como canal preferido.")
         elif preferred == "email" and not cleaned.get("email"):
             self.add_error("email", "Registra un correo para usarlo como canal preferido.")
-        expected = cleaned.get("expected_purchase_date")
-        if expected and expected < timezone.localdate():
-            self.add_error("expected_purchase_date", "La fecha estimada no puede estar en el pasado.")
         return cleaned
 
 

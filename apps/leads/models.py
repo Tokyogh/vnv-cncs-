@@ -22,11 +22,14 @@ class Lead(TimeStampedModel, SoftDeleteModel):
     """Track a commercial opportunity through its validated lifecycle."""
 
     class RequestType(models.TextChoices):
-        INFORMATION = "information", "Solicitar información"
+        INFORMATION = "information", "Información sobre un vehículo"
         QUOTE = "quote", "Solicitar cotización"
         TEST_DRIVE = "test_drive", "Agendar test drive"
-        FINANCING = "financing", "Consultar financiamiento"
-        OTHER = "other", "Otra solicitud"
+        PARTS = "parts", "Repuestos"
+        SERVICES = "services", "Servicios"
+        APPOINTMENTS = "appointments", "Citas"
+        FINANCING = "financing", "Financiamiento"
+        OTHER = "other", "Consulta general"
 
     class Status(models.TextChoices):
         NEW = "new", "Nuevo"

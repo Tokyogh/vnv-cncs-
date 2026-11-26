@@ -97,7 +97,16 @@ def calculate_lead_score(lead: Lead) -> int:
     score += 8 if (lead.interested_brand or lead.interested_model) else 0
     score += 10 if (lead.budget_min is not None or lead.budget_max is not None) else 0
     score += 8 if lead.expected_purchase_date else 0
-    score += {Lead.RequestType.INFORMATION: 4, Lead.RequestType.QUOTE: 12, Lead.RequestType.TEST_DRIVE: 15, Lead.RequestType.FINANCING: 10, Lead.RequestType.OTHER: 2}.get(lead.request_type, 0)
+    score += {
+        Lead.RequestType.INFORMATION: 4,
+        Lead.RequestType.QUOTE: 12,
+        Lead.RequestType.TEST_DRIVE: 15,
+        Lead.RequestType.PARTS: 6,
+        Lead.RequestType.SERVICES: 6,
+        Lead.RequestType.APPOINTMENTS: 8,
+        Lead.RequestType.FINANCING: 10,
+        Lead.RequestType.OTHER: 2,
+    }.get(lead.request_type, 0)
     score += {Lead.Status.NEW: 0, Lead.Status.CONTACTED: 5, Lead.Status.INTERESTED: 10, Lead.Status.QUOTED: 14, Lead.Status.TEST_DRIVE: 16, Lead.Status.NEGOTIATION: 20, Lead.Status.WON: 25, Lead.Status.LOST: -10}.get(lead.status, 0)
     return max(0, min(score, 100))
 
@@ -127,6 +136,11 @@ def add_system_activity(*, lead: Lead, title: str, detail: str = "", activity_ty
 @transaction.atomic
 def create_public_lead(*, request, form, vehicle=None) -> Lead:
     lead = form.save(commit=False)
+    actor = request.user if request.user.is_authenticated else None
+    customer = None
+    if actor:
+        customer = Customer.objects.filter(account=actor, is_deleted=False).first()
+    lead.customer = customer
     lead.vehicle = vehicle
     lead.branch = getattr(vehicle, "branch", None)
     lead.source = Lead.Source.WEB_CATALOG if vehicle else Lead.Source.WEBSITE
@@ -152,7 +166,13 @@ def create_public_lead(*, request, form, vehicle=None) -> Lead:
         Lead.RequestType.TEST_DRIVE: VehicleInteraction.EventType.TEST_DRIVE_REQUEST,
     }.get(lead.request_type, VehicleInteraction.EventType.LEAD_SUBMITTED)
     record_vehicle_interaction(request=request, event_type=event_type, vehicle=vehicle, lead=lead, city=lead.city, province=lead.province)
-    audit_log(user=None, action="leads.public.create", target=lead, after=lead_snapshot(lead), metadata={"privacy": "ip/session stored as SHA-256 hashes"})
+    audit_log(
+        user=actor,
+        action="leads.public.create",
+        target=lead,
+        after=lead_snapshot(lead),
+        metadata={"privacy": "ip/session stored as SHA-256 hashes"},
+    )
     return lead
 
 

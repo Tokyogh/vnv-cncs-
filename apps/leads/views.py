@@ -26,6 +26,7 @@ from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction
 from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
 from apps.branches.models import Branch
+from apps.customers.models import Customer
 from apps.enterprise.selectors import get_primary_company
 from apps.leads.forms import (
     InternalLeadForm,
@@ -73,9 +74,35 @@ class PublicLeadRequestView(View):
             return None
         return get_object_or_404(public_vehicle_queryset(), pk=vehicle_id)
 
+    @staticmethod
+    def _account_initial(request):
+        """ES: Precarga datos propios sin convertirlos en valores inmutables.
+
+        EN: Prefills account-owned data without making it immutable.
+        """
+
+        if not request.user.is_authenticated:
+            return {}
+        customer = Customer.objects.filter(account=request.user, is_deleted=False).first()
+        if customer:
+            return {
+                "full_name": customer.display_name,
+                "email": customer.email or request.user.email,
+                "phone": customer.phone or request.user.phone,
+                "whatsapp": customer.whatsapp,
+                "preferred_contact_method": customer.preferred_contact_method,
+                "city": customer.city,
+                "province": customer.province,
+            }
+        return {
+            "full_name": request.user.get_full_name(),
+            "email": request.user.email,
+            "phone": request.user.phone,
+        }
+
     def get(self, request, vehicle_id=None):
         vehicle = self._vehicle(vehicle_id)
-        initial = {}
+        initial = self._account_initial(request)
         if request.GET.get("type") in dict(Lead.RequestType.choices):
             initial["request_type"] = request.GET["type"]
         form = PublicLeadForm(vehicle=vehicle, initial=initial)
