@@ -15,7 +15,7 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`.
 | R7-04 Visibilidad de BI | PASS | Política por dominio aplicada en HTML, API, perfiles y XLSX; migración preserva roles R6 existentes |
 | R7-01/03 BI y filtros | PASS | Resumen, periodos, ventas, CRM, inventario y facturación cerrados con definiciones auditables |
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
-| R7-07/14 UX y documentos | PENDIENTE | Refinamiento selectivo después de garantías P0/P1 |
+| R7-07/14 UX y documentos | PASS | Autorización SRI verificable, estados documentales, pagos, accesibilidad y responsive corregidos |
 | R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
 
 ## Bloque cerrado: permisos efectivos / Completed block
@@ -288,6 +288,44 @@ Archivos relevantes:
 - `apps/analytics/tests/test_visibility_r7.py`
 - `tests/e2e/test_17_r7_analytics.py`
 
+## Bloque cerrado: UX y presentación documental / Completed block
+
+- Se centralizó la definición de autorización SRI verificable: exige estado
+  autorizado, número no vacío y fecha registrada. Una fila heredada o
+  inconsistente ya no se presenta como comprobante autorizado por su estado
+  aislado.
+- El portal comprador, el PDF comercial, la vista imprimible y la generación
+  RIDE aplican la misma definición. Los artefactos de un expediente incompleto
+  permanecen inaccesibles al comprador aunque la fila figure como autorizada.
+- El expediente administrativo muestra explícitamente evidencia completa,
+  trámite aún no autorizado o inconsistencia de datos. Clave de acceso,
+  autorización y huella XML admiten ajuste responsive sin desbordamiento.
+- La interfaz distingue «estado del documento» de estado comercial y estado
+  tributario. El total mensual se rotula como valor de documentos económicos,
+  sin presentarlo como venta o efectivo.
+- Las acciones de emitir y anular incorporan etiquetas accesibles y nombres
+  inequívocos. La apertura imprimible usa aislamiento `noopener`.
+- El formulario de pago solo se ofrece con saldo y estado compatibles; los
+  documentos borrador, pagado, anulado o cancelado muestran una explicación
+  específica en lugar de indicar siempre que falta emisión.
+- No se activó SRI, no se invocaron proveedores, no se generaron comprobantes
+  reales y no se cambió la máquina de estados autorizada.
+
+Archivos relevantes:
+
+- `apps/sri_integration/models.py`
+- `apps/sri_integration/workflow.py`
+- `apps/portal/selectors.py`
+- `apps/invoices/pdf.py`
+- `templates/invoices/internal/invoice_detail.html`
+- `templates/invoices/internal/invoice_list.html`
+- `templates/invoices/internal/invoice_print.html`
+- `templates/sri_integration/internal/document_detail.html`
+- `templates/sri_integration/internal/document_list.html`
+- `apps/portal/tests/test_invoices.py`
+- `apps/sri_integration/tests/test_sri_state_ride_f22.py`
+- `tests/e2e/test_06_sales.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -368,6 +406,16 @@ Archivos relevantes:
   local completo conserva 32 coincidencias fuera del cambio: 30 pertenecen a
   metadatos `GPG_KEY` de informes Trivy privados y 2 a un entorno QA privado;
   no se modificaron, publicaron ni incorporaron al índice.
+- Presentación documental, portal, PDF y estados SRI focalizados → **38 passed,
+  3 skipped**. Regresión ampliada de facturación, SRI y portal → **68 passed, 3
+  skipped**; las omisiones conservan sus precondiciones externas declaradas.
+- E2E venta → borrador → detalle → vista imprimible, etiquetas y responsive a
+  320, 390, 768 y 1440 px → Chromium **1 passed (35,82 s)**, Firefox **1 passed
+  (37,22 s)** y WebKit **1 passed (29,52 s)**.
+- Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
+  **PASS**. Migraciones: sin cambios, con la advertencia conocida del host
+  Docker `db` fuera de Compose. Gitleaks por cada dominio modificado → **0
+  hallazgos**.
 - CRM/clientes focalizado: la primera ejecución terminó con **3 errors, 7
   passed** porque la fixture de reserva no incluía el vencimiento exigido por la
   restricción existente; se corrigió la evidencia sin debilitar el modelo. La
@@ -403,6 +451,7 @@ Archivos relevantes:
 - Commit de analítica CRM/clientes: `2c5f58ad` (`feat(analytics): definir embudo CRM auditable`).
 - Commit de flujos de inventario: `a18efa88` (`feat(analytics): auditar flujos de inventario`).
 - Commit de analítica de facturación: `cb3e3dba` (`feat(analytics): separar inteligencia de facturacion`).
+- Commit de UX e integridad documental: `7a94e6d2` (`fix(invoices): exigir autorizacion SRI verificable`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -413,7 +462,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Iniciar R7-07/14 con revisión selectiva de la presentación documental y de
-facturación ya existente: corregir únicamente defectos verificables de
-jerarquía, estados, acciones, responsive, accesibilidad y claridad entre
-documento comercial, expediente SRI, XML, RIDE y pagos, sin rediseño general.
+Iniciar R7-15/16 con revisión selectiva y reproducible de Docker, Nginx/WAF,
+cabeceras, caché, compresión, límites y rendimiento automatizado. Corregir solo
+defectos verificables; no aplicar firewall, DNS, TLS o despliegues reales y no
+iniciar campañas VINOVA LAB.
