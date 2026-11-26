@@ -70,6 +70,9 @@
     <article class="metric-card"><span>Vehículos disponibles</span><strong>{{ vehicle_inventory.available }}</strong><small>Antigüedad desde alta en VINOVA</small></article>
     <article class="metric-card"><span>Promedio hasta venta</span><strong>{% if vehicle_inventory.average_sold_days != None %}{{ vehicle_inventory.average_sold_days }} días{% else %}N/D{% endif %}</strong><small>Solo ventas con trazabilidad temporal</small></article>
     <article class="metric-card"><span>Baja rotación</span><strong>{% if vehicle_inventory.low_rotation != None %}{{ vehicle_inventory.low_rotation }}{% else %}Sin clasificar{% endif %}</strong><small>{% if vehicle_inventory.threshold_days %}Umbral elegido: {{ vehicle_inventory.threshold_days }} días{% else %}Define un umbral para clasificar{% endif %}</small></article>
+    <article class="metric-card"><span>Entradas confirmadas</span><strong>{{ stock_flow.inbound }}</strong><small>Incluye transferencias recibidas</small></article>
+    <article class="metric-card"><span>Salidas confirmadas</span><strong>{{ stock_flow.outbound }}</strong><small>Incluye ventas y transferencias enviadas</small></article>
+    <article class="metric-card"><span>Neto sin ajustes</span><strong>{{ stock_flow.net_without_adjustments }}</strong><small>{{ stock_flow.basis }}</small></article>
     {% endif %}
     {% if analytics_access.costs and analytics_access.profitability %}
     <article class="metric-card"><span>Margen potencial de repuestos</span><strong>${{ inventory_profitability.potential_margin_total }}</strong><small>Sin coste registrado: {{ inventory_profitability.missing_cost }}</small></article>
@@ -88,7 +91,8 @@
     {% if analytics_access.costs and analytics_access.profitability %}
     <article class="panel-card table-panel">
       <div class="panel-header"><div><h2>Rentabilidad potencial de inventario</h2><p>{{ inventory_profitability.basis }}</p></div></div>
-      <div class="responsive-table"><table class="data-table"><thead><tr><th>Artículo</th><th>Stock</th><th>Margen/u.</th><th>Margen potencial</th><th>Salidas</th><th>Rotación</th></tr></thead><tbody>{% for row in inventory_profitability.rows %}<tr><td>{{ row.name }}<span class="table-subtext">{{ row.sku }}</span></td><td>{{ row.quantity }}</td><td>${{ row.unit_margin }}{% if row.margin_percent != None %}<span class="table-subtext">{{ row.margin_percent }}%</span>{% endif %}</td><td>${{ row.potential_margin }}</td><td>{{ row.outgoing_units }}</td><td>{% if row.rotation_ratio != None %}{{ row.rotation_ratio }}×{% else %}N/D{% endif %}</td></tr>{% empty %}<tr><td colspan="6">No hay artículos con coste verificable dentro del alcance.</td></tr>{% endfor %}</tbody></table></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Artículo</th><th>Stock</th><th>Margen/u.</th><th>Margen potencial</th><th>Salidas</th><th>Salidas / stock actual</th></tr></thead><tbody>{% for row in inventory_profitability.rows %}<tr><td>{{ row.name }}<span class="table-subtext">{{ row.sku }}</span></td><td>{{ row.quantity }}</td><td>${{ row.unit_margin }}{% if row.margin_percent != None %}<span class="table-subtext">{{ row.margin_percent }}%</span>{% endif %}</td><td>${{ row.potential_margin }}</td><td>{{ row.outgoing_units }}</td><td>{% if row.demand_ratio != None %}{{ row.demand_ratio }}×{% else %}N/D{% endif %}</td></tr>{% empty %}<tr><td colspan="6">No hay artículos con coste verificable dentro del alcance.</td></tr>{% endfor %}</tbody></table></div>
+      <p class="table-subtext">Salidas / stock actual es un indicador operativo del periodo; no es rotación contable ni usa inventario promedio.</p>
     </article>
     {% endif %}
   </section>

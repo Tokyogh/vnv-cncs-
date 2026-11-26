@@ -84,6 +84,7 @@ def test_restricted_payload_removes_unauthorized_values_and_monetary_totals():
         "activity_by_type": [{"code": "call", "count": 1}],
         "crm_traceability": {"won_without_sold_sale": 1},
         "vehicle_inventory": {"available": 1},
+        "stock_flow": {"inbound": Decimal("2.00")},
         "inventory_profitability": {"potential_margin_total": Decimal("5.00")},
     }
 
@@ -99,6 +100,7 @@ def test_restricted_payload_removes_unauthorized_values_and_monetary_totals():
     assert "activity_by_type" not in result
     assert "crm_traceability" not in result
     assert "vehicle_inventory" not in result
+    assert "stock_flow" not in result
     assert "inventory_profitability" not in result
 
 

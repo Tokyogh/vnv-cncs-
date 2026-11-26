@@ -285,10 +285,21 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
         user=user,
         permission_codes=permission_codes,
     )
+    incoming_transfers = scope_queryset_to_user_branches(
+        StockMovement.objects.filter(
+            status=StockMovement.Status.CONFIRMED,
+            movement_type=StockMovement.MovementType.TRANSFER,
+            destination_branch__isnull=False,
+        ),
+        user=user,
+        permission_codes=permission_codes,
+        branch_lookup="destination_branch",
+    )
     if cleaned.get("branch"):
         vehicles = vehicles.filter(branch=cleaned["branch"])
         stock = stock.filter(branch=cleaned["branch"])
         movements = movements.filter(branch=cleaned["branch"])
+        incoming_transfers = incoming_transfers.filter(destination_branch=cleaned["branch"])
 
     sold_dates = {}
     sold_rows = (
@@ -341,10 +352,10 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
             )
     aging_rows.sort(key=lambda row: (-row["days_in_system"], row["internal_code"]))
 
-    outgoing = _apply_range(
-        movements.filter(movement_type__in=[StockMovement.MovementType.SALE, StockMovement.MovementType.OUT]),
-        cleaned,
-        "confirmed_at",
+    period_movements = _apply_range(movements, cleaned, "confirmed_at")
+    period_incoming_transfers = _apply_range(incoming_transfers, cleaned, "confirmed_at")
+    outgoing = period_movements.filter(
+        movement_type__in=[StockMovement.MovementType.SALE, StockMovement.MovementType.OUT]
     ).values("item_id").annotate(units=Sum("quantity"))
     outgoing_by_item = {row["item_id"]: row["units"] or Decimal("0") for row in outgoing}
     stock_by_item = {}
@@ -362,7 +373,7 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
         potential_margin = (unit_margin * quantity).quantize(Decimal("0.01"))
         margin_percent = (unit_margin / item.price * Decimal("100")).quantize(Decimal("0.1")) if item.price else None
         outgoing_units = outgoing_by_item.get(item.pk, Decimal("0"))
-        rotation_ratio = (outgoing_units / quantity).quantize(Decimal("0.01")) if quantity > 0 else None
+        demand_ratio = (outgoing_units / quantity).quantize(Decimal("0.01")) if quantity > 0 else None
         profitability.append(
             {
                 "item_id": item.pk,
@@ -375,10 +386,24 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
                 "potential_margin": potential_margin,
                 "margin_percent": margin_percent,
                 "outgoing_units": outgoing_units,
-                "rotation_ratio": rotation_ratio,
+                "demand_ratio": demand_ratio,
             }
         )
     profitability.sort(key=lambda row: (-row["potential_margin"], row["sku"]))
+    regular_inbound = period_movements.filter(
+        movement_type__in=(StockMovement.MovementType.IN, StockMovement.MovementType.RETURN)
+    ).aggregate(total=Coalesce(Sum("quantity"), Decimal("0.00")))["total"]
+    regular_outbound = period_movements.filter(
+        movement_type__in=(StockMovement.MovementType.OUT, StockMovement.MovementType.SALE)
+    ).aggregate(total=Coalesce(Sum("quantity"), Decimal("0.00")))["total"]
+    transfers_out = period_movements.filter(
+        movement_type=StockMovement.MovementType.TRANSFER
+    ).aggregate(total=Coalesce(Sum("quantity"), Decimal("0.00")))["total"]
+    transfers_in = period_incoming_transfers.aggregate(
+        total=Coalesce(Sum("quantity"), Decimal("0.00"))
+    )["total"]
+    inbound = regular_inbound + transfers_in
+    outbound = regular_outbound + transfers_out
     return {
         "vehicle_inventory": {
             "available": len(aging_rows),
@@ -393,6 +418,17 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
             "missing_cost": missing_cost,
             "potential_margin_total": sum((row["potential_margin"] for row in profitability), Decimal("0.00")),
             "basis": "Margen potencial del stock actual usando precio y coste registrados; no es utilidad contable realizada.",
+        },
+        "stock_flow": {
+            "inbound": inbound,
+            "outbound": outbound,
+            "net_without_adjustments": inbound - outbound,
+            "transfers_in": transfers_in,
+            "transfers_out": transfers_out,
+            "adjustments": period_movements.filter(
+                movement_type=StockMovement.MovementType.ADJUST
+            ).count(),
+            "basis": "Movimientos confirmados por fecha efectiva; el neto excluye ajustes porque registran un stock final, no una cantidad incremental.",
         },
     }
 

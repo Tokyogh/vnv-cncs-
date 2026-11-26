@@ -56,6 +56,44 @@ def intelligence_context(django_user_model):
         quantity=Decimal("50.00"),
         confirmed_at=timezone.now(),
     )
+    StockMovement.objects.create(
+        item=item,
+        branch=branch_a,
+        movement_type=StockMovement.MovementType.IN,
+        quantity=Decimal("3.00"),
+        confirmed_at=timezone.now(),
+    )
+    StockMovement.objects.create(
+        item=item,
+        branch=branch_a,
+        movement_type=StockMovement.MovementType.OUT,
+        quantity=Decimal("1.00"),
+        confirmed_at=timezone.now(),
+    )
+    StockMovement.objects.create(
+        item=item,
+        branch=branch_a,
+        movement_type=StockMovement.MovementType.SALE,
+        status=StockMovement.Status.VOID,
+        quantity=Decimal("99.00"),
+        confirmed_at=timezone.now(),
+    )
+    StockMovement.objects.create(
+        item=item,
+        branch=branch_a,
+        destination_branch=branch_b,
+        movement_type=StockMovement.MovementType.TRANSFER,
+        quantity=Decimal("1.00"),
+        confirmed_at=timezone.now(),
+    )
+    StockMovement.objects.create(
+        item=item,
+        branch=branch_b,
+        destination_branch=branch_a,
+        movement_type=StockMovement.MovementType.TRANSFER,
+        quantity=Decimal("2.00"),
+        confirmed_at=timezone.now(),
+    )
     brand = VehicleBrand.objects.create(name="Marca analítica")
     model = VehicleModel.objects.create(brand=brand, name="Modelo analítica")
     vehicle_a = Vehicle.objects.create(
@@ -98,9 +136,18 @@ def test_inventory_metrics_are_branch_scoped_and_use_recorded_cost(intelligence_
     row = profitability["rows"][0]
     assert row["item_id"] == item.pk
     assert row["quantity"] == Decimal("4.00")
-    assert row["outgoing_units"] == Decimal("2.00")
-    assert row["rotation_ratio"] == Decimal("0.50")
+    assert row["outgoing_units"] == Decimal("3.00")
+    assert row["demand_ratio"] == Decimal("0.75")
     assert row["potential_margin"] == Decimal("20.00")
+    assert data["stock_flow"] == {
+        "inbound": Decimal("5.00"),
+        "outbound": Decimal("4.00"),
+        "net_without_adjustments": Decimal("1.00"),
+        "transfers_in": Decimal("2.00"),
+        "transfers_out": Decimal("1.00"),
+        "adjustments": 0,
+        "basis": "Movimientos confirmados por fecha efectiva; el neto excluye ajustes porque registran un stock final, no una cantidad incremental.",
+    }
 
 
 @pytest.mark.django_db

@@ -201,6 +201,11 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
                 advisor_fields = ["display", "sales"] + (["total"] if visibility.revenue else [])
                 sheets.append(("sales_by_advisor", data.get("sales_by_advisor", []), advisor_fields))
         if visibility.inventory:
+            sheets.append((
+                "stock_flow",
+                [data["stock_flow"]],
+                ["inbound", "outbound", "net_without_adjustments", "transfers_in", "transfers_out", "adjustments", "basis"],
+            ))
             sheets.append(
             (
                 "vehicle_aging",
@@ -222,7 +227,7 @@ class CommercialAnalyticsExportView(AnalyticsAccessMixin, View):
                     "potential_margin",
                     "margin_percent",
                     "outgoing_units",
-                    "rotation_ratio",
+                    "demand_ratio",
                 ],
             ))
         for title, rows, fields in sheets:
