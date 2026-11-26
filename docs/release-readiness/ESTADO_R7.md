@@ -13,7 +13,7 @@ Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 | R7-00 Reconocimiento selectivo | PASS | Ruta, rama, remoto, HEAD, árbol local, BI, dashboards, RBAC y pruebas relacionados revisados |
 | R7-06 Permisos efectivos | PASS | Vista explicable por usuario, procedencia por rol, unión territorial y ocultación de asignaciones fuera de autoridad verificadas |
 | R7-04 Visibilidad de BI | PASS | Política por dominio aplicada en HTML, API, perfiles y XLSX; migración preserva roles R6 existentes |
-| R7-01/03 BI y filtros | EN CURSO | Resumen, periodos y analítica de ventas cerrados; siguiente: CRM y clientes con definiciones auditables |
+| R7-01/03 BI y filtros | EN CURSO | Resumen, periodos, ventas y CRM/clientes cerrados; siguiente: inventario, rotación y rentabilidad verificable |
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PENDIENTE | Refinamiento selectivo después de garantías P0/P1 |
 | R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
@@ -185,6 +185,42 @@ Archivos relevantes:
 - `apps/analytics/tests/test_sales_analytics_r7.py`
 - `tests/e2e/test_17_r7_analytics.py`
 
+## Bloque cerrado: analítica CRM y clientes / Completed block
+
+- El cohorte de captación cuenta una vez cada lead creado en el periodo y
+  alcance elegidos; los prospectos activos se definen por estados no terminales
+  y no se presentan como clientes o ventas.
+- Las cotizaciones y reservas se derivan de hitos persistidos en
+  `SaleStatusHistory`, con respaldo del estado actual para registros vigentes.
+  Las ventas derivadas exigen una operación enlazada, no eliminada y actualmente
+  vendida; no basta con marcar manualmente el lead como ganado.
+- El panel expone diferencias entre leads ganados sin venta enlazada y ventas
+  enlazadas cuyo lead todavía no está ganado, sin ocultar inconsistencias de
+  trazabilidad.
+- La actividad CRM se filtra por la fecha real de la actividad, aunque el lead
+  sea anterior al periodo. Los agregados por actividad, estado de cliente y
+  origen no incluyen nombres, correos, teléfonos ni otros datos personales.
+- Sucursal y responsable preservan el alcance común. El origen se aplica solo a
+  contactos y actividad CRM porque el origen libre del cliente no equivale al
+  catálogo de leads; la interfaz explica también el alcance de los filtros de
+  ventas e inventario.
+- HTML, API y XLSX respetan `analytics.view_crm`; la exportación añade hojas de
+  etapas, estados de cliente y actividad agregada, y el runner E2E incorpora un
+  escenario R7 reproducible.
+- No se añadieron modelos, migraciones, dependencias ni datos persistentes de
+  demostración.
+
+Archivos relevantes:
+
+- `apps/analytics/selectors.py`
+- `apps/analytics/permissions.py`
+- `apps/analytics/views.py`
+- `templates/analytics/internal/commercial_dashboard.html`
+- `apps/analytics/tests/test_crm_customer_analytics_r7.py`
+- `apps/analytics/tests/test_visibility_r7.py`
+- `tests/e2e/test_17_r7_analytics.py`
+- `scripts/run_e2e.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -245,6 +281,20 @@ Archivos relevantes:
 - Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
   **PASS**; `makemigrations --check --dry-run` sin cambios y con la advertencia
   conocida del host Docker `db` fuera de Compose.
+- CRM/clientes focalizado: la primera ejecución terminó con **3 errors, 7
+  passed** porque la fixture de reserva no incluía el vencimiento exigido por la
+  restricción existente; se corrigió la evidencia sin debilitar el modelo. La
+  repetición aprobó **10 passed** y la suite propia final **4 passed**.
+- Regresión ampliada de analítica, ciclo lead/venta y administración de
+  visibilidad → **34 passed**. Regresión de exposición, límites de rol y
+  permisos efectivos → **48 passed**.
+- E2E de definiciones CRM, filtros, errores backend, controles etiquetados y
+  responsive a 320, 360, 375, 390, 430, 768, 1024 y 1440 px → Chromium **1
+  passed (26,98 s)**, Firefox **1 passed (26,40 s)** y WebKit **1 passed (26,35
+  s)**, sin skips.
+- Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
+  **PASS**. Migraciones: sin cambios; se conserva la advertencia conocida de
+  resolución del host `db` fuera de Compose.
 
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
@@ -255,6 +305,7 @@ Archivos relevantes:
 - Commit de resumen ejecutivo: `728e7f8c` (`feat(analytics): añadir resumen ejecutivo verificable`).
 - Commit de filtros temporales: `d25382a1` (`feat(analytics): normalizar periodos y tendencias`).
 - Commit de analítica de ventas: `cac9d076` (`feat(analytics): ampliar inteligencia de ventas`).
+- Commit de analítica CRM/clientes: `2c5f58ad` (`feat(analytics): definir embudo CRM auditable`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -265,7 +316,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Perfeccionar analítica CRM y de clientes sobre modelos existentes: definir
-contactos, prospectos activos, cotizaciones, reservas y ventas derivadas;
-incorporar captación/actividad agregada sin datos personales innecesarios y con
-aislamiento por sucursal, filtros R7 y estados reales del embudo.
+Perfeccionar inteligencia de inventario, rotación y rentabilidad sobre datos
+existentes: separar antigüedad en sistema de rotación real, definir entradas y
+salidas trazables, comprobar filtros y aislamiento por sucursal, y presentar
+márgenes solo cuando exista coste verificable sin atribuir utilidad contable.
