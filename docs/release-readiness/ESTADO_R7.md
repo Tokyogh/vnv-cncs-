@@ -18,7 +18,7 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`.
 | R7-07/14 UX y documentos | PASS | Autorización SRI verificable, estados documentales, pagos, accesibilidad y responsive corregidos |
 | R7-15 Rendimiento | PASS | Panel analítico reducido de 80 a 44 consultas; páginas públicas estables en 11/13/12 |
 | R7-16 Infraestructura | PASS | Nginx reproducible, entradas cerradas, keepalive y gate Trivy vigentes; sin aplicar red real |
-| R7-17 Cierre automatizado | EN CURSO | Primera suite integral diagnosticada y defectos corregidos; repetición integral pendiente |
+| R7-17 Cierre automatizado | PASS | 2929 pruebas, checks estáticos, cadena de suministro y Playwright multinavegador aprobados |
 
 ## Bloque cerrado: permisos efectivos / Completed block
 
@@ -516,6 +516,22 @@ Archivos relevantes:
   tras sincronizar `requirements/local.txt`, seguridad de dependencias,
   negociación DRF, ventas y presupuesto Staff → **20 passed**, analítica en
   **44/45 consultas**. `pip check` → **sin requisitos rotos**.
+- Repetición Pytest integral definitiva → **2929 passed, 57 skipped**, cero
+  fallos y cero errores en 154,16 s. Las omisiones son condiciones declaradas
+  por las suites y no se añadieron skips para cerrar R7.
+- `manage.py check`, Ruff integral, auditor bilingüe estricto, `pip check` y
+  `git diff --check` → **PASS**. `makemigrations --check --dry-run` → sin
+  cambios; conserva la advertencia conocida porque el host `db` solo resuelve
+  dentro de Compose.
+- `check_release_readiness --strict --settings=config.settings.test` → **9/9
+  verificaciones PASS**. El `check --deploy` con settings de prueba informó las
+  cuatro advertencias esperadas de HSTS, redirección SSL y cookies seguras; no
+  representa settings productivos ni autoriza aplicar TLS/HSTS reales.
+- `pip-audit` sobre `requirements/production.lock` → **0 vulnerabilidades
+  conocidas**. Gitleaks sobre los 23 commits locales → **0 hallazgos**.
+- Playwright R7 analítica empresarial → Chromium **1 passed (38,52 s)**,
+  Firefox **1 passed (34,71 s)** y WebKit **1 passed (31,94 s)**; matriz final
+  **3 passed, 0 failed, 0 skipped**.
 
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
@@ -532,6 +548,7 @@ Archivos relevantes:
 - Commit de UX e integridad documental: `7a94e6d2` (`fix(invoices): exigir autorizacion SRI verificable`).
 - Commit de rendimiento analítico: `94cfb498` (`perf(analytics): consolidar consultas del panel`).
 - Commit de infraestructura reproducible: `4200ad36` (`fix(nginx): cerrar borde reproducible`).
+- Commit de regresiones integrales: `26d78fde` (`fix(qa): cerrar regresiones integrales R7`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -539,11 +556,17 @@ Archivos relevantes:
   jurídica y aceptación empresarial.
 - No se iniciaron pruebas humanas, VINOVA LAB, despliegues ni cambios reales de
   firewall/DNS.
+- Remoto verificado sin publicar: `origin/integration/lite-pro` permanece en
+  `d7b5392d`; la rama local está **0 detrás / 23 delante**. No se hizo push
+  porque esta misión no concedió autorización expresa de publicación.
+- Estado del candidato: **R7 técnicamente cerrado en QA local**, no
+  `PRODUCTION READY`. Permanecen los gates externos y humanos indicados abajo.
 
 ## Próxima acción exacta / Exact next action
 
-Repetir Pytest integral después de las correcciones y continuar con migraciones,
-checks Django, Ruff, auditor bilingüe, dependencias, secretos y E2E
-multinavegador afectado. Conservar como gates externos las pruebas humanas,
-VINOVA LAB, staging real, proveedores y autorizaciones empresarial/jurídica y
-productiva.
+Ejecutar, con autorización final separada, la revisión visual manual del
+propietario y las pruebas humanas por roles; después beta real, staging con
+DNS/TLS/proveedores, aceptación empresarial y jurídica y autorización
+productiva. VINOVA LAB continúa reservado para su campaña específica. Publicar
+los 23 commits solo tras autorización explícita y una comprobación fast-forward
+inmediatamente anterior al push.
