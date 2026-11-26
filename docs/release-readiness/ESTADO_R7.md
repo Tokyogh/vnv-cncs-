@@ -13,7 +13,7 @@ Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 | R7-00 Reconocimiento selectivo | PASS | Ruta, rama, remoto, HEAD, árbol local, BI, dashboards, RBAC y pruebas relacionados revisados |
 | R7-06 Permisos efectivos | PASS | Vista explicable por usuario, procedencia por rol, unión territorial y ocultación de asignaciones fuera de autoridad verificadas |
 | R7-04 Visibilidad de BI | PASS | Política por dominio aplicada en HTML, API, perfiles y XLSX; migración preserva roles R6 existentes |
-| R7-01/03 BI y filtros | EN CURSO | Resumen y filtros temporales cerrados; siguiente: ventas por responsable, vehículo, estado y conversión de reservas |
+| R7-01/03 BI y filtros | EN CURSO | Resumen, periodos y analítica de ventas cerrados; siguiente: CRM y clientes con definiciones auditables |
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PENDIENTE | Refinamiento selectivo después de garantías P0/P1 |
 | R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
@@ -154,6 +154,37 @@ Archivos relevantes:
 - `apps/analytics/tests/test_temporal_filters_r7.py`
 - `tests/e2e/test_17_r7_analytics.py`
 
+## Bloque cerrado: analítica de ventas / Completed block
+
+- Se añadieron filtros backend de estado comercial, tipo de operación y
+  segmento vehicular, acumulables con periodo, sucursal y responsable dentro
+  del alcance efectivo del usuario.
+- El panel distribuye operaciones por todos los estados y tipos reales del
+  dominio; las ventas se agregan por marca/modelo y segmento sin contar
+  canceladas, anuladas u otros estados como vendidas.
+- Las ventas por responsable muestran únicamente nombre operativo y exigen
+  visibilidad CRM además de ventas. No se exponen correos ni identificadores
+  personales innecesarios.
+- La conversión de reservas usa `SaleStatusHistory`: cuenta operaciones que
+  entraron realmente en `reserved` durante el periodo y solo considera
+  convertidas aquellas con transición posterior a `sold` hasta el límite final.
+  Sin historial trazable muestra ausencia de base, no un cero inventado.
+- Los comparativos sin permiso de ingresos eliminan importes y se reordenan por
+  unidades/ventas para no filtrar clasificaciones monetarias por posición.
+- El XLSX incluye hojas autorizadas de estados, tipos, modelos vendidos,
+  segmentos, conversión de reservas y responsables. No se añadieron modelos,
+  migraciones, dependencias ni cachés compartidas.
+
+Archivos relevantes:
+
+- `apps/analytics/forms.py`
+- `apps/analytics/selectors.py`
+- `apps/analytics/permissions.py`
+- `apps/analytics/views.py`
+- `templates/analytics/internal/commercial_dashboard.html`
+- `apps/analytics/tests/test_sales_analytics_r7.py`
+- `tests/e2e/test_17_r7_analytics.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -206,6 +237,14 @@ Archivos relevantes:
   al superar el nuevo formulario su umbral de complejidad; se añadieron y la
   repetición aprobó. Migraciones: sin cambios, con la advertencia conocida de
   resolución del host `db` fuera de Compose.
+- Analítica de ventas focalizada y regresiones BI relacionadas → **16 passed**;
+  ampliación de analítica, exportación, RBAC y dashboard → **92 passed,
+  1 skipped**, con el mismo skip preexistente documentado.
+- E2E final de periodos y dimensiones de ventas a 320 px → Chromium **1 passed
+  (27,30 s)**, Firefox **1 passed (29,77 s)** y WebKit **1 passed (25,78 s)**.
+- Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
+  **PASS**; `makemigrations --check --dry-run` sin cambios y con la advertencia
+  conocida del host Docker `db` fuera de Compose.
 
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
@@ -215,6 +254,7 @@ Archivos relevantes:
 - Commit de administración por rol: `d05c0180` (`feat(accounts): administrar visibilidad BI por rol`).
 - Commit de resumen ejecutivo: `728e7f8c` (`feat(analytics): añadir resumen ejecutivo verificable`).
 - Commit de filtros temporales: `d25382a1` (`feat(analytics): normalizar periodos y tendencias`).
+- Commit de analítica de ventas: `cac9d076` (`feat(analytics): ampliar inteligencia de ventas`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -225,7 +265,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Ampliar la analítica de ventas sobre los selectores existentes: operaciones por
-estado, ventas por responsable y vehículo, unidades más comercializadas y
-conversión de reservas cuando el historial real permita calcularla, conservando
-estados del dominio, visibilidad R7 y aislamiento por sucursal.
+Perfeccionar analítica CRM y de clientes sobre modelos existentes: definir
+contactos, prospectos activos, cotizaciones, reservas y ventas derivadas;
+incorporar captación/actividad agregada sin datos personales innecesarios y con
+aislamiento por sucursal, filtros R7 y estados reales del embudo.
