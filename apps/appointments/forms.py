@@ -18,6 +18,7 @@ from apps.appointments.models import (
     AppointmentType,
 )
 from apps.appointments.selectors import public_appointment_branches_queryset, public_appointment_types_queryset
+from apps.common.validators import validate_human_name
 from apps.customers.models import Customer
 from apps.vehicles.models import Vehicle
 
@@ -35,7 +36,25 @@ class CustomerAppointmentRequestForm(forms.Form):
     """
 
     appointment_type = forms.ModelChoiceField(label="Tipo de cita", queryset=AppointmentType.objects.none())
-    branch = forms.ModelChoiceField(label="Sucursal", queryset=Customer.objects.none())
+    province = forms.CharField(
+        label="Provincia de residencia",
+        max_length=90,
+        validators=[validate_human_name],
+        widget=forms.TextInput(attrs={"autocomplete": "address-level1"}),
+    )
+    city = forms.CharField(
+        label="Ciudad de residencia",
+        max_length=90,
+        validators=[validate_human_name],
+        widget=forms.TextInput(attrs={"autocomplete": "address-level2"}),
+    )
+    branch = forms.ModelChoiceField(
+        label="Sucursal preferida (opcional)",
+        queryset=Customer.objects.none(),
+        required=False,
+        empty_label="Sucursal por definir",
+        help_text="Puedes enviar la solicitud aunque todavía no sepas a qué sucursal acudir.",
+    )
     vehicle = forms.ModelChoiceField(label="Vehículo de interés", queryset=Vehicle.objects.none(), required=False)
     preferred_start = forms.DateTimeField(
         label="Fecha y hora preferida",
@@ -65,7 +84,7 @@ class CustomerAppointmentRequestForm(forms.Form):
             .order_by("brand__name", "model__name", "year")
         )
         context = initial_context or {}
-        for field in ("appointment_type", "branch", "vehicle"):
+        for field in ("appointment_type", "province", "city", "branch", "vehicle"):
             value = context.get(field)
             if value:
                 self.fields[field].initial = value
@@ -120,6 +139,11 @@ class StaffAppointmentCreateForm(CustomerAppointmentRequestForm):
         super().__init__(*args, **kwargs)
         permissions = ("appointments.manage",)
         self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=permissions)
+        self.fields["branch"].required = True
+        self.fields["branch"].label = "Sucursal"
+        self.fields["branch"].empty_label = None
+        self.fields["province"].required = False
+        self.fields["city"].required = False
         self.fields["customer"].queryset = scope_queryset_to_user_branches(
             Customer.objects.filter(is_deleted=False),
             user=user,
@@ -136,6 +160,8 @@ class StaffAppointmentCreateForm(CustomerAppointmentRequestForm):
             [
                 "customer",
                 "appointment_type",
+                "province",
+                "city",
                 "branch",
                 "vehicle",
                 "assigned_staff",
@@ -152,6 +178,30 @@ class StaffAppointmentCreateForm(CustomerAppointmentRequestForm):
         if customer and branch and customer.assigned_branch_id not in (None, branch.pk):
             self.add_error("customer", "El cliente está asignado a otra sucursal.")
         return cleaned
+
+
+class AppointmentBranchAssignmentForm(forms.Form):
+    """ES: Permite acordar una sede sin alterar la residencia declarada.
+
+    EN: Lets authorized staff agree on a venue without changing residence data.
+    """
+
+    branch = forms.ModelChoiceField(label="Sucursal acordada", queryset=Customer.objects.none())
+    note = forms.CharField(
+        label="Observación",
+        max_length=500,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["branch"].queryset = accessible_branches_queryset(
+            user,
+            permission_codes=("appointments.manage",),
+        )
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
 
 
 class AppointmentSearchForm(forms.Form):

@@ -19,6 +19,7 @@ from django.utils import timezone
 from apps.accounts.models import ContactVerification, PermissionCode, Role, UserRole
 from apps.appointments.models import AppointmentAvailability, AppointmentHistory, AppointmentRequest, AppointmentType
 from apps.appointments.services import (
+    assign_appointment_branch,
     cancel_customer_appointment,
     confirm_appointment,
     create_customer_appointment,
@@ -78,6 +79,8 @@ def appointment_context_fixture(django_user_model):
         last_name="Agenda",
         email=client_user.email,
         phone=client_user.phone,
+        province="Pichincha",
+        city="Quito",
         status=Customer.Status.ACTIVE,
         assigned_branch=branch_a,
         account=client_user,
@@ -149,6 +152,8 @@ def _request(context, *, start=None, customer=None):
         cleaned_data={
             "appointment_type": context["type"],
             "branch": context["branch"],
+            "province": "Pichincha",
+            "city": "Quito",
             "vehicle": None,
             "preferred_start": start,
             "customer_notes": "Deseo conocer opciones disponibles.",
@@ -248,6 +253,63 @@ def test_branch_scoped_staff_cannot_view_or_manage_other_branch(client, appointm
     assert client.get(reverse("appointments_internal:detail", args=[appointment.pk])).status_code == 404
     with pytest.raises(PermissionDenied):
         confirm_appointment(appointment_id=appointment.pk, actor=appointment_context["other_staff"])
+
+
+def test_branchless_request_requires_global_assignment_before_confirmation(
+    client,
+    django_user_model,
+    appointment_context,
+):
+    global_staff = _user_with_permissions(
+        django_user_model,
+        "appointment-global-staff",
+        ("appointments.view", "appointments.manage", "appointments.approve"),
+    )
+    start = _future_slot()
+    appointment = create_customer_appointment(
+        actor=appointment_context["client"],
+        customer=appointment_context["customer"],
+        cleaned_data={
+            "appointment_type": appointment_context["type"],
+            "branch": None,
+            "province": "Pichincha",
+            "city": "Quito",
+            "vehicle": None,
+            "preferred_start": start,
+            "customer_notes": "Aún no conozco la sede adecuada.",
+        },
+    )
+
+    assert appointment.branch is None
+    assert appointment.province == "Pichincha"
+    assert appointment.city == "Quito"
+    client.force_login(appointment_context["staff"])
+    assert client.get(reverse("appointments_internal:detail", args=[appointment.pk])).status_code == 404
+    with pytest.raises(PermissionDenied):
+        assign_appointment_branch(
+            appointment_id=appointment.pk,
+            actor=appointment_context["staff"],
+            branch=appointment_context["branch"],
+        )
+    with pytest.raises(ValidationError, match="sucursal acordada"):
+        confirm_appointment(appointment_id=appointment.pk, actor=global_staff)
+
+    assign_appointment_branch(
+        appointment_id=appointment.pk,
+        actor=global_staff,
+        branch=appointment_context["branch"],
+        note="Sede acordada con el cliente.",
+    )
+    appointment.refresh_from_db()
+    assert appointment.branch == appointment_context["branch"]
+    assert AppointmentHistory.objects.filter(appointment=appointment, action="branch_assigned").exists()
+
+    client.force_login(appointment_context["staff"])
+    response = client.get(reverse("appointments_internal:detail", args=[appointment.pk]))
+    assert response.status_code == 200
+    confirm_appointment(appointment_id=appointment.pk, actor=appointment_context["staff"])
+    appointment.refresh_from_db()
+    assert appointment.status == AppointmentRequest.Status.CONFIRMED
 
 
 def test_customer_ownership_blocks_horizontal_actions(django_user_model, appointment_context):
@@ -393,11 +455,15 @@ def test_public_discovery_preserves_only_allowlisted_context(client, appointment
 
 
 def test_public_discovery_never_offers_disabled_registration(client, appointment_context):
+    public_settings, _ = CompanyPublicSettings.objects.get_or_create(
+        company=appointment_context["branch"].company,
+    )
+    public_settings.allow_client_registration = False
+    public_settings.save(update_fields=["allow_client_registration", "updated_at"])
     response = client.get(reverse("appointments_public:discover"))
     assert response.context["registration_enabled"] is False
     assert "Crear cuenta" not in response.content.decode()
 
-    public_settings = CompanyPublicSettings.objects.get(company=appointment_context["branch"].company)
     public_settings.allow_client_registration = True
     public_settings.save(update_fields=["allow_client_registration", "updated_at"])
     response = client.get(reverse("appointments_public:discover"))

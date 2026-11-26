@@ -147,9 +147,13 @@ class AppointmentRequest(TimeStampedModel):
     )
     branch = models.ForeignKey(
         "branches.Branch",
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="appointment_requests",
     )
+    province = models.CharField(max_length=90, blank=True, db_index=True)
+    city = models.CharField(max_length=90, blank=True, db_index=True)
     vehicle = models.ForeignKey(
         "vehicles.Vehicle",
         null=True,
@@ -256,7 +260,9 @@ class AppointmentRequest(TimeStampedModel):
             errors["confirmed_end"] = "La confirmación necesita hora final."
         if self.confirmed_end and not self.confirmed_start:
             errors["confirmed_start"] = "La confirmación necesita hora inicial."
-        if self.vehicle_id and self.vehicle.branch_id and self.vehicle.branch_id != self.branch_id:
+        if self.status == self.Status.CONFIRMED and not self.branch_id:
+            errors["branch"] = "Define la sucursal acordada antes de confirmar la cita."
+        if self.branch_id and self.vehicle_id and self.vehicle.branch_id and self.vehicle.branch_id != self.branch_id:
             errors["vehicle"] = "El vehículo pertenece a otra sucursal."
         if self.appointment_type_id and self.appointment_type.requires_vehicle and not self.vehicle_id:
             errors["vehicle"] = "Este tipo de cita requiere seleccionar un vehículo."

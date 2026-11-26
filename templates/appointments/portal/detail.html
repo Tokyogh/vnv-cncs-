@@ -9,7 +9,8 @@
   <article class="panel-card">
     <div class="appointment-card-head"><h2>Solicitud</h2><span class="state state-{{ appointment.status }}">{{ appointment.get_status_display }}</span></div>
     <dl class="detail-list">
-      <dt>Sucursal</dt><dd>{{ appointment.branch.name }} · {{ appointment.branch.city }}</dd>
+      <dt>{% if appointment.status == 'confirmed' %}Sucursal confirmada{% else %}Sucursal preferida{% endif %}</dt><dd>{% if appointment.branch %}{{ appointment.branch.name }} · {{ appointment.branch.city }}{% else %}Sucursal por definir{% endif %}</dd>
+      <dt>Residencia declarada</dt><dd>{{ appointment.city }}, {{ appointment.province }}</dd>
       <dt>Horario preferido</dt><dd>{{ appointment.preferred_start|date:'d/m/Y H:i' }}</dd>
       {% if appointment.proposed_start %}<dt>Horario propuesto</dt><dd>{{ appointment.proposed_start|date:'d/m/Y H:i' }}</dd>{% endif %}
       {% if appointment.confirmed_start %}<dt>Horario confirmado</dt><dd>{{ appointment.confirmed_start|date:'d/m/Y H:i' }}</dd>{% endif %}

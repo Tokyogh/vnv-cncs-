@@ -9,7 +9,7 @@
 <section class="appointment-card-list">
   {% for appointment in appointments %}
     <article class="panel-card appointment-card">
-      <div class="appointment-card-head"><div><span class="eyebrow">{{ appointment.appointment_type.name }}</span><h2>{{ appointment.branch.name }}</h2></div><span class="state state-{{ appointment.status }}">{{ appointment.get_status_display }}</span></div>
+      <div class="appointment-card-head"><div><span class="eyebrow">{{ appointment.appointment_type.name }}</span><h2>{% if appointment.branch %}{{ appointment.branch.name }}{% else %}Sucursal por definir{% endif %}</h2></div><span class="state state-{{ appointment.status }}">{{ appointment.get_status_display }}</span></div>
       <dl class="appointment-summary-grid">
         <div><dt>Horario</dt><dd>{{ appointment.display_start|date:'d/m/Y H:i' }}</dd></div>
         <div><dt>Vehículo</dt><dd>{{ appointment.vehicle|default:'No aplica' }}</dd></div>

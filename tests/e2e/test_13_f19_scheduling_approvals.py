@@ -55,6 +55,8 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
             last_name="F19 Sintetico",
             email=self.client_user.email,
             phone=self.client_user.phone,
+            province="Pichincha",
+            city="Quito",
             account=self.client_user,
             assigned_branch=self.branch,
             status=Customer.Status.ACTIVE,
@@ -189,7 +191,7 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         self._capture("f19-05-mis-citas.png")
         self.page.goto(f"{self.live_server_url}/mi-cuenta/citas/nueva/", wait_until="networkidle")
         self.page.locator("select[name='appointment_type']").select_option(str(self.appointment_type.pk))
-        self.page.locator("select[name='branch']").select_option(str(self.branch.pk))
+        self.page.locator("select[name='branch']").select_option("")
         self.page.locator("select[name='vehicle']").select_option("")
         self.page.locator("input[name='preferred_start']").fill(self.preferred_start.strftime("%Y-%m-%dT%H:%M"))
         self.page.locator("textarea[name='customer_notes']").fill("Deseo revisar opciones comerciales sinteticas.")
@@ -197,6 +199,7 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         self.page.wait_for_url("**/mi-cuenta/citas/*/")
         appointment = AppointmentRequest.objects.get(customer=self.client_customer)
         assert appointment.status == AppointmentRequest.Status.PENDING
+        assert appointment.branch is None
         assert self.page.get_by_text("Pendiente", exact=True).first.is_visible()
         assert [message.subject for message in mail.outbox] == ["Solicitud de cita recibida"]
         self._capture("f19-06-solicitud-pendiente.png")
@@ -211,18 +214,24 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         assert_controls_are_labeled(self.page, "/dashboard/citas/detalle")
         self._capture("f19-07-panel-staff.png")
         self._assert_responsive_current("/dashboard/citas/detalle")
+        self.page.locator("select[name='branch']").select_option(str(self.branch.pk))
+        self.page.get_by_role("button", name="Guardar sucursal").click()
+        self.page.wait_for_load_state("networkidle")
+        appointment.refresh_from_db()
+        assert appointment.branch == self.branch
         self.page.get_by_role("button", name="Confirmar cita").click()
         self.page.wait_for_load_state("networkidle")
         appointment.refresh_from_db()
         assert appointment.status == AppointmentRequest.Status.CONFIRMED
         assert [message.subject for message in mail.outbox] == [
             "Solicitud de cita recibida",
+            "Sucursal definida para tu solicitud",
             "Cita confirmada",
         ]
         deliveries = NotificationDelivery.objects.filter(
             recipient__notification__dedup_key__startswith=f"appointment:{appointment.pk}:"
         )
-        assert deliveries.count() == 2
+        assert deliveries.count() == 3
         assert set(deliveries.values_list("status", flat=True)) == {NotificationDelivery.Status.ACCEPTED}
         assert not deliveries.filter(delivered_at__isnull=False).exists()
         self.page.set_viewport_size({"width": 390, "height": 844})

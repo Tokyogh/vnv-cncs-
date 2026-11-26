@@ -12,7 +12,7 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 |---|---|---|
 | R8-00 Reconocimiento selectivo | PASS | Repositorio, rama, remoto, árbol local, R7 y superficies afectadas verificados |
 | R8-03 Registro público | PASS | Cliente autoservicio activo, Staff denegado, activación y retorno seguro verificados |
-| R8-04 Agendamiento flexible | EN CURSO | Hacer sucursal opcional y registrar provincia/ciudad sin relajar confirmación |
+| R8-04 Agendamiento flexible | PASS | Solicitud sin sede, residencia separada, asignación global y confirmación con disponibilidad verificadas |
 | R8-05 Contacto simplificado | PENDIENTE | Retirar presupuesto y fecha solo del formulario público; añadir autocompletado seguro |
 | R8-06/07 Teléfono y ubicación | PENDIENTE | Normalización E.164 y selectores reutilizables |
 | R8-01/02/08–17 UX pública | PENDIENTE | Navegación, contenido, responsive y componentes reutilizables |
@@ -33,6 +33,12 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   interna y conserva el destino de retorno al alternar entre login y registro.
 - La regresión inyecta `role=owner`, `is_staff` e `is_superuser` y comprueba que
   la cuenta conserva únicamente el rol `cliente` y ninguna capacidad interna.
+- La solicitud del cliente admite sucursal preferida vacía y conserva provincia
+  y ciudad como datos de residencia independientes; nunca se infiere una sede.
+- Las solicitudes sin sucursal solo son visibles y asignables por personal con
+  alcance global. La asignación queda en historial, auditoría y notificación.
+- Confirmación y reprogramación rechazan toda solicitud sin sede real; después
+  de asignarla se vuelven a validar alcance, vehículo, disponibilidad y cupo.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -48,6 +54,14 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 - `python manage.py check` → **0 issues**.
 - `python manage.py makemigrations --check --dry-run` → **sin cambios**; el
   host advirtió que `db` solo resuelve dentro de Docker, sin invalidar el grafo.
+- `python -m pytest apps/appointments/tests/test_appointments.py -q` →
+  **13 passed, 1 skipped**; el skip es la carrera PostgreSQL reservada al perfil
+  transaccional correspondiente.
+- Playwright focalizado de solicitud sin sede → asignación → confirmación:
+  **PASS Chromium, Firefox y WebKit**, incluyendo anchos 320, 360, 375, 390,
+  430, 768, 1024 y 1440 px y controles etiquetados.
+- Migración `appointments.0002_optional_branch_and_customer_location` aplicada
+  correctamente al entorno Docker local; todos los servicios continúan activos.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -57,9 +71,11 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   de cuentas de terceros.
 - Las referencias visuales disponibles en el repositorio se usarán como base;
   el adjunto R8 no incluyó archivos de imagen adicionales.
+- La ausencia de sucursal no amplía el alcance de roles por sede: deniega por
+  defecto y exige permiso global hasta que exista una asignación explícita.
 
 ## Próxima acción exacta / Exact next action
 
-Implementar el cambio compatible de agendamiento: sucursal nullable, residencia
-separada y prohibición explícita de confirmar citas presenciales sin una
-sucursal acordada.
+Simplificar el contacto público: retirar presupuesto y fecha esperada solo de
+esa superficie, conservar los datos internos y asociar de forma segura al
+cliente autenticado sin exponer información privada.

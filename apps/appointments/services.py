@@ -14,6 +14,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.contact_verification import contact_status
+from apps.accounts.scopes import has_global_permission
 from apps.appointments.models import (
     AppointmentAvailability,
     AppointmentContact,
@@ -79,6 +80,8 @@ def _snapshot(appointment: AppointmentRequest) -> dict:
     return {
         "status": appointment.status,
         "branch_id": appointment.branch_id,
+        "province": appointment.province,
+        "city": appointment.city,
         "appointment_type_id": appointment.appointment_type_id,
         "vehicle_id": appointment.vehicle_id,
         "assigned_staff_id": appointment.assigned_staff_id,
@@ -102,7 +105,16 @@ def _history(*, appointment, action, actor, previous_status="", note=""):
 
 
 def _require_staff(*, actor, permission_code: str, branch) -> None:
-    if not actor or not actor.is_active or not actor.has_perm_code(permission_code, branch):
+    allowed = bool(
+        actor
+        and actor.is_active
+        and (
+            has_global_permission(actor, permission_code)
+            if branch is None
+            else actor.has_perm_code(permission_code, branch)
+        )
+    )
+    if not allowed:
         raise PermissionDenied("No tienes permiso para gestionar citas de esta sucursal.")
 
 
@@ -240,6 +252,8 @@ def create_customer_appointment(*, actor, customer, cleaned_data: dict) -> Appoi
         requested_by=actor,
         appointment_type=appointment_type,
         branch=branch,
+        province=cleaned_data.get("province", "").strip() or customer.province,
+        city=cleaned_data.get("city", "").strip() or customer.city,
         vehicle=cleaned_data.get("vehicle"),
         preferred_start=preferred_start,
         preferred_end=_appointment_end(appointment_type=appointment_type, starts_at=preferred_start),
@@ -295,6 +309,8 @@ def create_staff_appointment(*, actor, cleaned_data: dict) -> AppointmentRequest
         requested_by=customer.account,
         appointment_type=appointment_type,
         branch=branch,
+        province=cleaned_data.get("province", "").strip() or customer.province,
+        city=cleaned_data.get("city", "").strip() or customer.city,
         vehicle=cleaned_data.get("vehicle"),
         assigned_staff=cleaned_data.get("assigned_staff") or actor,
         preferred_start=preferred_start,
@@ -333,6 +349,8 @@ def _local_interval(starts_at, ends_at):
 
 
 def _matching_availability(*, appointment, starts_at, ends_at):
+    if appointment.branch_id is None:
+        raise ValidationError("Define la sucursal acordada antes de validar disponibilidad.")
     local_start, local_end = _local_interval(starts_at, ends_at)
     rules = AppointmentAvailability.objects.select_for_update().filter(
         branch=appointment.branch,
@@ -377,6 +395,8 @@ def confirm_appointment(*, appointment_id: int, actor, use_proposal=False, custo
     appointment = AppointmentRequest.objects.select_for_update(of=("self",)).select_related(
         "appointment_type", "branch", "customer", "vehicle", "assigned_staff"
     ).get(pk=appointment_id)
+    if appointment.branch_id is None:
+        raise ValidationError("Define la sucursal acordada antes de confirmar la cita.")
     if customer_acceptance:
         _require_customer_owner(actor=actor, appointment=appointment)
         if appointment.status != AppointmentRequest.Status.RESCHEDULE_PROPOSED:
@@ -434,6 +454,8 @@ def propose_reschedule(*, appointment_id: int, actor, starts_at, note=""):
     appointment = AppointmentRequest.objects.select_for_update(of=("self",)).select_related(
         "appointment_type", "branch", "customer", "vehicle"
     ).get(pk=appointment_id)
+    if appointment.branch_id is None:
+        raise ValidationError("Define la sucursal acordada antes de proponer un horario.")
     _require_staff(actor=actor, permission_code="appointments.manage", branch=appointment.branch)
     if AppointmentRequest.Status.RESCHEDULE_PROPOSED not in STAFF_TRANSITIONS.get(appointment.status, set()):
         raise ValidationError("No se puede proponer una reprogramación desde el estado actual.")
@@ -469,6 +491,60 @@ def propose_reschedule(*, appointment_id: int, actor, starts_at, note=""):
         event="reschedule-proposed",
         title="Propuesta de reprogramación",
         body="El equipo propuso un horario alternativo. Puedes aceptarlo o rechazarlo desde Mis citas.",
+        actor=actor,
+    )
+    return appointment
+
+
+@transaction.atomic
+def assign_appointment_branch(*, appointment_id: int, actor, branch, note=""):
+    """ES: Acuerda la sede sin inferirla desde la residencia del cliente.
+
+    EN: Assigns the agreed venue without inferring it from customer residence.
+    """
+
+    appointment = AppointmentRequest.objects.select_for_update(of=("self",)).select_related(
+        "branch", "customer", "vehicle"
+    ).get(pk=appointment_id)
+    _require_staff(
+        actor=actor,
+        permission_code="appointments.manage",
+        branch=appointment.branch,
+    )
+    _require_staff(actor=actor, permission_code="appointments.manage", branch=branch)
+    if appointment.is_terminal:
+        raise ValidationError("No puedes reasignar una solicitud cerrada.")
+    if appointment.status == AppointmentRequest.Status.CONFIRMED:
+        raise ValidationError("Una cita confirmada requiere reprogramación controlada para cambiar de sede.")
+    if appointment.vehicle_id and appointment.vehicle.branch_id not in (None, branch.pk):
+        raise ValidationError("El vehículo seleccionado pertenece a otra sucursal.")
+    previous_branch_id = appointment.branch_id
+    appointment.branch = branch
+    appointment.assigned_staff = appointment.assigned_staff or actor
+    appointment.version += 1
+    appointment.full_clean()
+    appointment.save(update_fields=["branch", "assigned_staff", "version", "updated_at"])
+    _history(
+        appointment=appointment,
+        action="branch_assigned",
+        actor=actor,
+        previous_status=appointment.status,
+        note=note,
+    )
+    audit_log(
+        user=actor,
+        action="appointments.branch.assigned",
+        target=appointment,
+        customer=appointment.customer,
+        branch=branch,
+        before={"branch_id": previous_branch_id},
+        after={"branch_id": branch.pk, "version": appointment.version},
+    )
+    _notify_customer(
+        appointment=appointment,
+        event="branch-assigned",
+        title="Sucursal definida para tu solicitud",
+        body="El equipo registró la sucursal acordada. La cita aún requiere confirmación.",
         actor=actor,
     )
     return appointment

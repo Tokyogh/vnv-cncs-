@@ -14,10 +14,11 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, TemplateView, UpdateView
 
-from apps.accounts.scopes import accessible_branch_ids
+from apps.accounts.scopes import accessible_branch_ids, has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.appointments.forms import (
     AppointmentAvailabilityForm,
+    AppointmentBranchAssignmentForm,
     AppointmentContactForm,
     AppointmentReasonForm,
     AppointmentRescheduleForm,
@@ -36,6 +37,7 @@ from apps.appointments.selectors import (
     staff_appointments_queryset,
 )
 from apps.appointments.services import (
+    assign_appointment_branch,
     cancel_customer_appointment,
     confirm_appointment,
     create_customer_appointment,
@@ -113,7 +115,10 @@ class PortalAppointmentCreateView(PortalCustomerRequiredMixin, FormView):
 
     def _initial_context(self):
         query = _context_query(self.request)
-        initial = {}
+        initial = {
+            "province": self.customer.province,
+            "city": self.customer.city,
+        }
         if query.get("type"):
             initial["appointment_type"] = AppointmentType.objects.filter(code=query["type"], is_active=True).first()
         if query.get("branch"):
@@ -270,13 +275,18 @@ class StaffAppointmentDetailView(PermissionCodeRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        branch = self.object.branch
         context.update(
             status_form=AppointmentStatusForm(),
             contact_form=AppointmentContactForm(),
             reschedule_form=AppointmentRescheduleForm(),
-            can_manage=self.request.user.has_perm_code("appointments.manage", self.object.branch),
-            can_contact=self.request.user.has_perm_code("appointments.contact", self.object.branch),
-            can_approve=self.request.user.has_perm_code("appointments.approve", self.object.branch),
+            branch_form=AppointmentBranchAssignmentForm(
+                user=self.request.user,
+                initial={"branch": branch},
+            ),
+            can_manage=_has_staff_appointment_permission(self.request.user, "appointments.manage", branch),
+            can_contact=_has_staff_appointment_permission(self.request.user, "appointments.contact", branch),
+            can_approve=_has_staff_appointment_permission(self.request.user, "appointments.approve", branch),
         )
         return context
 
@@ -303,6 +313,40 @@ class StaffAppointmentCreateView(PermissionCodeRequiredMixin, FormView):
 
 def _staff_scoped_appointment(request, pk):
     return get_object_or_404(staff_appointment_detail_queryset(request.user), pk=pk)
+
+
+def _has_staff_appointment_permission(user, permission_code, branch):
+    """ES: Exige alcance global cuando una solicitud aún no tiene sucursal.
+
+    EN: Requires global scope while a request does not have an assigned branch.
+    """
+
+    if branch is None:
+        return has_global_permission(user, permission_code)
+    return user.has_perm_code(permission_code, branch)
+
+
+class StaffAppointmentBranchView(PermissionCodeRequiredMixin, View):
+    permission_code = "appointments.manage"
+
+    def post(self, request, pk):
+        appointment = _staff_scoped_appointment(request, pk)
+        form = AppointmentBranchAssignmentForm(request.POST, user=request.user)
+        if form.is_valid():
+            try:
+                assign_appointment_branch(
+                    appointment_id=appointment.pk,
+                    actor=request.user,
+                    branch=form.cleaned_data["branch"],
+                    note=form.cleaned_data["note"],
+                )
+            except (PermissionDenied, ValidationError) as exc:
+                messages.error(request, "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc))
+            else:
+                messages.success(request, "Sucursal acordada registrada. La cita todavía requiere confirmación.")
+        else:
+            messages.error(request, "Selecciona una sucursal dentro de tu alcance.")
+        return redirect("appointments_internal:detail", pk=appointment.pk)
 
 
 class StaffAppointmentContactView(PermissionCodeRequiredMixin, View):

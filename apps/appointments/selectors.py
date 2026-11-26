@@ -63,6 +63,8 @@ def staff_appointments_queryset(user, *, status="", branch_id=None, query=""):
             | Q(customer__last_name__icontains=query)
             | Q(customer__business_name__icontains=query)
             | Q(customer__email__icontains=query)
+            | Q(city__icontains=query)
+            | Q(province__icontains=query)
             | Q(public_id__icontains=query)
         )
     return queryset.order_by("preferred_start", "pk")
