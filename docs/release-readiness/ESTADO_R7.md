@@ -13,7 +13,7 @@ Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 | R7-00 Reconocimiento selectivo | PASS | Ruta, rama, remoto, HEAD, árbol local, BI, dashboards, RBAC y pruebas relacionados revisados |
 | R7-06 Permisos efectivos | PASS | Vista explicable por usuario, procedencia por rol, unión territorial y ocultación de asignaciones fuera de autoridad verificadas |
 | R7-04 Visibilidad de BI | PASS | Política por dominio aplicada en HTML, API, perfiles y XLSX; migración preserva roles R6 existentes |
-| R7-01/03 BI y filtros | EN CURSO | Siguiente: ampliar el resumen ejecutivo con definiciones financieras verificables y filtros temporales consistentes |
+| R7-01/03 BI y filtros | EN CURSO | Resumen ejecutivo financiero cerrado; siguiente: auditar filtros temporales, tendencias y comparativos entre sucursales |
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PENDIENTE | Refinamiento selectivo después de garantías P0/P1 |
 | R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
@@ -97,6 +97,33 @@ Archivos relevantes:
 - `templates/accounts/role_analytics_form.html`
 - `apps/accounts/tests/test_role_analytics_visibility_r7.py`
 
+## Bloque cerrado: resumen ejecutivo verificable / Completed block
+
+- El panel separa ventas en estado vendido, valor de ventas, ticket promedio,
+  cobros confirmados, saldos pendientes, reservas activas, inventario disponible
+  y prospectos abiertos; cada tarjeta declara su base operativa o financiera.
+- Las ventas no se presentan como efectivo ni utilidad. Los comprobantes
+  vinculados no se suman nuevamente y los pagos anulados no forman parte de
+  cobros confirmados.
+- El ticket usa `Decimal`, se redondea a dos decimales y devuelve cero cuando el
+  periodo no contiene ventas, sin divisiones inválidas.
+- La comparación usa el periodo anterior inmediato con igual número de días.
+  Cuando no existe base previa se muestra esa ausencia en lugar de fabricar un
+  porcentaje.
+- La política de visibilidad elimina tarjetas completas antes de renderizar el
+  HTML y no expone sus requisitos internos. La variación monetaria desaparece
+  cuando el rol carece del dominio de ingresos.
+- No se atribuye beneficio bruto vehicular porque el modelo actual no contiene
+  un coste de adquisición verificable por unidad.
+
+Archivos relevantes:
+
+- `apps/analytics/selectors.py`
+- `apps/analytics/permissions.py`
+- `templates/analytics/internal/commercial_dashboard.html`
+- `apps/analytics/tests/test_executive_summary_r7.py`
+- `tests/e2e/test_09_roles.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -124,6 +151,20 @@ Archivos relevantes:
   migración ahora garantiza. Se corrigieron para reutilizar esos registros; la
   repetición focalizada aprobó **17 passed** y la ampliada final **111 passed,
   1 skipped**.
+- Resumen ejecutivo y visibilidad BI focalizados → **9 passed**; incluye una
+  venta válida, venta cancelada, pago confirmado, pago anulado, factura
+  vinculada, aislamiento por sucursal y periodo sin ventas.
+- Regresión ampliada del bloque BI/RBAC → **101 passed, 1 skipped**; el `skip`
+  conserva la causa preexistente ya documentada.
+- E2E de administración de visibilidad, búsqueda, edición, auditoría y
+  responsive a 320/1440 px → Chromium **1 passed (24,73 s)**, Firefox **1 passed
+  (30,74 s)** y WebKit **1 passed (27,41 s)**. Firefox requirió instalar el
+  runtime Playwright esperado. WebKit detectó una carrera de la prueba después
+  del POST; se sustituyó por espera explícita del mismo resultado observable y
+  la matriz definitiva aprobó sin skips.
+- Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
+  **PASS**. `makemigrations --check --dry-run` no detectó cambios y conservó la
+  advertencia conocida del host Docker `db` fuera de Compose.
 
 ## Git, riesgos y bloqueos / Git, risks and blockers
 
@@ -131,6 +172,7 @@ Archivos relevantes:
 - Commit funcional del bloque: `ab263ac5` (`feat(accounts): explicar permisos efectivos`).
 - Commit de visibilidad BI: `96a789b3` (`feat(analytics): controlar visibilidad por dominio`).
 - Commit de administración por rol: `d05c0180` (`feat(accounts): administrar visibilidad BI por rol`).
+- Commit de resumen ejecutivo: `728e7f8c` (`feat(analytics): añadir resumen ejecutivo verificable`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -141,7 +183,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Perfeccionar el resumen ejecutivo reutilizando los selectores actuales: separar
-ventas registradas, cobros, saldos, ticket promedio y margen potencial; aplicar
-la visibilidad R7, estados válidos, `Decimal`, periodos comparables y alcance por
-sucursal, con regresiones de doble conteo y división por cero.
+Auditar los filtros temporales, tendencias y comparativos de sucursales del BI:
+unificar semántica de fechas, impedir rangos ambiguos, conservar alcance RBAC y
+añadir regresiones para límites inclusivos, periodos equivalentes y sucursales
+fuera de autoridad.
