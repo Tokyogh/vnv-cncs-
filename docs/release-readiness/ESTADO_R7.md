@@ -4,7 +4,7 @@
 > Seguridad y responsables del producto. Registra solo evidencia ejecutada,
 > preserva el cierre histórico de R6 y no autoriza staging ni producción.
 
-Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
+Actualizado: 2026-11-26. Rama: `integration/lite-pro`.
 
 ## Estado de bloques / Block status
 
@@ -13,7 +13,7 @@ Actualizado: 2026-11-25. Rama: `integration/lite-pro`.
 | R7-00 Reconocimiento selectivo | PASS | Ruta, rama, remoto, HEAD, árbol local, BI, dashboards, RBAC y pruebas relacionados revisados |
 | R7-06 Permisos efectivos | PASS | Vista explicable por usuario, procedencia por rol, unión territorial y ocultación de asignaciones fuera de autoridad verificadas |
 | R7-04 Visibilidad de BI | PASS | Política por dominio aplicada en HTML, API, perfiles y XLSX; migración preserva roles R6 existentes |
-| R7-01/03 BI y filtros | EN CURSO | Resumen, periodos, ventas, CRM e inventario cerrados; siguiente: facturación y documentos comerciales |
+| R7-01/03 BI y filtros | PASS | Resumen, periodos, ventas, CRM, inventario y facturación cerrados con definiciones auditables |
 | R7-05 Roles avanzados | PASS | Listado, búsqueda, categorías, impacto, edición jerárquica, confirmación y auditoría implementados |
 | R7-07/14 UX y documentos | PENDIENTE | Refinamiento selectivo después de garantías P0/P1 |
 | R7-15/16 Infraestructura y rendimiento | PENDIENTE | Preparación reproducible, sin aplicar firewall o DNS reales |
@@ -250,6 +250,44 @@ Archivos relevantes:
 - `apps/analytics/tests/test_inventory_intelligence_f20.py`
 - `apps/analytics/tests/test_visibility_r7.py`
 
+## Bloque cerrado: facturación y documentos / Completed block
+
+- El panel separa documentos internos, documentos económicos emitidos,
+  acumulado pagado, saldo documental y aplicaciones de pagos. Estos importes no
+  se vuelven a sumar a ventas o cobros confirmados y las aplicaciones se
+  presentan como asignaciones, no como efectivo adicional.
+- Solo documentos comerciales y recibos internos en estado emitido, parcial o
+  pagado forman el cohorte económico. Proformas, notas, anulados y cancelados
+  permanecen visibles en sus estados, pero no inflan el valor documental.
+- La elegibilidad tributaria se limita a documentos comerciales activos. El
+  panel cuenta como autorización verificable exclusivamente un expediente SRI
+  en estado autorizado que además conserva número y fecha de autorización.
+- Los identificadores heredados del documento interno no se aceptan como prueba
+  SRI. Se exponen agregados separados para trámites no iniciados y estados
+  autorizados con evidencia incompleta, sin publicar claves, números de
+  autorización ni datos personales.
+- Los filtros de estado y tipo documental, periodo, sucursal y dimensiones
+  comerciales se aplican en backend. Las aplicaciones de pago usan su propia
+  fecha real y respetan el mismo alcance territorial.
+- HTML, API y XLSX eliminan el bloque completo sin
+  `analytics.view_billing`. La exportación crea hojas separadas para resumen,
+  estados/tipos internos, estados tributarios y trazabilidad.
+- El módulo SRI conserva su flag desactivado por defecto. La interfaz informa
+  el estado del módulo sin afirmar configuración, envío o autorización real.
+- No se añadieron modelos, migraciones, dependencias, llamadas externas ni
+  datos persistentes de demostración.
+
+Archivos relevantes:
+
+- `apps/analytics/forms.py`
+- `apps/analytics/selectors.py`
+- `apps/analytics/permissions.py`
+- `apps/analytics/views.py`
+- `templates/analytics/internal/commercial_dashboard.html`
+- `apps/analytics/tests/test_billing_analytics_r7.py`
+- `apps/analytics/tests/test_visibility_r7.py`
+- `tests/e2e/test_17_r7_analytics.py`
+
 ## Pruebas y resultados / Tests and results
 
 - `python -m pytest apps/accounts/tests/test_effective_permissions_r7.py apps/accounts/tests/test_roles.py apps/accounts/tests/test_role_privilege_boundary.py -q`
@@ -310,6 +348,26 @@ Archivos relevantes:
 - Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
   **PASS**; `makemigrations --check --dry-run` sin cambios y con la advertencia
   conocida del host Docker `db` fuera de Compose.
+- Facturación y visibilidad focalizadas → **8 passed**. Suite completa de
+  analítica → **26 passed**. Regresión de facturación, estados SRI y portal →
+  **66 passed, 3 skipped**; los skips son condiciones preexistentes declaradas.
+- Matriz de autorización, exportación, exposición, escalada y RBAC → **942
+  passed, 1 skipped**, sin fallos. El skip conserva su condición preexistente.
+- E2E de facturación integrado al centro BI, controles etiquetados y responsive
+  en ocho anchos → Chromium **1 passed (27,78 s)**, Firefox **1 passed (32,81
+  s)** y WebKit **1 passed (27,81 s)**. Una primera salida WebKit quedó colgada
+  al cerrar su proceso de red después de completar el caso; la repetición sin
+  persistir trace terminó correctamente, sin cambiar código ni expectativas.
+- Ruff, `manage.py check`, auditor bilingüe estricto y `git diff --check` →
+  **PASS**. Migraciones: sin cambios, con la advertencia conocida del host
+  Docker `db` fuera de Compose.
+- `pip-audit` sobre `requirements/production.lock` → **0 vulnerabilidades
+  conocidas**. El entorno global no bloqueado produjo 117 coincidencias y no
+  representa el artefacto reproducible del candidato.
+- Gitleaks sobre los archivos del bloque → **0 hallazgos**. El escaneo del árbol
+  local completo conserva 32 coincidencias fuera del cambio: 30 pertenecen a
+  metadatos `GPG_KEY` de informes Trivy privados y 2 a un entorno QA privado;
+  no se modificaron, publicaron ni incorporaron al índice.
 - CRM/clientes focalizado: la primera ejecución terminó con **3 errors, 7
   passed** porque la fixture de reserva no incluía el vencimiento exigido por la
   restricción existente; se corrigió la evidencia sin debilitar el modelo. La
@@ -344,6 +402,7 @@ Archivos relevantes:
 - Commit de analítica de ventas: `cac9d076` (`feat(analytics): ampliar inteligencia de ventas`).
 - Commit de analítica CRM/clientes: `2c5f58ad` (`feat(analytics): definir embudo CRM auditable`).
 - Commit de flujos de inventario: `a18efa88` (`feat(analytics): auditar flujos de inventario`).
+- Commit de analítica de facturación: `cb3e3dba` (`feat(analytics): separar inteligencia de facturacion`).
 - Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md` y
   eliminación de `docs/ui/reference-v2.png`.
 - Riesgos externos heredados sin cambio: D-025, D-010, staging real, DNS/TLS,
@@ -354,7 +413,7 @@ Archivos relevantes:
 
 ## Próxima acción exacta / Exact next action
 
-Perfeccionar analítica de facturación y presentación documental sobre modelos
-existentes: separar operación comercial, factura interna, comprobante
-tributario, autorización, cobros y saldos; aplicar filtros, permisos y alcance
-por sucursal sin duplicar importes ni afirmar emisión SRI no verificada.
+Iniciar R7-07/14 con revisión selectiva de la presentación documental y de
+facturación ya existente: corregir únicamente defectos verificables de
+jerarquía, estados, acciones, responsive, accesibilidad y claridad entre
+documento comercial, expediente SRI, XML, RIDE y pagos, sin rediseño general.
