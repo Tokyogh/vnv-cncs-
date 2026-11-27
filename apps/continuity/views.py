@@ -6,6 +6,7 @@ Contexto existente / Existing context:
 HTTP views and request orchestration for the continuity domain.
 """
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse
@@ -51,6 +52,7 @@ class ContinuityDashboardView(ContinuityAccessMixin, TemplateView):
         ctx["recent_backups"] = BackupRecord.objects.select_related("initiated_by").all()[:8]
         ctx["recent_drills"] = RestoreDrill.objects.select_related("backup", "performed_by").all()[:8]
         ctx["policy"] = BackupPolicy.objects.filter(is_active=True).first()
+        ctx["automated_backups_enabled"] = settings.VINOVA_AUTOMATED_BACKUPS_ENABLED
         return ctx
 
 

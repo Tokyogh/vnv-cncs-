@@ -20,9 +20,11 @@ from collections.abc import Callable
 from pathlib import Path, PurePath
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
 from django.utils import timezone
 
+from apps.accounts.scopes import has_global_permission
 from apps.audit.services import audit_log
 from apps.common.lifecycle import ProductVersion, database_migration_state
 from apps.continuity.archive import ArchiveValidationError, validate_archive_members, validate_inventory
@@ -47,6 +49,8 @@ BACKUP_POLICY_FIELDS = (
 
 @transaction.atomic
 def update_backup_policy(*, actor, policy: BackupPolicy, values: dict) -> BackupPolicy:
+    if not has_global_permission(actor, "continuity.manage"):
+        raise PermissionDenied("La política de respaldos requiere permiso global de continuidad.")
     current = BackupPolicy.objects.select_for_update().get(pk=policy.pk)
     before = {field: getattr(current, field) for field in BACKUP_POLICY_FIELDS}
     for field in BACKUP_POLICY_FIELDS:
@@ -63,6 +67,27 @@ def update_backup_policy(*, actor, policy: BackupPolicy, values: dict) -> Backup
         is_sensitive=True,
     )
     return current
+
+
+def backup_component_flags(record: BackupRecord) -> dict[str, bool]:
+    """ES: Resuelve componentes reales, respetando la política solo en tareas programadas.
+
+    EN: Resolves actual components, honoring policy flags only for scheduled jobs.
+    """
+
+    components = {
+        "database": record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.DATABASE},
+        "media": record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.FILES},
+        "private": record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.FILES},
+    }
+    if record.execution_mode == BackupRecord.ExecutionMode.SCHEDULED and record.policy_id:
+        policy = record.policy
+        components = {
+            "database": policy.include_database,
+            "media": policy.include_media,
+            "private": policy.include_private,
+        }
+    return components
 
 
 def sha256_file(path: Path) -> str:
@@ -227,8 +252,9 @@ def execute_backup(record: BackupRecord) -> BackupRecord:
     try:
         with tempfile.TemporaryDirectory(prefix="vinova_backup_") as temp_name:
             temp = Path(temp_name)
+            component_flags = backup_component_flags(record)
             components: dict[str, object] = {}
-            if record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.DATABASE}:
+            if component_flags["database"]:
                 components["database"] = _database_snapshot(temp)
             manifest = {
                 "format_version": settings.VINOVA_BACKUP_FORMAT_VERSION,
@@ -255,10 +281,18 @@ def execute_backup(record: BackupRecord) -> BackupRecord:
                             "sha256": sha256_file(snapshot),
                         }
                     )
-                if record.backup_type in {BackupRecord.BackupType.FULL, BackupRecord.BackupType.FILES}:
-                    media_inventory = _safe_add_directory(archive, Path(settings.MEDIA_ROOT), "media")
+                if component_flags["media"] or component_flags["private"]:
+                    media_inventory = (
+                        _safe_add_directory(archive, Path(settings.MEDIA_ROOT), "media")
+                        if component_flags["media"]
+                        else []
+                    )
                     private_root = Path(settings.PRIVATE_STORAGE_ROOT)
-                    private_inventory = _safe_add_directory(archive, private_root, "private", exclude={backup_root})
+                    private_inventory = (
+                        _safe_add_directory(archive, private_root, "private", exclude={backup_root})
+                        if component_flags["private"]
+                        else []
+                    )
                     manifest["inventory"].extend(media_inventory)
                     manifest["inventory"].extend(private_inventory)
                     manifest["files"] = {

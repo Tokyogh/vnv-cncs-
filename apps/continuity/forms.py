@@ -29,11 +29,57 @@ class BackupPolicyForm(forms.ModelForm):
             "include_private", "external_copy_required", "destination_hint", "next_review_at", "notes",
         ]
         widgets = {"next_review_at": forms.DateInput(attrs={"type": "date"}), "notes": forms.Textarea(attrs={"rows": 4})}
+        labels = {
+            "is_active": "Política activa",
+            "frequency": "Frecuencia soportada",
+            "retention_days": "Retención local (días)",
+            "include_database": "Incluir base de datos",
+            "include_media": "Incluir multimedia",
+            "include_private": "Incluir archivos privados",
+            "external_copy_required": "Exigir copia externa operativa",
+            "destination_hint": "Destino externo previsto (informativo)",
+            "next_review_at": "Próxima revisión de la política",
+            "notes": "Notas operativas",
+        }
+        help_texts = {
+            "frequency": "No activa Celery por sí sola. La automatización depende del entorno y admite diario, semanal o mensual.",
+            "retention_days": "Entre 7 y 3650 días. La eliminación automática de copias vencidas no forma parte de este formulario.",
+            "destination_hint": "Describe el proveedor o custodia; no incluyas rutas sensibles, credenciales ni secretos.",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["retention_days"].widget.attrs.update({"min": 7, "max": 3650})
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        retention_days = cleaned.get("retention_days")
+        if retention_days is not None and not 7 <= retention_days <= 3650:
+            self.add_error("retention_days", "La retención debe estar entre 7 y 3650 días.")
+        components = (
+            cleaned.get("include_database"),
+            cleaned.get("include_media"),
+            cleaned.get("include_private"),
+        )
+        if not any(components):
+            raise forms.ValidationError("Selecciona al menos un componente para respaldar.")
+        if (
+            cleaned.get("is_active")
+            and cleaned.get("frequency") != BackupPolicy.Frequency.MANUAL
+            and not cleaned.get("include_database")
+        ):
+            self.add_error(
+                "include_database",
+                "Una política automática principal debe incluir la base de datos.",
+            )
+        if cleaned.get("external_copy_required") and not (cleaned.get("destination_hint") or "").strip():
+            self.add_error(
+                "destination_hint",
+                "Indica la custodia externa prevista sin incluir credenciales.",
+            )
+        return cleaned
 
 
 class RestoreDrillForm(forms.ModelForm):

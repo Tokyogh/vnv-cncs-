@@ -15,7 +15,7 @@ from django.core.management.base import CommandError
 from django.test import override_settings
 
 from apps.accounts.models import PermissionCode, Role, UserRole
-from apps.continuity.models import BackupRecord
+from apps.continuity.models import BackupPolicy, BackupRecord
 from apps.continuity.services import (
     backup_restore_compatibility,
     create_backup_record,
@@ -106,7 +106,23 @@ def test_continuity_dashboard_visible_with_permission(client, django_user_model)
     client.force_login(user)
     response = client.get("/dashboard/continuity/")
     assert response.status_code == 200
-    assert "Continuidad y recuperación" in response.content.decode()
+    content = response.content.decode()
+    assert "Continuidad y recuperación" in content
+    assert "automatización está desactivada por entorno" in content
+    assert "Configurar política de respaldos" not in content
+
+
+def test_continuity_manager_sees_real_policy_configuration(client, django_user_model):
+    user = make_user(django_user_model, "continuity.view", "continuity.manage")
+    client.force_login(user)
+
+    dashboard = client.get("/dashboard/continuity/")
+    policy = client.get("/dashboard/continuity/policy/")
+
+    assert "Configurar política de respaldos" in dashboard.content.decode()
+    assert policy.status_code == 200
+    assert "no habilita la automatización" in policy.content.decode()
+    assert "no configura WAL/PITR" in policy.content.decode()
 
 
 def test_backup_is_queued_with_celery_task_id(monkeypatch, django_user_model):
@@ -179,6 +195,28 @@ def test_policy_scheduler_is_disabled_by_default(settings):
 
     settings.VINOVA_AUTOMATED_BACKUPS_ENABLED = False
     assert schedule_policy_backups() == {"enabled": False, "scheduled": False}
+
+
+def test_scheduled_backup_components_honor_policy_flags():
+    from apps.continuity.services import backup_component_flags
+
+    policy = BackupPolicy.objects.create(
+        name="Solo base y privados",
+        include_database=True,
+        include_media=False,
+        include_private=True,
+    )
+    record = BackupRecord.objects.create(
+        policy=policy,
+        backup_type=BackupRecord.BackupType.FULL,
+        execution_mode=BackupRecord.ExecutionMode.SCHEDULED,
+    )
+
+    assert backup_component_flags(record) == {
+        "database": True,
+        "media": False,
+        "private": True,
+    }
 
 
 def test_backup_restore_compatibility_fails_closed_for_version_mismatch():

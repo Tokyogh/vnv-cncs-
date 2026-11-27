@@ -28,3 +28,16 @@ class TestPrivacySecurityAndContinuityFlow(VinovaE2EBase):
             response = self.page.goto(f"{self.live_server_url}{route}")
             assert response is not None and response.status < 400
             assert self.page.locator("main").is_visible()
+
+        self.page.goto(f"{self.live_server_url}/dashboard/continuity/")
+        assert self.page.get_by_text("La automatización está desactivada por entorno").is_visible()
+        self.page.get_by_role("link", name="Configurar política de respaldos").first.click()
+        assert self.page.get_by_role("heading", name="Configurar política de respaldos").is_visible()
+        assert self.page.get_by_text("no configura WAL/PITR").is_visible()
+        assert self.page.locator("input[name='retention_days']").get_attribute("min") == "7"
+        assert self.page.locator("select[name='frequency'] option").count() == 4
+        for viewport in ({"width": 390, "height": 844}, {"width": 1440, "height": 900}):
+            self.page.set_viewport_size(viewport)
+            assert self.page.evaluate(
+                "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+            )

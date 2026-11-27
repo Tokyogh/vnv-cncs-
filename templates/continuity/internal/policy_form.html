@@ -1,3 +1,28 @@
-{# ES: Renderiza la interfaz templates/continuity/internal/policy_form; permisos y datos se resuelven en backend. #}
-{# EN: Renders the templates/continuity/internal/policy_form interface; permissions and data are resolved server-side. #}
-{% extends 'base/base.html' %}{% block title %}Política de backup | Vinova Pro{% endblock %}{% block page_title %}Política de continuidad{% endblock %}{% block topbar_actions %}<a class="btn btn-light" href="{% url 'continuity:dashboard' %}">Cancelar</a>{% endblock %}{% block content %}<section class="panel-card"><form method="post" class="form-grid">{% csrf_token %}{% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<div class="form-actions span-2"><button class="btn btn-primary">Guardar política</button></div></form></section>{% endblock %}
+{# ES: Configura solo parámetros respaldados por el planificador real de continuidad. #}
+{# EN: Configures only parameters supported by the actual continuity scheduler. #}
+{% extends 'base/base.html' %}
+{% block title %}Política de respaldos | Vinova Pro{% endblock %}
+{% block page_title %}Configurar política de respaldos{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Define la política declarativa. La activación de Celery Beat y la custodia externa se administran en infraestructura.</p>{% endblock %}
+{% block topbar_actions %}<a class="btn btn-light" href="{% url 'continuity:dashboard' %}">Cancelar</a>{% endblock %}
+{% block content %}
+<section class="panel-card">
+  <div class="privacy-note">
+    <strong>Límites de esta configuración</strong>
+    <p>La frecuencia admite manual, diaria, semanal o mensual. No se ofrece cada 15 días porque no está soportado por el planificador actual y no debe reducirse el RPO sin una decisión formal.</p>
+    <p>Guardar esta política no habilita la automatización, no configura WAL/PITR, no crea un destino externo y no ejecuta restauraciones.</p>
+  </div>
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-errors span-2">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+    {% for field in form %}
+      <label class="form-field{% if field.field.widget.input_type == 'checkbox' %} checkbox-field{% endif %}">
+        <span>{{ field.label }}</span>{{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </label>
+    {% endfor %}
+    <div class="form-actions span-2"><button class="btn btn-primary">Guardar política</button></div>
+  </form>
+</section>
+{% endblock %}

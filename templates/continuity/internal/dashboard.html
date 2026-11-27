@@ -6,7 +6,7 @@
 {% block page_subtitle %}
   <p class="page-lead">Backups verificables, restauración controlada y evidencia operativa para recuperación ante incidentes.</p>
 {% endblock %}
-{% block topbar_actions %}<a class="btn btn-light" href="{% url 'continuity:backup_list' %}">Historial de backups</a>{% if request.user.can_manage_continuity %}<a class="btn btn-secondary" href="{% url 'continuity:policy' %}">Política</a>{% endif %}
+{% block topbar_actions %}<a class="btn btn-light" href="{% url 'continuity:backup_list' %}">Historial de backups</a>{% if request.user.can_manage_continuity %}<a class="btn btn-secondary" href="{% url 'continuity:policy' %}">Configurar política de respaldos</a>{% endif %}
 {% endblock %}
 {% block content %}
   {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
@@ -53,8 +53,7 @@
       <div class="panel-header">
         <div>
           <h2>Política activa</h2>
-          <p>La automatización solo se activa con
-            <code>VINOVA_AUTOMATED_BACKUPS_ENABLED=True</code>.</p>
+          <p>{% if automated_backups_enabled %}El planificador de Celery está habilitado y evalúa esta política.{% else %}La automatización está desactivada por entorno; guardar una frecuencia no la habilita.{% endif %}</p>
         </div>
       </div>
       {% if policy %}
@@ -79,7 +78,13 @@
             <dt>Último éxito</dt>
             <dd>{{ policy.last_success_at|date:'d/m/Y H:i'|default:'Sin ejecución' }}</dd>
           </div>
+          <div>
+            <dt>Planificador real</dt>
+            <dd>{% if automated_backups_enabled %}Habilitado por entorno{% else %}Desactivado por entorno{% endif %}</dd>
+          </div>
         </dl>
+        {% if request.user.can_manage_continuity %}<a class="btn btn-secondary" href="{% url 'continuity:policy' %}">Configurar política de respaldos</a>{% endif %}
+        <p class="muted">El destino externo es una obligación declarada: VINOVA no transfiere copias ni modifica infraestructura desde esta pantalla.</p>
         {% else %}
         <p>No existe una política activa.</p>
       {% endif %}
