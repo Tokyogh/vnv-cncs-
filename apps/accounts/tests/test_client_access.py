@@ -74,6 +74,23 @@ def test_public_client_registration_is_enabled_by_default(client, client_access_
 
 
 @pytest.mark.django_db
+def test_authenticated_user_is_redirected_away_from_registration(
+    client, client_access_context, django_user_model
+):
+    user = django_user_model.objects.create_user(
+        username="already-authenticated",
+        email="already-authenticated@example.invalid",
+        password="safe-password",
+    )
+    client.force_login(user)
+
+    response = client.get(reverse("accounts:client_registration"))
+
+    assert response.status_code == 302
+    assert response.url == reverse("accounts:profile")
+
+
+@pytest.mark.django_db
 def test_public_registration_ignores_injected_staff_fields(client, client_access_context):
     payload = registration_payload("solo-cliente@example.com")
     payload.update({"role": "owner", "is_staff": "on", "is_superuser": "on"})

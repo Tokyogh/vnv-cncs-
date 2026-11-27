@@ -209,7 +209,7 @@ def test_staff_lead_flow_create_assign_status_convert(context, client):
             "source": Lead.Source.WEBSITE.value,
             "full_name": "Lead Comercial",
             "email": "lead.d7@example.invalid",
-            "phone": "0977777777",
+            "phone": "0987654321",
         },
     )
     assert created.status_code == 302, created.content[:500]

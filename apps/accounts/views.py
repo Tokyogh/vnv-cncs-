@@ -199,6 +199,8 @@ class ClientRegistrationView(FormView):
     def dispatch(self, request, *args, **kwargs):
         if not _client_registration_enabled():
             raise Http404("El registro público de clientes no está habilitado.")
+        if request.user.is_authenticated:
+            return redirect(_default_login_success_url(request.user))
         candidate = request.POST.get("next") or request.GET.get("next")
         self.registration_next = safe_next_url(request, candidate, "") if candidate else ""
         return super().dispatch(request, *args, **kwargs)

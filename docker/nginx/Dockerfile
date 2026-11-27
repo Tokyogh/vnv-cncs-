@@ -19,7 +19,7 @@ COPY --chown=101:101 entrypoint.sh /usr/local/bin/vinova-nginx-entrypoint
 # EN: Pin only the Alpine revisions that remediate the CVEs detected during F11.
 RUN apk add --no-cache --upgrade \
         libexpat=2.11.0-r0 \
-        libxml2=2.13.9-r3 \
+        libxml2=2.13.9-r5 \
         pcre2=10.49-r0 \
         tiff=4.7.2-r0 \
         zlib=1.4-r0 \

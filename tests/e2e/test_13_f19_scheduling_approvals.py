@@ -153,13 +153,18 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         self._capture("f19-01-agendamiento-publico.png")
         self._assert_responsive_current("/citas/")
 
-        register_href = self.page.get_by_role("link", name="Crear cuenta").get_attribute("href")
+        public_actions = self.page.locator("#main-content")
+        register_href = public_actions.get_by_role(
+            "link", name="Crear cuenta", exact=True
+        ).get_attribute("href")
         assert "next=" in register_href and "mi-cuenta%2Fcitas%2Fnueva" in register_href
         self.page.goto(f"{self.live_server_url}{register_href}", wait_until="networkidle")
         self._capture("f19-02-registro-contextual.png")
         self.page.go_back(wait_until="networkidle")
 
-        login_link = self.page.get_by_role("link", name="Iniciar")
+        login_link = public_actions.get_by_role(
+            "link", name="Iniciar sesión", exact=True
+        )
         href = login_link.get_attribute("href")
         assert "next=" in href and "mi-cuenta%2Fcitas%2Fnueva" in href
         login_link.click()
@@ -195,8 +200,12 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         self.page.locator("select[name='vehicle']").select_option("")
         self.page.locator("input[name='preferred_start']").fill(self.preferred_start.strftime("%Y-%m-%dT%H:%M"))
         self.page.locator("textarea[name='customer_notes']").fill("Deseo revisar opciones comerciales sinteticas.")
-        self.page.get_by_role("button", name="Enviar solicitud").click()
-        self.page.wait_for_url("**/mi-cuenta/citas/*/")
+        # ES: El comodín de la URL también coincide con `/nueva/`; espera el
+        # POST para no consultar la base antes de que WebKit navegue al detalle.
+        # EN: The URL wildcard also matches `/nueva/`; wait for the POST so the
+        # database is not queried before WebKit navigates to the detail page.
+        with self.page.expect_navigation(wait_until="networkidle"):
+            self.page.get_by_role("button", name="Enviar solicitud").click()
         appointment = AppointmentRequest.objects.get(customer=self.client_customer)
         assert appointment.status == AppointmentRequest.Status.PENDING
         assert appointment.branch is None
@@ -215,8 +224,14 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         self._capture("f19-07-panel-staff.png")
         self._assert_responsive_current("/dashboard/citas/detalle")
         self.page.locator("select[name='branch']").select_option(str(self.branch.pk))
-        self.page.get_by_role("button", name="Guardar sucursal").click()
-        self.page.wait_for_load_state("networkidle")
+        # ES: WebKit puede resolver wait_for_load_state sobre el documento
+        # actual antes de que el POST inicie; sincroniza explícitamente con la
+        # navegación producida por el formulario.
+        # EN: WebKit may resolve wait_for_load_state against the current
+        # document before the POST starts; explicitly synchronize with the
+        # navigation produced by the form.
+        with self.page.expect_navigation(wait_until="networkidle"):
+            self.page.get_by_role("button", name="Guardar sucursal").click()
         appointment.refresh_from_db()
         assert appointment.branch == self.branch
         self.page.get_by_role("button", name="Confirmar cita").click()

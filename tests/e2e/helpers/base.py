@@ -48,6 +48,16 @@ class VinovaE2EBase(StaticLiveServerTestCase):
 
     @classmethod
     def tearDownClass(cls):
+        # ES: En ejecuciones WebKit de un solo nodo, el proceso puede quedar
+        # bloqueado indefinidamente en `browser.close()` aun después de cerrar
+        # el contexto. El cierre de la tubería al terminar Python libera el
+        # navegador; esta salida sólo se habilita de forma explícita por QA.
+        # EN: In single-node WebKit runs, the process can hang indefinitely in
+        # `browser.close()` even after closing the context. Closing the pipe at
+        # Python exit releases the browser; QA must opt in to this path.
+        if os.getenv("VINOVA_E2E_PROCESS_OWNS_BROWSER_EXIT") == "1":
+            super().tearDownClass()
+            return
         try:
             cls.browser.close()
             cls.playwright.stop()
@@ -81,6 +91,15 @@ class VinovaE2EBase(StaticLiveServerTestCase):
         original_screenshot = self.page.screenshot
 
         def screenshot(*args, **kwargs):
+            # ES: Playwright Firefox puede quedar bloqueado sin respetar su
+            # timeout al capturar páginas Staff completas. El viewport activo
+            # conserva la evidencia responsive y el resto de motores mantiene
+            # la captura de página completa.
+            # EN: Playwright Firefox can hang without honoring its timeout on
+            # full-page Staff captures. The active viewport preserves responsive
+            # evidence while the other engines keep full-page captures.
+            if self.browser_name == "firefox" and kwargs.get("full_page"):
+                kwargs["full_page"] = False
             self._screenshot_in_progress = True
             try:
                 return original_screenshot(*args, **kwargs)

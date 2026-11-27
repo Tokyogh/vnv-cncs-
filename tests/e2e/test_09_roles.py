@@ -27,6 +27,7 @@ pytestmark = pytest.mark.e2e
 
 class TestRoleAndPermissionBoundaries(VinovaE2EBase):
     def test_role_analytics_visibility_admin_is_responsive_and_actionable(self):
+        call_command("seed_roles", verbosity=0)
         role = Role.objects.create(
             code="e2e-analytics-custom",
             name="Analítica personalizada E2E",
