@@ -68,7 +68,24 @@ def public_home_context():
     """Datos seguros para la portada pública."""
 
     vehicles_qs = public_vehicle_queryset()
-    branches_qs = Branch.objects.filter(is_active=True).select_related("company")
+    branches_qs = Branch.objects.filter(
+        is_active=True,
+        is_public=True,
+        branch_type__in=(
+            Branch.BranchType.AFFILIATED_INSTITUTION,
+            Branch.BranchType.DEALERSHIP,
+            Branch.BranchType.SERVICE_CENTER,
+            Branch.BranchType.OFFICE,
+        ),
+    ).select_related("company")
+    service_names = []
+    for configured_services in branches_qs.values_list("services", flat=True):
+        if not isinstance(configured_services, list):
+            continue
+        for value in configured_services:
+            normalized = str(value).strip()[:80]
+            if normalized and normalized not in service_names:
+                service_names.append(normalized)
     featured = list(vehicles_qs.filter(is_featured=True)[:6])
     latest = [] if featured else list(vehicles_qs[:6])
     return {
@@ -80,6 +97,8 @@ def public_home_context():
         "public_model_count": vehicles_qs.values("model_id").distinct().count(),
         "public_branch_count": branches_qs.count(),
         "public_branches": branches_qs[:4],
+        "public_service_names": service_names[:8],
+        "has_public_service_information": bool(service_names),
     }
 
 

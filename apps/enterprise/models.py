@@ -39,14 +39,16 @@ class CompanyPublicSettings(TimeStampedModel):
 
     hero_eyebrow = models.CharField(max_length=120, default="Concesionaria automotriz")
     hero_title = models.CharField(max_length=220, default="Encuentra vehículos, solicita información y conecta con la sucursal correcta.")
-    hero_subtitle = models.TextField(default="Catálogo público profesional conectado con operación interna protegida para equipo autorizado.")
+    hero_subtitle = models.TextField(
+        default="Explora vehículos publicados y solicita información al equipo de la concesionaria."
+    )
     hero_primary_label = models.CharField(max_length=80, default="Ver vehículos disponibles")
     hero_secondary_label = models.CharField(max_length=80, default="Solicitar atención")
     catalog_intro_title = models.CharField(max_length=160, default="Modelos destacados")
     catalog_intro_text = models.TextField(default="Presentación comercial clara para vehículos publicados y disponibles.")
-    attention_title = models.CharField(max_length=160, default="Un flujo simple para clientes, completo para la empresa")
+    attention_title = models.CharField(max_length=160, default="Atención para cada etapa de tu vehículo")
     attention_text = models.TextField(blank=True)
-    footer_text = models.TextField(default="Plataforma web empresarial para operación automotriz y experiencia comercial de concesionaria.")
+    footer_text = models.TextField(default="Vehículos, atención y servicios de concesionaria en un solo lugar.")
 
     show_public_branches = models.BooleanField(default=True)
     show_vehicle_prices = models.BooleanField(default=True)

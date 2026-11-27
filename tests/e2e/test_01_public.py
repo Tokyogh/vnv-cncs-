@@ -328,13 +328,14 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         assert items.count() == 4
         titles = [items.nth(i).locator("h3").inner_text().strip() for i in range(4)]
         assert titles == [
-            "Servicio técnico", "Repuestos originales",
+            "Servicio técnico", "Repuestos y accesorios",
             "Agendamiento en línea", "Asesoría postventa",
         ]
         for index, accent in enumerate(("service-blue", "service-cyan", "service-green", "service-violet")):
             assert accent in (items.nth(index).locator(".service-icon").get_attribute("class") or "")
             assert items.nth(index).locator(".service-icon svg").count() == 1
             assert items.nth(index).locator("p").inner_text().strip() != ""
+            assert items.nth(index).locator(".service-state").inner_text().strip() != ""
 
         about = self.page.locator("#nosotros")
         assert about.locator(".about-content h2").is_visible()
@@ -352,6 +353,42 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             value = stats.nth(index).locator("strong").inner_text().strip()
             assert value.isdigit(), f"cifra publica no numerica: {value!r}"
             assert stats.nth(index).locator("span").inner_text().strip() != ""
+
+    def test_01_r8_services_and_about_responsive_contract(self):
+        for width in (320, 360, 375, 390, 430, 768, 1024, 1440):
+            viewport = {"width": width, "height": 900}
+            self.page.set_viewport_size(viewport)
+
+            self.page.goto(f"{self.live_server_url}/servicios/#servicios", wait_until="load")
+            assert_no_document_overflow(self.page, "/servicios/", viewport)
+            assert_controls_are_labeled(self.page, "/servicios/")
+            hero = self.page.locator("#servicios")
+            assert hero.locator('[data-asset-slot="workshop-services"] img').evaluate(
+                "image => image.complete && image.naturalWidth > 0"
+            )
+            for item in self.page.locator(".services-grid .service-item").all():
+                box = item.bounding_box()
+                assert box and box["x"] >= 0 and box["x"] + box["width"] <= width + 1
+            if width <= 760:
+                first_box = self.page.locator(".service-item").nth(0).bounding_box()
+                second_box = self.page.locator(".service-item").nth(1).bounding_box()
+                assert first_box and second_box and second_box["y"] > first_box["y"]
+                for action in self.page.locator(".service-hero-actions .btn").all():
+                    action_box = action.bounding_box()
+                    assert action_box and action_box["height"] >= 44
+
+            self.page.goto(f"{self.live_server_url}/nosotros/#nosotros", wait_until="load")
+            assert_no_document_overflow(self.page, "/nosotros/", viewport)
+            assert_controls_are_labeled(self.page, "/nosotros/")
+            about = self.page.locator("#nosotros")
+            assert about.locator(".about-corporate-data").is_visible()
+            content_box = about.locator(".about-content").bounding_box()
+            media_box = about.locator(".about-media").bounding_box()
+            assert content_box and media_box
+            if width <= 900:
+                assert media_box["y"] >= content_box["y"] + content_box["height"] - 1
+            else:
+                assert media_box["x"] >= content_box["x"] + content_box["width"] - 1
 
     def test_02_public_catalog_filters_and_ordering(self):
         self.page.goto(f"{self.live_server_url}/vehicles/")

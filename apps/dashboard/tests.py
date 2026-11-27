@@ -12,6 +12,7 @@ import re
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.dashboard.services import dashboard_manifest_for_user, dashboard_profile_for_user
 from apps.enterprise.models import CompanyPublicSettings
@@ -116,6 +117,62 @@ def test_public_home_copy_does_not_explain_internal_operation(client):
         "infraestructura",
     ):
         assert phrase not in body
+
+
+@pytest.mark.django_db
+def test_public_home_never_counts_or_renders_private_branches(client):
+    company = Company.objects.create(
+        legal_name="Empresa pública controlada S.A.",
+        commercial_name="Empresa controlada",
+        ruc="1799999999077",
+    )
+    CompanyPublicSettings.objects.create(company=company)
+    Branch.objects.create(
+        company=company,
+        name="Punto visible",
+        code="VISIBLE",
+        city="Quito",
+        is_public=True,
+    )
+    Branch.objects.create(
+        company=company,
+        name="Bodega privada",
+        code="PRIVATE",
+        city="Quito",
+        is_public=False,
+    )
+    Branch.objects.create(
+        company=company,
+        name="Bodega marcada pública",
+        code="WAREHOUSE",
+        city="Quito",
+        branch_type=Branch.BranchType.WAREHOUSE,
+        is_public=True,
+    )
+
+    response = client.get("/")
+    body = response.content.decode()
+
+    assert response.context["public_branch_count"] == 1
+    assert "Punto visible" in body
+    assert "Bodega privada" not in body
+    assert "Bodega marcada pública" not in body
+
+
+@pytest.mark.django_db
+def test_hiding_public_branches_keeps_services_and_about_available(client):
+    company = Company.objects.create(
+        legal_name="Empresa sin directorio S.A.",
+        commercial_name="Empresa sin directorio",
+        ruc="1799999999078",
+    )
+    CompanyPublicSettings.objects.create(company=company, show_public_branches=False)
+
+    for path in ("/", "/servicios/", "/nosotros/"):
+        body = client.get(path).content.decode()
+        assert 'id="servicios"' in body
+        assert 'id="nosotros"' in body
+        assert 'id="concesionarias"' not in body
 
 
 @pytest.mark.django_db

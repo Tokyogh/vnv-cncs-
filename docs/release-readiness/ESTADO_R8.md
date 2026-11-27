@@ -20,7 +20,9 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
 | R8-10 Contenido público | PASS | Superficies públicas sin instrucciones internas, técnicas, QA ni afirmaciones comerciales no verificadas |
 | R8-12 Catálogo responsive | PASS | Búsqueda prioritaria, filtros, orden, tarjetas, imágenes y paginación verificadas en 320–1440 px |
 | R8-13 Detalle de vehículo | PASS | Galería principal, miniaturas, resumen, acciones y pestañas adaptadas sin deformación |
-| R8-01/02/14–17 UX pública | EN CURSO | Servicios, Nosotros, portal cliente y componentes reutilizables |
+| R8-14 Servicios y postventa | PASS | Disponibilidad explícita, categorías separadas, fotografía y acciones responsive verificadas |
+| R8-15 Nosotros | PASS | Identidad, datos corporativos, cifras y sucursales derivados solo de registros públicos reales |
+| R8-01/02/16–17 UX pública | EN CURSO | Portal cliente y consolidación de componentes reutilizables |
 | R8-11 Acceso QA temporal | PASS | Selector cerrado, cuentas sintéticas, permisos reales, auditoría y denegación fuera de QA verificados |
 | R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
 
@@ -106,6 +108,16 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
   En la ficha móvil la fotografía principal precede a las miniaturas, luego se
   presentan nombre, estado, precio, acciones, características y galería; las
   pestañas permanecen navegables y no se duplican fotografías.
+- Servicios y Nosotros permanecen disponibles aunque el directorio de sucursales
+  esté desactivado. Servicio técnico, repuestos, agendamiento y postventa quedan
+  separados y cada tarjeta indica si la disponibilidad se publica, se solicita
+  o debe confirmarse; el catálogo de repuestos solo se enlaza si su flag está
+  activo. Las acciones móviles cumplen 44 px tras corregir el defecto detectado.
+- La portada filtra sucursales por `is_public`, estado y tipo público soportado;
+  bodegas y sedes privadas no se cuentan ni se renderizan. Nosotros presenta
+  únicamente razón social, RUC, dirección, horario, cifras del catálogo y puntos
+  publicados reales. Los textos técnicos heredados se sustituyen solo cuando
+  coinciden exactamente, preservando todo texto personalizado del propietario.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -175,6 +187,14 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
   360, 375, 390, 430, 768, 1024 y 1440 px, sin overflow y con controles
   etiquetados. Galería multimedia y presupuestos RCT focales → **1 passed** en
   Chromium, incluida prioridad LCP, derivados públicos y orden móvil.
+- Servicios, empresa, privacidad de sucursales y presupuesto de consultas →
+  **27 passed**. Hero, cuatro categorías y contenido → **PASS Chromium, Firefox
+  y WebKit**; matriz responsive adicional → **PASS** en los tres motores para
+  320, 360, 375, 390, 430, 768, 1024 y 1440 px, sin overflow ni controles sin
+  etiqueta. Se reprodujo y corrigió una altura táctil de 42 px a 44 px.
+- Migración `enterprise.0006_public_copy_defaults_r8` aplicada correctamente al
+  entorno LAN; todos los contenedores permanecen healthy y `/servicios/`
+  responde 200 con Servicios y Nosotros presentes.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -197,6 +217,6 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
 
 ## Próxima acción exacta / Exact next action
 
-Continuar R8-14/R8-15 con servicios, postventa y Nosotros: derivar disponibilidad
-y datos institucionales exclusivamente de configuración real, preservar el
-escritorio y verificar la composición móvil y sus acciones automatizadas.
+Continuar R8-16/R8-17 con el portal cliente y la consolidación visual: conservar
+ownership, permisos y estados reales, mejorar navegación y tarjetas móviles sin
+rediseñar la arquitectura R7, y retirar duplicaciones CSS comprobables.
