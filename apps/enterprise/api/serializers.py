@@ -15,6 +15,11 @@ from apps.enterprise.models import ApprovalPolicy, CompanyPublicSettings
 
 
 class CompanyPublicSettingsSerializer(serializers.ModelSerializer):
+    """ES: Valida la configuración comercial pública y sus integraciones opcionales.
+
+    EN: Validates public commercial settings and their optional integrations.
+    """
+
     company_name = serializers.CharField(source="company.commercial_name", read_only=True)
 
     class Meta:

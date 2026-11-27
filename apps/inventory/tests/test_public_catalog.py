@@ -131,6 +131,7 @@ def test_public_catalog_shows_qualitative_availability_without_internal_stock(cl
     assert "7.50" not in body
     assert "SECRET-A-99" not in body
     assert "PRIVATE-B-12" not in body
+    assert "datos operativos internos" not in body
 
 
 @override_settings(VINOVA_PUBLIC_PARTS_CATALOG_ENABLED=True)

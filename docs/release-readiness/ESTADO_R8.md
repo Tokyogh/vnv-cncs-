@@ -17,7 +17,8 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 | R8-06 Teléfono internacional | PASS | 245 regiones, Ecuador por defecto, E.164 y contratos API/UI verificados |
 | R8-07 Provincia y ciudad | PASS | 24 provincias, 222 ciudades/cantones, dependencia progresiva y validación backend verificadas |
 | R8-08/09 Navegación pública y móvil | PASS | Inicio explícito, destinos por sesión, drawer accesible y matriz responsive verificados |
-| R8-01/02/10/12–17 UX pública | PENDIENTE | Contenido, catálogo, detalle, servicios, portal y componentes reutilizables |
+| R8-10 Contenido público | PASS | Superficies públicas sin instrucciones internas, técnicas, QA ni afirmaciones comerciales no verificadas |
+| R8-01/02/12–17 UX pública | PENDIENTE | Catálogo, detalle, servicios, portal y componentes reutilizables |
 | R8-11 Acceso QA temporal | PENDIENTE | Diseñar mecanismo local, explícito y denegado fuera de QA |
 | R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
 
@@ -70,6 +71,16 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 - El drawer móvil incluye marca, cierre visible, controles táctiles, trampa y
   devolución de foco, Escape, overlay y bloqueo del scroll. La transición de
   visibilidad se corrigió para que el foco llegue al cierre al abrirlo.
+- Inicio, catálogos, fichas, servicios, instituciones, contacto, citas, acceso,
+  registro, recuperación, privacidad y errores ya no explican paneles, módulos,
+  permisos, proveedores ni configuración técnica a visitantes. Los estados
+  vacíos orientan a contacto o reintento sin describir tareas administrativas.
+- El perfil nombra el destino autorizado como espacio de trabajo y conserva la
+  seguridad y el detalle real de accesos sin promocionar la operación interna.
+  Los errores públicos ofrecen retorno seguro y ayuda de la concesionaria.
+- Se retiraron afirmaciones no derivadas de configuración sobre taller propio,
+  garantía y repuestos originales; la comunicación ahora invita a consultar
+  servicios, compatibilidad, precio y disponibilidad reales.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -119,6 +130,12 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 - Matriz pública completa de rutas, temas y anchos 390–1440 px → **1 passed**
   en Chromium. Regresión de registro → **12 passed**; Ruff focalizado, Django
   check, migraciones en seco, JavaScript y `git diff --check` → **PASS**.
+- Contenido público R8-10: regresiones de dashboard, catálogo, errores,
+  instituciones, cuentas, contacto y citas → **74 passed, 1 skipped**; el skip
+  es la carrera PostgreSQL ya registrada. Playwright recorrió 13 superficies
+  públicas y error 404 → **1 passed** sin lenguaje interno o técnico prohibido.
+- Auditor bilingüe estricto → **PASS**, incluidos los dos docstrings Python que
+  permanecían pendientes; Ruff focalizado y `git diff --check` → **PASS**.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -137,6 +154,6 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 
 ## Próxima acción exacta / Exact next action
 
-Continuar R8-10 con la auditoría de contenido público: retirar referencias a
-paneles, trabajadores, procesos internos, QA o demostraciones y conservar solo
-mensajes comerciales precisos, verificables y coherentes con cada superficie.
+Continuar R8-11 con el acceso temporal a cuentas de prueba: reutilizar roles
+reales, limitarlo al entorno local QA mediante configuración explícita, evitar
+credenciales en el HTML y denegar siempre su activación fuera de ese entorno.

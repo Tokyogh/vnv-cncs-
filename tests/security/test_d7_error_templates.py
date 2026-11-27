@@ -30,6 +30,8 @@ def test_custom_404_page_is_branded_and_theme_aware(client):
     assert "js/theme.js" in body
     assert "errors.css" in body
     assert "Volver al inicio" in body
+    assert "panel interno" not in body.lower()
+    assert "administrador de tu sucursal" not in body.lower()
     for token in (*LEAK_TOKENS, "404", "500"):
         assert token not in body, f"la página 404 filtró '{token}'"
 
@@ -44,6 +46,7 @@ def test_custom_403_page_is_branded_and_theme_aware():
     assert "Acceso denegado" in body
     assert "js/theme.js" in body
     assert "errors.css" in body
+    assert "administrador de tu sucursal" not in body.lower()
     for token in (*LEAK_TOKENS, "403", "404", "500"):
         assert token not in body, f"la página 403 filtró '{token}'"
 
@@ -55,9 +58,11 @@ def test_custom_500_page_is_branded_and_theme_aware():
 
     assert response.status_code == 500
     body = response.content.decode()
-    assert "Error interno del servidor" in body
+    assert "No pudimos completar la solicitud" in body
     assert "js/theme.js" in body
     assert "errors.css" in body
+    assert "administrador de tu sucursal" not in body.lower()
+    assert "panel interno" not in body.lower()
     for token in (*LEAK_TOKENS, "403", "404", "500"):
         assert token not in body, f"la página 500 filtró '{token}'"
 

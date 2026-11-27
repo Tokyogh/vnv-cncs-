@@ -22,6 +22,40 @@ pytestmark = pytest.mark.e2e
 
 
 class TestPublicCatalogAndRequests(VinovaE2EBase):
+    def test_00_public_copy_avoids_internal_or_qa_guidance(self):
+        routes = (
+            "/",
+            "/vehicles/",
+            f"/vehicles/{self.vehicle.public_slug}/",
+            "/servicios/",
+            "/nosotros/",
+            "/instituciones/",
+            "/leads/request/",
+            "/citas/",
+            "/accounts/login/",
+            "/accounts/registro/",
+            "/accounts/recuperar/",
+            "/privacy/policy/",
+            "/ruta-publica-inexistente-r8/",
+        )
+        forbidden = (
+            "panel interno",
+            "panel de trabajadores",
+            "administrador de tu sucursal",
+            "módulo de vehículos",
+            "datos operativos internos",
+            "configura la clave pública",
+            "permisos administrativos",
+            "infraestructura interna",
+        )
+
+        for route in routes:
+            response = self.page.goto(f"{self.live_server_url}{route}", wait_until="load")
+            assert response is not None and response.status in {200, 404}
+            visible_copy = self.page.locator("body").inner_text().lower()
+            for phrase in forbidden:
+                assert phrase not in visible_copy, f"Texto interno en {route}: {phrase}"
+
     def test_00_public_auth_light_dark_responsive_matrix(self):
         routes = {
             "home": "/",

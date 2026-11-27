@@ -73,7 +73,7 @@
           <em>{% if institution.has_map_coordinates %}Mapa{% else %}Vinova{% endif %}</em>
         </article>
       {% empty %}
-        <div class="institutions-empty is-static"><span aria-hidden="true">⌖</span><h2>No hay establecimientos registrados</h2><p>Cuando se publiquen sedes activas aparecerán aquí y en el mapa.</p></div>
+        <div class="institutions-empty is-static"><span aria-hidden="true">⌖</span><h2>No hay establecimientos disponibles</h2><p>Contáctanos para recibir información sobre nuestros puntos de atención.</p></div>
       {% endfor %}
       {% if institutions %}<div class="institutions-empty" data-filter-empty hidden><span aria-hidden="true">⌕</span><h2>Sin coincidencias</h2><p>Prueba con otro nombre, ciudad o tipo de establecimiento.</p></div>{% endif %}
     </aside>
@@ -83,7 +83,7 @@
       <div class="institutions-map-fallback" id="vinovaInstitutionsMapFallback"{% if maptiler_public_key and vinova_cookie_preferences.external_media %} hidden{% endif %}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 18-6 3V6l6-3 6 3 6-3v15l-6 3-6-3Z"/><path d="M9 3v15m6-12v15"/></svg>
         <strong>Mapa no disponible</strong>
-        <span>{% if not maptiler_public_key %}La lista conserva todas las sedes; configura la clave pública de MapTiler para habilitar el mapa interactivo.{% elif not vinova_cookie_preferences.external_media %}El mapa externo está desactivado. Puedes habilitarlo en Preferencias de cookies.{% else %}No se pudo cargar el proveedor del mapa.{% endif %}</span>
+        <span>{% if not maptiler_public_key %}Consulta la lista para conocer los puntos de atención disponibles.{% elif not vinova_cookie_preferences.external_media %}El mapa externo está desactivado. Puedes habilitarlo en Preferencias de cookies.{% else %}No se pudo cargar el mapa. La lista conserva la información disponible.{% endif %}</span>
         {% if maptiler_public_key and not vinova_cookie_preferences.external_media %}<a class="btn btn-light" href="{% url 'privacy_public:cookie_settings' %}?next={{ request.get_full_path|urlencode }}">Configurar privacidad</a>{% endif %}
       </div>
     </section>
@@ -119,7 +119,7 @@
           </div>
         </article>
       {% empty %}
-        <article class="institution-detail-card institution-detail-empty"><span aria-hidden="true">⌖</span><h2>Sin establecimientos</h2><p>Las sedes públicas y activas aparecerán aquí.</p></article>
+        <article class="institution-detail-card institution-detail-empty"><span aria-hidden="true">⌖</span><h2>Sin establecimientos</h2><p>Contáctanos para conocer nuestros puntos de atención.</p></article>
       {% endfor %}
     </aside>
   </div>

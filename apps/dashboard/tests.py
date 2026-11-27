@@ -77,10 +77,11 @@ def test_public_navigation_marks_only_the_resolved_section(client, path, active_
 
 
 @pytest.mark.django_db
-def test_public_home_does_not_mark_a_navigation_section(client):
+def test_public_home_marks_inicio_as_the_only_navigation_section(client):
     navigation = _public_navigation(client.get("/"))
 
-    assert 'aria-current="page"' not in navigation
+    assert navigation.count('aria-current="page"') == 1
+    assert 'aria-current="page">Inicio</a>' in navigation
 
 
 @pytest.mark.django_db
@@ -98,8 +99,23 @@ def test_authenticated_staff_user_can_open_public_home_without_losing_session(cl
 
     assert response.status_code == 200
     assert response.context["user"] == user
-    assert b"Panel interno" in response.content
-    assert b"Ingresar" not in response.content
+    assert b"Mi espacio de trabajo" in response.content
+    assert b"Iniciar sesi" not in response.content
+
+
+@pytest.mark.django_db
+def test_public_home_copy_does_not_explain_internal_operation(client):
+    body = client.get("/").content.decode().lower()
+
+    for phrase in (
+        "panel interno",
+        "panel de trabajadores",
+        "módulo de vehículos",
+        "operación interna",
+        "permisos administrativos",
+        "infraestructura",
+    ):
+        assert phrase not in body
 
 
 @pytest.mark.django_db
@@ -169,6 +185,19 @@ def test_common_user_profile_does_not_expose_staff_navigation(client, django_use
     assert b"Usuarios y roles" not in response.content
     assert b"Empresas" not in response.content
     assert b"Panel interno" not in response.content
+
+
+@pytest.mark.django_db
+def test_authorized_profile_uses_personal_workspace_language(client, django_user_model):
+    user = django_user_model.objects.create_user(username="perfil-staff", password="x")
+    assign_role(user, code="perfil_staff", permission_codes=("dashboard.view",))
+    client.force_login(user)
+
+    body = client.get("/accounts/profile/").content.decode().lower()
+
+    assert "mi espacio de trabajo" in body
+    assert "panel interno" not in body
+    assert "operación interna" not in body
 
 
 @pytest.mark.django_db

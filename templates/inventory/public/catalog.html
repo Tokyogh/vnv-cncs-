@@ -11,7 +11,7 @@
   <div>
     <span class="eyebrow">CATÁLOGO VINOVA</span>
     <h1>Repuestos y accesorios</h1>
-    <p>Explora artículos publicados por la red Vinova. La disponibilidad se informa sin revelar existencias ni datos operativos internos.</p>
+    <p>Explora repuestos y accesorios disponibles para consulta en nuestros puntos de atención.</p>
   </div>
   <div class="parts-catalog-hero-mark" aria-hidden="true">
     <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 20 32 10l18 10v24L32 54 14 44Z"/><path d="m14 20 18 10 18-10M32 30v24"/><path d="m23 15 18 10"/></svg>
@@ -65,7 +65,7 @@
             <h2 id="part-dialog-title-{{ item.pk }}">{{ item.name }}</h2>
             <p>{{ item.description|default:'Consulta este artículo con nuestro equipo.'|linebreaksbr }}</p>
             <strong class="part-dialog-price">{% if item.price %}${{ item.price|floatformat:2 }}{% else %}Precio a consultar{% endif %}</strong>
-            <h3>Disponibilidad pública</h3>
+            <h3>Dónde consultar</h3>
             {% if item.public_stock_records %}
               <ul>{% for stock in item.public_stock_records %}<li><strong>{{ stock.branch.name }}</strong>{% if stock.branch.city %}<span>{{ stock.branch.city }}</span>{% endif %}</li>{% endfor %}</ul>
             {% else %}<p class="muted">Consulta con una sede para confirmar disponibilidad.</p>{% endif %}

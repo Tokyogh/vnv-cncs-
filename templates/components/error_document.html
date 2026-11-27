@@ -23,11 +23,8 @@
       <p>{{ error_message }}</p>
       <div class="error-actions">
         <a class="btn btn-primary" href="/">Volver al inicio</a>
-        {% if request.user.is_authenticated and request.user.can_access_internal_panel %}
-          <a class="btn btn-light" href="/dashboard/">Ir al panel interno</a>
-        {% endif %}
       </div>
-      <p class="table-subtext">VINOVA Pro · Soporte: contacta al administrador de tu sucursal</p>
+      <p class="table-subtext">VINOVA Pro · Si necesitas ayuda, contacta a la concesionaria.</p>
     </section>
   </main>
 </body>

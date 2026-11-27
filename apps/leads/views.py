@@ -59,6 +59,11 @@ from apps.vehicles.selectors import public_vehicle_queryset
 
 
 class PublicLeadRequestView(View):
+    """ES: Recibe consultas públicas con contexto comercial y datos mínimos.
+
+    EN: Receives public enquiries with commercial context and minimal data.
+    """
+
     template_name = "leads/public/request_form.html"
 
     def _public_context(self):
