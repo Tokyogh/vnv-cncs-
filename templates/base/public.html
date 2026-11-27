@@ -37,7 +37,10 @@
     </button>
     <div class="public-nav-drawer" id="public-nav-drawer" data-drawer data-drawer-query="(max-width: 1180px)" aria-label="Menú principal">
       <div class="public-drawer-head">
-        <strong>Navegación</strong>
+        <span class="public-drawer-brand">
+          <span class="brand-mark">{% if brand_logo %}<img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" decoding="async">{% else %}V{% endif %}</span>
+          <span><strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong><small>Navegación</small></span>
+        </span>
         <button class="drawer-close-button public-drawer-close" type="button" data-drawer-close aria-label="Cerrar menú">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg>
         </button>
@@ -45,6 +48,7 @@
       {# ES: La navegación siguiente muestra destinos ya autorizados por el contexto de backend. #}
       {# EN: The following navigation shows destinations already authorized by backend context. #}
       <nav class="public-nav" aria-label="Navegación principal">
+        <a href="{% url 'dashboard:home' %}"{% if request.resolver_match.view_name == 'dashboard:home' %} aria-current="page"{% endif %}>Inicio</a>
         <a href="{% url 'vehicles:catalog' %}"{% if request.resolver_match.namespace == 'vehicles' %} aria-current="page"{% endif %}>Vehículos</a>
         {% if public_modules.parts_catalog %}<a href="{% url 'parts:catalog' %}"{% if request.resolver_match.namespace == 'parts' %} aria-current="page"{% endif %}>Repuestos</a>{% endif %}
         <a href="{% url 'dashboard:services' %}#servicios"{% if request.resolver_match.view_name == 'dashboard:services' %} aria-current="page"{% endif %}>Servicios</a>
@@ -62,13 +66,27 @@
           <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         </button>
         {% if request.user.is_authenticated %}
-          <a class="public-nav-link public-nav-account" href="{% if request.user.can_access_portal %}{% url 'portal:dashboard' %}{% else %}{% url 'accounts:profile' %}{% endif %}">{% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-sm' %}<span>{% if request.user.can_access_portal %}Mi cuenta{% else %}Mi perfil{% endif %}</span></a>
-          {% if request.user.can_access_internal_panel %}<a class="btn btn-primary btn-small nav-staff" href="{% url 'dashboard:staff_home' %}">Panel interno</a>{% endif %}
-          {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
-          {# EN: The following form renders server errors; browser checks do not replace server validation. #}
-          <form action="{% url 'accounts:logout' %}" method="post" class="public-logout-form">{% csrf_token %}<button type="submit">Salir</button></form>
+          <details class="public-account-menu">
+            <summary>{% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-sm' %}<span>Mi cuenta</span></summary>
+            <div class="public-account-panel">
+              {% if request.user.can_access_portal %}
+                <a href="{% url 'portal:dashboard' %}">Mi portal</a>
+                <a href="{% url 'portal:profile' %}">Mi perfil</a>
+                <a href="{% url 'portal:vehicle_list' %}">Mis vehículos</a>
+                <a href="{% url 'appointments_portal:list' %}">Mis citas</a>
+                <a href="{% url 'portal:settings' %}">Configuración</a>
+              {% else %}
+                <a href="{% url 'accounts:profile' %}">Mi perfil</a>
+              {% endif %}
+              {% if request.user.can_access_internal_panel %}<a class="public-workspace-link" href="{% url 'dashboard:staff_home' %}">Mi espacio de trabajo</a>{% endif %}
+              {# ES: El cierre de sesión permanece protegido por CSRF y usa exclusivamente POST. #}
+              {# EN: Sign-out remains CSRF-protected and exclusively uses POST. #}
+              <form action="{% url 'accounts:logout' %}" method="post" class="public-logout-form">{% csrf_token %}<button type="submit">Cerrar sesión</button></form>
+            </div>
+          </details>
         {% else %}
-          <a class="btn btn-primary nav-login" href="{% url 'accounts:login' %}">Ingresar</a>
+          {% if vinova_public_settings.allow_client_registration %}<a class="btn btn-light nav-register" href="{% url 'accounts:client_registration' %}">Crear cuenta</a>{% endif %}
+          <a class="btn btn-primary nav-login" href="{% url 'accounts:login' %}">Iniciar sesión</a>
         {% endif %}
       </div>
     </div>
@@ -92,7 +110,7 @@
     </div>
     <div>
       <span>{% if vinova_public_settings.public_phone %}{{ vinova_public_settings.public_phone }} · {% endif %}{% if vinova_public_settings.public_email %}{{ vinova_public_settings.public_email }}{% else %}Catálogo · Cotización · Sucursales · Postventa{% endif %}</span>
-      <small>El área administrativa está protegida por permisos internos. · <a href="{% url 'privacy_public:privacy_policy' %}">Privacidad</a> · <a href="{% url 'privacy_public:cookie_policy' %}">Cookies</a> · <a href="{% url 'privacy_public:terms' %}">Términos</a> · <a href="{% url 'privacy_public:legal_notice' %}">Aviso legal</a> · <a href="{% url 'privacy_public:request' %}">Solicitudes de datos</a> · <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a></small>
+      <small><a href="{% url 'privacy_public:privacy_policy' %}">Privacidad</a> · <a href="{% url 'privacy_public:cookie_policy' %}">Cookies</a> · <a href="{% url 'privacy_public:terms' %}">Términos</a> · <a href="{% url 'privacy_public:legal_notice' %}">Aviso legal</a> · <a href="{% url 'privacy_public:request' %}">Solicitudes de datos</a> · <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a></small>
     </div>
   </footer>
   <div id="modal-root" aria-live="polite"></div>

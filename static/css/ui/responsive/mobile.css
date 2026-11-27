@@ -134,16 +134,16 @@
     width:min(340px, calc(100vw - 40px));height:100dvh;padding:18px;
     background:var(--surface);border-left:1px solid var(--border);box-shadow:-18px 0 48px rgba(5,14,25,.28);
     opacity:0;visibility:hidden;pointer-events:none;
-    transition:opacity var(--t),visibility var(--t);overflow-y:auto;
+    transition:opacity var(--t),visibility 0s linear var(--t);overflow-y:auto;
   }
-  .public-nav-drawer.is-open { opacity:1;visibility:visible;pointer-events:auto }
+  .public-nav-drawer.is-open { opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s }
   .public-drawer-head { display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border) }
   .public-drawer-close { display:inline-flex }
   .public-nav { display:grid;align-items:stretch;justify-content:stretch;gap:4px;margin:18px 0 }
   .public-nav a { display:flex;align-items:center;min-height:44px;padding:10px 12px;font-size:.95rem }
   .public-nav-actions { display:grid;align-items:stretch;justify-content:stretch;gap:10px;margin-top:auto;padding-top:18px;border-top:1px solid var(--border) }
   .public-nav-actions .theme-toggle { justify-self:start }
-  .public-nav-actions .nav-login, .public-nav-actions .nav-staff,
+  .public-nav-actions .nav-login, .public-nav-actions .nav-register,
   .public-nav-actions .public-nav-link, .public-logout-form button { width:100%;justify-content:center;text-align:center }
   #servicios, #nosotros { scroll-margin-top:76px }
   .hero-media { min-height: clamp(240px, 40vh, 340px) }

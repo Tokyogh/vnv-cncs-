@@ -55,7 +55,7 @@
         <p class="login-form-note"><a href="{% url 'accounts:password_reset' %}">¿Olvidaste tu contraseña?</a></p>
         {% if vinova_public_settings.allow_client_registration %}<p class="login-form-note">¿No tienes cuenta? <a href="{% url 'accounts:client_registration' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Regístrate.</a></p>{% endif %}
         <div class="login-form-foot">
-          <span class="login-form-support">{% if vinova_public_settings.public_phone %}Soporte: {{ vinova_public_settings.public_phone }}{% else %}Soporte: contacta al administrador de tu sucursal{% endif %}</span>
+          <span class="login-form-support">{% if vinova_public_settings.public_phone %}Ayuda: {{ vinova_public_settings.public_phone }}{% else %}¿Necesitas ayuda? Contacta a la concesionaria.{% endif %}</span>
           {% if vinova_public_settings.public_email %}<span>{{ vinova_public_settings.public_email }}</span>{% endif %}
           <a href="{% url 'dashboard:home' %}">Volver al inicio</a>
           <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a>

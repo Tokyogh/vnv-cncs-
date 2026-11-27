@@ -46,6 +46,68 @@
   flex-shrink: 0;
 }
 
+/* ES: El menú de cuenta agrupa únicamente destinos autorizados por el backend. */
+/* EN: The account menu groups only destinations authorized by the backend. */
+.public-account-menu { position: relative; }
+
+.public-account-menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--control-h);
+  padding: 0 var(--space-10);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  list-style: none;
+}
+
+.public-account-menu summary::-webkit-details-marker { display: none; }
+.public-account-menu summary::after { content: "▾"; color: var(--text-muted); font-size: var(--fs-12); }
+.public-account-menu[open] summary,
+.public-account-menu summary:hover { background: var(--surface-2); color: var(--text); }
+.public-account-menu summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.public-account-panel {
+  position: absolute;
+  top: calc(100% + var(--space-8));
+  right: 0;
+  z-index: 115;
+  display: grid;
+  min-width: 230px;
+  padding: var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.public-account-panel a,
+.public-account-panel .public-logout-form button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+  text-align: left;
+}
+
+.public-account-panel a:hover,
+.public-account-panel .public-logout-form button:hover { background: var(--surface-2); color: var(--text); }
+.public-account-panel .public-logout-form { display: block; border-top: 1px solid var(--border); margin-top: var(--space-6); padding-top: var(--space-6); }
+.public-account-panel .public-logout-form button:hover { color: var(--danger); }
+
+.public-drawer-brand { display: inline-flex; align-items: center; gap: var(--space-10); min-width: 0; }
+.public-drawer-brand > span:last-child { display: grid; min-width: 0; }
+.public-drawer-brand strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.public-drawer-brand small { color: var(--text-muted); font-size: var(--fs-12); }
+
 /* Búsqueda compacta del header público */
 .public-header-search {
   display: grid;

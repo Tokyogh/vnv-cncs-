@@ -64,10 +64,16 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         assert brand.evaluate("element => document.activeElement === element")
         brand.click()
         self.page.wait_for_url(f"{self.live_server_url}/")
-        assert self.page.locator(".public-nav-actions .nav-staff").is_visible()
+        account_menu = self.page.locator(".public-account-menu")
+        account_menu.locator("summary").click()
+        assert account_menu.locator(".public-workspace-link").is_visible()
         assert self.page.locator(".public-nav-actions .nav-login").count() == 0
+        self.page.keyboard.press("Escape")
+        assert account_menu.get_attribute("open") is None
+        assert account_menu.locator("summary").evaluate("element => element === document.activeElement")
+        account_menu.locator("summary").click()
 
-        panel_link = self.page.locator(".public-nav-actions .nav-staff")
+        panel_link = account_menu.locator(".public-workspace-link")
         panel_link.focus()
         assert panel_link.evaluate("element => document.activeElement === element")
         panel_link.press("Enter")

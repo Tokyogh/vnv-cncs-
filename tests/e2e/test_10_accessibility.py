@@ -315,7 +315,8 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
         assert menu.evaluate("element => element === document.activeElement")
 
     def test_12_public_mobile_navigation_drawer(self):
-        for viewport in ({"width": 390, "height": 844}, {"width": 1024, "height": 768}):
+        for width in (320, 360, 375, 390, 430, 768, 1024):
+            viewport = {"width": width, "height": 844 if width < 600 else 1024}
             self.page.set_viewport_size(viewport)
             self.page.goto(f"{self.live_server_url}/")
             menu = self.page.get_by_role("button", name="Menú", exact=True)
@@ -325,7 +326,22 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
             assert drawer.get_attribute("aria-hidden") == "true"
             menu.click()
             assert drawer.get_attribute("aria-hidden") == "false"
+            assert self.page.locator("body").evaluate("element => element.classList.contains('drawer-open')")
+            close_button = drawer.get_by_role("button", name="Cerrar menú")
+            assert close_button.is_visible()
+            self.page.wait_for_function(
+                "element => element === document.activeElement",
+                arg=close_button.element_handle(),
+            )
+            assert close_button.evaluate("element => element === document.activeElement")
+            assert drawer.locator(".public-drawer-brand").is_visible()
+            assert drawer.get_by_role("link", name="Inicio", exact=True).is_visible()
             assert drawer.get_by_role("link", name="Vehículos", exact=True).is_visible()
+            assert drawer.get_by_role("link", name="Crear cuenta", exact=True).is_visible()
+            assert drawer.get_by_role("link", name="Iniciar sesión", exact=True).is_visible()
+            assert drawer.locator("a, button").evaluate_all(
+                "elements => elements.filter(element => element.offsetParent !== null).every(element => element.getBoundingClientRect().height >= 40)"
+            )
             self.page.keyboard.press("Escape")
             assert drawer.get_attribute("aria-hidden") == "true"
             assert menu.evaluate("element => element === document.activeElement")

@@ -16,7 +16,8 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 | R8-05 Contacto simplificado | PASS | Seis motivos claros, sin entrevista comercial, prefill y asociación por ownership verificados |
 | R8-06 Teléfono internacional | PASS | 245 regiones, Ecuador por defecto, E.164 y contratos API/UI verificados |
 | R8-07 Provincia y ciudad | PASS | 24 provincias, 222 ciudades/cantones, dependencia progresiva y validación backend verificadas |
-| R8-01/02/08–17 UX pública | PENDIENTE | Navegación, contenido, responsive y componentes reutilizables |
+| R8-08/09 Navegación pública y móvil | PASS | Inicio explícito, destinos por sesión, drawer accesible y matriz responsive verificados |
+| R8-01/02/10/12–17 UX pública | PENDIENTE | Contenido, catálogo, detalle, servicios, portal y componentes reutilizables |
 | R8-11 Acceso QA temporal | PENDIENTE | Diseñar mecanismo local, explícito y denegado fuera de QA |
 | R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
 
@@ -59,6 +60,16 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   JavaScript se mantienen todas las opciones en un `select` nativo; formularios
   y APIs rechazan pares parciales o incoherentes y conservan sin reescritura una
   pareja histórica preexistente cuando no se modifica.
+- La cabecera pública ofrece Inicio explícito y conserva catálogo, repuestos
+  cuando están habilitados, servicios, agendamiento, información institucional
+  y contacto. El destino activo es único y el logotipo sigue enlazando a Inicio.
+- Visitantes ven registro solo cuando el interruptor empresarial está activo e
+  inicio de sesión siempre disponible. Clientes obtienen portal, perfil,
+  vehículos, citas y configuración; el personal autorizado accede a su espacio
+  de trabajo sin anunciar arquitectura administrativa en la superficie pública.
+- El drawer móvil incluye marca, cierre visible, controles táctiles, trampa y
+  devolución de foco, Escape, overlay y bloqueo del scroll. La transición de
+  visibilidad se corrigió para que el foco llegue al cierre al abrirlo.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -100,6 +111,14 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   preexistentes fuera del bloque, sin cabeceras web faltantes ni CSS inválido.
 - Imagen LAN reconstruida sin modificar volúmenes: web, worker y beat
   **healthy**; `/leads/request/` respondió **200** con los selectores R8-07.
+- Navegación móvil R8-09 → **PASS Chromium, Firefox y WebKit** en 320, 360,
+  375, 390, 430, 768 y 1024 px; verifica marca, cierre, Inicio, accesos públicos,
+  objetivos táctiles, foco, Escape, scroll lock y ausencia de desborde.
+- Navegación autenticada y acceso autorizado → **2 passed** en Chromium; el
+  menú de cuenta también cierra con Escape y devuelve el foco a su resumen.
+- Matriz pública completa de rutas, temas y anchos 390–1440 px → **1 passed**
+  en Chromium. Regresión de registro → **12 passed**; Ruff focalizado, Django
+  check, migraciones en seco, JavaScript y `git diff --check` → **PASS**.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -118,6 +137,6 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 
 ## Próxima acción exacta / Exact next action
 
-Continuar R8-08 con navegación pública explícita y compacta: Inicio, catálogo,
-servicios, instituciones/sucursales, contacto, agendamiento y accesos de cuenta,
-preservando permisos, responsive y ausencia de enlaces duplicados o rotos.
+Continuar R8-10 con la auditoría de contenido público: retirar referencias a
+paneles, trabajadores, procesos internos, QA o demostraciones y conservar solo
+mensajes comerciales precisos, verificables y coherentes con cada superficie.

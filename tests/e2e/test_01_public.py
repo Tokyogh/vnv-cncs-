@@ -34,7 +34,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             "login": "/accounts/login/",
         }
         active_sections = {
-            "home": None,
+            "home": "Inicio",
             "catalog": "Vehículos",
             "detail": "Vehículos",
             "services": "Servicios",

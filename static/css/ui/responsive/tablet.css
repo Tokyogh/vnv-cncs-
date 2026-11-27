@@ -33,9 +33,9 @@
     background: var(--surface);
     box-shadow: -18px 0 48px rgba(5, 14, 25, .28);
     pointer-events: none;
-    transition: opacity var(--t), visibility var(--t);
+    transition: opacity var(--t), visibility 0s linear var(--t);
   }
-  .public-nav-drawer.is-open { visibility: visible; opacity: 1; pointer-events: auto; }
+  .public-nav-drawer.is-open { visibility: visible; opacity: 1; pointer-events: auto; transition-delay: 0s; }
   .drawer-overlay[data-drawer-overlay="public-nav-drawer"].is-active { display: block; }
   .public-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
   .public-drawer-close { display: inline-flex; }
@@ -43,8 +43,11 @@
   .public-nav a { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; font-size: .95rem; }
   .public-nav-actions { display: grid; align-items: stretch; justify-content: stretch; gap: 10px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--border); }
   .public-nav-actions .theme-toggle { justify-self: start; }
+  .public-nav-actions .public-account-menu { width: 100%; }
+  .public-nav-actions .public-account-menu summary { width: 100%; min-height: 48px; justify-content: center; }
+  .public-nav-actions .public-account-panel { position: static; min-width: 0; margin-top: 8px; box-shadow: none; }
   .public-nav-actions .nav-login,
-  .public-nav-actions .nav-staff,
+  .public-nav-actions .nav-register,
   .public-nav-actions .public-nav-link,
   .public-logout-form button { width: 100%; justify-content: center; text-align: center; }
 }

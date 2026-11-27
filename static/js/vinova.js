@@ -250,7 +250,11 @@
     });
     updateDrawerScrollLock();
     const first = drawer.querySelector('[data-drawer-close], a[href], button:not([disabled])');
-    if (first) first.focus();
+    if (first) {
+      window.requestAnimationFrame(() => {
+        if (drawer.classList.contains('is-open')) first.focus({ preventScroll: true });
+      });
+    }
   }
 
   function syncDrawers() {
@@ -926,6 +930,10 @@
   }
 
   document.addEventListener('click', (event) => {
+    document.querySelectorAll('.public-account-menu[open]').forEach((menu) => {
+      if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+
     const drawerTrigger = event.target.closest('[data-drawer-open]');
     if (drawerTrigger) {
       openDrawer(document.getElementById(drawerTrigger.dataset.drawerOpen), drawerTrigger);
@@ -1008,6 +1016,14 @@
       return;
     }
     if (openDrawer) trapDrawerFocus(event, openDrawer);
+    const openAccountMenu = document.querySelector('.public-account-menu[open]');
+    if (!openDrawer && openAccountMenu && event.key === 'Escape') {
+      event.preventDefault();
+      openAccountMenu.removeAttribute('open');
+      const summary = openAccountMenu.querySelector('summary');
+      if (summary) summary.focus();
+      return;
+    }
     if (event.key === 'Escape' && modalRoot() && modalRoot().children.length) closeModal();
   });
 
