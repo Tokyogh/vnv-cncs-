@@ -1,0 +1,90 @@
+# VINOVA PRO — Estado activo R9
+
+> **Propósito:** mantener el único checkpoint ejecutable de R9 durante las
+> correcciones derivadas de la revisión humana posterior a R8. **Alcance:**
+> implementación local en `integration/lite-pro`, sin VINOVA LAB, staging ni
+> producción. **Audiencia:** propietario, Ingeniería, QA, Seguridad y
+> Operaciones. **Actualización:** 27-nov-2026.
+
+## Estado del bloque
+
+- Bloque: `R9-01 / R9-13` — visibilidad comercial multisucursal y resumen de
+  vehículos.
+- Estado: **implementado, validado y registrado**.
+- Commit técnico: `5363c68a` (`feat(r9): habilitar consulta vehicular
+  multisucursal`).
+- Base verificada: `618c95f1`, idéntica a
+  `origin/integration/lite-pro` antes de iniciar R9.
+- `Correciones.docx` no está disponible en el repositorio. Se aplicó la
+  especificación textual de R9 sin afirmar revisión de sus capturas.
+
+## Cambios y defectos corregidos
+
+- La causa del inventario vacío era el uso del alcance operativo de sucursal
+  también para toda consulta Staff.
+- Un usuario con permiso vehicular ahora consulta unidades `Disponible` o
+  `Reservado` de sucursales activas de la misma compañía. Conserva todos los
+  estados de sus propias sucursales autorizadas.
+- Los filtros distinguen todos los vehículos visibles, mis sucursales y otras
+  sucursales. El selector de sede solo admite sucursales activas de la compañía
+  correspondiente.
+- Las unidades de otra sede muestran modelo, precio, ubicación y estado real,
+  pero no VIN, placa, código interno ni enlace a la ficha operativa.
+- Detalle, edición, publicación, multimedia, API de mutación y servicios siguen
+  bajo el selector estricto por sucursal; la ampliación de lectura no otorga
+  autoridad administrativa.
+- Las tarjetas de estado filtran el listado, preservan los demás parámetros y
+  exponen selección accesible. Se separaron ocultos y archivados.
+- No existe traslado vehicular entre sucursales. El flujo de inventario mueve
+  artículos y el flujo `CustomerVehicle` transfiere titularidad; no se reutilizó
+  ninguno con semántica incorrecta ni se creó automatización nueva.
+
+## Diagnóstico de datos local
+
+- 6 vehículos no eliminados: 3 disponibles y publicados en una única sucursal
+  activa; 3 archivados sin sucursal.
+- El diagnóstico usó únicamente agregados. No registró VIN, placas, clientes ni
+  otros datos personales.
+- Todos los servicios Docker locales estaban saludables durante la consulta.
+
+## Pruebas y controles
+
+- Regresión vehicular focal y de integridad de alcance: **24 passed**.
+- Repetición del módulo de búsqueda tras hacer accionables los KPI: **10
+  passed**.
+- Suite completa de `apps/vehicles/tests`: **67 passed, 1 skipped**. El skip es
+  el escenario E2E reservado al runner dedicado.
+- Playwright del módulo Vehículos: **2/2 Chromium, 2/2 Firefox y 2/2 WebKit**;
+  cubre 320, 390, 768 y 1440 px, filtro por alcance, KPI seleccionado,
+  aislamiento de acciones, ausencia de VIN externo y ausencia de overflow.
+- El primer arranque E2E detectó que el sondeo de imagen inexistente del wrapper
+  PowerShell se convertía en excepción antes del build. Se sustituyó por un
+  listado filtrado silencioso; la imagen QA se reconstruyó y los tres motores
+  aprobaron. Dos fallos posteriores fueron ambigüedades de selectores de la
+  prueba nueva; se corrigieron sin relajar expectativas funcionales.
+- Cobertura añadida: consulta A→B, estados disponible/reservado, exclusión de
+  vendidos/ocultos externos, filtros por alcance, ocultación de identificadores,
+  rechazo de detalle/edición/API externos y aislamiento entre compañías.
+- Primera invocación Pytest: no ejecutó pruebas porque el `.env` local habilita
+  el selector QA fuera del perfil de tests. Se repitió con
+  `VINOVA_QA_PROFILE_LOGIN_ENABLED=0` solo en el proceso, sin modificar el
+  entorno del propietario.
+- Migraciones: ninguna. Dependencias: ninguna.
+
+## Riesgos, límites y preservación
+
+- Ruff focalizado, Django check, migraciones en seco, auditor bilingüe estricta
+  y `git diff --check`: **PASS**. El host conserva la advertencia conocida de
+  que `db` solo resuelve dentro de Docker al consultar el historial migratorio.
+- El riesgo SHA-1 preexistente de SRI continúa no aceptado; SRI sigue OFF.
+- VINOVA LAB, revisión humana final, beta, staging y producción no se iniciaron.
+- Cambios locales del propietario preservados: `.gitignore`, `AGENTS.md` y la
+  eliminación de `docs/ui/reference-v2.png`.
+- `web_carros/`, `C:\VINOVA-COMERCIAL`, `nd.txt`, secretos y datos persistentes
+  no fueron modificados.
+
+## Próxima acción exacta
+
+Investigar R9-17 sin crear una interfaz de respaldos que no controle el
+planificador real; mantener la política real de recuperación y los permisos
+privilegiados como autoridad.

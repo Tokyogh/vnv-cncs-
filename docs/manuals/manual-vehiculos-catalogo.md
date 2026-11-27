@@ -28,6 +28,22 @@ Controles importantes
 • Nunca inventes un VIN legal.
 • Una unidad reservada o vendida no debe mostrarse públicamente.
 
+Consulta comercial multisucursal
+
+- El permiso de consulta muestra unidades disponibles o reservadas de otras
+  sucursales activas de la misma compañía.
+- La fila identifica la sucursal y el estado comercial real. Una reserva nunca
+  se presenta como disponibilidad inmediata.
+- Los identificadores técnicos y la ficha operativa de otra sucursal permanecen
+  restringidos. Consultar una unidad no concede permiso para editarla, cambiar
+  su precio, publicarla, reservarla, venderla ni moverla.
+- «Mis sucursales» y «Otras sucursales» separan la vista comercial sin modificar
+  los roles ni el alcance del usuario.
+- VINOVA no dispone actualmente de un flujo de traslado de vehículos entre
+  sucursales. Las transferencias de inventario existentes corresponden a stock
+  de artículos; la transferencia de garaje cambia la titularidad del vehículo.
+  Para una unidad de otra sede se debe contactar a la sucursal responsable.
+
 Antes de terminar
 □ Código interno único.
 □ Estado coherente.

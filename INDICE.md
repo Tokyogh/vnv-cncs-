@@ -5,9 +5,9 @@
 > evidencia sin recorrer directorios generados o privados. **Audiencia:**
 > desarrollo, QA, Seguridad, Operaciones y responsables del producto.
 > **Alcance:** rama `integration/lite-pro`; no describe el contenido interno de
-> dependencias ni datos locales. **Estado:** vigente durante R7; el estado
+> dependencias ni datos locales. **Estado:** vigente durante R9; el estado
 > ejecutable se registra en
-> [`docs/release-readiness/ESTADO_R7.md`](docs/release-readiness/ESTADO_R7.md).
+> [`docs/release-readiness/ESTADO_R9.md`](docs/release-readiness/ESTADO_R9.md).
 
 Este es el único índice general descriptivo. Los `README.md` especializados de
 manuales, mapas o evidencia visual son guías de sus colecciones, no índices
