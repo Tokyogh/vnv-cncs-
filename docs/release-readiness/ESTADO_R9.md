@@ -47,6 +47,38 @@
   otros datos personales.
 - Todos los servicios Docker locales estaban saludables durante la consulta.
 
+## R9-17 — Política de respaldos
+
+- Estado: **implementado, validado y registrado**.
+- Commit técnico: `94f1a9d4` (`fix(r9): alinear politica de respaldos con
+  ejecucion real`).
+- Existe un planificador real de Celery Beat que evalúa la política cada cinco
+  minutos, pero solo crea backups si `VINOVA_AUTOMATED_BACKUPS_ENABLED=True`.
+  La opción continúa OFF por defecto y editar la política no la activa.
+- Se corrigió una inconsistencia funcional: las tareas programadas guardaban
+  `include_media` e `include_private`, pero ejecutaban ambos componentes juntos.
+  La creación programada ahora respeta de forma independiente base de datos,
+  multimedia y archivos privados; los backups manuales conservan su tipo
+  explícito.
+- La configuración rechaza retención menor a 7 o mayor a 3650 días, políticas
+  sin componentes, una política automática principal sin base de datos y una
+  copia externa obligatoria sin descripción de custodia.
+- El servicio exige `continuity.manage` global además de la protección de la
+  vista. Los cambios siguen auditándose como sensibles.
+- La interfaz ofrece «Configurar política de respaldos» y distingue frecuencia
+  declarativa, activación de entorno, destino externo informativo y capacidades
+  no controladas (WAL/PITR, proveedor externo y restauración).
+- No se añadió frecuencia quincenal: el planificador solo soporta manual,
+  diaria, semanal y mensual; cambiar RPO/RTO requiere decisión operativa.
+- Estado local observado mediante agregados: política diaria, 30 días, base +
+  multimedia + privados, automatización OFF, copia externa requerida sin
+  destino configurado, un registro con último éxito y cero backups verificados.
+- Pruebas de continuidad: **27 passed**. Playwright del flujo de privacidad,
+  seguridad y continuidad: **1/1 Chromium, 1/1 Firefox y 1/1 WebKit**, con
+  validación responsive a 390 y 1440 px.
+- Ruff, Django check, migraciones en seco y `git diff --check`: **PASS**. No hay
+  migraciones ni dependencias nuevas.
+
 ## Pruebas y controles
 
 - Regresión vehicular focal y de integridad de alcance: **24 passed**.
@@ -85,6 +117,5 @@
 
 ## Próxima acción exacta
 
-Investigar R9-17 sin crear una interfaz de respaldos que no controle el
-planificador real; mantener la política real de recuperación y los permisos
-privilegiados como autoridad.
+Abordar R9-07/R9-08/R9-09: jerarquía de la acción de citas, KPI como filtros y
+sucursal predeterminada validada en backend.
