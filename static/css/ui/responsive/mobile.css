@@ -154,7 +154,6 @@
   .catalog-toolbar { align-items: stretch; }
   .catalog-order { flex-direction: column; align-items: stretch; gap: var(--space-4); }
   .catalog-order select { min-width: 0; }
-  .hero-indicators { right: var(--container-gutter); bottom: var(--space-16); }
   .public-stats { grid-template-columns:1fr }
   .public-hero-content h1 { font-size: var(--fs-hero); }
   .public-hero-content p { font-size: var(--fs-16); }

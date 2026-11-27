@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/portal/vehicles/detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/portal/vehicles/detail interface; permissions and data are resolved server-side. #}
 {% extends 'portal/base.html' %}
+{% load vehicle_media %}
 {% block portal_title %}{{ vehicle_link.vehicle.model.name }}{% endblock %}
 {% block portal_heading %}{{ vehicle_link.vehicle.brand.name }} {{ vehicle_link.vehicle.model.name }}{% endblock %}
 {% block portal_lead %}Ficha privada de la unidad vinculada a tu expediente.{% endblock %}
@@ -16,7 +17,7 @@
   <div class="portal-vehicle-detail">
     <div class="portal-private-gallery">
       {% for media in gallery %}
-        <figure{% if not forloop.first %} class="portal-gallery-secondary"{% endif %}><img src="{{ media.resource.file.url }}" alt="{{ media.alt_text|default:vehicle_link.vehicle }}"{% if not forloop.first %} loading="lazy"{% endif %} decoding="async">{% if media.title %}<figcaption>{{ media.title }}</figcaption>{% endif %}</figure>
+        <figure{% if not forloop.first %} class="portal-gallery-secondary"{% endif %}>{% if media.resource.image_variants.all %}{% if forloop.first %}{% vehicle_picture media alt=vehicle_link.vehicle sizes="(max-width: 900px) 100vw, 60vw" loading="eager" fetchpriority="high" %}{% else %}{% vehicle_picture media alt=vehicle_link.vehicle sizes="(max-width: 900px) 50vw, 30vw" %}{% endif %}{% else %}<div class="vehicle-image-placeholder large" role="img" aria-label="Fotografía en procesamiento"></div>{% endif %}{% if media.title %}<figcaption>{{ media.title }}</figcaption>{% endif %}</figure>
       {% empty %}<div class="vehicle-image-placeholder large" role="img" aria-label="Vehículo sin fotografía pública"></div>{% endfor %}
     </div>
     <article class="panel-card">

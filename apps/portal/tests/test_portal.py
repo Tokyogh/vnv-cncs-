@@ -426,6 +426,8 @@ def test_private_vehicle_detail_hides_foreign_inactive_and_non_public_media(clie
     assert response.status_code == 200
     assert "Vista autorizada" in content
     assert "Vista interna secreta" not in content
+    assert "vehicles/resources/public.jpg" not in content
+    assert "vehicles/resources/private.jpg" not in content
     assert "1HGCM82633A123456" not in content
     assert "••••••123456" in content
 

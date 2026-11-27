@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/portal/vehicles/list; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/portal/vehicles/list interface; permissions and data are resolved server-side. #}
 {% extends 'portal/base.html' %}
+{% load vehicle_media %}
 {% block portal_title %}Mis vehículos{% endblock %}
 {% block portal_heading %}Mis vehículos{% endblock %}
 {% block portal_lead %}Unidades vinculadas actualmente a tu expediente de cliente.{% endblock %}
@@ -19,7 +20,7 @@
     <article class="portal-garage-card">
       <div class="portal-garage-image">
         {% with hero=link.vehicle.hero_media %}
-          {% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:link.vehicle }}" loading="lazy" decoding="async">{% else %}<div class="vehicle-image-placeholder" role="img" aria-label="Vehículo sin fotografía"></div>{% endif %}
+          {% if hero and hero.resource.image_variants.all %}{% if forloop.first %}{% vehicle_picture hero alt=link.vehicle sizes="(max-width: 620px) 100vw, 33vw" loading="eager" fetchpriority="high" %}{% else %}{% vehicle_picture hero alt=link.vehicle sizes="(max-width: 620px) 100vw, 33vw" %}{% endif %}{% else %}<div class="vehicle-image-placeholder" role="img" aria-label="Vehículo sin fotografía"></div>{% endif %}
         {% endwith %}
       </div>
       <div class="portal-garage-body">

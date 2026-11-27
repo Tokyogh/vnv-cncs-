@@ -64,6 +64,9 @@ def test_post_sales_module_off_hides_navigation_and_blocks_direct_url(client, se
     dashboard = client.get(reverse("portal:dashboard"))
     assert dashboard.status_code == 200
     assert reverse("portal:service_list") not in dashboard.content.decode()
+    assert "Próximos servicios" not in dashboard.content.decode()
+    assert "Historial de servicios" not in dashboard.content.decode()
+    assert "Documentos comerciales" in dashboard.content.decode()
     assert client.get(reverse("portal:service_list")).status_code == 404
     vehicle_detail = client.get(reverse("portal:vehicle_detail", kwargs={"pk": link.pk})).content.decode()
     assert "vehicle-tab-history" not in vehicle_detail

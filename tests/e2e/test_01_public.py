@@ -359,6 +359,13 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             viewport = {"width": width, "height": 900}
             self.page.set_viewport_size(viewport)
 
+            self.page.goto(f"{self.live_server_url}/", wait_until="load")
+            assert_no_document_overflow(self.page, "/", viewport)
+            assert self.page.locator(".hero-indicators").count() == 0
+            hero_image = self.page.locator('[data-asset-slot="hero-home"] img')
+            assert hero_image.evaluate("image => image.complete && image.naturalWidth > 0")
+            assert hero_image.evaluate("image => getComputedStyle(image).objectFit") == "contain"
+
             self.page.goto(f"{self.live_server_url}/servicios/#servicios", wait_until="load")
             assert_no_document_overflow(self.page, "/servicios/", viewport)
             assert_controls_are_labeled(self.page, "/servicios/")
@@ -382,11 +389,23 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             assert_controls_are_labeled(self.page, "/nosotros/")
             about = self.page.locator("#nosotros")
             assert about.locator(".about-corporate-data").is_visible()
-            content_box = about.locator(".about-content").bounding_box()
-            media_box = about.locator(".about-media").bounding_box()
-            assert content_box and media_box
+            self.page.evaluate("() => document.fonts.ready")
+            boxes = about.evaluate(
+                """section => {
+                    const content = section.querySelector('.about-content').getBoundingClientRect();
+                    const media = section.querySelector('.about-media').getBoundingClientRect();
+                    return {
+                        content: {x: content.x, y: content.y, width: content.width, height: content.height},
+                        media: {x: media.x, y: media.y, width: media.width, height: media.height},
+                    };
+                }"""
+            )
+            content_box = boxes["content"]
+            media_box = boxes["media"]
             if width <= 900:
-                assert media_box["y"] >= content_box["y"] + content_box["height"] - 1
+                assert media_box["y"] >= content_box["y"] + content_box["height"] - 1, (
+                    f"about media overlaps content at {width}px"
+                )
             else:
                 assert media_box["x"] >= content_box["x"] + content_box["width"] - 1
 

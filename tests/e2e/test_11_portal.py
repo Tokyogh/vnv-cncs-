@@ -58,6 +58,41 @@ class TestClientPortal(VinovaE2EBase):
             customer=self.portal_customer,
         )
 
+    def test_r8_dashboard_mobile_information_architecture(self):
+        self.page.goto(f"{self.live_server_url}/accounts/login/")
+        self.page.locator("input[name='username']").fill(self.portal_user.username)
+        self.page.locator("input[name='password']").fill(self.password)
+        self.page.get_by_role("button", name="Ingresar").click()
+        self.page.wait_for_url(f"{self.live_server_url}/mi-cuenta/")
+
+        expected_actions = (
+            "Mis vehículos",
+            "Mis citas",
+            "Documentos",
+            "Documentos comerciales",
+            "Notificaciones",
+            "Mi perfil",
+        )
+        for width in (320, 360, 375, 390, 430, 768, 1024, 1440):
+            viewport = {"width": width, "height": 900}
+            self.page.set_viewport_size(viewport)
+            self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="load")
+            assert_no_document_overflow(self.page, "/mi-cuenta/", viewport)
+            assert_controls_are_labeled(self.page, "/mi-cuenta/")
+            assert "Cliente" in self.page.locator(".portal-welcome strong").inner_text()
+            assert self.page.locator(".portal-quick-actions a").count() == len(expected_actions)
+            for label in expected_actions:
+                assert self.page.locator(".portal-quick-actions").get_by_text(label, exact=True).is_visible()
+            assert self.page.get_by_role("heading", name="Próximos servicios").count() == 0
+            assert self.page.get_by_role("heading", name="Historial de servicios").count() == 0
+
+            if width <= 980:
+                menu_box = self.page.get_by_role("button", name="Abrir menú").bounding_box()
+                assert menu_box and menu_box["width"] >= 44 and menu_box["height"] >= 44
+            if width <= 560:
+                bell_box = self.page.locator(".portal-bell").bounding_box()
+                assert bell_box and bell_box["width"] >= 44 and bell_box["height"] >= 44
+
     def test_portal_responsive_keyboard_accessibility_and_module_gate(self):
         console_errors = []
         page_errors = []

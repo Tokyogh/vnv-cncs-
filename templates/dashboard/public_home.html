@@ -6,8 +6,6 @@
 {% block content %}
 {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
 {# EN: The following section groups content, empty states, and actions for the current flow. #}
-{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
-{# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="public-hero">
   <div class="public-hero-content">
     <span class="eyebrow">{{ vinova_public_settings.hero_eyebrow|default:'Concesionaria automotriz' }}</span>
@@ -27,9 +25,6 @@
         </div>
       {% endwith %}
     {% endwith %}
-    <div class="hero-indicators" role="presentation" aria-label="Vehículos destacados">
-      {% for v in featured_vehicles %}<span class="{% if forloop.first %}is-active{% endif %}"></span>{% endfor %}
-    </div>
   </div>
 </section>
 

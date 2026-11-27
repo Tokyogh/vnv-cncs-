@@ -4,7 +4,7 @@
 > responsables del producto. Conserva las garantías verificadas de R7 y no
 > autoriza pruebas humanas, VINOVA LAB, staging ni producción.
 
-Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado antes de R8-11: `f408af94`.
+Actualizado: 2026-11-26. Rama: `integration/lite-pro`. HEAD publicado al iniciar este bloque: `6501b559`.
 
 ## Estado de bloques / Block status
 
@@ -22,7 +22,9 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
 | R8-13 Detalle de vehículo | PASS | Galería principal, miniaturas, resumen, acciones y pestañas adaptadas sin deformación |
 | R8-14 Servicios y postventa | PASS | Disponibilidad explícita, categorías separadas, fotografía y acciones responsive verificadas |
 | R8-15 Nosotros | PASS | Identidad, datos corporativos, cifras y sucursales derivados solo de registros públicos reales |
-| R8-01/02/16–17 UX pública | EN CURSO | Portal cliente y consolidación de componentes reutilizables |
+| R8-01/02 Hero y responsive | PASS | Una imagen protagonista, sin indicadores de carrusel ficticios y sin distorsión en 320–1440 px |
+| R8-16 Portal cliente | PASS | Información y acciones reales, multimedia derivada, módulos por flag y controles móviles verificados |
+| R8-17 Consolidación visual | PASS | Estilos públicos trasladados a módulos, reglas huérfanas corregidas y duplicación comprobable retirada |
 | R8-11 Acceso QA temporal | PASS | Selector cerrado, cuentas sintéticas, permisos reales, auditoría y denegación fuera de QA verificados |
 | R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
 
@@ -118,6 +120,19 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
   únicamente razón social, RUC, dirección, horario, cifras del catálogo y puntos
   publicados reales. Los textos técnicos heredados se sustituyen solo cuando
   coinciden exactamente, preservando todo texto personalizado del propietario.
+- El hero de Inicio conserva una única fotografía protagonista con `object-fit`
+  controlado y prioridad LCP. Se retiraron los tres puntos decorativos que
+  simulaban un carrusel inexistente, sin alterar las galerías reales del catálogo
+  y de las fichas vehiculares.
+- El portal cliente reemplaza métricas de postventa no disponibles por recuentos
+  reales de documentos, añade seis accesos directos funcionales y oculta paneles
+  de servicio cuando el módulo correspondiente está desactivado. Vehículos,
+  ficha y dashboard solo entregan derivados públicos procesados; el original
+  privado ya no aparece como URL directa.
+- Los estilos de Servicios, Nosotros, sucursales y acciones públicas se
+  consolidaron en `pages/home.css`. Se corrigieron una cabecera CSS inválida y
+  reglas huérfanas heredadas en `pages.css`, preservando los componentes y los
+  breakpoints vigentes.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -195,6 +210,16 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
 - Migración `enterprise.0006_public_copy_defaults_r8` aplicada correctamente al
   entorno LAN; todos los contenedores permanecen healthy y `/servicios/`
   responde 200 con Servicios y Nosotros presentes.
+- Portal, cuentas, citas y dashboard ampliados → **203 passed, 3 skipped**; los
+  skips corresponden exclusivamente a las carreras PostgreSQL ya registradas.
+- Hero, Servicios, Nosotros y arquitectura móvil del portal → **2 passed** en
+  cada uno de Chromium, Firefox y WebKit sobre 320, 360, 375, 390, 430, 768,
+  1024 y 1440 px. Se verifica una sola fotografía hero, ausencia de indicadores
+  ficticios, multimedia pública derivada, seis acciones reales, controles de
+  44 px, ausencia de overflow y módulos condicionados por flags.
+- Ruff focalizado, Django check, migraciones en seco, `git diff --check` y
+  auditor bilingüe estricto → **PASS**. La advertencia del host al comprobar el
+  historial de migraciones se limita al nombre Docker `db` fuera de esa red.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -217,6 +242,7 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
 
 ## Próxima acción exacta / Exact next action
 
-Continuar R8-16/R8-17 con el portal cliente y la consolidación visual: conservar
-ownership, permisos y estados reales, mejorar navegación y tarjetas móviles sin
-rediseñar la arquitectura R7, y retirar duplicaciones CSS comprobables.
+Ejecutar R8-18/R8-19 sobre el candidato consolidado: suite Pytest integral,
+Playwright público/autenticación/portal en Chromium, Firefox y WebKit, lint,
+seguridad y dependencias; corregir cualquier defecto, actualizar documentación y
+cerrar R8 sin iniciar VINOVA LAB ni afirmar preparación productiva.

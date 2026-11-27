@@ -31,6 +31,20 @@ class PortalCustomerUnavailable(Exception):
     """The authenticated account has no Customer eligible for private portal access."""
 
 
+def _portal_public_media_queryset():
+    """ES: Precarga solo medios públicos y sus derivados seguros para el portal.
+
+    EN: Prefetches only public media and their safe derivatives for the portal.
+    """
+
+    return (
+        VehicleMedia.objects.filter(is_public=True)
+        .select_related("resource")
+        .prefetch_related("resource__image_variants")
+        .order_by("order", "id")
+    )
+
+
 def portal_customer_for_user(user) -> Customer:
     """Raíz única de ownership para todas las consultas privadas del portal."""
     customer_unread = (
@@ -91,18 +105,21 @@ def portal_customer_for_user(user) -> Customer:
 
 
 def portal_dashboard_data(customer: Customer) -> dict:
-    public_media = VehicleMedia.objects.filter(is_public=True).select_related("resource").order_by("order", "id")
+    public_media = _portal_public_media_queryset()
     active_links = (
         CustomerVehicle.objects.filter(customer=customer, is_active=True)
         .select_related("vehicle", "vehicle__brand", "vehicle__model", "vehicle__branch")
         .prefetch_related(Prefetch("vehicle__media", queryset=public_media))
         .order_by("-created_at", "-id")
     )
+    document_count = portal_private_documents_queryset(customer).count()
+    manual_count = portal_manuals_queryset(customer).count()
     data = {
         "vehicle_count": active_links.count(),
         "recent_vehicles": list(active_links[:3]),
-        "document_count": portal_private_documents_queryset(customer).count(),
-        "manual_count": portal_manuals_queryset(customer).count(),
+        "document_count": document_count,
+        "manual_count": manual_count,
+        "account_document_count": document_count + manual_count,
         "invoice_count": portal_invoices_queryset(customer).count(),
         "unread_notification_count": customer.portal_unread_count,
         "recent_activity": portal_recent_activity(customer),
@@ -169,7 +186,7 @@ def _portal_service_chart(service_orders) -> list[dict]:
 
 
 def portal_vehicle_links_queryset(customer: Customer, *, query: str = ""):
-    public_media = VehicleMedia.objects.filter(is_public=True).select_related("resource").order_by("order", "id")
+    public_media = _portal_public_media_queryset()
     queryset = (
         CustomerVehicle.objects.filter(customer=customer, is_active=True, vehicle__is_deleted=False)
         .select_related(
@@ -194,7 +211,7 @@ def portal_vehicle_links_queryset(customer: Customer, *, query: str = ""):
 
 
 def portal_vehicle_link_detail(*, customer: Customer, link_pk: int) -> CustomerVehicle:
-    public_media = VehicleMedia.objects.filter(is_public=True).select_related("resource").order_by("order", "id")
+    public_media = _portal_public_media_queryset()
     specifications = VehiclePartSpecification.objects.select_related("image").order_by("order", "id")
     return get_object_or_404(
         CustomerVehicle.objects.filter(customer=customer, is_active=True, vehicle__is_deleted=False)

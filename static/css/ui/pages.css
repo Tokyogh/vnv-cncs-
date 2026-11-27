@@ -1,67 +1,10 @@
 /* ES: Define estilos de static/css/ui/pages, incluidos estados y adaptación responsive. */
 /* EN: Defines static/css/ui/pages styles, including states and responsive behavior. */
-   Paginas composed: home (hero), catalog, profile, dashboards,
-   help y detalle interno. Se migran a pages/*.css por fase. */
+/* ES: Conserva estilos heredados pendientes de migración a módulos por página. */
+/* EN: Keeps legacy styles pending migration into page-specific modules. */
 /* =========================================
    7. PAGES
    ========================================= */
-
-/* Sección Nosotros (SOBRE VINOVA) */
-.public-about { padding-top: 0; }
-.about-grid {
-  display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
-  align-items: center; gap: clamp(28px, 5vw, 64px);
-}
-.about-content .eyebrow { margin-bottom: 16px; }
-.about-content h2 {
-  font-size: clamp(1.9rem, 3.6vw, 2.9rem); font-weight: 700;
-  letter-spacing: -.025em; line-height: 1.12; margin: 0 0 18px;
-}
-.about-content h2 .accent-word { color: var(--primary); }
-.about-content p { color: var(--muted); font-size: 1rem; line-height: 1.7; max-width: 46ch; margin-bottom: 26px; }
-.about-media {
-  position: relative; min-height: clamp(340px, 34vw, 430px);
-  border-radius: var(--radius-xl); overflow: hidden;
-  border: 1px solid var(--border); box-shadow: var(--shadow-md);
-}
-.about-media img { width: 100%; height: 100%; object-fit: cover; }
-.about-media .asset-slot-image { object-position: 62% center; }
-.about-media .media-slot { position: absolute; inset: 0; border: 0; }
-/* Cifras institucionales: cuatro columnas undivided, alineadas al container. */
-.about-stats {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(16px, 2.4vw, 32px);
-  margin-top: clamp(32px, 4.4vw, 56px); padding-top: var(--space-24);
-  border-top: 1px solid var(--border);
-}
-.about-stats article {
-  display: grid; gap: 4px; align-content: start;
-  padding-left: clamp(12px, 1.6vw, 20px);
-  border-left: 2px solid var(--primary-soft-2);
-}
-.about-stats article:first-child { padding-left: 0; border-left-color: transparent; }
-.about-stats strong { color: var(--primary); font-size: clamp(1.6rem, 2.2vw, 2rem); font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
-.about-stats span { color: var(--muted); font-size: .82rem; font-weight: 600; letter-spacing: .01em; }
-
-/* Servicios compactos */
-.services-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.service-item {
-  display: grid; gap: 8px; padding: 20px;
-  border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--surface); box-shadow: var(--shadow-xs);
-}
-.service-item .service-icon {
-  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
-}
-.service-item .service-icon svg { width: 20px; height: 20px; }
-.service-item h3 { margin: 0; font-size: 1rem; font-weight: 650; }
-.service-item p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.55; }
-.service-blue { color: var(--primary); background: var(--blue-soft); }
-.service-cyan { color: #0e8ab5; background: var(--cyan-soft); }
-.service-green { color: var(--success); background: var(--green-soft); }
-.service-violet { color: #7a5cd6; background: var(--violet-soft); }
-[data-theme="dark"] .service-cyan { color: #54c3e8; }
-[data-theme="dark"] .service-violet { color: #a89aef; }
 
 /* --- Slots de fotografía reemplazables sin tocar CSS/Layout --- */
 .media-slot {
@@ -78,47 +21,6 @@
 .contact-location-slot { --asset-ratio: 16 / 7; min-height: 150px; margin-top: 14px; border-radius: var(--radius); }
 .media-slot svg { width: 40px; height: 40px; opacity: .5; }
 .media-slot small { font-size: .74rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-
-/* Hero de postventa: fotografía de taller a ancho completo con overlay navy */
-.service-hero {
-  position: relative; overflow: hidden;
-  min-height: clamp(360px, 42vw, 480px);
-  display: flex; align-items: center;
-}
-.service-hero .media-slot { position: absolute; inset: 0; border: 0; }
-.service-hero .asset-slot-image { object-position: 72% center; }
-.service-hero-overlay {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background:
-    linear-gradient(96deg, rgba(8,24,40,.93) 0%, rgba(8,24,40,.87) 44%, rgba(8,24,40,.74) 100%),
-    linear-gradient(180deg, rgba(8,24,40,.22) 0%, rgba(8,24,40,.06) 38%, rgba(8,24,40,.40) 100%);
-}
-.service-hero-content {
-  position: relative; z-index: 2; width: 100%;
-  /* Texto alineado al container público de 1200px; la fotografía llega al borde. */
-  padding-inline: max(var(--container-gutter), calc((100vw - var(--container)) / 2));
-  padding-block: clamp(28px, 4.2vw, 52px);
-  color: #fff;
-}
-.service-hero-content > * { max-width: 620px; }
-.service-hero-content .eyebrow { color: #a6c6f0; margin-bottom: var(--space-10); }
-.service-hero-content h2 {
-  margin: 0 0 var(--space-14); color: #fff;
-  font-size: clamp(2rem, 3.6vw, 2.9rem); line-height: 1.14; letter-spacing: -.025em;
-}
-.service-hero-content p {
-  margin: 0 0 var(--space-20); max-width: 52ch;
-  color: rgba(230,237,244,.90); font-size: clamp(.95rem, 1.1vw, 1.02rem); line-height: 1.68;
-}
-.service-hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-12); }
-.service-hero-actions .btn { min-width: 172px; }
-.services-body { padding-top: 0; }
-.services-intro { margin: 0 0 var(--space-24); max-width: 62ch; }
-.services-intro h3 {
-  margin: 0 0 var(--space-8);
-  font-size: clamp(1.25rem, 1.9vw, 1.6rem); letter-spacing: -.02em;
-}
-.services-intro p { margin: 0; color: var(--text-2); line-height: 1.65; }
 
 .profile-public-hero {
   border: 1px solid var(--border);
@@ -149,18 +51,6 @@
 /* EN: The «.process-grid article p» rules define visual state and adaptation without changing semantics. */
 .process-grid article p { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
 
-  display: inline-flex; align-items: center; gap: 6px;
-  color: var(--primary); font-weight: 650; font-size: .88rem;
-  transition: gap var(--t-fast), color var(--t-fast);
-}
-.vehicle-actions-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-.branch-public-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-.branch-public-card { padding: 20px; }
-.branch-public-card h3 { margin: 4px 0 6px; }
-.branch-public-card p { margin: 0; color: var(--muted); font-size: .88rem; }
-.branch-public-card small { color: var(--text-2); font-weight: 600; }
-
 .role-dashboard-hero {
   display: flex; justify-content: space-between; gap: 20px; align-items: center;
   margin-bottom: 18px; padding: 22px 24px; border: 1px solid var(--border);
@@ -169,9 +59,12 @@
 .role-dashboard-hero h2 { margin: 0 0 6px; font-size: clamp(1.3rem, 2.4vw, 1.8rem); }
 .role-dashboard-hero p { margin: 0; color: var(--muted); max-width: 600px; line-height: 1.6; }
 .role-dashboard-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.compact-row-list { display: grid; gap: 8px; margin-top: 12px; }
+.compact-row {
   display: grid; gap: 3px; padding: 12px 14px; border: 1px solid var(--border);
   border-radius: var(--radius); background: var(--surface); transition: border-color var(--t-fast);
 }
+.compact-row:hover { border-color: var(--border-strong); }
 .dashboard-module-grid, .enterprise-module-grid, .reports-module-grid, .imports-module-grid {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;
 }
@@ -502,26 +395,6 @@ html { scroll-behavior:smooth }
 .public-stats span { display:block;margin-top:4px;color:var(--muted);font-size:.9rem }
 .public-section { padding:clamp(42px,6vw,76px) clamp(18px,4vw,56px);background:var(--surface) }
 .public-section:nth-of-type(odd) { background:var(--surface-2) }
-/* Los servicios usan el ancho del container público sin padding adicional:
-   la banda hero ya resolvió el sangrado y la fila de 4 servicios cierra
-   en el mismo borde que el resto del contenido institucional. */
-/* Los servicios y nosotros usan el mismo ancho de contenido que el resto de
-   páginas públicas: container de 1200px + gutter, para que las filas cierren
-   en el mismo borde que el hero, el catálogo y el detalle. */
-.public-section.services-body,
-.public-section.public-about {
-  max-width: calc(var(--container) + 2 * var(--container-gutter));
-  margin-inline: auto;
-  padding-inline: var(--container-gutter);
-  background: var(--surface);
-}
-.public-section.services-body { padding-block: clamp(28px,3.4vw,44px) var(--space-24); }
-.public-section.services-body .services-intro { margin-top: 0 }
-.public-section.public-about { padding-block: clamp(48px,6vw,84px); }
-/* Las rejillas internas ya viven dentro del ancho de contenido: sin gutter propio. */
-.public-section.services-body .services-grid,
-.public-section.public-about .about-grid,
-.public-section.public-about .about-stats { max-width: none; margin-inline: 0; padding-inline: 0; }
 .section-heading { align-items:end;justify-content:space-between;gap:22px }
 .section-heading h2 { color:var(--text) }
 .public-process { background:linear-gradient(135deg,#102033,#173e63);color:var(--surface) }
@@ -531,10 +404,6 @@ html { scroll-behavior:smooth }
 .process-grid strong { display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--surface);color:var(--primary);font-size:1.1rem }
 .process-grid h3 { margin:16px 0 8px;color:#fff;font-size:1.25rem }
 .process-grid p { margin:0;color:#d9e8f6;line-height:1.65 }
-.branch-public-card { box-shadow:0 16px 42px rgba(15,23,42,.07);transition:transform .18s ease }
-.branch-public-card:hover { transform:translateY(-3px) }
-.branch-public-card h3 { color:var(--text) }
-.branch-public-card p { line-height:1.55 }
 .catalog-hero h1 { line-height:1 }
 .catalog-hero .eyebrow { color:var(--primary) }
 .public-toolbar { margin:24px clamp(18px,4vw,56px) 10px }

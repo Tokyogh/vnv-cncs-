@@ -1,12 +1,11 @@
 {# ES: Renderiza la interfaz templates/portal/dashboard; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/portal/dashboard interface; permissions and data are resolved server-side. #}
 {% extends 'portal/base.html' %}
+{% load vehicle_media %}
 {% block portal_title %}Inicio{% endblock %}
 {% block portal_heading %}Panel principal{% endblock %}
 {% block portal_lead %}Todo lo importante sobre tus vehículos, servicios y documentos en un solo lugar.{% endblock %}
 {% block portal_content %}
-{# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
-{# EN: The following section groups content, empty states, and actions for the current flow. #}
 {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
 {# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="portal-metrics" aria-label="Resumen de la cuenta">
@@ -15,18 +14,37 @@
     <div><span>Mis vehículos</span><strong>{{ vehicle_count }}</strong><small>Vinculados a tu cuenta</small></div>
   </article>
   <article class="portal-metric-card portal-metric-green">
+    {% if portal_modules.post_sales %}
     <span class="portal-metric-icon" aria-hidden="true">⌁</span>
     <div><span>Próximo mantenimiento</span><strong>{% if next_service_order.next_service_mileage %}{{ next_service_order.next_service_mileage }} km{% elif next_service_order.scheduled_at %}{{ next_service_order.scheduled_at|date:'d/m/Y' }}{% else %}Al día{% endif %}</strong><small>{% if next_service_order %}{{ next_service_order.vehicle }}{% else %}Sin servicios pendientes{% endif %}</small></div>
+    {% else %}
+    <span class="portal-metric-icon" aria-hidden="true">▤</span>
+    <div><span>Documentos</span><strong>{{ account_document_count }}</strong><small>Manuales y archivos disponibles</small></div>
+    {% endif %}
   </article>
   <article class="portal-metric-card portal-metric-violet">
+    {% if portal_modules.post_sales %}
     <span class="portal-metric-icon" aria-hidden="true">↺</span>
     <div><span>Último servicio</span><strong>{% if last_service_order.completed_at %}{{ last_service_order.completed_at|date:'d/m/Y' }}{% else %}—{% endif %}</strong><small>{% if last_service_order %}{{ last_service_order.description|truncatechars:34 }}{% else %}Aún no registrado{% endif %}</small></div>
+    {% else %}
+    <span class="portal-metric-icon" aria-hidden="true">▧</span>
+    <div><span>Documentos comerciales</span><strong>{{ invoice_count }}</strong><small>Disponibles en tu expediente</small></div>
+    {% endif %}
   </article>
   <article class="portal-metric-card portal-metric-orange">
     <span class="portal-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span>
     <div><span>Alertas</span><strong>{{ unread_notification_count }}</strong><small>Notificaciones sin leer</small></div>
   </article>
 </section>
+
+<nav class="portal-quick-actions" aria-label="Accesos rápidos de mi cuenta">
+  <a href="{% url 'portal:vehicle_list' %}"><span aria-hidden="true">▰</span><strong>Mis vehículos</strong><small>{{ vehicle_count }} vinculados</small></a>
+  <a href="{% url 'appointments_portal:list' %}"><span aria-hidden="true">◫</span><strong>Mis citas</strong><small>Solicitudes y confirmaciones</small></a>
+  <a href="{% url 'portal:document_list' %}"><span aria-hidden="true">▤</span><strong>Documentos</strong><small>{{ account_document_count }} disponibles</small></a>
+  <a href="{% url 'portal:invoice_list' %}"><span aria-hidden="true">▧</span><strong>Documentos comerciales</strong><small>{{ invoice_count }} disponibles</small></a>
+  <a href="{% url 'portal:notification_list' %}"><span aria-hidden="true">◉</span><strong>Notificaciones</strong><small>{{ unread_notification_count }} sin leer</small></a>
+  <a href="{% url 'portal:profile' %}"><span aria-hidden="true">♙</span><strong>Mi perfil</strong><small>Datos y preferencias</small></a>
+</nav>
 
 <section class="portal-home-grid">
   <article class="panel-card portal-home-panel portal-garage-panel">
@@ -38,7 +56,7 @@
       {% for link in recent_vehicles %}
         <a class="portal-dashboard-vehicle" href="{% url 'portal:vehicle_detail' link.pk %}" data-portal-modal>
           <div class="portal-dashboard-vehicle-image">
-            {% with hero=link.vehicle.hero_media %}{% if hero and hero.resource.file %}<img src="{{ hero.resource.file.url }}" alt="{{ hero.alt_text|default:link.vehicle }}" loading="lazy" decoding="async">{% else %}<span aria-hidden="true">▰</span>{% endif %}{% endwith %}
+            {% with hero=link.vehicle.hero_media %}{% if hero and hero.resource.image_variants.all %}{% if forloop.first %}{% vehicle_picture hero alt=link.vehicle sizes="58px" loading="eager" fetchpriority="high" %}{% else %}{% vehicle_picture hero alt=link.vehicle sizes="58px" %}{% endif %}{% else %}<span aria-hidden="true">▰</span>{% endif %}{% endwith %}
           </div>
           <div><strong>{{ link.vehicle.brand.name }} {{ link.vehicle.model.name }}</strong><span>{{ link.vehicle.year }}{% if link.vehicle.plate %} · {{ link.vehicle.plate }}{% endif %}</span></div>
           <span class="state state-ok">Activo</span>
@@ -49,7 +67,7 @@
     </div>
   </article>
 
-  <article class="panel-card portal-home-panel portal-upcoming-panel">
+  {% if portal_modules.post_sales %}<article class="panel-card portal-home-panel portal-upcoming-panel">
     <div class="panel-header">
       <div><h2>Próximos servicios</h2><p>Atenciones programadas</p></div>
       {% if portal_modules.post_sales %}<a href="{% url 'portal:service_list' %}?view=upcoming">Ver todos <span aria-hidden="true">→</span></a>{% endif %}
@@ -75,6 +93,7 @@
       {% empty %}<div class="empty-state"><p>No hay información de servicios para graficar.</p></div>{% endfor %}
     </div>
   </article>
+  {% endif %}
 
   <article class="panel-card portal-home-panel portal-activity">
     <div class="panel-header"><div><h2>Actividad reciente</h2><p>Últimos movimientos de tu cuenta</p></div></div>
