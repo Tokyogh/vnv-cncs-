@@ -8,9 +8,9 @@ Server-side forms and input validation for the portal domain.
 
 from django import forms
 
+from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.phone import InternationalPhoneField
 from apps.common.validators import (
-    validate_human_name,
     validate_no_unsafe_control_characters,
 )
 from apps.customers.models import Customer
@@ -30,15 +30,14 @@ class PortalCustomerProfileForm(forms.Form):
     phone = InternationalPhoneField(label="Teléfono", required=False)
     whatsapp = InternationalPhoneField(label="WhatsApp", required=False)
     address = forms.CharField(label="Dirección", max_length=220, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "street-address"}))
-    city = forms.CharField(label="Ciudad", max_length=90, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "address-level2"}))
     province = forms.CharField(label="Provincia", max_length=90, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "address-level1"}))
+    city = forms.CharField(label="Ciudad", max_length=90, required=False, widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "address-level2"}))
     preferred_contact_method = forms.ChoiceField(label="Canal de contacto preferido", choices=Customer.ContactMethod.choices, widget=forms.Select(attrs={"class": "form-control"}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        configure_ecuador_location_fields(self)
         self.fields["address"].validators.append(validate_no_unsafe_control_characters)
-        for name in ("city", "province"):
-            self.fields[name].validators.append(validate_human_name)
 
     def clean(self):
         """ES: Exige solo el dato correspondiente al canal elegido.
@@ -47,6 +46,7 @@ class PortalCustomerProfileForm(forms.Form):
         """
 
         cleaned = super().clean()
+        validate_ecuador_location(self, cleaned)
         preferred = cleaned.get("preferred_contact_method")
         if preferred == Customer.ContactMethod.PHONE and not cleaned.get("phone"):
             self.add_error("phone", "Registra un teléfono para usarlo como canal preferido.")

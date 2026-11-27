@@ -57,6 +57,8 @@ def registration_payload(email="nuevo@example.com"):
         "last_name": "Cliente",
         "email": email,
         "phone": "0990000000",
+        "province": "Pichincha",
+        "city": "Quito",
         "password1": STRONG_PASSWORD,
         "password2": STRONG_PASSWORD,
         "accept_terms": "on",
@@ -116,6 +118,7 @@ def test_registration_creates_new_inactive_customer_account_and_single_use_activ
     customer = Customer.objects.get(account=user)
     assert user.is_active is False
     assert customer.source == "registro_web"
+    assert (customer.province, customer.city) == ("Pichincha", "Quito")
     assert not user.has_perm_code("portal.access")
     invitation = ClientInvitation.objects.get(customer=customer)
     assert invitation.kind == ClientInvitation.Kind.REGISTRATION_ACTIVATION

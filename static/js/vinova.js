@@ -43,15 +43,23 @@
       const query = normalize(input.value);
       let visible = 0;
       original.forEach(({ option, text, value }) => {
-        const keep = !query || normalize(text).includes(query) || normalize(value).includes(query);
+        const locationAvailable = option.dataset.locationHidden !== 'true';
+        const queryMatches = !query || normalize(text).includes(query) || normalize(value).includes(query);
+        const keep = locationAvailable && queryMatches;
         option.hidden = !keep;
-        option.disabled = option.dataset.originalDisabled === 'true';
+        option.disabled = option.dataset.originalDisabled === 'true' || !locationAvailable;
         if (keep) visible += 1;
       });
+      input.disabled = select.disabled;
       wrapper.dataset.empty = visible ? 'false' : 'true';
     }
 
     input.addEventListener('input', filter);
+    select.addEventListener('vinova:options-changed', () => {
+      input.value = '';
+      filter();
+    });
+    filter();
     if (select.multiple) {
       const help = document.createElement('small');
       help.className = 'searchable-select-help';
@@ -64,6 +72,36 @@
     (scope || document)
       .querySelectorAll('select[data-searchable-select="true"]')
       .forEach(enhanceSelect);
+  }
+
+  function bootEcuadorLocations(scope) {
+    (scope || document).querySelectorAll('select[data-ecuador-province="true"]').forEach((province) => {
+      if (province.dataset.locationReady === 'true') return;
+      const cityId = province.dataset.cityTarget;
+      const city = cityId ? document.getElementById(cityId) : null;
+      if (!city) return;
+      province.dataset.locationReady = 'true';
+
+      function filterCities() {
+        const selectedProvince = province.value;
+        let selectedAvailable = !city.value;
+        [...city.options].forEach((option) => {
+          const available = !option.value || (
+            Boolean(selectedProvince) && option.dataset.province === selectedProvince
+          );
+          option.dataset.locationHidden = available ? 'false' : 'true';
+          option.hidden = !available;
+          option.disabled = !available;
+          if (option.selected && available) selectedAvailable = true;
+        });
+        if (!selectedAvailable) city.value = '';
+        city.disabled = !selectedProvince;
+        city.dispatchEvent(new CustomEvent('vinova:options-changed'));
+      }
+
+      province.addEventListener('change', filterCities);
+      filterCities();
+    });
   }
 
   function bootFilterPanels(scope) {
@@ -484,6 +522,7 @@
   function boot(scope) {
     bootDrawers();
     bootSearchableSelects(scope);
+    bootEcuadorLocations(scope);
     bootFilterPanels(scope);
     bootImportForm(scope);
     bootVehicleModal(scope);

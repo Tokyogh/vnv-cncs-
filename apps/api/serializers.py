@@ -14,6 +14,7 @@ from apps.accounts.scopes import users_in_branches_queryset
 from apps.api.models import APIClient, APIScope, IntegrationLog, WebhookDelivery, WebhookEndpoint, WebhookEvent
 from apps.api.selectors import integration_branch_ids
 from apps.api.validators import validate_webhook_url
+from apps.common.ecuador_locations import ecuador_location_errors
 from apps.common.validators import (
     validate_human_name,
     validate_no_unsafe_control_characters,
@@ -243,8 +244,6 @@ class ExternalLeadSerializer(serializers.ModelSerializer):
             "full_name": {"validators": [validate_human_name]},
             "phone": {"validators": [validate_phone_number]},
             "whatsapp": {"validators": [validate_phone_number]},
-            "city": {"validators": [validate_human_name]},
-            "province": {"validators": [validate_human_name]},
             "message": {"validators": [validate_no_unsafe_control_characters]},
             "budget_min": {"min_value": 0},
             "budget_max": {"min_value": 0},
@@ -253,6 +252,9 @@ class ExternalLeadSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if not (attrs.get("email") or attrs.get("phone") or attrs.get("whatsapp")):
             raise serializers.ValidationError("El lead necesita correo, teléfono o WhatsApp.")
+        location_errors = ecuador_location_errors(attrs.get("province", ""), attrs.get("city", ""))
+        if location_errors:
+            raise serializers.ValidationError(location_errors)
         client = self.context.get("api_client")
         if client and client.branch_id:
             provided = attrs.get("branch")

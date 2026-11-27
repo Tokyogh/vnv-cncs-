@@ -437,6 +437,52 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         assert lead.phone == "+14155552671"
         assert lead.customer is None
 
+    def test_05c_public_contact_filters_and_persists_ecuador_location(self):
+        """ES: Verifica dependencia, búsqueda, responsive y persistencia geográfica.
+
+        EN: Verifies dependency, search, responsive behavior, and location persistence.
+        """
+
+        for width in (320, 360, 375, 390, 430, 768, 1024, 1440):
+            viewport = {"width": width, "height": 900}
+            self.page.set_viewport_size(viewport)
+            self.page.goto(f"{self.live_server_url}/leads/request/")
+            assert_no_document_overflow(self.page, "/leads/request/", viewport)
+
+        province = self.page.locator("select[name='province']")
+        city = self.page.locator("select[name='city']")
+        city_search = city.locator("xpath=..").locator("input[type='search']")
+        assert province.is_enabled()
+        assert city.is_disabled()
+        assert city_search.is_disabled()
+
+        province.select_option("Guayas")
+        assert city.is_enabled()
+        assert city_search.is_enabled()
+        assert city.locator("option[value='Guayaquil']").evaluate(
+            "option => !option.hidden && !option.disabled"
+        )
+        assert city.locator("option[value='Quito']").evaluate(
+            "option => option.hidden && option.disabled"
+        )
+        city.select_option("Guayaquil")
+
+        self.page.locator("input[name='full_name']").fill("Ubicación Ecuador QA")
+        self.page.locator("input[name='email']").fill("ubicacion.qa@example.com")
+        self.page.locator("select[name='request_type']").select_option(Lead.RequestType.INFORMATION)
+        self.page.locator("select[name='preferred_contact_method']").select_option("email")
+        self.page.locator("textarea[name='message']").fill("Consulta sintética de ubicación.")
+        self.page.locator("input[name='consent_data_processing']").check()
+        assert_controls_are_labeled(self.page, "/leads/request/")
+        submit_and_wait_for_url(
+            self.page,
+            self.page.get_by_role("button", name="Enviar solicitud"),
+            re.compile(r".*/leads/request/success/.*"),
+        )
+
+        lead = Lead.objects.get(email="ubicacion.qa@example.com")
+        assert (lead.province, lead.city) == ("Guayas", "Guayaquil")
+
     def test_01_public_catalog_and_requests(self):
         self.page.goto(f"{self.live_server_url}/")
         assert self.page.get_by_role("main").is_visible()

@@ -15,7 +15,7 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 | R8-04 Agendamiento flexible | PASS | Solicitud sin sede, residencia separada, asignación global y confirmación con disponibilidad verificadas |
 | R8-05 Contacto simplificado | PASS | Seis motivos claros, sin entrevista comercial, prefill y asociación por ownership verificados |
 | R8-06 Teléfono internacional | PASS | 245 regiones, Ecuador por defecto, E.164 y contratos API/UI verificados |
-| R8-07 Provincia y ciudad | PENDIENTE | Implementar selectores dependientes con fallback válido |
+| R8-07 Provincia y ciudad | PASS | 24 provincias, 222 ciudades/cantones, dependencia progresiva y validación backend verificadas |
 | R8-01/02/08–17 UX pública | PENDIENTE | Navegación, contenido, responsive y componentes reutilizables |
 | R8-11 Acceso QA temporal | PENDIENTE | Diseñar mecanismo local, explícito y denegado fuera de QA |
 | R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
@@ -52,6 +52,13 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 - Formularios y serializers normalizan nuevas entradas válidas a E.164. El
   normalizador conserva `+` y no existe migración masiva de números históricos
   ambiguos; estos se presentan sin reescribir su valor persistido.
+- Registro, perfil, contacto, clientes y citas reutilizan el catálogo geográfico
+  ecuatoriano versionado. Provincia y ciudad/cantón se conservan separadas de
+  la sucursal preferida y de la sede confirmada para una cita.
+- El navegador filtra las 222 opciones por provincia y permite buscarlas. Sin
+  JavaScript se mantienen todas las opciones en un `select` nativo; formularios
+  y APIs rechazan pares parciales o incoherentes y conservan sin reescritura una
+  pareja histórica preexistente cuando no se modifica.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -84,6 +91,15 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 - `pip-audit -r requirements/production.lock --disable-pip` → **0
   vulnerabilidades conocidas**. La imagen reconstruida con hashes y
   `phonenumbers==9.0.44` dejó web, worker y beat saludables; LAN respondió 200.
+- Ubicación Ecuador: regresión focal integral → **121 passed, 1 skipped**; el
+  skip corresponde a la carrera PostgreSQL ya documentada. Playwright del flujo
+  provincia → ciudad → persistencia → **PASS Chromium, Firefox y WebKit**, con
+  anchos 320, 360, 375, 390, 430, 768, 1024 y 1440 px.
+- `python manage.py check`, migraciones en seco, Ruff, sintaxis JavaScript y
+  `git diff --check` → **PASS**. El auditor bilingüe conserva dos faltantes
+  preexistentes fuera del bloque, sin cabeceras web faltantes ni CSS inválido.
+- Imagen LAN reconstruida sin modificar volúmenes: web, worker y beat
+  **healthy**; `/leads/request/` respondió **200** con los selectores R8-07.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -95,9 +111,13 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   el adjunto R8 no incluyó archivos de imagen adicionales.
 - La ausencia de sucursal no amplía el alcance de roles por sede: deniega por
   defecto y exige permiso global hasta que exista una asignación explícita.
+- La fuente geográfica es INEC `CGE 2025`, actualizada al 31-12-2024, y se
+  contrastó con `MDG_OTC_2025_v1` de Datos Abiertos. Se excluyen «Isla» y la
+  zona de estudio Juval porque no son provincias; Quito conserva el nombre
+  ciudadano en vez de la denominación administrativa completa del distrito.
 
 ## Próxima acción exacta / Exact next action
 
-Implementar provincia y ciudad dependientes para Ecuador con una fuente
-versionada, validación backend, fallback sin JavaScript y reutilización en
-registro, perfil, contacto, clientes y citas.
+Continuar R8-08 con navegación pública explícita y compacta: Inicio, catálogo,
+servicios, instituciones/sucursales, contacto, agendamiento y accesos de cuenta,
+preservando permisos, responsive y ausencia de enlaces duplicados o rotos.

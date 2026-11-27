@@ -15,6 +15,7 @@ from django import forms
 from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
+from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.form_widgets import make_searchable_select
 from apps.common.phone import use_international_phone_field
 from apps.common.validators import (
@@ -61,7 +62,7 @@ class PublicLeadForm(forms.ModelForm):
         model = Lead
         fields = [
             "request_type", "full_name", "email", "phone", "whatsapp", "preferred_contact_method",
-            "city", "province", "message", "consent_data_processing",
+            "province", "city", "message", "consent_data_processing",
         ]
         labels = {
             "request_type": "¿Qué necesitas?", "full_name": "Nombre completo", "email": "Correo",
@@ -80,10 +81,9 @@ class PublicLeadForm(forms.ModelForm):
             choices[1:1] = [Lead.RequestType.QUOTE, Lead.RequestType.TEST_DRIVE]
         self.fields["request_type"].choices = [(value, value.label) for value in choices]
         self.fields["full_name"].validators.append(validate_human_name)
+        configure_ecuador_location_fields(self)
         for name in ("phone", "whatsapp"):
             use_international_phone_field(self, name)
-        for name in ("city", "province"):
-            self.fields[name].validators.append(validate_human_name)
         self.fields["message"].validators.append(validate_no_unsafe_control_characters)
         self.fields["preferred_contact_method"].widget = forms.Select(choices=[("whatsapp", "WhatsApp"), ("phone", "Teléfono"), ("email", "Correo")])
         for field in self.fields.values():
@@ -101,6 +101,7 @@ class PublicLeadForm(forms.ModelForm):
         """
 
         cleaned = super().clean()
+        validate_ecuador_location(self, cleaned)
         if not (cleaned.get("email") or cleaned.get("phone") or cleaned.get("whatsapp")):
             self.add_error("phone", "Registra al menos teléfono, WhatsApp o correo.")
         preferred = cleaned.get("preferred_contact_method")

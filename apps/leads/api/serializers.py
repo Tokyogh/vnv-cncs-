@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.accounts.scopes import accessible_branch_ids
+from apps.common.ecuador_locations import ecuador_location_errors
 from apps.common.phone import normalize_phone_e164
 from apps.customers.selectors import accessible_customer_queryset
 from apps.common.validators import (
@@ -88,6 +89,16 @@ class LeadSerializer(serializers.ModelSerializer):
     def validate_whatsapp(self, value):
         return normalize_phone_e164(value)
 
+    def validate(self, attrs):
+        if "province" not in attrs and "city" not in attrs:
+            return attrs
+        province = attrs.get("province", getattr(self.instance, "province", ""))
+        city = attrs.get("city", getattr(self.instance, "city", ""))
+        errors = ecuador_location_errors(province, city)
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
     class Meta:
         model = Lead
         fields = [
@@ -113,8 +124,6 @@ class LeadSerializer(serializers.ModelSerializer):
             "full_name": {"validators": [validate_human_name]},
             "phone": {"validators": [validate_phone_number]},
             "whatsapp": {"validators": [validate_phone_number]},
-            "city": {"validators": [validate_human_name]},
-            "province": {"validators": [validate_human_name]},
             "message": {"validators": [validate_no_unsafe_control_characters]},
             "internal_notes": {"validators": [validate_no_unsafe_control_characters]},
             "budget_min": {"min_value": 0},

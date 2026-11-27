@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.accounts.scopes import accessible_branch_ids
+from apps.common.ecuador_locations import ecuador_location_errors
 from apps.common.phone import normalize_phone_e164
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
 from apps.customers.selectors import (
@@ -88,6 +89,16 @@ class CustomerSerializer(serializers.ModelSerializer):
     def validate_whatsapp(self, value):
         return normalize_phone_e164(value)
 
+    def validate(self, attrs):
+        if "province" not in attrs and "city" not in attrs:
+            return attrs
+        province = attrs.get("province", getattr(self.instance, "province", ""))
+        city = attrs.get("city", getattr(self.instance, "city", ""))
+        errors = ecuador_location_errors(province, city)
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
     class Meta:
         model = Customer
         fields = [
@@ -120,8 +131,6 @@ class CustomerSerializer(serializers.ModelSerializer):
             "business_name": {"validators": [validate_no_unsafe_control_characters]},
             "phone": {"validators": [validate_phone_number]},
             "whatsapp": {"validators": [validate_phone_number]},
-            "city": {"validators": [validate_human_name]},
-            "province": {"validators": [validate_human_name]},
             "source": {"validators": [validate_no_unsafe_control_characters]},
         }
 

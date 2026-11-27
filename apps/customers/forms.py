@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 
 from apps.accounts.scopes import accessible_branch_ids
 from apps.branches.models import Branch
+from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
 from apps.common.phone import use_international_phone_field
 from apps.common.validators import (
@@ -134,8 +135,8 @@ class CustomerForm(forms.ModelForm):
             "whatsapp",
             "preferred_contact_method",
             "address",
-            "city",
             "province",
+            "city",
             "source",
             "status",
             "assigned_branch",
@@ -167,8 +168,9 @@ class CustomerForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
+        configure_ecuador_location_fields(self)
         self.fuzzy_candidates = []
-        for name in ("first_name", "last_name", "city", "province"):
+        for name in ("first_name", "last_name"):
             self.fields[name].validators.append(validate_human_name)
         for name in ("phone", "whatsapp"):
             use_international_phone_field(self, name)
@@ -196,6 +198,7 @@ class CustomerForm(forms.ModelForm):
         """
 
         cleaned = super().clean()
+        validate_ecuador_location(self, cleaned)
         customer_type = cleaned.get("customer_type")
         first_name = (cleaned.get("first_name") or "").strip()
         last_name = (cleaned.get("last_name") or "").strip()

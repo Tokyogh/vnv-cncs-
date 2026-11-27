@@ -17,6 +17,7 @@ from apps.accounts.models import Role
 from apps.accounts.scopes import accessible_branches_queryset, assignable_role_queryset_for
 from apps.branches.models import Branch
 from apps.analytics.permissions import ANALYTICS_VISIBILITY_OPTIONS
+from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.form_widgets import make_searchable_select
 from apps.common.phone import InternationalPhoneField, use_international_phone_field
 from apps.common.validators import validate_avatar_image, validate_human_name
@@ -57,6 +58,8 @@ class ClientRegistrationForm(forms.Form):
     last_name = forms.CharField(label="Apellidos", max_length=120, validators=[validate_human_name], widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "family-name"}))
     email = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}))
     phone = InternationalPhoneField(label="Teléfono", required=False)
+    province = forms.CharField(label="Provincia de residencia", max_length=90, required=False)
+    city = forms.CharField(label="Ciudad de residencia", max_length=90, required=False)
     password1 = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
     password2 = forms.CharField(label="Confirmar contraseña", strip=False, widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
     accept_terms = forms.BooleanField(label="Acepto los términos y condiciones del portal")
@@ -65,11 +68,16 @@ class ClientRegistrationForm(forms.Form):
         help_text="Esta confirmación no autoriza marketing ni tecnologías opcionales.",
     )
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        configure_ecuador_location_fields(self)
+
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
 
     def clean(self):
         cleaned = super().clean()
+        validate_ecuador_location(self, cleaned)
         password1 = cleaned.get("password1")
         password2 = cleaned.get("password2")
         if password1 and password2 and password1 != password2:

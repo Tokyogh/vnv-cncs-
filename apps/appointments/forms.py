@@ -18,6 +18,7 @@ from apps.appointments.models import (
     AppointmentType,
 )
 from apps.appointments.selectors import public_appointment_branches_queryset, public_appointment_types_queryset
+from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.validators import validate_human_name
 from apps.customers.models import Customer
 from apps.vehicles.models import Vehicle
@@ -70,6 +71,7 @@ class CustomerAppointmentRequestForm(forms.Form):
 
     def __init__(self, *args, initial_context=None, **kwargs):
         super().__init__(*args, **kwargs)
+        configure_ecuador_location_fields(self)
         self.fields["appointment_type"].queryset = public_appointment_types_queryset()
         self.fields["branch"].queryset = public_appointment_branches_queryset()
         self.fields["vehicle"].queryset = (
@@ -98,6 +100,7 @@ class CustomerAppointmentRequestForm(forms.Form):
         """
 
         cleaned = super().clean()
+        validate_ecuador_location(self, cleaned)
         appointment_type = cleaned.get("appointment_type")
         branch = cleaned.get("branch")
         vehicle = cleaned.get("vehicle")

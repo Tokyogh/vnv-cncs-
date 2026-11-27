@@ -144,6 +144,8 @@ def create_client_registration(*, cleaned_data: dict):
         last_name=user.last_name,
         email=email,
         phone=user.phone,
+        province=cleaned_data.get("province", ""),
+        city=cleaned_data.get("city", ""),
         preferred_contact_method=Customer.ContactMethod.EMAIL,
         source="registro_web",
         status=Customer.Status.ACTIVE,
