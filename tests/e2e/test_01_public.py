@@ -424,6 +424,47 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.goto(f"{self.live_server_url}/vehicles/no-existe/")
         assert self.page.locator("h1").count() >= 1
 
+    def test_04_r8_catalog_and_detail_responsive_contract(self):
+        catalog_url = f"{self.live_server_url}/vehicles/"
+        detail_url = f"{catalog_url}{self.vehicle.public_slug}/"
+
+        for width in (320, 360, 375, 390, 430, 768, 1024, 1440):
+            viewport = {"width": width, "height": 900}
+            self.page.set_viewport_size(viewport)
+            self.page.goto(catalog_url, wait_until="load")
+            assert_no_document_overflow(self.page, "/vehicles/", viewport)
+            assert_controls_are_labeled(self.page, "/vehicles/")
+
+            center_image = self.page.locator(".catalog-editorial--silver")
+            assert center_image.get_attribute("loading") == "eager"
+            assert center_image.get_attribute("fetchpriority") == "high"
+            card_box = self.page.locator(".vehicle-card").first.bounding_box()
+            assert card_box and card_box["x"] >= 0
+            assert card_box["x"] + card_box["width"] <= width + 1
+
+            if width <= 760:
+                search_box = self.page.locator(".filter-field-search").bounding_box()
+                brand_box = self.page.locator("select[name='marca']").bounding_box()
+                assert search_box and brand_box and search_box["y"] < brand_box["y"]
+                assert self.page.locator(".catalog-categories").evaluate(
+                    "element => getComputedStyle(element).display"
+                ) == "flex"
+
+            self.page.goto(detail_url, wait_until="load")
+            assert_no_document_overflow(self.page, "/vehicles/detail/", viewport)
+            assert_controls_are_labeled(self.page, "/vehicles/detail/")
+            gallery_box = self.page.locator(".vehicle-gallery").bounding_box()
+            summary_box = self.page.locator(".vehicle-summary").bounding_box()
+            assert gallery_box and summary_box
+            if width <= 900:
+                assert summary_box["y"] >= gallery_box["y"] + gallery_box["height"] - 1
+            else:
+                assert summary_box["x"] >= gallery_box["x"] + gallery_box["width"] - 1
+            if width <= 760:
+                for tab in self.page.locator("[data-detail-tab]").all():
+                    tab_box = tab.bounding_box()
+                    assert tab_box and tab_box["height"] >= 44
+
     def test_05_public_contact_three_zones(self):
         self.page.goto(f"{self.live_server_url}/leads/request/")
 

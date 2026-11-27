@@ -162,6 +162,8 @@
   .public-toolbar { margin-left:16px;margin-right:16px }
   .breadcrumbs { padding-top: var(--space-12); font-size: var(--fs-12) }
   .vehicle-detail { padding-bottom: var(--space-32); }
+  .vehicle-stage { grid-row: 1; }
+  .vehicle-gallery-thumbs { grid-row: 2; }
   .vehicle-title { font-size: var(--fs-28) }
   .vehicle-summary { padding: var(--space-20) }
   .vehicle-highlight-list { grid-template-columns: 1fr }

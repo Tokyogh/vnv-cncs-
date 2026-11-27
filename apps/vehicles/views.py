@@ -102,13 +102,13 @@ class VehicleCatalogView(View):
         params = request.GET
 
         query = params.get("q", "").strip()
-        brand = params.get("marca", "").strip()
-        model = params.get("modelo", "").strip()
+        brand = self._positive_int_string(params.get("marca"))
+        model = self._positive_int_string(params.get("modelo"))
         segment = params.get("tipo", "").strip()
-        price_min = self._decimal(params.get("precio_min"))
-        price_max = self._decimal(params.get("precio_max"))
-        year_min = self._int(params.get("anio_min"))
-        year_max = self._int(params.get("anio_max"))
+        price_min = self._non_negative_decimal(params.get("precio_min"))
+        price_max = self._non_negative_decimal(params.get("precio_max"))
+        year_min = self._year(params.get("anio_min"))
+        year_max = self._year(params.get("anio_max"))
         ordering = params.get("orden", "")
         if ordering not in self.ORDERING_CHOICES:
             ordering = ""
@@ -144,6 +144,22 @@ class VehicleCatalogView(View):
         page = Paginator(qs, 12).get_page(params.get("page"))
 
         years = base.order_by().values_list("year", flat=True).distinct()
+        pagination_params = params.copy()
+        pagination_params.pop("page", None)
+        validated_pagination = {
+            "marca": brand,
+            "modelo": model,
+            "precio_min": str(price_min) if price_min is not None else "",
+            "precio_max": str(price_max) if price_max is not None else "",
+            "anio_min": str(year_min) if year_min is not None else "",
+            "anio_max": str(year_max) if year_max is not None else "",
+            "orden": ordering,
+        }
+        for key, value in validated_pagination.items():
+            if value:
+                pagination_params[key] = value
+            else:
+                pagination_params.pop(key, None)
         context = {
             "page": page,
             "query": query,
@@ -162,6 +178,7 @@ class VehicleCatalogView(View):
                 "anio_max": params.get("anio_max", "").strip(),
             },
             "ordering": ordering,
+            "pagination_query": pagination_params.urlencode(),
             "ordering_choices": (
                 ("destacados", "Destacados"),
                 ("precio-asc", "Menor precio"),
@@ -174,16 +191,23 @@ class VehicleCatalogView(View):
         return render(request, self.template_name, context)
 
     @staticmethod
-    def _decimal(value):
+    def _non_negative_decimal(value):
         try:
-            return Decimal(str(value).replace(",", ".").strip())
+            parsed = Decimal(str(value).replace(",", ".").strip())
+            return parsed if parsed >= 0 else None
         except (InvalidOperation, TypeError, ValueError):
             return None
 
     @staticmethod
-    def _int(value):
+    def _positive_int_string(value):
+        raw = str(value or "").strip()
+        return raw if raw.isdecimal() and int(raw) > 0 else ""
+
+    @staticmethod
+    def _year(value):
         try:
-            return int(str(value).strip())
+            parsed = int(str(value).strip())
+            return parsed if 1900 <= parsed <= 2100 else None
         except (TypeError, ValueError):
             return None
 

@@ -18,7 +18,9 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
 | R8-07 Provincia y ciudad | PASS | 24 provincias, 222 ciudades/cantones, dependencia progresiva y validación backend verificadas |
 | R8-08/09 Navegación pública y móvil | PASS | Inicio explícito, destinos por sesión, drawer accesible y matriz responsive verificados |
 | R8-10 Contenido público | PASS | Superficies públicas sin instrucciones internas, técnicas, QA ni afirmaciones comerciales no verificadas |
-| R8-01/02/12–17 UX pública | EN CURSO | Catálogo, detalle, servicios, portal y componentes reutilizables |
+| R8-12 Catálogo responsive | PASS | Búsqueda prioritaria, filtros, orden, tarjetas, imágenes y paginación verificadas en 320–1440 px |
+| R8-13 Detalle de vehículo | PASS | Galería principal, miniaturas, resumen, acciones y pestañas adaptadas sin deformación |
+| R8-01/02/14–17 UX pública | EN CURSO | Servicios, Nosotros, portal cliente y componentes reutilizables |
 | R8-11 Acceso QA temporal | PASS | Selector cerrado, cuentas sintéticas, permisos reales, auditoría y denegación fuera de QA verificados |
 | R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
 
@@ -94,6 +96,16 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
   contraseñas inutilizables y rechaza cuentas existentes que exigirían reparar
   identidad, rol o sucursal. La retirada previa a un release comercial quedó
   documentada por configuración, ruta, archivos y datos sintéticos.
+- El catálogo prioriza búsqueda en móvil, mantiene filtros y orden accesibles,
+  compacta categorías mediante desplazamiento horizontal y conserva acciones,
+  precio, disponibilidad y características reales en tarjetas sin desbordes.
+  La paginación preserva los filtros validados y ya no propaga IDs, precios o
+  años numéricos malformados capaces de provocar errores del servidor.
+- La imagen editorial central del catálogo y la primera fotografía real reciben
+  prioridad de carga; el resto conserva carga diferida y derivados responsive.
+  En la ficha móvil la fotografía principal precede a las miniaturas, luego se
+  presentan nombre, estado, precio, acciones, características y galería; las
+  pestañas permanecen navegables y no se duplican fotografías.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -156,6 +168,13 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
 - R8-11: Ruff focalizado, Django check, migraciones en seco, auditor bilingüe
   estricto y `git diff --check` → **PASS**. La advertencia del host sobre `db`
   corresponde a que ese nombre solo resuelve dentro de la red Docker.
+- Catálogo, imágenes y Open Graph → **10 passed**; incluye parámetros hostiles,
+  publicación segura y persistencia de filtros en paginación. Ruff focalizado,
+  Django check y `git diff --check` → **PASS**.
+- Catálogo y detalle responsive → **PASS Chromium, Firefox y WebKit** en 320,
+  360, 375, 390, 430, 768, 1024 y 1440 px, sin overflow y con controles
+  etiquetados. Galería multimedia y presupuestos RCT focales → **1 passed** en
+  Chromium, incluida prioridad LCP, derivados públicos y orden móvil.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -178,6 +197,6 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado an
 
 ## Próxima acción exacta / Exact next action
 
-Continuar R8-12 con el catálogo responsive: conservar filtros y escritorio,
-jerarquizar búsqueda, orden, disponibilidad, precio y acciones, y verificar
-imágenes, accesibilidad y anchos móviles mediante regresiones automatizadas.
+Continuar R8-14/R8-15 con servicios, postventa y Nosotros: derivar disponibilidad
+y datos institucionales exclusivamente de configuración real, preservar el
+escritorio y verificar la composición móvil y sus acciones automatizadas.

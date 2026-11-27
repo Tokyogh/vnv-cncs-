@@ -7,6 +7,7 @@ Regression coverage for public catalog in the vehicles domain.
 """
 
 import pytest
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
@@ -59,3 +60,51 @@ def test_vehicle_catalog_shows_only_available_public_vehicles(client):
     assert b"AT4X" in response.content
     assert b"Reservado" not in response.content
     assert b"Disponible no publicado" not in response.content
+
+
+@pytest.mark.django_db
+def test_catalog_rejects_malformed_numeric_filters_without_server_error(client):
+    response = client.get(
+        reverse("vehicles:catalog"),
+        {
+            "marca": "<script>alert(1)</script>",
+            "modelo": "1 OR 1=1",
+            "precio_min": "-10",
+            "anio_min": "99999",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.context["selected"]["marca"] == ""
+    assert response.context["selected"]["modelo"] == ""
+
+
+@pytest.mark.django_db
+def test_catalog_pagination_preserves_validated_filters_and_order(client):
+    brand = VehicleBrand.objects.create(name="Paginada")
+    model = VehicleModel.objects.create(brand=brand, name="Serie móvil", segment="SUV")
+    for index in range(13):
+        Vehicle.objects.create(
+            brand=brand,
+            model=model,
+            year=2024,
+            version=f"V{index}",
+            vin=f"VINPAGINATED{index:03d}",
+            public_slug=f"paginada-serie-{index}",
+            status=Vehicle.Status.AVAILABLE,
+            published_at=timezone.now(),
+        )
+
+    response = client.get(
+        reverse("vehicles:catalog"),
+        {"marca": brand.pk, "tipo": "SUV", "q": "Serie", "orden": "anio-desc"},
+    )
+
+    assert response.status_code == 200
+    assert response.context["page"].paginator.num_pages == 2
+    query = response.context["pagination_query"]
+    assert f"marca={brand.pk}" in query
+    assert "tipo=SUV" in query
+    assert "q=Serie" in query
+    assert "orden=anio-desc" in query
+    assert "page=" not in query

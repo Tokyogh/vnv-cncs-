@@ -16,9 +16,9 @@
       {% ui_final_asset "vehicle-catalog-blue" as catalog_blue %}{% ui_final_srcset "vehicle-catalog-blue" as catalog_blue_srcset %}
       {% ui_final_asset "vehicle-catalog-silver" as catalog_silver %}{% ui_final_srcset "vehicle-catalog-silver" as catalog_silver_srcset %}
       {% ui_final_asset "vehicle-catalog-dark" as catalog_dark %}{% ui_final_srcset "vehicle-catalog-dark" as catalog_dark_srcset %}
-      {% if catalog_blue %}<img class="catalog-editorial catalog-editorial--blue" src="{{ catalog_blue }}" srcset="{{ catalog_blue_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1671" height="941" alt="" loading="lazy" decoding="async">{% endif %}
-      {% if catalog_silver %}<img class="catalog-editorial catalog-editorial--silver" src="{{ catalog_silver }}" srcset="{{ catalog_silver_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1672" height="941" alt="" loading="lazy" decoding="async">{% endif %}
-      {% if catalog_dark %}<img class="catalog-editorial catalog-editorial--dark" src="{{ catalog_dark }}" srcset="{{ catalog_dark_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1670" height="941" alt="" loading="lazy" decoding="async">{% endif %}
+      {% if catalog_blue %}<img class="catalog-editorial catalog-editorial--blue" src="{{ catalog_blue }}" srcset="{{ catalog_blue_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1671" height="941" alt="" loading="lazy" fetchpriority="low" decoding="async">{% endif %}
+      {% if catalog_silver %}<img class="catalog-editorial catalog-editorial--silver" src="{{ catalog_silver }}" srcset="{{ catalog_silver_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1672" height="941" alt="" loading="eager" fetchpriority="high" decoding="async">{% endif %}
+      {% if catalog_dark %}<img class="catalog-editorial catalog-editorial--dark" src="{{ catalog_dark }}" srcset="{{ catalog_dark_srcset }}" sizes="(max-width: 760px) 42vw, 18vw" width="1670" height="941" alt="" loading="lazy" fetchpriority="low" decoding="async">{% endif %}
     </div>
   </div>
 </section>
@@ -104,7 +104,7 @@
         <article class="vehicle-card" data-vehicle="{{ vehicle.pk }}">
           <div class="vehicle-image-wrap">
             {% with hero=vehicle.hero_media %}
-              {% if hero and hero.resource.image_variants.all %}{% vehicle_picture hero alt=vehicle sizes="(max-width: 760px) 100vw, 33vw" %}{% else %}<div class="vehicle-image-placeholder" data-asset-slot="vehicle-photo" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
+              {% if hero and hero.resource.image_variants.all %}{% if forloop.first %}{% vehicle_picture hero alt=vehicle sizes="(max-width: 760px) 100vw, 33vw" loading="eager" fetchpriority="high" %}{% else %}{% vehicle_picture hero alt=vehicle sizes="(max-width: 760px) 100vw, 33vw" %}{% endif %}{% else %}<div class="vehicle-image-placeholder" data-asset-slot="vehicle-photo" role="img" aria-label="Fotografía de {{ vehicle }}"></div>{% endif %}
             {% endwith %}
             <span class="status-badge status-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span>
             <button class="vehicle-favorite" type="button" data-favorite data-favorite-key="{{ vehicle.pk }}" aria-pressed="false" aria-label="Guardar {{ vehicle }} en favoritos">
@@ -140,9 +140,9 @@
 
     {% if page.paginator.num_pages > 1 %}
       <nav class="pagination-bar public-pagination" aria-label="Paginación del catálogo">
-        {% if page.has_previous %}<a class="btn btn-light" href="?page={{ page.previous_page_number }}&amp;orden={{ ordering }}">Anterior</a>{% endif %}
+        {% if page.has_previous %}<a class="btn btn-light" href="?page={{ page.previous_page_number }}{% if pagination_query %}&amp;{{ pagination_query }}{% endif %}">Anterior</a>{% endif %}
         <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
-        {% if page.has_next %}<a class="btn btn-light" href="?page={{ page.next_page_number }}&amp;orden={{ ordering }}">Siguiente</a>{% endif %}
+        {% if page.has_next %}<a class="btn btn-light" href="?page={{ page.next_page_number }}{% if pagination_query %}&amp;{{ pagination_query }}{% endif %}">Siguiente</a>{% endif %}
       </nav>
     {% endif %}
   </div>

@@ -19,16 +19,6 @@
 {# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="vehicle-detail">
   <div class="vehicle-gallery">
-    {% if gallery|length > 1 %}
-      <div class="vehicle-gallery-thumbs" role="group" aria-label="Miniaturas de la galería">
-        {% for media in gallery %}
-          <button type="button" class="vehicle-thumb{% if forloop.first %} is-active{% endif %}" data-gallery-thumb aria-label="Ver {{ media.title|default:'imagen del vehículo' }}"{% if forloop.first %} aria-current="true"{% endif %}>
-            {% vehicle_picture media decorative=True sizes="96px" %}
-          </button>
-        {% endfor %}
-      </div>
-    {% endif %}
-
     <div class="vehicle-stage">
       <div class="vehicle-stage-media" data-gallery-stage>
         {% for media in gallery %}
@@ -60,6 +50,16 @@
         {% endif %}
       </div>
     </div>
+
+    {% if gallery|length > 1 %}
+      <div class="vehicle-gallery-thumbs" role="group" aria-label="Miniaturas de la galería">
+        {% for media in gallery %}
+          <button type="button" class="vehicle-thumb{% if forloop.first %} is-active{% endif %}" data-gallery-thumb aria-label="Ver {{ media.title|default:'imagen del vehículo' }}"{% if forloop.first %} aria-current="true"{% endif %}>
+            {% vehicle_picture media decorative=True sizes="96px" %}
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
   </div>
 
   <aside class="vehicle-summary">

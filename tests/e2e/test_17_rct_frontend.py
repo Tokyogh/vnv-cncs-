@@ -182,6 +182,9 @@ class TestRctFrontend(VinovaE2EBase):
         assert "vehicles/originals" not in self.page.content()
 
         thumbs = self.page.locator("[data-gallery-thumb]")
+        stage_box = self.page.locator(".vehicle-stage").bounding_box()
+        thumbs_box = self.page.locator(".vehicle-gallery-thumbs").bounding_box()
+        assert stage_box and thumbs_box and stage_box["y"] < thumbs_box["y"]
         thumbs.nth(1).click()
         assert first.is_hidden()
         assert second.is_visible()

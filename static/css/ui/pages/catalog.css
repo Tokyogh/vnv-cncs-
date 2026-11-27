@@ -237,3 +237,22 @@
   margin-inline: 0;
   padding-inline: 0;
 }
+
+@media (max-width: 760px) {
+  .catalog-filters,
+  .catalog-layout { margin-inline: var(--container-gutter); padding-inline: 0; }
+  .catalog-filter-grid .filter-field-search { order: -1; }
+  .catalog-filter-actions { align-items: stretch; }
+  .catalog-sidebar { gap: var(--space-12); padding: var(--space-12); }
+  .catalog-categories {
+    display: flex;
+    gap: var(--space-8);
+    overflow-x: auto;
+    padding-bottom: var(--space-4);
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+  .catalog-categories a { flex: 0 0 auto; scroll-snap-align: start; }
+  .catalog-sidebar-cta { min-height: 44px; }
+  .catalog-layout .public-grid { gap: var(--space-20); }
+}

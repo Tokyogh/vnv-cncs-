@@ -18,6 +18,11 @@ from apps.branches.models import Branch
 
 
 class Command(BaseCommand):
+    """ES: Valida y crea perfiles sintéticos sin modificar cuentas existentes.
+
+    EN: Validates and creates synthetic profiles without modifying existing accounts.
+    """
+
     help = "Provisiona las cuentas sintéticas declaradas para el selector temporal QA local."
 
     def add_arguments(self, parser):
@@ -34,6 +39,11 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        """ES: Aplica el mapa cerrado solo tras validar entorno, roles y sucursal.
+
+        EN: Applies the closed map only after validating environment, roles, and branch.
+        """
+
         try:
             qa_profile_login_enabled()
         except ImproperlyConfigured as exc:

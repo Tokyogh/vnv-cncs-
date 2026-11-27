@@ -357,3 +357,12 @@
 
 .vehicle-related .section-heading { margin-bottom: var(--space-24); }
 .vehicle-related .public-grid { max-width: none; margin-inline: 0; padding-inline: 0; }
+
+@media (max-width: 760px) {
+  .vehicle-gallery-thumbs { scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .vehicle-thumb { min-width: 76px; min-height: 57px; scroll-snap-align: start; }
+  .vehicle-stage-actions { inset-inline: var(--space-12); bottom: var(--space-12); }
+  .tabs-list { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .tabs-list button { flex: 0 0 auto; min-height: 44px; white-space: nowrap; scroll-snap-align: start; }
+  .vehicle-summary-actions .btn { min-height: 44px; }
+}
