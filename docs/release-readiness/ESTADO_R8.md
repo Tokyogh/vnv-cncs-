@@ -4,7 +4,7 @@
 > responsables del producto. Conserva las garantías verificadas de R7 y no
 > autoriza pruebas humanas, VINOVA LAB, staging ni producción.
 
-Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
+Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Último HEAD publicado antes de R8-11: `f408af94`.
 
 ## Estado de bloques / Block status
 
@@ -18,8 +18,8 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 | R8-07 Provincia y ciudad | PASS | 24 provincias, 222 ciudades/cantones, dependencia progresiva y validación backend verificadas |
 | R8-08/09 Navegación pública y móvil | PASS | Inicio explícito, destinos por sesión, drawer accesible y matriz responsive verificados |
 | R8-10 Contenido público | PASS | Superficies públicas sin instrucciones internas, técnicas, QA ni afirmaciones comerciales no verificadas |
-| R8-01/02/12–17 UX pública | PENDIENTE | Catálogo, detalle, servicios, portal y componentes reutilizables |
-| R8-11 Acceso QA temporal | PENDIENTE | Diseñar mecanismo local, explícito y denegado fuera de QA |
+| R8-01/02/12–17 UX pública | EN CURSO | Catálogo, detalle, servicios, portal y componentes reutilizables |
+| R8-11 Acceso QA temporal | PASS | Selector cerrado, cuentas sintéticas, permisos reales, auditoría y denegación fuera de QA verificados |
 | R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
 
 ## Avance actual / Current progress
@@ -81,6 +81,19 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
 - Se retiraron afirmaciones no derivadas de configuración sobre taller propio,
   garantía y repuestos originales; la comunicación ahora invita a consultar
   servicios, compatibilidad, precio y disponibilidad reales.
+- El login local QA resuelve un mapa cerrado de códigos de rol a cuentas
+  sintéticas, muestra únicamente los nombres de roles reales y no expone
+  usuarios, IDs ni contraseñas al navegador. El acceso conserva el backend de
+  sesión, RBAC, MFA pendiente y auditoría; nunca altera roles existentes.
+- La activación exige simultáneamente `DEBUG=True`, entorno `local-qa`, mapa no
+  vacío, cuenta `qa-*`, correo `.invalid`, un solo rol real con permisos y, para
+  cliente, expediente sintético activo. Staff, superusuarios, Owner real,
+  staging, producción, perfiles arbitrarios y alcances de sucursal incoherentes
+  se rechazan por defecto.
+- El aprovisionamiento temporal valida sin escribir salvo `--apply`, crea
+  contraseñas inutilizables y rechaza cuentas existentes que exigirían reparar
+  identidad, rol o sucursal. La retirada previa a un release comercial quedó
+  documentada por configuración, ruta, archivos y datos sintéticos.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
 
 ## Cambios locales del propietario preservados
@@ -136,6 +149,13 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   públicas y error 404 → **1 passed** sin lenguaje interno o técnico prohibido.
 - Auditor bilingüe estricto → **PASS**, incluidos los dos docstrings Python que
   permanecían pendientes; Ruff focalizado y `git diff --check` → **PASS**.
+- Acceso QA temporal → **13 passed** en backend: cierre de entorno, mapa cerrado,
+  CSRF, sesión, RBAC, auditoría, contraseña inutilizable, idempotencia y alcance
+  de sucursal. Playwright → **PASS Chromium, Firefox y WebKit** en flujo móvil
+  real de selector, login y dashboard; las credenciales no aparecen en el DOM.
+- R8-11: Ruff focalizado, Django check, migraciones en seco, auditor bilingüe
+  estricto y `git diff --check` → **PASS**. La advertencia del host sobre `db`
+  corresponde a que ese nombre solo resuelve dentro de la red Docker.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -151,9 +171,13 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. Base: `3d148c5d`.
   contrastó con `MDG_OTC_2025_v1` de Datos Abiertos. Se excluyen «Isla» y la
   zona de estudio Juval porque no son provincias; Quito conserva el nombre
   ciudadano en vez de la denominación administrativa completa del distrito.
+- El selector QA es deliberadamente temporal y está OFF por defecto. El entorno
+  LAN local lo tiene habilitado mediante el `.env` ignorado por Git para la
+  revisión del propietario; esa configuración y sus cuentas sintéticas no se
+  publican ni equivalen a una capacidad apta para staging o producción.
 
 ## Próxima acción exacta / Exact next action
 
-Continuar R8-11 con el acceso temporal a cuentas de prueba: reutilizar roles
-reales, limitarlo al entorno local QA mediante configuración explícita, evitar
-credenciales en el HTML y denegar siempre su activación fuera de ese entorno.
+Continuar R8-12 con el catálogo responsive: conservar filtros y escritorio,
+jerarquizar búsqueda, orden, disponibilidad, precio y acciones, y verificar
+imágenes, accesibilidad y anchos móviles mediante regresiones automatizadas.

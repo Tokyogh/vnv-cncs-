@@ -12,6 +12,7 @@ import logging
 from urllib.parse import urlencode
 
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import (
     LoginView,
@@ -55,6 +56,7 @@ from apps.accounts.forms import (
     VinovaLoginForm,
 )
 from apps.accounts.models import ClientInvitation, User, UserRole
+from apps.accounts.qa_profile_login import qa_profile_choices, qa_profile_login_enabled, resolve_qa_profile
 from apps.accounts.scopes import has_global_permission
 from apps.accounts.selectors import (
     ROLE_CATEGORY_BY_CODE,
@@ -107,6 +109,14 @@ def _profile_route_for(user):
     return "accounts:profile"
 
 
+def _default_login_success_url(user):
+    if getattr(user, "can_access_internal_panel", False):
+        return reverse("dashboard:staff_home")
+    if user.has_perm_code("portal.access"):
+        return reverse("portal:dashboard")
+    return reverse("accounts:profile")
+
+
 class VinovaLoginView(LoginView):
     template_name = "accounts/login.html"
     authentication_form = VinovaLoginForm
@@ -123,11 +133,12 @@ class VinovaLoginView(LoginView):
         if requested:
             fallback = reverse("portal:dashboard") if user.has_perm_code("portal.access") else reverse("accounts:profile")
             return safe_next_url(self.request, requested, fallback)
-        if getattr(user, "can_access_internal_panel", False):
-            return reverse("dashboard:staff_home")
-        if user.has_perm_code("portal.access"):
-            return reverse("portal:dashboard")
-        return reverse("accounts:profile")
+        return _default_login_success_url(user)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["qa_profiles"] = qa_profile_choices()
+        return context
 
     def form_invalid(self, form):
         messages.error(self.request, "No se pudo iniciar sesión. Revisa el usuario/correo y contraseña.")
@@ -136,6 +147,41 @@ class VinovaLoginView(LoginView):
 
 class VinovaLogoutView(LogoutView):
     next_page = reverse_lazy("accounts:login")
+
+
+class QAProfileLoginView(View):
+    """ES: Inicia una sesión temporal con una cuenta sintética preconfigurada.
+
+    EN: Starts a temporary session with a preconfigured synthetic account.
+    """
+
+    def post(self, request, *args, **kwargs):
+        if not qa_profile_login_enabled():
+            raise Http404
+        if request.user.is_authenticated:
+            raise PermissionDenied("Cierra la sesión actual antes de seleccionar un perfil QA.")
+        if public_rate_limit_exceeded(request, scope="qa-profile-login"):
+            return public_rate_limited_response()
+        try:
+            profile = resolve_qa_profile(request.POST.get("profile", ""))
+        except KeyError as exc:
+            raise Http404("El perfil QA no está configurado.") from exc
+
+        login(request, profile.user, backend="apps.accounts.backends.EmailOrUsernameBackend")
+        request.session["vinova_2fa_verified"] = False
+        from apps.audit.models import AuditLog
+        from apps.audit.services import audit_log
+
+        audit_log(
+            user=profile.user,
+            action="qa.profile_login",
+            target=profile.user,
+            after={"role": profile.code, "environment": "local-qa"},
+            category=AuditLog.Category.AUTHENTICATION,
+            severity=AuditLog.Severity.MEDIUM,
+        )
+        messages.warning(request, f"Sesión temporal QA: {profile.label}.")
+        return redirect(_default_login_success_url(profile.user))
 
 
 def _client_registration_enabled() -> bool:

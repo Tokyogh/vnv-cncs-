@@ -12,6 +12,7 @@ from pathlib import Path
 
 import environ
 from celery.schedules import crontab
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 VINOVA_PRODUCT_VERSION = "2.0.0"
@@ -33,6 +34,7 @@ if not env.bool("VINOVA_QA_IGNORE_PROJECT_ENV", default=False) and (BASE_DIR / "
 
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
+VINOVA_ENVIRONMENT = env("VINOVA_ENVIRONMENT", default="local").strip().lower()
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 
@@ -380,6 +382,17 @@ VINOVA_QA_STALE_AFTER_MINUTES = env.int("VINOVA_QA_STALE_AFTER_MINUTES", default
 VINOVA_QA_RETENTION_DAYS = env.int("VINOVA_QA_RETENTION_DAYS", default=90)
 VINOVA_QA_ENVIRONMENT = env("VINOVA_QA_ENVIRONMENT", default="application")
 VINOVA_QA_REPORT_ROOT = Path(env("VINOVA_QA_REPORT_ROOT", default=str(PRIVATE_STORAGE_ROOT / "qa_reports")))
+VINOVA_QA_PROFILE_LOGIN_ENABLED = env.bool("VINOVA_QA_PROFILE_LOGIN_ENABLED", default=False)
+VINOVA_QA_PROFILE_ACCOUNTS = env.dict("VINOVA_QA_PROFILE_ACCOUNTS", default={})
+if VINOVA_QA_PROFILE_LOGIN_ENABLED:
+    if not DEBUG or VINOVA_ENVIRONMENT != "local-qa":
+        raise ImproperlyConfigured(
+            "VINOVA_QA_PROFILE_LOGIN_ENABLED exige DEBUG=True y VINOVA_ENVIRONMENT=local-qa."
+        )
+    if not VINOVA_QA_PROFILE_ACCOUNTS:
+        raise ImproperlyConfigured(
+            "VINOVA_QA_PROFILE_ACCOUNTS debe asociar roles reales con cuentas sintéticas QA."
+        )
 
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",

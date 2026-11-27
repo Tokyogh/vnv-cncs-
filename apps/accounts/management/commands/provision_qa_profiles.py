@@ -1,0 +1,141 @@
+"""ES: Provisiona explícitamente cuentas sintéticas para el selector QA local.
+
+EN: Explicitly provisions synthetic accounts for the local QA selector.
+"""
+
+from __future__ import annotations
+
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+from apps.accounts.forms import BRANCH_REQUIRED_ROLE_CODES
+from apps.accounts.models import Role, User, UserRole
+from apps.accounts.qa_client_services import prepare_qa_client_account
+from apps.accounts.qa_profile_login import qa_profile_login_enabled
+from apps.audit.services import audit_log
+from apps.branches.models import Branch
+
+
+class Command(BaseCommand):
+    help = "Provisiona las cuentas sintéticas declaradas para el selector temporal QA local."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--branch-id",
+            type=int,
+            help="Sucursal sintética para perfiles cuyo rol exige alcance territorial.",
+        )
+        parser.add_argument(
+            "--apply",
+            action="store_true",
+            help="Crea las cuentas. Sin esta opción solo valida la configuración.",
+        )
+
+    @transaction.atomic
+    def handle(self, *args, **options):
+        try:
+            qa_profile_login_enabled()
+        except ImproperlyConfigured as exc:
+            raise CommandError(str(exc)) from exc
+
+        from django.conf import settings
+
+        configured = dict(settings.VINOVA_QA_PROFILE_ACCOUNTS)
+        roles = {role.code: role for role in Role.objects.filter(code__in=configured, is_active=True)}
+        missing = sorted(set(configured) - set(roles))
+        if missing:
+            raise CommandError(f"No existen roles activos para: {', '.join(missing)}.")
+        if any(not roles[code].permissions.exists() for code in configured):
+            raise CommandError("Todos los roles QA deben conservar permisos reales verificables.")
+
+        branch = None
+        scoped_codes = set(configured) & BRANCH_REQUIRED_ROLE_CODES
+        if scoped_codes:
+            if not options.get("branch_id"):
+                raise CommandError("--branch-id es obligatorio para los roles con alcance territorial.")
+            branch = Branch.objects.filter(pk=options["branch_id"], is_active=True).first()
+            if branch is None:
+                raise CommandError("La sucursal QA indicada no existe o está inactiva.")
+
+        self._validate_usernames(configured)
+        if not options["apply"]:
+            self.stdout.write(
+                f"Validación previa correcta: {len(configured)} perfiles sintéticos; no se modificaron datos."
+            )
+            return
+
+        users: dict[str, User] = {}
+        for role_code, username in configured.items():
+            users[role_code] = self._ensure_user(
+                role=roles[role_code],
+                username=username,
+                branch=branch if role_code in BRANCH_REQUIRED_ROLE_CODES else None,
+            )
+
+        client = users.get("cliente")
+        if client is not None:
+            actor = users.get("superadmin") or users.get("admin_general")
+            if actor is None:
+                raise CommandError(
+                    "Provisionar el perfil cliente exige incluir superadmin o admin_general sintético."
+                )
+            try:
+                prepare_qa_client_account(actor=actor, user=client)
+            except ValidationError as exc:
+                raise CommandError("; ".join(exc.messages)) from exc
+
+        self.stdout.write(self.style.SUCCESS(f"Perfiles QA listos: {len(users)} cuentas sintéticas."))
+
+    @staticmethod
+    def _validate_usernames(configured: dict[str, str]) -> None:
+        usernames = list(configured.values())
+        if len(usernames) != len(set(usernames)):
+            raise CommandError("Cada perfil QA debe usar una cuenta sintética diferente.")
+        if any(not username.startswith("qa-") for username in usernames):
+            raise CommandError("Todos los usuarios sintéticos deben comenzar con qa-.")
+
+    @staticmethod
+    def _ensure_user(*, role: Role, username: str, branch: Branch | None) -> User:
+        user = User.objects.filter(username=username).first()
+        if user is not None:
+            assignments = user.active_role_assignments()
+            role_codes = set(assignments.values_list("role__code", flat=True))
+            expected_branch_id = branch.pk if branch is not None else None
+            branch_scope_is_exact = (
+                user.branch_id == expected_branch_id
+                and assignments.filter(role=role, branch_id=expected_branch_id).exists()
+            )
+            if (
+                not user.is_active
+                or user.is_staff
+                or user.is_superuser
+                or not user.email.lower().endswith(".invalid")
+                or role_codes != {role.code}
+                or not branch_scope_is_exact
+            ):
+                raise CommandError(
+                    f"La cuenta existente {username} no cumple el aislamiento sintético de {role.code}."
+                )
+            return user
+
+        user = User(
+            username=username,
+            email=f"{username}@example.invalid",
+            first_name="QA",
+            last_name=role.name,
+            branch=branch,
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+        )
+        user.set_unusable_password()
+        user.save()
+        UserRole.objects.create(user=user, role=role, branch=branch)
+        audit_log(
+            user=user,
+            action="qa.profile_provision",
+            target=user,
+            after={"role": role.code, "synthetic": True},
+        )
+        return user

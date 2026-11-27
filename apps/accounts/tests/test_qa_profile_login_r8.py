@@ -1,0 +1,279 @@
+"""ES: Verifica el acceso temporal por perfiles sintéticos limitado a QA local.
+
+EN: Verifies temporary synthetic-profile access restricted to local QA.
+"""
+
+from __future__ import annotations
+
+import pytest
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management import CommandError, call_command
+from django.test import Client
+from django.urls import reverse
+
+from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.accounts.qa_profile_login import qa_profile_choices
+from apps.audit.models import AuditLog
+from apps.customers.models import Customer
+
+
+@pytest.fixture
+def qa_profile_context(db, settings, django_user_model):
+    settings.DEBUG = True
+    settings.VINOVA_ENVIRONMENT = "local-qa"
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor"}
+    permission = PermissionCode.objects.create(
+        module="dashboard",
+        code="dashboard.view",
+        name="Ver dashboard",
+    )
+    role = Role.objects.create(code="vendedor", name="Vendedor", level=30)
+    role.permissions.add(permission)
+    user = django_user_model.objects.create_user(
+        username="qa-vendedor",
+        email="qa-vendedor@example.invalid",
+        password="SyntheticPasswordOnlyForTest2026!",
+    )
+    UserRole.objects.create(user=user, role=role)
+    return user, role
+
+
+@pytest.mark.django_db
+def test_selector_is_absent_and_route_is_not_found_by_default(client, settings):
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = False
+
+    assert "Solo QA local" not in client.get(reverse("accounts:login")).content.decode()
+    assert client.post(reverse("accounts:qa_profile_login"), {"profile": "vendedor"}).status_code == 404
+
+
+def test_selector_exposes_only_real_role_label_not_account_or_password(client, qa_profile_context):
+    user, _role = qa_profile_context
+
+    body = client.get(reverse("accounts:login")).content.decode()
+
+    assert "Solo QA local" in body
+    assert '<option value="vendedor">Vendedor</option>' in body
+    assert user.username not in body
+    assert user.email not in body
+    assert "SyntheticPasswordOnlyForTest2026!" not in body
+
+
+def test_profile_login_preserves_rbac_and_records_audit(client, qa_profile_context):
+    user, role = qa_profile_context
+    password_hash = user.password
+    assignment_ids = list(user.user_roles.values_list("pk", flat=True))
+
+    response = client.post(reverse("accounts:qa_profile_login"), {"profile": role.code})
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == reverse("dashboard:staff_home")
+    assert client.session["_auth_user_id"] == str(user.pk)
+    assert client.session["vinova_2fa_verified"] is False
+    user.refresh_from_db()
+    assert user.password == password_hash
+    assert list(user.user_roles.values_list("pk", flat=True)) == assignment_ids
+    assert AuditLog.objects.filter(
+        action="qa.profile_login",
+        user=user,
+        after__role="vendedor",
+    ).exists()
+
+
+def test_profile_login_rejects_arbitrary_identifier(client, qa_profile_context):
+    user, _role = qa_profile_context
+
+    response = client.post(reverse("accounts:qa_profile_login"), {"profile": str(user.pk)})
+
+    assert response.status_code == 404
+    assert "_auth_user_id" not in client.session
+    assert not AuditLog.objects.filter(action="qa.profile_login").exists()
+
+
+def test_profile_login_keeps_csrf_protection(qa_profile_context):
+    _user, role = qa_profile_context
+    csrf_client = Client(enforce_csrf_checks=True)
+    login_page = csrf_client.get(reverse("accounts:login"))
+    token = login_page.cookies["csrftoken"].value
+
+    assert csrf_client.post(reverse("accounts:qa_profile_login"), {"profile": role.code}).status_code == 403
+    accepted = csrf_client.post(
+        reverse("accounts:qa_profile_login"),
+        {"profile": role.code, "csrfmiddlewaretoken": token},
+        HTTP_X_CSRFTOKEN=token,
+    )
+    assert accepted.status_code == 302
+
+
+@pytest.mark.parametrize(
+    ("debug", "environment"),
+    ((False, "local-qa"), (True, "staging"), (True, "production")),
+)
+def test_profile_login_rejects_non_local_qa_activation(settings, debug, environment):
+    settings.DEBUG = debug
+    settings.VINOVA_ENVIRONMENT = environment
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor"}
+
+    with pytest.raises(ImproperlyConfigured, match="local-qa"):
+        qa_profile_choices()
+
+
+@pytest.mark.django_db
+def test_profile_mapping_rejects_real_owner_and_unverifiable_role(
+    settings,
+    django_user_model,
+):
+    settings.DEBUG = True
+    settings.VINOVA_ENVIRONMENT = "local-qa"
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"superadmin": "owner"}
+    role = Role.objects.create(code="superadmin", name="Superadmin")
+    permission = PermissionCode.objects.create(
+        module="dashboard",
+        code="dashboard.view",
+        name="Ver dashboard",
+    )
+    role.permissions.add(permission)
+    owner = django_user_model.objects.create_superuser(
+        username="owner",
+        email="owner@example.com",
+        password="OwnerPasswordOnlyForTest2026!",
+    )
+    UserRole.objects.create(user=owner, role=role)
+
+    with pytest.raises(ImproperlyConfigured, match="Staff o superusuario"):
+        qa_profile_choices()
+
+
+def test_profile_mapping_rejects_role_without_permissions(qa_profile_context):
+    _user, role = qa_profile_context
+    role.permissions.clear()
+
+    with pytest.raises(ImproperlyConfigured, match="permisos verificables"):
+        qa_profile_choices()
+
+
+@pytest.mark.django_db
+def test_provision_command_is_explicit_idempotent_and_uses_unusable_passwords(
+    settings,
+    django_user_model,
+):
+    settings.DEBUG = True
+    settings.VINOVA_ENVIRONMENT = "local-qa"
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {
+        "superadmin": "qa-superadmin",
+        "cliente": "qa-cliente",
+    }
+    manage, _ = PermissionCode.objects.get_or_create(
+        code="customers.manage",
+        defaults={"module": "customers", "name": "Gestionar clientes"},
+    )
+    portal, _ = PermissionCode.objects.get_or_create(
+        code="portal.access",
+        defaults={"module": "portal", "name": "Acceso al portal"},
+    )
+    superadmin = Role.objects.create(code="superadmin", name="Superadmin del sistema", level=1)
+    superadmin.permissions.add(manage)
+    client_role = Role.objects.create(code="cliente", name="Cliente", level=100)
+    client_role.permissions.add(portal)
+
+    call_command("provision_qa_profiles", verbosity=0)
+    assert not django_user_model.objects.filter(username__startswith="qa-").exists()
+
+    call_command("provision_qa_profiles", apply=True, verbosity=0)
+    users = list(django_user_model.objects.filter(username__startswith="qa-").order_by("username"))
+    assert [user.username for user in users] == ["qa-cliente", "qa-superadmin"]
+    assert all(not user.has_usable_password() for user in users)
+    assert Customer.objects.filter(account__username="qa-cliente", source="qa_portal_compatibility").exists()
+    assert len(qa_profile_choices()) == 2
+
+    counts = (django_user_model.objects.count(), UserRole.objects.count(), Customer.objects.count())
+    call_command("provision_qa_profiles", apply=True, verbosity=0)
+    assert (django_user_model.objects.count(), UserRole.objects.count(), Customer.objects.count()) == counts
+
+
+@pytest.mark.django_db
+def test_provision_command_never_repairs_an_existing_account(settings, django_user_model):
+    settings.DEBUG = True
+    settings.VINOVA_ENVIRONMENT = "local-qa"
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"marketing": "qa-marketing"}
+    permission = PermissionCode.objects.create(
+        module="dashboard",
+        code="dashboard.view",
+        name="Ver dashboard",
+    )
+    role = Role.objects.create(code="marketing", name="Marketing", level=40)
+    role.permissions.add(permission)
+    existing = django_user_model.objects.create_user(
+        username="qa-marketing",
+        email="persona@example.com",
+        password="ExistingPassword2026!",
+    )
+    password_hash = existing.password
+
+    with pytest.raises(CommandError, match="no cumple el aislamiento"):
+        call_command("provision_qa_profiles", apply=True, verbosity=0)
+
+    existing.refresh_from_db()
+    assert existing.password == password_hash
+    assert not existing.user_roles.exists()
+
+
+@pytest.mark.django_db
+def test_provision_command_rejects_existing_account_with_wrong_branch(
+    settings,
+    django_user_model,
+):
+    from apps.branches.models import Branch
+    from apps.companies.models import Company
+
+    settings.DEBUG = True
+    settings.VINOVA_ENVIRONMENT = "local-qa"
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor"}
+    permission = PermissionCode.objects.create(
+        module="dashboard",
+        code="dashboard.view",
+        name="Ver dashboard",
+    )
+    role = Role.objects.create(code="vendedor", name="Vendedor", level=30)
+    role.permissions.add(permission)
+    company = Company.objects.create(
+        legal_name="QA perfiles S.A.",
+        commercial_name="QA perfiles",
+        ruc="1799999999008",
+    )
+    expected_branch = Branch.objects.create(
+        company=company,
+        name="QA esperada",
+        code="qa-expected",
+        city="Quito",
+    )
+    other_branch = Branch.objects.create(
+        company=company,
+        name="QA diferente",
+        code="qa-other",
+        city="Guayaquil",
+    )
+    existing = django_user_model.objects.create_user(
+        username="qa-vendedor",
+        email="qa-vendedor@example.invalid",
+        password=None,
+        branch=other_branch,
+    )
+    UserRole.objects.create(user=existing, role=role, branch=other_branch)
+
+    with pytest.raises(CommandError, match="no cumple el aislamiento"):
+        call_command(
+            "provision_qa_profiles",
+            branch_id=expected_branch.pk,
+            apply=True,
+            verbosity=0,
+        )
+
+    existing.refresh_from_db()
+    assert existing.branch_id == other_branch.pk
+    assert existing.active_role_assignments().get().branch_id == other_branch.pk

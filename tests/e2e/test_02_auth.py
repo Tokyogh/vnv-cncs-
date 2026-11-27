@@ -9,13 +9,69 @@ Regression coverage for 02 auth in the e2e domain.
 from __future__ import annotations
 
 import pytest
+from django.conf import settings
 
+from apps.accounts.models import PermissionCode, Role, User, UserRole
 from tests.e2e.helpers.base import VinovaE2EBase
 
 pytestmark = pytest.mark.e2e
 
 
 class TestAuthenticationAndNavigation(VinovaE2EBase):
+    def test_02a_qa_profile_selector_uses_real_rbac_without_browser_credentials(self):
+        permission, _ = PermissionCode.objects.get_or_create(
+            code="dashboard.view",
+            defaults={"module": "dashboard", "name": "Ver dashboard"},
+        )
+        role, _ = Role.objects.get_or_create(
+            code="vendedor",
+            defaults={"name": "Vendedor", "level": 30},
+        )
+        role.permissions.add(permission)
+        user = User.objects.create_user(
+            username="qa-r8-vendedor",
+            email="qa-r8-vendedor@example.invalid",
+            password="SyntheticE2EPassword2026!",
+        )
+        UserRole.objects.create(user=user, role=role)
+        previous = (
+            settings.DEBUG,
+            getattr(settings, "VINOVA_ENVIRONMENT", ""),
+            getattr(settings, "VINOVA_QA_PROFILE_LOGIN_ENABLED", False),
+            getattr(settings, "VINOVA_QA_PROFILE_ACCOUNTS", {}),
+        )
+        try:
+            settings.DEBUG = True
+            settings.VINOVA_ENVIRONMENT = "local-qa"
+            settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+            settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": user.username}
+            self.page.set_viewport_size({"width": 390, "height": 844})
+            self.page.goto(f"{self.live_server_url}/accounts/login/")
+
+            qa_panel = self.page.locator(".qa-profile-login")
+            assert qa_panel.is_visible()
+            assert qa_panel.get_by_label("Perfil").locator("option").all_inner_texts() == [
+                "Selecciona un perfil",
+                "Vendedor",
+            ]
+            body = self.page.locator("body").inner_text()
+            assert user.username not in body
+            assert user.email not in body
+            qa_panel.get_by_label("Perfil").select_option("vendedor")
+            qa_panel.get_by_role("button", name="Abrir perfil temporal").click()
+            self.page.wait_for_url(f"{self.live_server_url}/dashboard/")
+            assert self.page.locator(".dashboard-welcome").is_visible()
+            assert self.page.locator("body").inner_text().find("Sesión temporal QA: Vendedor.") >= 0
+            user.refresh_from_db()
+            assert user.role_codes() == ["vendedor"]
+        finally:
+            (
+                settings.DEBUG,
+                settings.VINOVA_ENVIRONMENT,
+                settings.VINOVA_QA_PROFILE_LOGIN_ENABLED,
+                settings.VINOVA_QA_PROFILE_ACCOUNTS,
+            ) = previous
+
     def test_02a_login_split_layout(self):
         self.page.goto(f"{self.live_server_url}/accounts/login/")
 

@@ -52,6 +52,25 @@
           <label>{{ form.password.label }} {{ form.password }}</label>
           <button class="btn btn-primary full">Ingresar</button>
         </form>
+        {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
+        {# EN: The following section groups content, empty states, and actions for the current flow. #}
+        {% if qa_profiles %}
+          <section class="qa-profile-login" aria-labelledby="qa-profile-title">
+            <span class="eyebrow">Solo QA local</span>
+            <h3 id="qa-profile-title">Explorar un perfil de prueba</h3>
+            <p>Usa una cuenta sintética preparada con permisos reales. Esta opción no cambia roles ni contraseñas.</p>
+            <form method="post" action="{% url 'accounts:qa_profile_login' %}" class="form-stack">
+              {% csrf_token %}
+              <label for="qa-profile-select">Perfil
+                <select class="form-control" id="qa-profile-select" name="profile" required>
+                  <option value="">Selecciona un perfil</option>
+                  {% for profile in qa_profiles %}<option value="{{ profile.code }}">{{ profile.label }}</option>{% endfor %}
+                </select>
+              </label>
+              <button class="btn btn-secondary full" type="submit">Abrir perfil temporal</button>
+            </form>
+          </section>
+        {% endif %}
         <p class="login-form-note"><a href="{% url 'accounts:password_reset' %}">¿Olvidaste tu contraseña?</a></p>
         {% if vinova_public_settings.allow_client_registration %}<p class="login-form-note">¿No tienes cuenta? <a href="{% url 'accounts:client_registration' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Regístrate.</a></p>{% endif %}
         <div class="login-form-foot">

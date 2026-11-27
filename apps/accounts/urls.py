@@ -17,6 +17,7 @@ from apps.accounts.views import (
     EmailVerificationResendView,
     RoleAnalyticsVisibilityListView,
     RoleAnalyticsVisibilityUpdateView,
+    QAProfileLoginView,
     UserAdminPasswordView,
     UserAssignRoleView,
     UserCreateView,
@@ -38,6 +39,7 @@ app_name = "accounts"
 
 urlpatterns = [
     path("login/", VinovaLoginView.as_view(), name="login"),
+    path("login/perfil-qa/", QAProfileLoginView.as_view(), name="qa_profile_login"),
     path("logout/", VinovaLogoutView.as_view(), name="logout"),
     path("registro/", ClientRegistrationView.as_view(), name="client_registration"),
     path("registro/revisa-tu-correo/", ClientRegistrationDoneView.as_view(), name="client_registration_done"),

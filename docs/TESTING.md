@@ -77,3 +77,36 @@ Un gate solo se aprueba si se ejecutó sobre el commit candidato. Los skips se
 clasifican; staging, TLS, proveedores y revisión humana son gates separados.
 
 Resultados actuales: [informe F21](f21-integraciones-responsive/INFORME_FINAL.md).
+
+## Selector temporal de perfiles R8
+
+El login puede mostrar perfiles sintéticos únicamente con `DEBUG=True`,
+`VINOVA_ENVIRONMENT=local-qa`, `VINOVA_QA_PROFILE_LOGIN_ENABLED=True` y un mapa
+cerrado `VINOVA_QA_PROFILE_ACCOUNTS=rol=qa-usuario`. Cada cuenta debe usar un
+correo `.invalid`, conservar exclusivamente el rol indicado y estar preparada
+de antemano; cliente requiere además un expediente sintético activo vinculado.
+El servidor valida rol, permisos y cuenta, no publica usuarios ni contraseñas,
+no acepta IDs y registra `qa.profile_login`. Producción y staging rechazan la
+activación.
+
+Después de declarar el mapa, la preparación es explícita y reversible:
+
+```powershell
+python manage.py provision_qa_profiles --branch-id <ID_SEDE_QA>
+python manage.py provision_qa_profiles --branch-id <ID_SEDE_QA> --apply
+```
+
+La primera ejecución valida sin escribir. `--apply` crea únicamente usuarios
+`qa-*` nuevos con contraseña inutilizable y un rol real cada uno; nunca corrige
+ni reasigna una cuenta existente. El perfil cliente usa los servicios auditados
+de asociación y exige un superadmin o administrador general sintético.
+
+Antes de un release comercial:
+
+1. mantener `VINOVA_QA_PROFILE_LOGIN_ENABLED=False` y vaciar el mapa;
+2. eliminar la ruta `accounts:qa_profile_login`, su vista, bloque de login,
+   estilos, `apps/accounts/qa_profile_login.py` y el comando
+   `provision_qa_profiles`;
+3. retirar sus pruebas y estas variables de las plantillas de entorno;
+4. eliminar mediante un proceso explícito las cuentas `qa-*`, sus expedientes
+   sintéticos y sesiones, conservando la auditoría según la política vigente.
