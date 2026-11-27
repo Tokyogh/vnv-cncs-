@@ -4,7 +4,7 @@
 > responsables del producto. Conserva las garantías verificadas de R7 y no
 > autoriza pruebas humanas, VINOVA LAB, staging ni producción.
 
-Actualizado: 2026-11-26. Rama: `integration/lite-pro`. HEAD publicado al iniciar este bloque: `6501b559`.
+Actualizado: 2026-11-27. Rama: `integration/lite-pro`. HEAD publicado al iniciar el cierre: `ed2754f8`.
 
 ## Estado de bloques / Block status
 
@@ -26,7 +26,10 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. HEAD publicado al iniciar
 | R8-16 Portal cliente | PASS | Información y acciones reales, multimedia derivada, módulos por flag y controles móviles verificados |
 | R8-17 Consolidación visual | PASS | Estilos públicos trasladados a módulos, reglas huérfanas corregidas y duplicación comprobable retirada |
 | R8-11 Acceso QA temporal | PASS | Selector cerrado, cuentas sintéticas, permisos reales, auditoría y denegación fuera de QA verificados |
-| R8-18/19 Cierre | PENDIENTE | Suites integrales, seguridad, documentación y evidencia |
+| R8-18 Pruebas automatizadas | PASS | Pytest integral y Playwright 50/50 en Chromium, Firefox y WebKit; defectos corregidos y regresiones repetidas |
+| R8-19/20 Documentación y continuidad | PASS | Evidencia, decisiones, riesgos y siguiente acción consolidados en este checkpoint único |
+| R8-21 Límites | PASS | Pruebas humanas y VINOVA LAB no iniciados; staging y producción excluidos |
+| R8-22 Cierre técnico | PASS CON RIESGO EXTERNO | Candidato R8 cerrado localmente; SHA-1 preexistente de SRI impide afirmar preparación productiva |
 
 ## Avance actual / Current progress
 
@@ -134,6 +137,17 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. HEAD publicado al iniciar
   reglas huérfanas heredadas en `pages.css`, preservando los componentes y los
   breakpoints vigentes.
 - No se modificaron `web_carros/`, `C:\VINOVA-COMERCIAL`, secretos ni datos demo.
+- El cierre integral impide que una sesión autenticada abra el registro público
+  y cree una segunda cuenta; la regresión confirma el retorno seguro al perfil.
+- Las pruebas E2E ahora declaran sus permisos sintéticos, localizan acciones
+  públicas sin ambigüedad y sincronizan los POST de citas con su navegación.
+  Firefox conserva evidencia de viewport cuando su captura de página completa
+  se bloquea y WebKit puede ejecutarse por nodo con cierre a cargo del proceso.
+- El build Nginx recuperó reproducibilidad al actualizar únicamente el pin
+  retirado `libxml2 2.13.9-r3` a `2.13.9-r5`; Trivy validó la nueva imagen.
+- No se añadieron migraciones ni dependencias Python o JavaScript en el cierre.
+- Correcciones del cierre registradas en `d144f718`; el commit documental final
+  queda identificado por el historial Git que contiene este checkpoint.
 
 ## Cambios locales del propietario preservados
 
@@ -220,6 +234,29 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. HEAD publicado al iniciar
 - Ruff focalizado, Django check, migraciones en seco, `git diff --check` y
   auditor bilingüe estricto → **PASS**. La advertencia del host al comprobar el
   historial de migraciones se limita al nombre Docker `db` fuera de esa red.
+- Validación release integral → **2968 passed, 64 skipped**; los skips son los
+  perfiles opcionales o PostgreSQL ya documentados. Los nueve gates estáticos,
+  OpenAPI, Ruff, Django check y migraciones en seco aprobaron.
+- Playwright integral consolidado desde JUnit → **Chromium 50/50, Firefox
+  50/50 y WebKit 50/50**, sin failures, errors ni skips. WebKit se aisló por
+  nodo debido a un bloqueo reproducible del controlador durante el cierre del
+  navegador, sin cambiar las aserciones funcionales.
+- Regresiones posteriores a los arreglos → registro **13 passed** y flujo F19
+  completo **PASS** en Chromium y WebKit. La repetición focal adicional de
+  Firefox se bloqueó en el controlador después de capturar el panel Staff y se
+  interrumpió; la suite Firefox integral anterior permanece aprobada 50/50.
+- `pip-audit` sobre `requirements/production.lock` → **0 vulnerabilidades
+  conocidas**. Gitleaks → **416 commits, 0 fugas**.
+- Trivy reproducible sobre Nginx → usuario `uid=101(nginx)`, **0
+  misconfiguraciones** y **0 vulnerabilidades HIGH/CRITICAL corregibles**.
+- Bandit integral finalizó sin errores de análisis, pero no queda limpio: **2
+  HIGH, 23 MEDIUM y 3244 LOW**. Los dos HIGH son B324 por SHA-1 en la firma XML
+  opcional SRI, introducidos antes de R8 en `91e1ac2f`; no se ocultan ni se
+  aceptan como riesgo productivo.
+- Ruff integral, Django check, migraciones en seco, auditor bilingüe estricto y
+  `git diff --check` finales → **PASS**.
+- Plataforma LAN → web, PostgreSQL, Redis, Mailpit, worker y beat **healthy**;
+  `http://192.168.1.20:8000/` y localhost responden **200**.
 
 ## Riesgos y decisiones / Risks and decisions
 
@@ -239,10 +276,19 @@ Actualizado: 2026-11-26. Rama: `integration/lite-pro`. HEAD publicado al iniciar
   LAN local lo tiene habilitado mediante el `.env` ignorado por Git para la
   revisión del propietario; esa configuración y sus cuentas sintéticas no se
   publican ni equivalen a una capacidad apta para staging o producción.
+- Bandit identifica SHA-1 en `apps/sri_integration/xml_signing.py` como riesgo
+  alto. El código es anterior a R8, SRI sigue OFF y R8 no autoriza redefinir el
+  perfil criptográfico tributario. El hallazgo queda **no aceptado** y bloquea
+  promoción productiva hasta una revisión SRI específica con requisitos
+  oficiales vigentes y regresión de firmas.
+- Las pruebas automatizadas no sustituyen la revisión visual/funcional del
+  propietario. R8 es un cierre técnico local, no `PRODUCTION READY`, y no
+  constituye aceptación humana, empresarial, jurídica ni tributaria.
 
 ## Próxima acción exacta / Exact next action
 
-Ejecutar R8-18/R8-19 sobre el candidato consolidado: suite Pytest integral,
-Playwright público/autenticación/portal en Chromium, Firefox y WebKit, lint,
-seguridad y dependencias; corregir cualquier defecto, actualizar documentación y
-cerrar R8 sin iniciar VINOVA LAB ni afirmar preparación productiva.
+Realizar la revisión visual y funcional humana del propietario sobre
+`http://192.168.1.20:8000/`. Registrar los defectos observados y corregirlos con
+regresiones. Sólo después de completar satisfactoriamente esa revisión y recibir
+autorización expresa podrá planificarse VINOVA LAB; staging y producción siguen
+fuera de este cierre.
