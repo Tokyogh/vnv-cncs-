@@ -37,6 +37,7 @@ from apps.vehicles.models import (
     VehicleModel,
     VehiclePartSpecification,
 )
+from apps.vehicles.selectors import internal_vehicle_branch_queryset
 from apps.vehicles.images import validate_vehicle_image_upload
 from apps.common.form_widgets import make_searchable_select
 
@@ -89,6 +90,15 @@ class VehicleSearchForm(forms.Form):
     brand = forms.ModelChoiceField(required=False, label="Marca", queryset=VehicleBrand.objects.filter(is_active=True))
     model = forms.ModelChoiceField(required=False, label="Modelo", queryset=VehicleModel.objects.filter(is_active=True))
     status = forms.ChoiceField(required=False, label="Estado")
+    visibility = forms.ChoiceField(
+        required=False,
+        label="Alcance comercial",
+        choices=[
+            ("", "Todos los vehículos visibles"),
+            ("my_branches", "Mis sucursales"),
+            ("other_branches", "Otras sucursales"),
+        ],
+    )
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
     sort = forms.ChoiceField(required=False, label="Orden", choices=[
         ("", "Destacados y recientes"), ("newest", "Más recientes"),
@@ -103,10 +113,13 @@ class VehicleSearchForm(forms.Form):
         self.fields["plate"].validators.append(validate_vehicle_plate)
         self.fields["plate"].widget.attrs.setdefault("placeholder", "ABC-1234")
         self.fields["status"].choices = [("", "Todos los estados")] + list(Vehicle.Status.choices)
-        self.fields["branch"].queryset = accessible_branches_queryset(
+        self.fields["branch"].queryset = internal_vehicle_branch_queryset(user)
+        visibility_branch_ids = accessible_branch_ids(
             user,
             permission_codes=("vehicles.view", "vehicles.manage", "vehicles.publish"),
         )
+        if visibility_branch_ids is None:
+            self.fields["visibility"].choices = [("", "Todas las sucursales autorizadas")]
         self.fields["branch"].empty_label = "Todas las sucursales"
         self.fields["brand"].empty_label = "Todas las marcas"
         self.fields["model"].empty_label = "Todos los modelos"

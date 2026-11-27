@@ -137,8 +137,14 @@ try {
 
     $CurrentPhase = "image-preparation"
     $RunnerImageName = "$ProjectName-qa_runner"
-    & docker image inspect $RunnerImageName *> $null
-    $RunnerImageExists = ($LASTEXITCODE -eq 0)
+    # ES: `image inspect` escribe un error para la ausencia esperada y PowerShell
+    # moderno puede convertirlo en excepción con ErrorActionPreference=Stop.
+    # La consulta filtrada mantiene el sondeo silencioso y devuelve cero filas.
+    # EN: `image inspect` writes an error for an expected missing image, which
+    # modern PowerShell may promote to an exception under Stop error handling.
+    # The filtered listing keeps the probe silent and returns zero rows instead.
+    $RunnerImageId = @(& docker image ls --quiet --filter "reference=$RunnerImageName")
+    $RunnerImageExists = ($LASTEXITCODE -eq 0 -and $RunnerImageId.Count -gt 0)
     if ($Rebuild -or -not $RunnerImageExists) {
         if ($Rebuild) { Write-Host "Reconstruyendo la imagen QA por solicitud..." }
         else { Write-Host "La imagen QA no existe; construyendo una sola vez..." }

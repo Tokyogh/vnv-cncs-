@@ -163,15 +163,101 @@ def test_vehicle_search_pagination(client, vehicle_search_user):
 def test_vehicle_branch_scope_applies_to_search(client, vehicle_branch_scope_user):
     user, own, other = vehicle_branch_scope_user
     own_vehicle = make_vehicle(slug="own-veh", branch=own, vin="VINSCOPEOWN01", plate="OWN-0001")
-    make_vehicle(slug="other-veh", branch=other, vin="VINSCOPEOTH01", plate="OTH-0001")
+    other_vehicle = make_vehicle(slug="other-veh", branch=other, vin="VINSCOPEOTH01", plate="OTH-0001")
+    hidden_other = make_vehicle(
+        slug="hidden-other-veh",
+        branch=other,
+        vin="VINSCOPEOTH02",
+        plate="OTH-0002",
+        status=Vehicle.Status.HIDDEN,
+    )
     client.force_login(user)
 
     response = client.get("/dashboard/vehicles/?brand=1")
     assert response.status_code == 200
-    assert {v.pk for v in response.context["vehicles"]} == {own_vehicle.pk}
+    assert {v.pk for v in response.context["vehicles"]} == {own_vehicle.pk, other_vehicle.pk}
+    assert hidden_other not in response.context["vehicles"]
 
     plate = client.get("/dashboard/vehicles/?plate=OTH-0001")
-    assert len(plate.context["vehicles"]) == 0
+    assert [vehicle.pk for vehicle in plate.context["vehicles"]] == [other_vehicle.pk]
+    assert other_vehicle.vin.encode() not in plate.content
+    assert b"Consulta comercial" in plate.content
+
+    own_scope = client.get("/dashboard/vehicles/?visibility=my_branches")
+    assert {vehicle.pk for vehicle in own_scope.context["vehicles"]} == {own_vehicle.pk}
+
+    other_scope = client.get("/dashboard/vehicles/?visibility=other_branches")
+    assert {vehicle.pk for vehicle in other_scope.context["vehicles"]} == {other_vehicle.pk}
+
+    available_filter_url = f'?visibility=other_branches&amp;status={Vehicle.Status.AVAILABLE}'
+    assert available_filter_url.encode() in other_scope.content
+
+    active_status = client.get(
+        f"/dashboard/vehicles/?visibility=other_branches&status={Vehicle.Status.AVAILABLE}"
+    )
+    assert b'aria-current="page"' in active_status.content
+
+
+@pytest.mark.django_db
+def test_cross_branch_commercial_visibility_does_not_expand_mutation_scope(
+    client,
+    vehicle_branch_scope_user,
+):
+    user, _, other = vehicle_branch_scope_user
+    reserved = make_vehicle(
+        slug="reserved-other-veh",
+        branch=other,
+        vin="VINCROSSRES001",
+        status=Vehicle.Status.RESERVED,
+    )
+    sold = make_vehicle(
+        slug="sold-other-veh",
+        branch=other,
+        vin="VINCROSSSOLD01",
+        status=Vehicle.Status.SOLD,
+    )
+    client.force_login(user)
+
+    listing = client.get("/dashboard/vehicles/")
+
+    assert reserved in listing.context["vehicles"]
+    assert sold not in listing.context["vehicles"]
+    assert str(reserved.get_status_display()).encode() in listing.content
+    assert client.get(f"/dashboard/vehicles/{reserved.pk}/").status_code == 404
+    assert client.get(f"/dashboard/vehicles/{reserved.pk}/edit/").status_code == 404
+    assert client.patch(
+        f"/api/v1/vehicles/{reserved.pk}/",
+        {"color": "Negro"},
+        content_type="application/json",
+    ).status_code == 404
+
+
+@pytest.mark.django_db
+def test_commercial_visibility_never_crosses_company(client, vehicle_branch_scope_user):
+    user, _, _ = vehicle_branch_scope_user
+    unrelated_company = Company.objects.create(
+        legal_name="Empresa Separada S.A.",
+        commercial_name="Empresa Separada",
+        ruc="1790000000099",
+    )
+    unrelated_branch = Branch.objects.create(
+        company=unrelated_company,
+        name="Sucursal Separada",
+        code="SEPARADA",
+        branch_type=Branch.BranchType.DEALERSHIP,
+        city="Loja",
+    )
+    unrelated = make_vehicle(
+        slug="unrelated-company-vehicle",
+        branch=unrelated_branch,
+        vin="VINUNRELATED001",
+    )
+    client.force_login(user)
+
+    response = client.get("/dashboard/vehicles/")
+
+    assert unrelated not in response.context["vehicles"]
+    assert unrelated_branch.name.encode() not in response.content
 
 
 @pytest.mark.django_db

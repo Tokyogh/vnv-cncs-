@@ -95,7 +95,11 @@ def test_vehicle_html_and_api_are_scoped_to_active_role_branch(client, django_us
     assert other.version.encode() not in html.content
     assert unassigned.version.encode() not in html.content
     assert own_branch.name.encode() in html.content
-    assert other_branch.name.encode() not in html.content
+    # ES: R9 permite seleccionar otras sucursales de la compañía para consulta
+    # comercial, pero el vehículo oculto y los endpoints operativos siguen fuera.
+    # EN: R9 allows selecting same-company branches for commercial consultation,
+    # while the hidden vehicle and operational endpoints remain out of scope.
+    assert other_branch.name.encode() in html.content
 
     api = client.get("/api/v1/vehicles/")
     assert api.status_code == 200

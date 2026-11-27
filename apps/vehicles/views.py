@@ -42,7 +42,7 @@ from apps.vehicles.forms import (
 from apps.vehicles.models import Vehicle, VehicleMedia, VehiclePartSpecification
 from apps.vehicles.financing import estimate_financing
 from apps.vehicles.selectors import (
-    accessible_vehicle_queryset,
+    internal_vehicle_visibility_queryset,
     brand_list_queryset,
     internal_vehicle_queryset,
     model_list_queryset,
@@ -377,13 +377,14 @@ class InternalVehicleListView(PermissionCodeRequiredMixin, ListView):
 
     def get_queryset(self):
         self.search_form = VehicleSearchForm(self.request.GET, user=self.request.user)
-        query = status = sort = ""
+        query = status = sort = visibility = ""
         branch = None
         if self.search_form.is_valid():
             query = self.search_form.cleaned_data.get("q", "")
             status = self.search_form.cleaned_data.get("status", "")
             branch = self.search_form.cleaned_data.get("branch")
             sort = self.search_form.cleaned_data.get("sort", "")
+            visibility = self.search_form.cleaned_data.get("visibility", "")
         return internal_vehicle_queryset(
             user=self.request.user,
             query=query,
@@ -395,12 +396,13 @@ class InternalVehicleListView(PermissionCodeRequiredMixin, ListView):
             internal_code=self.search_form.cleaned_data.get("internal_code", ""),
             brand=self.search_form.cleaned_data.get("brand"),
             model=self.search_form.cleaned_data.get("model"),
+            visibility=visibility,
         )
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["search_form"] = self.search_form
-        metrics = accessible_vehicle_queryset(self.request.user).aggregate(
+        metrics = internal_vehicle_visibility_queryset(self.request.user).aggregate(
             available=Count("id", filter=Q(status=Vehicle.Status.AVAILABLE)),
             reserved=Count("id", filter=Q(status=Vehicle.Status.RESERVED)),
             sold=Count("id", filter=Q(status=Vehicle.Status.SOLD)),
@@ -411,6 +413,12 @@ class InternalVehicleListView(PermissionCodeRequiredMixin, ListView):
             status: metrics[status]
             for status in ("available", "reserved", "sold", "hidden", "archived")
         }
+        operational_branch_ids = accessible_branch_ids(
+            self.request.user,
+            permission_codes=("vehicles.view", "vehicles.manage", "vehicles.publish"),
+        )
+        ctx["operation_is_global"] = operational_branch_ids is None
+        ctx["operational_branch_ids"] = operational_branch_ids or ()
         return ctx
 
 

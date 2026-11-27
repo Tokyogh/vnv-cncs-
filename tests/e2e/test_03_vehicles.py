@@ -12,6 +12,8 @@ import re
 
 import pytest
 
+from apps.accounts.models import PermissionCode, Role, User, UserRole
+from apps.branches.models import Branch
 from apps.vehicles.models import Vehicle
 from tests.e2e.helpers.base import VinovaE2EBase
 from tests.e2e.helpers.forms import submit_and_wait_for_url, wait_for_database_object
@@ -41,3 +43,58 @@ class TestVehicleFlow(VinovaE2EBase):
             description="el vehículo E2E",
         )
         assert f"/dashboard/vehicles/{created.pk}/" in self.page.url
+
+    def test_03_cross_branch_commercial_inventory_is_responsive_and_read_only(self):
+        sales_branch = Branch.objects.create(
+            company=self.company,
+            name="Sucursal Vendedora QA",
+            code="QA-VENDEDORA",
+            branch_type=Branch.BranchType.DEALERSHIP,
+            city="Guayaquil",
+        )
+        permissions = []
+        for code in ("dashboard.view", "vehicles.view"):
+            permission, _ = PermissionCode.objects.get_or_create(
+                code=code,
+                defaults={"module": code.split(".")[0], "name": code},
+            )
+            permissions.append(permission)
+        role = Role.objects.create(code="vendedor_vehiculos_qa", name="Vendedor vehículos QA")
+        role.permissions.add(*permissions)
+        seller = User.objects.create_user(
+            username="qa-vendedor-vehiculos",
+            email="qa-vendedor-vehiculos@example.com",
+            password=self.password,
+            branch=sales_branch,
+        )
+        UserRole.objects.create(user=seller, role=role, branch=sales_branch)
+
+        self.login(seller)
+        self.page.goto(f"{self.live_server_url}/dashboard/vehicles/")
+        self.page.wait_for_load_state("networkidle")
+
+        row = self.page.locator("tbody tr", has_text="Tunland QA")
+        assert row.count() == 1
+        assert row.locator('td[data-label="Sucursal"]', has_text="Matriz QA").is_visible()
+        assert row.get_by_text("Consulta comercial").is_visible()
+        assert row.get_by_text("Disponible", exact=True).is_visible()
+        assert row.get_by_role("link", name="Gestionar").count() == 0
+        assert self.vehicle.vin not in row.inner_text()
+
+        self.page.locator("select[name='visibility']").select_option("other_branches")
+        self.page.get_by_role("button", name="Aplicar", exact=True).click()
+        self.page.wait_for_load_state("networkidle")
+        assert "visibility=other_branches" in self.page.url
+
+        available_card = self.page.locator("a.metric-card", has_text="Disponibles")
+        available_card.click()
+        self.page.wait_for_load_state("networkidle")
+        assert "status=available" in self.page.url
+        assert available_card.get_attribute("aria-current") == "page"
+
+        for width, height in ((320, 900), (390, 844), (768, 1024), (1440, 900)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            assert self.page.evaluate(
+                "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+            )
+            assert self.page.locator("a.metric-card", has_text="Disponibles").is_visible()

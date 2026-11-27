@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from django.db.models import Prefetch, Q
 
-from apps.accounts.scopes import scope_queryset_to_user_branches
+from apps.accounts.scopes import accessible_branch_ids, scope_queryset_to_user_branches
+from apps.branches.models import Branch
 from apps.common.search import clean_search_query, normalize_vin, plate_startswith_q
 from apps.vehicles.models import (
     CustomerVehicle,
@@ -23,6 +24,7 @@ from apps.vehicles.models import (
 )
 
 VEHICLE_SCOPE_PERMISSIONS = ("vehicles.view", "vehicles.manage", "vehicles.publish")
+COMMERCIAL_CROSS_BRANCH_STATUSES = (Vehicle.Status.AVAILABLE, Vehicle.Status.RESERVED)
 
 
 def accessible_vehicle_queryset(user, *, permission_codes=VEHICLE_SCOPE_PERMISSIONS):
@@ -31,6 +33,55 @@ def accessible_vehicle_queryset(user, *, permission_codes=VEHICLE_SCOPE_PERMISSI
         user=user,
         permission_codes=permission_codes,
         branch_lookup="branch",
+    )
+
+
+def internal_vehicle_visibility_queryset(user):
+    """ES: Une el alcance operativo con la consulta comercial de la compañía.
+
+    La ampliación solo alcanza vehículos disponibles o reservados ubicados en
+    sucursales activas de la misma compañía que las asignaciones del usuario.
+    Los selectores de detalle y mutación conservan el alcance estricto.
+
+    EN: Combines operational scope with company-wide commercial visibility.
+
+    The expansion only covers available or reserved vehicles at active branches
+    in the same company as the user's assignments. Detail and mutation selectors
+    retain strict scope enforcement.
+    """
+
+    base = Vehicle.objects.filter(is_deleted=False)
+    branch_ids = accessible_branch_ids(user, permission_codes=VEHICLE_SCOPE_PERMISSIONS)
+    if branch_ids is None:
+        return base
+    if not branch_ids:
+        return base.none()
+    company_ids = Branch.objects.filter(id__in=branch_ids).values("company_id")
+    return base.filter(
+        Q(branch_id__in=branch_ids)
+        | Q(
+            branch__company_id__in=company_ids,
+            branch__is_active=True,
+            status__in=COMMERCIAL_CROSS_BRANCH_STATUSES,
+        )
+    ).distinct()
+
+
+def internal_vehicle_branch_queryset(user):
+    """ES: Devuelve sucursales filtrables sin ampliar autoridad operativa.
+
+    EN: Returns filterable branches without expanding operational authority.
+    """
+
+    branch_ids = accessible_branch_ids(user, permission_codes=VEHICLE_SCOPE_PERMISSIONS)
+    qs = Branch.objects.filter(is_active=True)
+    if branch_ids is None:
+        return qs.select_related("company").order_by("company__commercial_name", "name")
+    if not branch_ids:
+        return qs.none()
+    company_ids = Branch.objects.filter(id__in=branch_ids).values("company_id")
+    return qs.filter(company_id__in=company_ids).select_related("company").order_by(
+        "company__commercial_name", "name"
     )
 
 
@@ -77,6 +128,7 @@ def internal_vehicle_queryset(
     internal_code: str = "",
     brand=None,
     model=None,
+    visibility: str = "",
 ):
     """ES: Filtra el inventario Staff dentro del alcance autorizado del usuario.
 
@@ -84,7 +136,7 @@ def internal_vehicle_queryset(
     """
 
     qs = (
-        accessible_vehicle_queryset(user)
+        internal_vehicle_visibility_queryset(user)
         .select_related("brand", "model", "branch", "branch__company")
         .prefetch_related(
             Prefetch(
@@ -126,6 +178,11 @@ def internal_vehicle_queryset(
         qs = qs.filter(status=status)
     if branch:
         qs = qs.filter(branch=branch)
+    branch_ids = accessible_branch_ids(user, permission_codes=VEHICLE_SCOPE_PERMISSIONS)
+    if visibility == "my_branches" and branch_ids is not None:
+        qs = qs.filter(branch_id__in=branch_ids)
+    elif visibility == "other_branches" and branch_ids is not None:
+        qs = qs.exclude(branch_id__in=branch_ids)
     ordering = {
         "newest": ("-created_at",), "price_asc": ("price", "-created_at"),
         "price_desc": ("-price", "-created_at"), "year_desc": ("-year", "-created_at"),

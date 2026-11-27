@@ -4,7 +4,7 @@
 {% load filter_ui %}
 {% block title %}Vehículos internos | Vinova Pro{% endblock %}
 {% block page_title %}Vehículos{% endblock %}
-{% block page_subtitle %}<p class="page-lead">Gestión operativa del catálogo: publicación, sucursal, estado, trazabilidad y presentación comercial.</p>{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Consulta comercial de la compañía con administración limitada a tus sucursales autorizadas.</p>{% endblock %}
 {% block topbar_actions %}
   {% if request.user.can_manage_vehicles %}
     <a class="btn btn-light" href="{% url 'vehicles_internal:catalog_data' %}">Marcas y modelos</a>
@@ -16,20 +16,21 @@
 {% endblock %}
 {% block content %}
 <section class="metric-grid vehicle-status-grid">
-  <article class="metric-card"><span>Disponibles</span><strong>{{ status_counts.available }}</strong></article>
-  <article class="metric-card"><span>Reservados</span><strong>{{ status_counts.reserved }}</strong></article>
-  <article class="metric-card"><span>Vendidos</span><strong>{{ status_counts.sold }}</strong></article>
-  <article class="metric-card"><span>Ocultos / archivados</span><strong>{{ status_counts.hidden|add:status_counts.archived }}</strong></article>
+  <a class="metric-card" href="{% filter_querystring status='available' page=None %}"{% if request.GET.status == 'available' %} aria-current="page"{% endif %}><span>Disponibles</span><strong>{{ status_counts.available }}</strong><small>Filtrar listado</small></a>
+  <a class="metric-card" href="{% filter_querystring status='reserved' page=None %}"{% if request.GET.status == 'reserved' %} aria-current="page"{% endif %}><span>Reservados</span><strong>{{ status_counts.reserved }}</strong><small>Filtrar listado</small></a>
+  <a class="metric-card" href="{% filter_querystring status='sold' page=None %}"{% if request.GET.status == 'sold' %} aria-current="page"{% endif %}><span>Vendidos</span><strong>{{ status_counts.sold }}</strong><small>Filtrar listado</small></a>
+  <a class="metric-card" href="{% filter_querystring status='hidden' page=None %}"{% if request.GET.status == 'hidden' %} aria-current="page"{% endif %}><span>Ocultos</span><strong>{{ status_counts.hidden }}</strong><small>Filtrar listado</small></a>
+  <a class="metric-card" href="{% filter_querystring status='archived' page=None %}"{% if request.GET.status == 'archived' %} aria-current="page"{% endif %}><span>Archivados</span><strong>{{ status_counts.archived }}</strong><small>Filtrar listado</small></a>
 </section>
 
 {% url 'vehicles_internal:list' as filter_clear_url %}
-{% vinova_filter_panel search_form filter_clear_url 'vehicles' common='q,status,sort' advanced='vin,plate,internal_code,brand,model,branch' %}
+{% vinova_filter_panel search_form filter_clear_url 'vehicles' common='q,status,visibility,sort' advanced='vin,plate,internal_code,brand,model,branch' %}
 
 <section class="panel-card table-panel">
   <div class="panel-header">
     <div>
       <h2>Inventario vehicular</h2>
-      <p>{{ page_obj.paginator.count }} resultado(s). En la web pública solo aparecen vehículos disponibles y publicados.</p>
+      <p>{{ page_obj.paginator.count }} resultado(s). Las unidades de otras sucursales son de consulta; su administración conserva el alcance operativo.</p>
     </div>
   </div>
   <div class="responsive-table">
@@ -41,15 +42,27 @@
         {% for vehicle in vehicles %}
           <tr>
             <td data-label="Vehículo"><strong>{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}</strong><span class="table-subtext">{{ vehicle.version|default:'Versión no indicada' }}</span></td>
-            <td data-label="Código / VIN / placa">{{ vehicle.internal_code }}{% if vehicle.vin %}<span class="table-subtext">VIN: {{ vehicle.vin }}</span>{% endif %}{% if vehicle.plate %}<span class="table-subtext">Placa: {{ vehicle.plate }}</span>{% endif %}</td>
+            <td data-label="Código / VIN / placa">
+              {% if operation_is_global or vehicle.branch_id in operational_branch_ids %}
+                {{ vehicle.internal_code }}{% if vehicle.vin %}<span class="table-subtext">VIN: {{ vehicle.vin }}</span>{% endif %}{% if vehicle.plate %}<span class="table-subtext">Placa: {{ vehicle.plate }}</span>{% endif %}
+              {% else %}
+                <span class="state state-info">Consulta comercial</span><span class="table-subtext">Identificadores técnicos restringidos</span>
+              {% endif %}
+            </td>
             <td data-label="Sucursal">{% if vehicle.branch %}{{ vehicle.branch.name }}<span class="table-subtext">{{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}</span>{% else %}<span class="state state-warning">Sin sucursal</span>{% endif %}</td>
             <td data-label="Precio">{% if vehicle.price %}${{ vehicle.price }}{% else %}<span class="table-subtext">No definido</span>{% endif %}</td>
             <td data-label="Estado"><span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></td>
             <td data-label="Destacado">{% if vehicle.is_featured %}<span class="state state-ok">Sí</span>{% else %}<span class="table-subtext">No</span>{% endif %}</td>
-            <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'vehicles_internal:detail' vehicle.pk %}">Gestionar</a></td>
+            <td class="table-actions-cell" data-label="Acciones">
+              {% if operation_is_global or vehicle.branch_id in operational_branch_ids %}
+                <a class="btn btn-light btn-small" href="{% url 'vehicles_internal:detail' vehicle.pk %}">Gestionar</a>
+              {% else %}
+                <span class="table-subtext">Contacta a {{ vehicle.branch.name }} para gestionar esta unidad.</span>
+              {% endif %}
+            </td>
           </tr>
         {% empty %}
-          <tr class="empty-table-row"><td colspan="7">No hay vehículos registrados con estos filtros.</td></tr>
+          <tr class="empty-table-row"><td colspan="7">No hay vehículos visibles con los filtros aplicados. Limpia los filtros o revisa el alcance comercial seleccionado.</td></tr>
         {% endfor %}
       </tbody>
     </table>
