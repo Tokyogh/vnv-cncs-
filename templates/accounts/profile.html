@@ -1,13 +1,15 @@
 {# ES: Renderiza la interfaz templates/accounts/profile; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/accounts/profile interface; permissions and data are resolved server-side. #}
-{% extends 'base/public.html' %}
+{% extends profile_base_template %}
 {% block title %}Mi perfil | Vinova Pro{% endblock %}
+{% block page_title %}Mi perfil{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Cuenta, roles activos y controles personales de seguridad.</p>{% endblock %}
 {% block content %}
 {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
 {# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="profile-public-hero">
   <div>
-    <span class="eyebrow">Cuenta Vinova Pro</span>
+    <span class="eyebrow">{% if is_staff_profile %}Mi espacio de trabajo{% else %}Cuenta Vinova Pro{% endif %}</span>
     <h1>Mi perfil</h1>
     <p>Consulta la información de tu cuenta, actualiza tu fotografía y revisa tus opciones de seguridad.</p>
   </div>
@@ -27,7 +29,7 @@
     </div>
     {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
     {# EN: The following form renders server errors; browser checks do not replace server validation. #}
-    <form method="post" action="{% url 'accounts:avatar_update' %}" enctype="multipart/form-data" class="avatar-form">
+    <form method="post" action="{% url 'accounts:avatar_update' %}{% if is_staff_profile %}?context=staff{% endif %}" enctype="multipart/form-data" class="avatar-form">
       {% csrf_token %}
       <div class="form-field">
         {{ avatar_form.avatar.label_tag }}
@@ -37,7 +39,7 @@
       <div class="module-actions">
         <button class="btn btn-primary" type="submit">Guardar fotografía</button>
         {% if request.user.avatar %}
-          <button class="btn btn-light" type="submit" formaction="{% url 'accounts:avatar_delete' %}" formnovalidate>Eliminar fotografía</button>
+          <button class="btn btn-light" type="submit" formaction="{% url 'accounts:avatar_delete' %}{% if is_staff_profile %}?context=staff{% endif %}" formnovalidate>Eliminar fotografía</button>
         {% endif %}
       </div>
     </form>

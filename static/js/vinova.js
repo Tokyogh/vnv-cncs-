@@ -148,7 +148,7 @@
       };
       const render = () => {
         const selected = select.value;
-        select.innerHTML = '<option value="">Vistas guardadas</option>';
+        select.innerHTML = '<option value="">Filtros guardados</option>';
         read().forEach((view) => {
           const option = document.createElement('option');
           option.value = view.id;
@@ -164,7 +164,7 @@
         if (view) window.location.assign(view.url);
       });
       save.addEventListener('click', () => {
-        const name = window.prompt('Nombre de la vista');
+        const name = window.prompt('Nombre de los filtros');
         if (!name || !name.trim()) return;
         const views = read();
         const normalized = name.trim().slice(0, 60);
@@ -537,7 +537,8 @@
     bootCommandPalette(scope);
   }
 
-  /* --- Shell staff: favoritos, recientes, grupos colapsables y paleta Ctrl+K --- */
+  /* --- ES: Shell Staff con favoritos y grupos; evita duplicar destinos recientes. --- */
+  /* --- EN: Staff shell with favorites and groups; avoids duplicate recent destinations. --- */
 
   function navData() {
     const element = document.getElementById('staff-nav-data');
@@ -580,14 +581,11 @@
     const scope = bootScope || document;
     const favoritesSection = scope.querySelector('[data-nav-favorites]');
     const favoritesList = scope.querySelector('[data-nav-favorites-list]');
-    const recentsSection = scope.querySelector('[data-nav-recents]');
-    const recentsList = scope.querySelector('[data-nav-recents-list]');
-    if (!favoritesSection || !favoritesList || !recentsSection || !recentsList) return;
+    if (!favoritesSection || !favoritesList) return;
 
     const userId = data.userId || '0';
     const destinationsByKey = new Map((data.destinations || []).map((destination) => [destination.key, destination]));
     const favorites = navStore(userId, 'favs');
-    const recents = navStore(userId, 'recents');
     const collapsed = navStore(userId, 'collapsed');
 
     const authorized = new Set((data.destinations || []).map((destination) => destination.key));
@@ -630,11 +628,6 @@
       });
     }
 
-    function renderRecents() {
-      const keys = recents.read().filter((key) => authorized.has(key));
-      renderList(recentsList, keys, recentsSection);
-    }
-
     scope.querySelectorAll('[data-nav-star]').forEach((star) => {
       if (star.dataset.navStarReady === 'true') return;
       star.dataset.navStarReady = 'true';
@@ -666,13 +659,7 @@
       });
     });
 
-    if (authorized.has(data.currentKey)) {
-      const keys = [data.currentKey].concat(recents.read().filter((k) => k !== data.currentKey)).slice(0, 8);
-      recents.write(keys);
-    }
-
     renderFavorites();
-    renderRecents();
   }
 
   function paletteIcon(iconHolder, sourceAnchor) {

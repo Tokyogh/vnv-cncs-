@@ -621,7 +621,9 @@
   gap: var(--space-20);
 }
 
-.adaptive-widget--compact header { margin-bottom: var(--space-20); }
+.adaptive-widget--compact header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-12); margin-bottom: var(--space-20); }
+.adaptive-widget--compact header a { flex: 0 0 auto; color: var(--primary); font-size: var(--fs-12); font-weight: var(--fw-semibold); }
+.adaptive-widget--compact header a:hover { text-decoration-thickness: 2px; }
 .adaptive-widget--compact h3 { font-size: var(--fs-16); }
 .adaptive-metrics--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10); }
 .adaptive-metrics--compact .adaptive-metric {

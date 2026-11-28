@@ -19,8 +19,7 @@
       <h2 id="dashboard-welcome-title">Hola, {{ request.user.first_name|default:request.user.username }}</h2>
       <p>{{ dashboard_profile.description }}</p>
       <div class="dashboard-welcome__actions">
-        {% if dashboard_actions %}<a class="btn btn-primary" href="{{ dashboard_actions.0.url }}">{{ dashboard_actions.0.title }}</a>{% endif %}
-        {% if recommended_url != request.path %}<a class="btn btn-light" href="{{ recommended_url }}">Abrir vista del área</a>{% endif %}
+        {% if recommended_url != request.path %}<a class="btn btn-primary" href="{{ recommended_url }}">Abrir vista del área</a>{% endif %}
       </div>
     </div>
     {% if not dashboard_welcome_asset %}<div class="dashboard-welcome__brand" aria-hidden="true"><span>V</span><small>VINOVA PRO</small></div>{% endif %}
@@ -29,7 +28,7 @@
   {% if dashboard_primary_widget %}
   <section class="adaptive-dashboard__section adaptive-dashboard__section--primary" data-dashboard-widget="{{ dashboard_primary_widget.key }}" aria-labelledby="widget-{{ dashboard_primary_widget.key }}-title">
     <div class="adaptive-dashboard__section-heading">
-      <div><span class="section-kicker">Resumen de tu alcance</span><h2 id="widget-{{ dashboard_primary_widget.key }}-title">{{ dashboard_primary_widget.title }}</h2><p>{{ dashboard_primary_widget.description }}</p></div>
+      <div><span class="section-kicker">Resumen de tu alcance</span><h2 id="widget-{{ dashboard_primary_widget.key }}-title">{{ dashboard_primary_widget.title }}</h2><p>{{ dashboard_primary_widget.description }}</p></div><a class="btn btn-light btn-small" href="{{ dashboard_primary_widget.url }}">Abrir detalle</a>
     </div>
     <div class="adaptive-metrics">
       {% for item in dashboard_primary_widget.items %}
@@ -98,7 +97,7 @@
     <div class="dashboard-secondary-grid">
       {% for widget in dashboard_secondary_widgets %}
       <article class="adaptive-widget adaptive-widget--compact" data-dashboard-widget="{{ widget.key }}">
-        <header><h3>{{ widget.title }}</h3><p>{{ widget.description }}</p></header>
+        <header><div><h3>{{ widget.title }}</h3><p>{{ widget.description }}</p></div><a href="{{ widget.url }}">Abrir detalle</a></header>
         <div class="adaptive-metrics adaptive-metrics--compact">
           {% for item in widget.items %}
           <div class="adaptive-metric adaptive-metric--{{ item.tone }}"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div>

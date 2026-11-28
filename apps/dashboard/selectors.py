@@ -491,6 +491,15 @@ def _metric(label, value, *, tone="primary", hint=""):
     return {"label": label, "value": value, "tone": tone, "hint": hint}
 
 
+ADAPTIVE_WIDGET_URLS = {
+    "sales": "sales_internal:list",
+    "leads": "leads_internal:list",
+    "inventory": "inventory_internal:list",
+    "invoices": "invoices_internal:list",
+    "customers": "customers_internal:list",
+}
+
+
 def _adaptive_metric_widget(key, user):
     """Build one authorized KPI block from canonical scoped selectors."""
 
@@ -725,6 +734,7 @@ def adaptive_dashboard_context(user, manifest):
                 "description": definition.description,
                 "kind": "metrics",
                 "items": metric_items[definition.key],
+                "url": reverse(ADAPTIVE_WIDGET_URLS[definition.key]),
             })
         elif definition.key == "tasks":
             widgets.append({

@@ -9,7 +9,7 @@ Una única fuente para:
 
 - secciones del sidebar staff (rellenos con el fallback invariante de la marca);
 - breadcrumbs de la página actual;
-- validación de favoritos/recientes (localStorage por usuario);
+- validación de favoritos (localStorage por usuario);
 - paleta de comandos Ctrl+K.
 
 Todas las operaciones son puramente en memoria: no ejecutan consultas SQL.
@@ -59,9 +59,8 @@ class NavGroup:
     items: tuple = field(default_factory=tuple)
 
 
-# Áreas en el orden canónico de presentación. FAVORITOS y RECIENTES no se
-# definen aquí: son secciones dinámicas renderizadas en el cliente a partir de
-# los destinos autorizados del usuario.
+# ES: Áreas canónicas; Favoritos se deriva en cliente de destinos autorizados.
+# EN: Canonical areas; Favorites is client-derived from authorized destinations.
 NAV_GROUPS = (
     NavGroup(
         key="panel",

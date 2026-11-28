@@ -14,6 +14,7 @@ import pytest
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
+from apps.customers.models import Customer
 from apps.dashboard.services import dashboard_manifest_for_user, dashboard_profile_for_user
 from apps.enterprise.models import CompanyPublicSettings
 
@@ -66,7 +67,6 @@ def _public_navigation(response):
     (
         ("/vehicles/", "Vehículos"),
         ("/servicios/", "Servicios"),
-        ("/nosotros/", "Nosotros"),
         ("/leads/request/", "Contacto"),
     ),
 )
@@ -83,6 +83,16 @@ def test_public_home_marks_inicio_as_the_only_navigation_section(client):
 
     assert navigation.count('aria-current="page"') == 1
     assert 'aria-current="page">Inicio</a>' in navigation
+
+
+@pytest.mark.django_db
+def test_about_remains_available_from_home_and_footer_without_crowding_navbar(client):
+    response = client.get("/")
+    navigation = _public_navigation(response)
+
+    assert ">Nosotros</a>" not in navigation
+    assert 'href="/nosotros/#nosotros">Nosotros</a>' in response.content.decode()
+    assert client.get("/nosotros/").status_code == 200
 
 
 @pytest.mark.django_db
@@ -255,6 +265,71 @@ def test_authorized_profile_uses_personal_workspace_language(client, django_user
     assert "mi espacio de trabajo" in body
     assert "panel interno" not in body
     assert "operación interna" not in body
+
+
+@pytest.mark.django_db
+def test_staff_profile_stays_inside_workspace_for_user_with_multiple_roles(client, django_user_model):
+    user = django_user_model.objects.create_user(
+        username="perfil-multirrol",
+        email="perfil-multirrol@example.com",
+        password="x",
+    )
+    role = Role.objects.create(code="perfil_multirrol", name="Perfil multirrol")
+    role.permissions.set(
+        [
+            PermissionCode.objects.get_or_create(
+                code=code,
+                defaults={"module": code.split(".")[0], "name": code},
+            )[0]
+            for code in ("dashboard.view", "portal.access")
+        ]
+    )
+    UserRole.objects.create(user=user, role=role)
+    company = Company.objects.create(
+        legal_name="Perfil Multirrol S.A.",
+        commercial_name="Perfil Multirrol",
+        ruc="1799999999088",
+    )
+    branch = Branch.objects.create(company=company, name="Matriz perfil", code="PROFILE-MULTI")
+    Customer.objects.create(
+        first_name="Perfil",
+        last_name="Multirrol",
+        email=user.email,
+        account=user,
+        assigned_branch=branch,
+        status=Customer.Status.ACTIVE,
+    )
+    client.force_login(user)
+
+    staff_profile = client.get("/accounts/profile/")
+    portal_profile = client.get("/mi-cuenta/perfil/")
+
+    assert staff_profile.status_code == 200
+    assert 'class="app-shell"' in staff_profile.content.decode()
+    assert "Mi espacio de trabajo" in staff_profile.content.decode()
+    assert portal_profile.status_code == 200
+    assert 'class="portal-app-shell"' in portal_profile.content.decode()
+
+
+@pytest.mark.django_db
+def test_dashboard_kpi_group_has_detail_action_without_duplicating_quick_action(client, django_user_model):
+    user = django_user_model.objects.create_user(username="dashboard-actions", password="x")
+    assign_role(
+        user,
+        code="dashboard_actions",
+        permission_codes=("dashboard.view", "sales.quote"),
+    )
+    client.force_login(user)
+
+    response = client.get("/dashboard/")
+    body = response.content.decode()
+
+    assert response.status_code == 200
+    assert response.context["dashboard_primary_widget"]["url"] == "/dashboard/sales/"
+    assert 'href="/dashboard/sales/">Abrir detalle</a>' in body
+    assert body.count("Nueva cotización") == 1
+    assert ">Recientes<" not in body
+    assert " Stable" not in body
 
 
 @pytest.mark.django_db

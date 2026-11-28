@@ -99,7 +99,8 @@
 
 ## R9-10 — Notificaciones recientes
 
-- Estado: **implementado y validado; pendiente de commit focalizado**.
+- Estado: **implementado y validado** en `c8c38468` (`feat(r9): agregar panel
+  de notificaciones recientes`).
 - Staff y portal cliente disponen de un panel nativo desplegable con las seis
   notificaciones recientes, contador, estado nueva/leída y acceso «Ver todas».
 - La interacción usa `details/summary`, etiquetas accesibles, foco visible y
@@ -113,6 +114,32 @@
 - Regresión focal de notificaciones y portal: **17 passed, 1 skipped**. El skip
   es la carrera PostgreSQL de idempotencia; Ruff, Django check y
   `git diff --check`: **PASS**.
+
+## R9-11 / R9-12 / R9-14 — Navegación, perfiles y dashboards
+
+- Estado: **implementado y validado; pendiente de commit focalizado**.
+- La navbar pública eliminó «Nosotros» como destino redundante; la sección
+  permanece accesible desde Inicio y ahora también desde el footer.
+- El sidebar Staff dejó de duplicar destinos en «Recientes» y ya no muestra la
+  versión técnica ni una etiqueta «Stable». Favoritos y paleta autorizada se
+  conservan.
+- Las vistas locales se presentan como «Filtros guardados en este navegador» y
+  «Guardar filtros», aclarando alcance, persistencia y finalidad.
+- El perfil Staff ahora se renderiza dentro del área interna. Un usuario con
+  roles Staff y cliente mantiene perfiles separados y accesibles mediante sus
+  respectivos avatares; la actualización del avatar regresa al portal que
+  originó la acción.
+- El perfil cliente incorpora accesos directos a contraseña, MFA y sesiones sin
+  retirar edición de contacto, verificación ni fotografía.
+- Cada bloque KPI del dashboard enlaza a su listado autorizado. Se eliminó la
+  acción rápida duplicada del hero y se conservaron estados vacíos y tareas
+  accionables.
+- VINOVA BI queda documentado como solución principal. Power BI continúa como
+  adaptador de solo lectura, opcional, desacoplado y sin runtime nuevo.
+- Regresiones focales de dashboard, avatar y portal: **56 passed, 1 skipped**;
+  prueba multirrol adicional: **1 passed**. Ruff, Django check, migraciones en
+  seco y `git diff --check`: **PASS**. El check de migraciones conserva la
+  advertencia conocida del hostname Docker `db` desde el host.
 
 ## Pruebas y controles
 
@@ -152,5 +179,5 @@
 
 ## Próxima acción exacta
 
-Crear el commit focalizado de R9-10 y abordar simplificación de navegación,
-perfiles contextualizados y refinamientos pendientes de dashboards.
+Crear el commit focalizado de navegación/perfiles/dashboard y ejecutar la
+certificación automatizada integral de R9 antes de preparar LAB-00 aislado.

@@ -43,4 +43,12 @@
     <div class="form-actions"><button class="btn btn-primary">Guardar cambios</button></div>
   </form>
 </section>
+<section class="panel-card">
+  <div class="panel-header"><div><h2>Seguridad de la cuenta</h2><p>Administra tu contraseña, segundo factor y sesiones activas sin salir del portal privado.</p></div></div>
+  <div class="module-actions">
+    <a class="btn btn-primary" href="{% url 'security_center:password_change' %}">Cambiar contraseña</a>
+    {% if request.user.security_profile.two_factor_enabled %}<a class="btn btn-light" href="{% url 'security_center:two_factor_disable' %}">Administrar 2FA</a>{% else %}<a class="btn btn-secondary" href="{% url 'security_center:two_factor_setup' %}">Activar 2FA</a>{% endif %}
+    <a class="btn btn-light" href="{% url 'security_center:my_sessions' %}">Ver sesiones</a>
+  </div>
+</section>
 {% endblock %}

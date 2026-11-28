@@ -53,7 +53,6 @@
         {% if public_modules.parts_catalog %}<a href="{% url 'parts:catalog' %}"{% if request.resolver_match.namespace == 'parts' %} aria-current="page"{% endif %}>Repuestos</a>{% endif %}
         <a href="{% url 'dashboard:services' %}#servicios"{% if request.resolver_match.view_name == 'dashboard:services' %} aria-current="page"{% endif %}>Servicios</a>
         <a href="{% url 'appointments_public:discover' %}"{% if request.resolver_match.namespace == 'appointments_public' %} aria-current="page"{% endif %}>Agendar</a>
-        <a href="{% url 'dashboard:about' %}#nosotros"{% if request.resolver_match.view_name == 'dashboard:about' %} aria-current="page"{% endif %}>Nosotros</a>
         <a href="{% url 'institutions:list' %}"{% if request.resolver_match.namespace == 'institutions' %} aria-current="page"{% endif %}>Instituciones</a>
         <a href="{% url 'leads:public_request' %}"{% if request.resolver_match.namespace == 'leads' %} aria-current="page"{% endif %}>Contacto</a>
       </nav>
@@ -110,7 +109,7 @@
     </div>
     <div>
       <span>{% if vinova_public_settings.public_phone %}{{ vinova_public_settings.public_phone }} · {% endif %}{% if vinova_public_settings.public_email %}{{ vinova_public_settings.public_email }}{% else %}Catálogo · Cotización · Sucursales · Postventa{% endif %}</span>
-      <small><a href="{% url 'privacy_public:privacy_policy' %}">Privacidad</a> · <a href="{% url 'privacy_public:cookie_policy' %}">Cookies</a> · <a href="{% url 'privacy_public:terms' %}">Términos</a> · <a href="{% url 'privacy_public:legal_notice' %}">Aviso legal</a> · <a href="{% url 'privacy_public:request' %}">Solicitudes de datos</a> · <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a></small>
+      <small><a href="{% url 'dashboard:about' %}#nosotros">Nosotros</a> · <a href="{% url 'privacy_public:privacy_policy' %}">Privacidad</a> · <a href="{% url 'privacy_public:cookie_policy' %}">Cookies</a> · <a href="{% url 'privacy_public:terms' %}">Términos</a> · <a href="{% url 'privacy_public:legal_notice' %}">Aviso legal</a> · <a href="{% url 'privacy_public:request' %}">Solicitudes de datos</a> · <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a></small>
     </div>
   </footer>
   <div id="modal-root" aria-live="polite"></div>

@@ -25,9 +25,9 @@
       {% if chips %}<a class="filter-clear" href="{{ clear_url }}">Limpiar todo</a>{% endif %}
     </div>
     <div class="saved-views" data-saved-views>
-      <label class="sr-only" for="saved-view-{{ namespace }}">Vistas guardadas</label>
-      <select id="saved-view-{{ namespace }}" class="form-control" data-saved-view-select><option value="">Vistas guardadas</option></select>
-      <button class="btn btn-light btn-sm" type="button" data-saved-view-save>Guardar vista</button>
+      <label class="sr-only" for="saved-view-{{ namespace }}">Filtros guardados en este navegador</label>
+      <select id="saved-view-{{ namespace }}" class="form-control" data-saved-view-select><option value="">Filtros guardados</option></select>
+      <button class="btn btn-light btn-sm" type="button" data-saved-view-save>Guardar filtros</button>
       <button class="btn btn-ghost btn-sm" type="button" data-saved-view-delete disabled>Eliminar</button>
     </div>
   </div>

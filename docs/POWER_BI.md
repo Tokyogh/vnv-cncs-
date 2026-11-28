@@ -6,6 +6,17 @@
 
 Vinova Pro 2.0.0 ofrece datasets JSON/CSV preparados para BI. Power BI es opcional y no forma parte del runtime de Vinova Pro.
 
+## Solución principal
+
+**VINOVA BI**, implementado en los paneles y selectores internos de Vinova Pro,
+es la solución analítica principal. Respeta RBAC y alcance por sucursal en el
+backend y no necesita una plataforma externa para operar.
+
+La conexión descrita en este documento es únicamente un adaptador opcional de
+solo lectura para organizaciones que ya utilizan Power BI. No sustituye VINOVA
+BI, no crea una base paralela y permanece desacoplada mediante credenciales y
+alcances revocables.
+
 ## Requisitos
 
 - Cliente API de solo lectura.

@@ -17,10 +17,6 @@
         <span class="side-nav-label">Favoritos</span>
         <div class="side-nav-dynamic-list" data-nav-favorites-list></div>
       </section>
-      <section class="side-nav-dynamic" data-nav-recents hidden>
-        <span class="side-nav-label">Recientes</span>
-        <div class="side-nav-dynamic-list" data-nav-recents-list></div>
-      </section>
       {% for group in staff_nav_groups %}
         <section class="side-nav-group" data-nav-group="{{ group.key }}">
           <button type="button" class="side-nav-group-toggle" aria-expanded="true" aria-controls="side-nav-group-{{ group.key }}" data-nav-group-toggle>
@@ -45,8 +41,8 @@
     {% endif %}
   </nav>
   <div class="sidebar-footer">
-    <span>v{{ vinova_product_version }} Stable</span>
-    <small>Flujos funcionales automatizados y preparaci&oacute;n de release</small>
+    <span>Área interna</span>
+    <small>Accesos según tus roles y sucursales autorizadas</small>
     <a href="{% url 'privacy_public:cookie_settings' %}">Preferencias de cookies</a>
   </div>
 </aside>

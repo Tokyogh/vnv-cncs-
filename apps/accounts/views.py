@@ -109,6 +109,17 @@ def _profile_route_for(user):
     return "accounts:profile"
 
 
+def _profile_route_for_request(request):
+    """ES: Conserva el perfil Staff cuando la acción nació en su portal.
+
+    EN: Keeps the Staff profile when the action originated in its workspace.
+    """
+
+    if request.GET.get("context") == "staff" and request.user.can_access_internal_panel:
+        return "accounts:profile"
+    return _profile_route_for(request.user)
+
+
 def _default_login_success_url(user):
     if getattr(user, "can_access_internal_panel", False):
         return reverse("dashboard:staff_home")
@@ -368,7 +379,11 @@ class UserProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and _profile_route_for(request.user) == "portal:profile":
+        if (
+            request.user.is_authenticated
+            and not request.user.can_access_internal_panel
+            and _profile_route_for(request.user) == "portal:profile"
+        ):
             return redirect("portal:profile")
         return super().dispatch(request, *args, **kwargs)
 
@@ -376,6 +391,10 @@ class UserProfileView(LoginRequiredMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx["active_roles"] = active_user_roles_for(self.request.user)
         ctx["avatar_form"] = AvatarUploadForm()
+        ctx["profile_base_template"] = (
+            "base/base.html" if self.request.user.can_access_internal_panel else "base/public.html"
+        )
+        ctx["is_staff_profile"] = self.request.user.can_access_internal_panel
         return ctx
 
 
@@ -387,7 +406,7 @@ class AvatarUpdateView(LoginRequiredMixin, View):
         if not form.is_valid():
             errors = " ".join(error for field_errors in form.errors.values() for error in field_errors)
             messages.error(request, f"No se pudo actualizar la fotografía. {errors}".strip())
-            return redirect(_profile_route_for(request.user))
+            return redirect(_profile_route_for_request(request))
 
         user = request.user
         old_name = user.avatar.name if user.avatar else None
@@ -406,13 +425,13 @@ class AvatarUpdateView(LoginRequiredMixin, View):
             logger.warning("Falló la actualización del avatar (%s).", exc.__class__.__name__)
             user.refresh_from_db(fields=["avatar", "avatar_provider"])
             messages.error(request, "No se pudo guardar la fotografía. Inténtalo nuevamente más tarde.")
-            return redirect(_profile_route_for(request.user))
+            return redirect(_profile_route_for_request(request))
 
         if old_name and old_name != user.avatar.name:
             transaction.on_commit(lambda: _delete_avatar_file(old_storage, old_name, context="anterior"))
 
         messages.success(request, "Fotografía de perfil actualizada.")
-        return redirect(_profile_route_for(request.user))
+        return redirect(_profile_route_for_request(request))
 
 
 class AvatarDeleteView(LoginRequiredMixin, View):
@@ -420,7 +439,7 @@ class AvatarDeleteView(LoginRequiredMixin, View):
         user = request.user
         if not user.avatar:
             messages.info(request, "No tienes una fotografía de perfil registrada.")
-            return redirect(_profile_route_for(request.user))
+            return redirect(_profile_route_for_request(request))
 
         old_name = user.avatar.name
         old_storage = user.avatar.storage
@@ -433,10 +452,10 @@ class AvatarDeleteView(LoginRequiredMixin, View):
             logger.warning("Falló la eliminación del avatar (%s).", exc.__class__.__name__)
             user.refresh_from_db(fields=["avatar", "avatar_provider"])
             messages.error(request, "No se pudo eliminar la fotografía. Inténtalo nuevamente más tarde.")
-            return redirect(_profile_route_for(request.user))
+            return redirect(_profile_route_for_request(request))
         transaction.on_commit(lambda: _delete_avatar_file(old_storage, old_name, context="eliminado"))
         messages.success(request, "Fotografía de perfil eliminada.")
-        return redirect(_profile_route_for(request.user))
+        return redirect(_profile_route_for_request(request))
 
 
 class PermissionCodeRequiredMixin(LoginRequiredMixin):
