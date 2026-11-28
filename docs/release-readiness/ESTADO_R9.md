@@ -2,9 +2,9 @@
 
 > **Propósito:** mantener el único checkpoint ejecutable de R9 durante las
 > correcciones derivadas de la revisión humana posterior a R8. **Alcance:**
-> implementación local en `integration/lite-pro`, sin VINOVA LAB, staging ni
-> producción. **Audiencia:** propietario, Ingeniería, QA, Seguridad y
-> Operaciones. **Actualización:** 27-nov-2026.
+> implementación en `integration/lite-pro`, sin staging ni producción.
+> **Audiencia:** propietario, Ingeniería, QA, Seguridad y Operaciones.
+> **Actualización:** 28-nov-2026.
 
 ## Estado del bloque
 
@@ -79,6 +79,23 @@
 - Ruff, Django check, migraciones en seco y `git diff --check`: **PASS**. No hay
   migraciones ni dependencias nuevas.
 
+## R9-07 / R9-08 / R9-09 — Citas Staff
+
+- Estado: **implementado y validado; pendiente de commit focalizado**.
+- «Nueva solicitud» ocupa una acción principal visible en la bandeja cuando el
+  usuario posee `appointments.manage`; la configuración continúa separada.
+- Los cuatro KPI son enlaces accesibles y conservan búsqueda/sucursal. El KPI
+  «Requieren atención» agrupa pendiente, en contacto, esperando cliente y
+  reprogramación propuesta mediante un filtro validado por el formulario.
+- La alta preselecciona la sucursal activa del usuario sólo si pertenece al
+  alcance `appointments.manage`; si existe una única sede autorizada usa esa
+  sede. Los roles globales conservan selección multisucursal.
+- El `ModelChoiceField` limita y vuelve a validar en backend cualquier sucursal
+  enviada; una opción manipulada fuera del alcance sigue siendo rechazada.
+- Regresión completa de citas: **16 passed, 1 skipped**. El skip corresponde a
+  la carrera PostgreSQL reservada para el perfil transaccional; Ruff del módulo,
+  Django check y `git diff --check`: **PASS**.
+
 ## Pruebas y controles
 
 - Regresión vehicular focal y de integridad de alcance: **24 passed**.
@@ -117,5 +134,5 @@
 
 ## Próxima acción exacta
 
-Abordar R9-07/R9-08/R9-09: jerarquía de la acción de citas, KPI como filtros y
-sucursal predeterminada validada en backend.
+Crear el commit focalizado de R9-07/R9-08/R9-09 y abordar el panel desplegable
+de notificaciones recientes con aislamiento por destinatario.

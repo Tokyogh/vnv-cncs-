@@ -17,7 +17,11 @@ from apps.appointments.models import (
     AppointmentRequest,
     AppointmentType,
 )
-from apps.appointments.selectors import public_appointment_branches_queryset, public_appointment_types_queryset
+from apps.appointments.selectors import (
+    ATTENTION_STATUS,
+    public_appointment_branches_queryset,
+    public_appointment_types_queryset,
+)
 from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.validators import validate_human_name
 from apps.customers.models import Customer
@@ -212,7 +216,11 @@ class AppointmentSearchForm(forms.Form):
     status = forms.ChoiceField(
         label="Estado",
         required=False,
-        choices=[("", "Todos los estados"), *AppointmentRequest.Status.choices],
+        choices=[
+            ("", "Todos los estados"),
+            (ATTENTION_STATUS, "Requieren atención"),
+            *AppointmentRequest.Status.choices,
+        ],
     )
     branch = forms.ModelChoiceField(label="Sucursal", required=False, queryset=Customer.objects.none())
 

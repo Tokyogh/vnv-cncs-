@@ -16,6 +16,13 @@ APPOINTMENT_VIEW_PERMISSIONS = (
     "appointments.manage",
     "appointments.approve",
 )
+ATTENTION_STATUS = "attention"
+ATTENTION_STATUSES = (
+    AppointmentRequest.Status.PENDING,
+    AppointmentRequest.Status.CONTACTING,
+    AppointmentRequest.Status.AWAITING_CUSTOMER,
+    AppointmentRequest.Status.RESCHEDULE_PROPOSED,
+)
 
 
 def customer_appointments_queryset(customer):
@@ -53,7 +60,9 @@ def staff_appointments_queryset(user, *, status="", branch_id=None, query=""):
         user=user,
         permission_codes=APPOINTMENT_VIEW_PERMISSIONS,
     )
-    if status:
+    if status == ATTENTION_STATUS:
+        queryset = queryset.filter(status__in=ATTENTION_STATUSES)
+    elif status:
         queryset = queryset.filter(status=status)
     if branch_id:
         queryset = queryset.filter(branch_id=branch_id)
@@ -81,12 +90,7 @@ def appointment_metrics(user):
         pending=Count(
             "id",
             filter=Q(
-                status__in=(
-                    AppointmentRequest.Status.PENDING,
-                    AppointmentRequest.Status.CONTACTING,
-                    AppointmentRequest.Status.AWAITING_CUSTOMER,
-                    AppointmentRequest.Status.RESCHEDULE_PROPOSED,
-                )
+                status__in=ATTENTION_STATUSES
             ),
         ),
         confirmed=Count("id", filter=Q(status=AppointmentRequest.Status.CONFIRMED)),

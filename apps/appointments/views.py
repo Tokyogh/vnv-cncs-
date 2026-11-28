@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, TemplateView, UpdateView
 
-from apps.accounts.scopes import accessible_branch_ids, has_global_permission
+from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset, has_global_permission
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.appointments.forms import (
     AppointmentAvailabilityForm,
@@ -30,6 +30,7 @@ from apps.appointments.forms import (
 )
 from apps.appointments.models import AppointmentAvailability, AppointmentType
 from apps.appointments.selectors import (
+    ATTENTION_STATUS,
     appointment_metrics,
     availability_rules_queryset,
     customer_appointments_queryset,
@@ -254,6 +255,24 @@ class StaffAppointmentListView(PermissionCodeRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context["search_form"] = self.search_form
         context["metrics"] = appointment_metrics(self.request.user)
+        preserved = self.request.GET.copy()
+        preserved.pop("page", None)
+        metric_urls = {}
+        for key, status in (
+            ("total", ""),
+            ("pending", ATTENTION_STATUS),
+            ("confirmed", "confirmed"),
+            ("completed", "completed"),
+        ):
+            if status:
+                preserved["status"] = status
+            else:
+                preserved.pop("status", None)
+            query = preserved.urlencode()
+            metric_urls[key] = f"{reverse('appointments_internal:list')}?{query}" if query else reverse(
+                "appointments_internal:list"
+            )
+        context["metric_urls"] = metric_urls
         return context
 
 
@@ -295,6 +314,24 @@ class StaffAppointmentCreateView(PermissionCodeRequiredMixin, FormView):
     permission_code = "appointments.manage"
     template_name = "appointments/internal/form.html"
     form_class = StaffAppointmentCreateForm
+
+    def get_initial(self):
+        """ES: Preselecciona únicamente una sede que el actor puede administrar.
+
+        EN: Preselects only a branch the actor is authorized to manage.
+        """
+
+        initial = super().get_initial()
+        branches = accessible_branches_queryset(
+            self.request.user,
+            permission_codes=("appointments.manage",),
+        )
+        preferred = getattr(self.request.user, "branch", None)
+        if preferred and branches.filter(pk=preferred.pk).exists():
+            initial["branch"] = preferred
+        elif branches.count() == 1:
+            initial["branch"] = branches.first()
+        return initial
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()

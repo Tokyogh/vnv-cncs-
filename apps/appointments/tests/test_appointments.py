@@ -255,6 +255,64 @@ def test_branch_scoped_staff_cannot_view_or_manage_other_branch(client, appointm
         confirm_appointment(appointment_id=appointment.pk, actor=appointment_context["other_staff"])
 
 
+def test_staff_list_exposes_actionable_metrics_and_visible_create_action(client, appointment_context):
+    pending = _request(appointment_context)
+    confirmed_start = _future_slot(days=3)
+    confirmed = AppointmentRequest.objects.create(
+        customer=appointment_context["customer"],
+        appointment_type=appointment_context["type"],
+        branch=appointment_context["branch"],
+        preferred_start=confirmed_start,
+        preferred_end=confirmed_start + timedelta(minutes=30),
+        status=AppointmentRequest.Status.CONFIRMED,
+    )
+    client.force_login(appointment_context["staff"])
+
+    response = client.get(reverse("appointments_internal:list"), {"status": "attention"})
+
+    assert response.status_code == 200
+    assert list(response.context["appointments"]) == [pending]
+    assert "Nueva solicitud" in response.content.decode()
+    assert "status=attention" in response.context["metric_urls"]["pending"]
+    assert "status=confirmed" in response.context["metric_urls"]["confirmed"]
+    assert confirmed not in response.context["appointments"]
+
+
+def test_staff_create_preselects_only_an_authorized_branch(client, appointment_context):
+    staff = appointment_context["staff"]
+    staff.branch = appointment_context["branch"]
+    staff.save(update_fields=["branch"])
+    client.force_login(staff)
+
+    response = client.get(reverse("appointments_internal:create"))
+
+    assert response.status_code == 200
+    assert response.context["form"].initial["branch"] == appointment_context["branch"]
+    assert list(response.context["form"].fields["branch"].queryset) == [appointment_context["branch"]]
+
+
+def test_global_staff_can_choose_multiple_branches_without_untrusted_default(
+    client,
+    django_user_model,
+    appointment_context,
+):
+    global_staff = _user_with_permissions(
+        django_user_model,
+        "appointment-global-create",
+        ("appointments.manage",),
+    )
+    global_staff.branch = appointment_context["other_branch"]
+    global_staff.save(update_fields=["branch"])
+    client.force_login(global_staff)
+
+    response = client.get(reverse("appointments_internal:create"))
+
+    assert response.status_code == 200
+    branch_ids = set(response.context["form"].fields["branch"].queryset.values_list("pk", flat=True))
+    assert branch_ids == {appointment_context["branch"].pk, appointment_context["other_branch"].pk}
+    assert response.context["form"].initial["branch"] == appointment_context["other_branch"]
+
+
 def test_branchless_request_requires_global_assignment_before_confirmation(
     client,
     django_user_model,
