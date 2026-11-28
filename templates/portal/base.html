@@ -79,7 +79,15 @@
         </form>
         <div class="portal-topbar-actions">
           <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema">◐</button>
-          <a class="portal-bell{% if portal_unread_notifications %} is-unread{% endif %}" href="{% url 'portal:notification_list' %}" aria-label="Notificaciones{% if portal_unread_notifications %}: {{ portal_unread_notifications }} sin leer{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>{% if portal_unread_notifications %}<span>{{ portal_unread_notifications }}</span>{% endif %}</a>
+          <details class="portal-notification-menu">
+            <summary class="portal-bell{% if portal_unread_notifications %} is-unread{% endif %}" aria-label="Abrir notificaciones{% if portal_unread_notifications %}: {{ portal_unread_notifications }} sin leer{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>{% if portal_unread_notifications %}<span>{{ portal_unread_notifications }}</span>{% endif %}</summary>
+            <section class="portal-notification-panel" aria-label="Notificaciones recientes">
+              <header><div><strong>Notificaciones</strong><span>{{ portal_unread_notifications }} sin leer</span></div><a href="{% url 'portal:notification_list' %}">Ver todas</a></header>
+              <div class="portal-notification-preview-list">
+                {% for recipient in portal_recent_notifications %}<a class="portal-notification-preview{% if recipient.status == 'unread' %} is-unread{% endif %}" href="{% url 'portal:notification_detail' recipient.pk %}"><span>{% if recipient.status == 'unread' %}Nueva{% else %}Leída{% endif %}</span><strong>{{ recipient.notification.title }}</strong><time datetime="{{ recipient.notification.sent_at|date:'c' }}">{{ recipient.notification.sent_at|date:'d/m/Y H:i' }}</time></a>{% empty %}<p>No tienes notificaciones recientes.</p>{% endfor %}
+              </div>
+            </section>
+          </details>
           <a class="portal-avatar-link" href="{% url 'portal:profile' %}" aria-label="Abrir mi perfil">{% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-sm' avatar_alt='Fotografía de perfil' %}</a>
         </div>
       </header>

@@ -214,6 +214,23 @@
 .topbar-icon-button svg { width: 18px; height: 18px; }
 .topbar-icon-button:hover { color: var(--primary); border-color: var(--primary-soft-2); }
 
+.topbar-notification-menu { position: relative; }
+.topbar-notification-menu > summary { list-style: none; cursor: pointer; }
+.topbar-notification-menu > summary::-webkit-details-marker { display: none; }
+.topbar-notification-panel { position: absolute; z-index: var(--z-dropdown); top: calc(100% + 10px); right: 0; width: min(360px, calc(100vw - 32px)); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-lg); }
+.topbar-notification-panel > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-16); border-bottom: 1px solid var(--border); }
+.topbar-notification-panel > header div { display: grid; gap: 2px; }
+.topbar-notification-panel > header span { color: var(--text-muted); font-size: var(--fs-12); }
+.topbar-notification-panel > header a { color: var(--primary); font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.topbar-notification-list { display: grid; max-height: min(430px, 70vh); overflow: auto; }
+.topbar-notification-item { display: grid; gap: 4px; padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.topbar-notification-item:hover, .topbar-notification-item:focus-visible { background: var(--surface-2); }
+.topbar-notification-item.is-unread { background: var(--primary-soft); }
+.topbar-notification-item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-notification-item time, .topbar-notification-state { color: var(--text-muted); font-size: var(--fs-11); }
+.topbar-notification-item.is-unread .topbar-notification-state { color: var(--primary); font-weight: var(--fw-semibold); }
+.topbar-notification-empty { margin: 0; padding: var(--space-20) var(--space-16); color: var(--text-muted); }
+
 .topbar-icon-badge {
   position: absolute;
   top: -6px;

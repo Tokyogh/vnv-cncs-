@@ -99,6 +99,22 @@
 .portal-notification-icon svg { display: block; width: 19px; height: 19px; margin-inline: auto; }
 .portal-notification-link.is-unread:not([aria-current="page"]) .portal-notification-icon { color: var(--primary); }
 .portal-bell > span { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid var(--surface); border-radius: 999px; color: var(--on-primary); font-size: 9px; font-weight: 700; background: var(--danger); }
+.portal-notification-menu { position: relative; width: 40px; height: 40px; }
+.portal-notification-menu > summary { list-style: none; cursor: pointer; }
+.portal-notification-menu > summary::-webkit-details-marker { display: none; }
+.portal-notification-panel { position: absolute; z-index: 130; top: calc(100% + 10px); right: 0; width: min(360px, calc(100vw - 32px)); overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-lg); }
+.portal-notification-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); }
+.portal-notification-panel > header div { display: grid; gap: 2px; }
+.portal-notification-panel > header span { color: var(--text-muted); font-size: 11px; }
+.portal-notification-panel > header a { color: var(--primary); font-size: 13px; font-weight: 700; text-decoration: none; }
+.portal-notification-preview-list { display: grid; max-height: min(430px, 70vh); overflow: auto; }
+.portal-notification-preview { display: grid; gap: 4px; padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.portal-notification-preview:hover, .portal-notification-preview:focus-visible { background: var(--surface-2); }
+.portal-notification-preview.is-unread { background: var(--primary-soft); }
+.portal-notification-preview strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal-notification-preview span, .portal-notification-preview time { color: var(--text-muted); font-size: 11px; }
+.portal-notification-preview.is-unread span { color: var(--primary); font-weight: 700; }
+.portal-notification-preview-list > p { margin: 0; padding: 20px 16px; color: var(--text-muted); }
 .portal-avatar-link { overflow: hidden; border-radius: 50%; }
 .portal-avatar-link .avatar { width: 100%; height: 100%; }
 

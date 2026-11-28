@@ -69,10 +69,18 @@
               <span>{% if staff_branch_label %}{{ staff_branch_label }}{% else %}Todas las sucursales{% endif %}</span>
             </span>
             {% if request.user.can_view_notifications %}
-              <a class="topbar-icon-button" href="{% url 'notifications_internal:inbox' %}" aria-label="Notificaciones{% if staff_unread_notifications %}: {{ staff_unread_notifications }} sin leer{% endif %}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-                {% if staff_unread_notifications %}<span class="topbar-icon-badge">{{ staff_unread_notifications }}</span>{% endif %}
-              </a>
+              <details class="topbar-notification-menu">
+                <summary class="topbar-icon-button" aria-label="Abrir notificaciones{% if staff_unread_notifications %}: {{ staff_unread_notifications }} sin leer{% endif %}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                  {% if staff_unread_notifications %}<span class="topbar-icon-badge">{{ staff_unread_notifications }}</span>{% endif %}
+                </summary>
+                <section class="topbar-notification-panel" aria-label="Notificaciones recientes">
+                  <header><div><strong>Notificaciones</strong><span>{{ staff_unread_notifications }} sin leer</span></div><a href="{% url 'notifications_internal:inbox' %}">Ver todas</a></header>
+                  <div class="topbar-notification-list">
+                    {% for recipient in staff_recent_notifications %}<a class="topbar-notification-item{% if recipient.status == 'unread' %} is-unread{% endif %}" href="{% url 'notifications_internal:detail' recipient.notification_id %}"><span class="topbar-notification-state">{% if recipient.status == 'unread' %}Nueva{% else %}Leída{% endif %}</span><strong>{{ recipient.notification.title }}</strong><time datetime="{{ recipient.notification.sent_at|date:'c' }}">{{ recipient.notification.sent_at|date:'d/m/Y H:i' }}</time></a>{% empty %}<p class="topbar-notification-empty">No tienes notificaciones recientes.</p>{% endfor %}
+                  </div>
+                </section>
+              </details>
             {% endif %}
           {% endif %}
           <button class="theme-toggle topbar-theme-toggle" data-theme-toggle type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">

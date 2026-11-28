@@ -128,14 +128,32 @@ def test_portal_inbox_isolates_customer_recipients_and_marks_read(client, notifi
             "message_type": NotificationMessage.MessageType.ALERT,
             "delivery_status": NotificationRecipient.DeliveryStatus.UNREAD,
         },
-    ).content.decode()
-    assert "Aviso propio" in filtered
-    assert "Aviso interno" not in filtered
+        )
+    assert list(filtered.context["recipients"]) == [own]
     detail = client.get(reverse("portal:notification_detail", kwargs={"pk": own.pk}))
     assert detail.status_code == 200
     own.refresh_from_db()
     assert own.status == NotificationRecipient.DeliveryStatus.READ
     assert own.read_at is not None
+
+
+@pytest.mark.django_db
+def test_portal_recent_panel_isolates_recipient_and_exposes_counter(client, notification_portal_context):
+    user, customer, _, other_customer, _ = notification_portal_context
+    own = _recipient(customer=customer, title="Resumen propio", dedup_key="portal-preview-own")
+    _recipient(customer=other_customer, title="Resumen ajeno", dedup_key="portal-preview-foreign")
+    client.force_login(user)
+
+    response = client.get(reverse("portal:notification_list"))
+
+    recent = response.context["portal_recent_notifications"]
+    assert [recipient.pk for recipient in recent] == [own.pk]
+    assert response.context["portal_unread_notifications"] == 1
+    content = response.content.decode()
+    assert "Abrir notificaciones: 1 sin leer" in content
+    assert "Resumen propio" in content
+    assert "Resumen ajeno" not in content
+    assert "Ver todas" in content
 
 
 @pytest.mark.django_db

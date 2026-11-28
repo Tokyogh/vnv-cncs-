@@ -55,47 +55,63 @@ def staff_shell_context(request):
     if not user or not user.is_authenticated:
         return {
             "staff_unread_notifications": 0,
+            "staff_recent_notifications": (),
             "portal_unread_notifications": 0,
+            "portal_recent_notifications": (),
             "staff_branch_label": None,
         }
 
     branch = getattr(user, "branch", None)
     unread = 0
+    staff_recent = ()
     if user.has_perm_code("notifications.view"):
-        from apps.notifications.models import NotificationRecipient
+        from apps.notifications.models import NotificationMessage, NotificationRecipient
 
-        unread = NotificationRecipient.objects.filter(
+        staff_inbox = NotificationRecipient.objects.filter(
             user=user,
-            status=NotificationRecipient.DeliveryStatus.UNREAD,
-        ).count()
+            notification__is_deleted=False,
+            notification__status=NotificationMessage.Status.SENT,
+        ).exclude(status=NotificationRecipient.DeliveryStatus.ARCHIVED)
+        unread = staff_inbox.filter(status=NotificationRecipient.DeliveryStatus.UNREAD).count()
+        staff_recent = tuple(
+            staff_inbox.select_related("notification").order_by("-notification__sent_at", "-created_at")[:6]
+        )
 
     portal_unread = getattr(request, "portal_unread_notifications", 0)
+    portal_recent = ()
     portal_customer = getattr(request, "portal_customer", None)
+    if portal_customer is not None:
+        from apps.notifications.models import NotificationMessage, NotificationRecipient
+
+        owned = Q(
+            recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
+            customer=portal_customer,
+        )
+        if portal_customer.account_id:
+            owned |= Q(
+                recipient_type=NotificationRecipient.RecipientType.USER,
+                user_id=portal_customer.account_id,
+            )
+        portal_inbox = NotificationRecipient.objects.filter(
+            owned,
+            notification__is_deleted=False,
+            notification__status=NotificationMessage.Status.SENT,
+        ).exclude(status=NotificationRecipient.DeliveryStatus.ARCHIVED)
+        portal_recent = tuple(
+            portal_inbox.select_related("notification").order_by("-notification__sent_at", "-created_at")[:6]
+        )
+
     if portal_customer is not None and not hasattr(request, "portal_unread_notifications"):
         annotated_count = getattr(portal_customer, "portal_unread_count", None)
         if annotated_count is not None:
             portal_unread = annotated_count
         else:
-            from apps.notifications.models import NotificationRecipient
-
-            owned = Q(
-                recipient_type=NotificationRecipient.RecipientType.CUSTOMER,
-                customer=portal_customer,
-            )
-            if portal_customer.account_id:
-                owned |= Q(
-                    recipient_type=NotificationRecipient.RecipientType.USER,
-                    user_id=portal_customer.account_id,
-                )
-            portal_unread = NotificationRecipient.objects.filter(
-                owned,
-                status=NotificationRecipient.DeliveryStatus.UNREAD,
-                notification__is_deleted=False,
-                notification__status="sent",
-            ).count()
+            portal_unread = portal_inbox.filter(status=NotificationRecipient.DeliveryStatus.UNREAD).count()
 
     return {
         "staff_unread_notifications": unread,
+        "staff_recent_notifications": staff_recent,
         "portal_unread_notifications": portal_unread,
+        "portal_recent_notifications": portal_recent,
         "staff_branch_label": getattr(branch, "name", None) if branch else None,
     }

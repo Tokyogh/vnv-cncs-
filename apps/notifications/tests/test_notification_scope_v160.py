@@ -139,8 +139,61 @@ def test_cross_branch_recipient_can_read_but_cannot_manage_message(client, scope
     assert detail.status_code == 200
     assert b"Destinatario secreto Sur" not in detail.content
     sent = client.get("/dashboard/notifications/sent/")
-    assert message.title.encode() not in sent.content
+    assert message not in sent.context["notifications"]
     archive = client.post(f"/dashboard/notifications/{message.pk}/archive/")
     assert archive.status_code == 404
     message.refresh_from_db()
     assert not message.is_deleted
+
+
+@pytest.mark.django_db
+def test_staff_recent_panel_is_recipient_scoped_and_reports_read_state(client, scoped_data):
+    sender, recipient_a, recipient_b, branch_a, branch_b, customer_a, customer_b = scoped_data
+    own_message = NotificationMessage.objects.create(
+        title="Panel propio",
+        body="Visible",
+        branch=branch_a,
+        sender=recipient_a,
+    )
+    own = NotificationRecipient.objects.create(
+        notification=own_message,
+        recipient_type=NotificationRecipient.RecipientType.USER,
+        user=sender,
+    )
+    foreign_message = NotificationMessage.objects.create(
+        title="Panel ajeno",
+        body="Privado",
+        branch=branch_b,
+        sender=recipient_b,
+    )
+    NotificationRecipient.objects.create(
+        notification=foreign_message,
+        recipient_type=NotificationRecipient.RecipientType.USER,
+        user=recipient_b,
+    )
+    archived_message = NotificationMessage.objects.create(
+        title="Panel archivado",
+        body="Oculto",
+        branch=branch_a,
+        sender=recipient_a,
+    )
+    NotificationRecipient.objects.create(
+        notification=archived_message,
+        recipient_type=NotificationRecipient.RecipientType.USER,
+        user=sender,
+        status=NotificationRecipient.DeliveryStatus.ARCHIVED,
+    )
+    client.force_login(sender)
+
+    response = client.get("/dashboard/notifications/")
+
+    recent = response.context["staff_recent_notifications"]
+    assert [recipient.pk for recipient in recent] == [own.pk]
+    assert response.context["staff_unread_notifications"] == 1
+    content = response.content.decode()
+    panel = content.split('<section class="topbar-notification-panel"', 1)[1].split("</section>", 1)[0]
+    assert "Abrir notificaciones: 1 sin leer" in content
+    assert "Panel propio" in panel
+    assert "Panel ajeno" not in panel
+    assert "Panel archivado" not in panel
+    assert "Ver todas" in panel

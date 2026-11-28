@@ -81,7 +81,8 @@
 
 ## R9-07 / R9-08 / R9-09 — Citas Staff
 
-- Estado: **implementado y validado; pendiente de commit focalizado**.
+- Estado: **implementado y validado** en `ae01daaa` (`feat(r9): refinar
+  gestion de citas staff`).
 - «Nueva solicitud» ocupa una acción principal visible en la bandeja cuando el
   usuario posee `appointments.manage`; la configuración continúa separada.
 - Los cuatro KPI son enlaces accesibles y conservan búsqueda/sucursal. El KPI
@@ -95,6 +96,23 @@
 - Regresión completa de citas: **16 passed, 1 skipped**. El skip corresponde a
   la carrera PostgreSQL reservada para el perfil transaccional; Ruff del módulo,
   Django check y `git diff --check`: **PASS**.
+
+## R9-10 — Notificaciones recientes
+
+- Estado: **implementado y validado; pendiente de commit focalizado**.
+- Staff y portal cliente disponen de un panel nativo desplegable con las seis
+  notificaciones recientes, contador, estado nueva/leída y acceso «Ver todas».
+- La interacción usa `details/summary`, etiquetas accesibles, foco visible y
+  adaptación al ancho móvil; el listado completo permanece como destino
+  independiente.
+- El panel Staff consulta exclusivamente destinatarios `user=request.user`; el
+  portal combina únicamente el cliente autenticado y su propia cuenta. Excluye
+  mensajes archivados, eliminados o no enviados.
+- Se corrigió además el contador Staff para aplicar los mismos estados reales y
+  evitar avisos fantasma de mensajes archivados/eliminados.
+- Regresión focal de notificaciones y portal: **17 passed, 1 skipped**. El skip
+  es la carrera PostgreSQL de idempotencia; Ruff, Django check y
+  `git diff --check`: **PASS**.
 
 ## Pruebas y controles
 
@@ -134,5 +152,5 @@
 
 ## Próxima acción exacta
 
-Crear el commit focalizado de R9-07/R9-08/R9-09 y abordar el panel desplegable
-de notificaciones recientes con aislamiento por destinatario.
+Crear el commit focalizado de R9-10 y abordar simplificación de navegación,
+perfiles contextualizados y refinamientos pendientes de dashboards.
