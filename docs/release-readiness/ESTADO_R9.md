@@ -8,6 +8,12 @@
 
 ## Estado del bloque
 
+- Bloque actual: `R9-18` — cierre automatizado integral del candidato.
+- Estado global R9: **QA integral aprobada; cierre técnico local certificado**.
+- Candidato evaluado: `a644f03e` (`fix(r9): cerrar regresiones del candidato
+  integral`).
+- Este resultado no equivale a autorización de staging, aceptación humana ni
+  `PRODUCTION READY`.
 - Bloque: `R9-01 / R9-13` — visibilidad comercial multisucursal y resumen de
   vehículos.
 - Estado: **implementado, validado y registrado**.
@@ -144,8 +150,7 @@
 
 ## R9-18 — Correcciones del candidato integral
 
-- Estado: **corregido y validado de forma focal; certificación integral en
-  repetición obligatoria**.
+- Estado: **corregido y aprobado por la certificación automatizada integral**.
 - La primera corrida oficial `release` usó PostgreSQL aislado y los tres
   motores. Terminó con 11 controles aprobados y 6 fallidos, por lo que no se
   aceptó como cierre ni se sustituyó por reintentos focales.
@@ -167,8 +172,28 @@
 - Backend PostgreSQL y release estático: **27 passed**. Chromium focal público
   + portal: **17 passed**. WebKit portal: **2 passed**. WebKit F20 + F21:
   **2 passed** en 10:31. Auditor bilingüe estricto y Ruff: **PASS**.
-- La siguiente evidencia válida debe ser una nueva corrida integral; los
-  resultados focales no convierten por sí solos el candidato en apto.
+- La repetición oficial de `scripts/qa-release.cmd` concluyó en **PASS** sobre
+  PostgreSQL aislado: **17 controles aprobados, 0 advertencias, 0 fallos y 0
+  omitidos**, en 5.452,214 s. El informe es
+  `private/qa_reports/qa-a5d0c09077c84e99b87b8e3f9f2f300c.json` y su HTML y
+  ZIP conservan el mismo identificador.
+- Smoke: **58 passed**. Suite completa: **2989 passed, 55 skipped, 2 warnings**
+  en 379,87 s. Los skips pertenecen al diseño conocido de la suite; las dos
+  advertencias proceden del caso negativo que usa el hostname intencionalmente
+  inválido `database.example.invalid` al comprobar el rechazo de una
+  contraseña Redis incoherente.
+- Playwright: **153 passed, 0 failed, 0 skipped**: 51 Chromium, 51 Firefox y 51
+  WebKit. Se validaron también Ruff, Django check, drift de migraciones,
+  OpenAPI, dependencias, Nginx, JavaScript, empaquetado y readiness de base.
+- El campo `source_commit` del informe quedó vacío porque el contenedor aislado
+  no recibió metadatos Git; el HEAD verificado antes y después de la corrida fue
+  `a644f03e`. Esta limitación de trazabilidad queda explícita y no se inventó un
+  valor dentro de la evidencia inmutable.
+- `pip-audit 2.10.1` sobre `requirements/production.lock`: **0
+  vulnerabilidades conocidas**. Gitleaks 8.30.1 sobre un archivo de `HEAD` que
+  excluyó expresamente `nd.txt` y `web_carros/`: **0 filtraciones** en 12,97 MB.
+  Semgrep y Trivy no formaron parte de este cierre porque sus CLI no estaban
+  disponibles en el host; no se atribuyen resultados no ejecutados.
 
 ## Pruebas y controles
 
@@ -200,7 +225,11 @@
   y `git diff --check`: **PASS**. El host conserva la advertencia conocida de
   que `db` solo resuelve dentro de Docker al consultar el historial migratorio.
 - El riesgo SHA-1 preexistente de SRI continúa no aceptado; SRI sigue OFF.
-- VINOVA LAB, revisión humana final, beta, staging y producción no se iniciaron.
+- La revisión humana final, beta real, aceptación empresarial/jurídica,
+  staging y producción siguen pendientes y fuera de este cierre local.
+- El JSON usa el campo de máquina `release_ready=true` para indicar aprobación
+  del perfil automatizado. No constituye autorización productiva ni sustituye
+  las validaciones externas reservadas.
 - Cambios locales del propietario preservados: `.gitignore`, `AGENTS.md` y la
   eliminación de `docs/ui/reference-v2.png`.
 - `web_carros/`, `C:\VINOVA-COMERCIAL`, `nd.txt`, secretos y datos persistentes
@@ -208,6 +237,6 @@
 
 ## Próxima acción exacta
 
-Registrar las correcciones del candidato y repetir `scripts/qa-release.cmd`
-completo. Solo con esa evidencia actualizar el cierre R9 y preparar LAB-00
-aislado.
+Crear y ejecutar `LAB-00` en un proyecto Docker independiente, con red,
+almacenamiento efímero, recursos limitados y datos exclusivamente sintéticos;
+registrar su línea base sin tocar los servicios locales del propietario.
