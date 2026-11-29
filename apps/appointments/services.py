@@ -701,7 +701,11 @@ def cancel_customer_appointment(*, appointment_id: int, actor, reason: str):
 
 @transaction.atomic
 def register_contact_attempt(*, appointment_id: int, actor, channel: str, outcome: str, note=""):
-    appointment = AppointmentRequest.objects.select_for_update().select_related("branch", "customer").get(pk=appointment_id)
+    appointment = (
+        AppointmentRequest.objects.select_for_update(of=("self",))
+        .select_related("branch", "customer")
+        .get(pk=appointment_id)
+    )
     _require_staff(actor=actor, permission_code="appointments.contact", branch=appointment.branch)
     contact = AppointmentContact(
         appointment=appointment,

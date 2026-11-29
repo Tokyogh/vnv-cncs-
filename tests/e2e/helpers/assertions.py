@@ -24,6 +24,10 @@ def assert_no_document_overflow(page: Page, route: str, viewport: dict[str, int]
                 tag: element.tagName,
                 id: element.id,
                 className: typeof element.className === 'string' ? element.className : '',
+                text: (element.textContent || '').trim().slice(0, 80),
+                parentClass: typeof element.parentElement?.className === 'string'
+                  ? element.parentElement.className
+                  : '',
                 left: Math.round(rect.left),
                 right: Math.round(rect.right),
                 width: Math.round(rect.width),

@@ -113,7 +113,7 @@
 
 <section class="service-hero" id="servicios">
   {% ui_final_asset "workshop-services" as workshop_asset %}{% ui_final_srcset "workshop-services" as workshop_srcset %}
-  <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de Vinova Pro">{% if workshop_asset %}<img class="asset-slot-image" src="{{ workshop_asset }}" srcset="{{ workshop_srcset }}" sizes="100vw" width="1670" height="942" alt="" aria-hidden="true" loading="lazy" decoding="async">{% endif %}</div>
+  <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de Vinova Pro">{% if workshop_asset %}<img class="asset-slot-image" src="{{ workshop_asset }}" srcset="{{ workshop_srcset }}" sizes="100vw" width="1670" height="942" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async">{% endif %}</div>
   <div class="service-hero-overlay" aria-hidden="true"></div>
   <div class="service-hero-content">
     <span class="eyebrow">Servicio y postventa</span>

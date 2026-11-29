@@ -467,7 +467,7 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     for token in (
         "FROM ghcr.io/nginx/nginx-unprivileged:1.30.7-alpine3.24@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd",
         "libexpat=2.11.0-r0",
-        "libxml2=2.13.9-r3",
+        "libxml2=2.13.9-r5",
         "pcre2=10.49-r0",
         "tiff=4.7.2-r0",
         "zlib=1.4-r0",

@@ -159,8 +159,9 @@ class TestClientPortal(VinovaE2EBase):
         self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="load")
         assert not portal_menu.is_visible()
         assert self.page.locator("#portal-sidebar").get_attribute("aria-hidden") is None
-        assert self.page.get_by_role("heading", name="Actividad reciente").is_visible()
-        assert self.page.get_by_text("Bienvenida al portal", exact=True).is_visible()
+        activity = self.page.locator(".portal-activity")
+        assert activity.is_visible()
+        assert activity.get_by_text("Bienvenida al portal", exact=True).is_visible()
         contrast_results = self.page.evaluate(
             """
             () => {

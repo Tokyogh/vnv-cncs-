@@ -79,7 +79,7 @@ def test_nginx_image_pins_fixed_alpine_revisions():
     assert "@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd" in dockerfile
     for package in (
         "libexpat=2.11.0-r0",
-        "libxml2=2.13.9-r3",
+        "libxml2=2.13.9-r5",
         "pcre2=10.49-r0",
         "tiff=4.7.2-r0",
         "zlib=1.4-r0",

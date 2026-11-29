@@ -72,7 +72,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             "catalog": "Vehículos",
             "detail": "Vehículos",
             "services": "Servicios",
-            "about": "Nosotros",
+            "about": None,
             "institutions": "Instituciones",
             "contact": "Contacto",
             "login": None,
@@ -98,6 +98,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                     assert_controls_are_labeled(self.page, route)
                     public_nav = self.page.locator(".public-nav")
                     if public_nav.count():
+                        assert public_nav.get_by_text("Nosotros", exact=True).count() == 0
                         active = public_nav.locator('a[aria-current="page"]')
                         expected = active_sections[name]
                         assert active.count() == (1 if expected else 0)
@@ -377,8 +378,9 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                 box = item.bounding_box()
                 assert box and box["x"] >= 0 and box["x"] + box["width"] <= width + 1
             if width <= 760:
-                first_box = self.page.locator(".service-item").nth(0).bounding_box()
-                second_box = self.page.locator(".service-item").nth(1).bounding_box()
+                first_box, second_box = self.page.locator(".services-grid .service-item").evaluate_all(
+                    "items => items.slice(0, 2).map(item => item.getBoundingClientRect().toJSON())"
+                )
                 assert first_box and second_box and second_box["y"] > first_box["y"]
                 for action in self.page.locator(".service-hero-actions .btn").all():
                     action_box = action.bounding_box()

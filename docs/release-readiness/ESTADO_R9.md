@@ -117,7 +117,8 @@
 
 ## R9-11 / R9-12 / R9-14 — Navegación, perfiles y dashboards
 
-- Estado: **implementado y validado; pendiente de commit focalizado**.
+- Estado: **implementado y validado** en `cf9267b0` (`feat(r9): simplificar
+  portales y dashboards`).
 - La navbar pública eliminó «Nosotros» como destino redundante; la sección
   permanece accesible desde Inicio y ahora también desde el footer.
 - El sidebar Staff dejó de duplicar destinos en «Recientes» y ya no muestra la
@@ -140,6 +141,34 @@
   prueba multirrol adicional: **1 passed**. Ruff, Django check, migraciones en
   seco y `git diff --check`: **PASS**. El check de migraciones conserva la
   advertencia conocida del hostname Docker `db` desde el host.
+
+## R9-18 — Correcciones del candidato integral
+
+- Estado: **corregido y validado de forma focal; certificación integral en
+  repetición obligatoria**.
+- La primera corrida oficial `release` usó PostgreSQL aislado y los tres
+  motores. Terminó con 11 controles aprobados y 6 fallidos, por lo que no se
+  aceptó como cierre ni se sustituyó por reintentos focales.
+- Se limitó `FOR UPDATE` al registro principal de la cita; PostgreSQL ya no
+  intenta bloquear el lado nullable del `LEFT JOIN` a sucursal o cliente.
+- Los gates reproducibles de Nginx ahora verifican la revisión realmente fijada
+  `libxml2=2.13.9-r5`, en coherencia con el Dockerfile y sin rebajar el pin.
+- Los contratos E2E se alinearon con decisiones R9 ya autorizadas: «Nosotros»
+  permanece fuera de la navbar y el bloque Staff «Recientes» permanece
+  retirado. Favoritos y paleta siguen bajo prueba.
+- El hero de servicios, imagen principal de esa ruta, se carga con prioridad
+  alta y sin `lazy loading`. Esto elimina la carrera de decodificación y evita
+  diferir el contenido visual principal.
+- La campana del portal cumple un blanco táctil de 44 px. El panel cerrado se
+  oculta explícitamente y los textos de accesos rápidos permiten contracción de
+  grid en WebKit sin desbordar a 320 px.
+- El helper responsive ahora registra texto y clase padre del elemento que
+  desborda, mejorando el diagnóstico sin relajar el criterio.
+- Backend PostgreSQL y release estático: **27 passed**. Chromium focal público
+  + portal: **17 passed**. WebKit portal: **2 passed**. WebKit F20 + F21:
+  **2 passed** en 10:31. Auditor bilingüe estricto y Ruff: **PASS**.
+- La siguiente evidencia válida debe ser una nueva corrida integral; los
+  resultados focales no convierten por sí solos el candidato en apto.
 
 ## Pruebas y controles
 
@@ -179,5 +208,6 @@
 
 ## Próxima acción exacta
 
-Crear el commit focalizado de navegación/perfiles/dashboard y ejecutar la
-certificación automatizada integral de R9 antes de preparar LAB-00 aislado.
+Registrar las correcciones del candidato y repetir `scripts/qa-release.cmd`
+completo. Solo con esa evidencia actualizar el cierre R9 y preparar LAB-00
+aislado.

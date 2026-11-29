@@ -110,7 +110,7 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
         self.page.wait_for_url("**/dashboard/documents/upload/")
         assert self.page.locator("form.documents-form-grid").is_visible()
 
-    def test_10_navigation_intelligent_favorites_recents_and_command_palette(self):
+    def test_10_navigation_intelligent_favorites_and_command_palette(self):
         self.login()
         self.page.set_viewport_size({"width": 1366, "height": 768})
         self.page.goto(f"{self.live_server_url}/dashboard/customers/")
@@ -124,10 +124,7 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
         assert favorites.locator('[data-nav-key="customers"]').count() == 1
 
         self.page.goto(f"{self.live_server_url}/dashboard/vehicles/")
-        recents = self.page.locator("[data-nav-recents]")
-        assert recents.is_visible()
-        assert recents.locator('[data-nav-key="vehicles"]').count() == 1
-        assert recents.locator('[data-nav-key="customers"]').count() == 1
+        assert self.page.locator("[data-nav-recents]").count() == 0
         self.page.reload()
         assert self.page.locator('[data-nav-star="customers"]').get_attribute("aria-pressed") == "true"
 
