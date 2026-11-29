@@ -3,7 +3,7 @@
 > **Propósito.** Define actualización, escaneo y lectura de resultados Trivy
 > para Seguridad y release. No permite ocultar vulnerabilidades sin parche ni
 > reutilizar una base obsoleta como evidencia vigente. **Estado:** procedimiento
-> vigente; la actualización RCT-09 está pendiente.
+> vigente; R11 actualizó las bases, pines y evidencia de imágenes.
 
 ## Objetivo
 
@@ -21,7 +21,7 @@ Revisa:
 La imagen NGINX de Vinova Pro usa una base oficial no privilegiada, estable y fijada por digest:
 
 ```text
-ghcr.io/nginx/nginx-unprivileged:1.30.7-alpine3.24@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd
+ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine3.24@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a
 ```
 
 Contrato esperado:
@@ -39,7 +39,7 @@ El digest evita que una misma entrega cambie silenciosamente de contenido. Para 
 
 ## Gate NGINX consolidado
 
-Este flujo construye sin caché, confirma el UID, ejecuta Trivy de configuración y aplica el gate de vulnerabilidades corregibles de la imagen. Usa `aquasec/trivy:0.76.0` fijado por digest para que la validación sea reproducible. El escaneo de configuración se limita al contexto Nginx y evita recorrer datos locales ajenos al artefacto.
+Este flujo construye sin caché, confirma el UID, ejecuta Trivy de configuración y aplica el gate de vulnerabilidades corregibles de la imagen. La evidencia R11 usa `aquasec/trivy:0.76.2` fijado por digest `sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb`. El escaneo de configuración se limita al contexto Nginx y evita recorrer datos locales ajenos al artefacto.
 
 ### Windows
 
@@ -101,7 +101,15 @@ La actualización estática de Dockerfile, digest, UID esperado, puertos, Compos
 
 En R7 se comprobó nuevamente la reconstrucción y se actualizó la base no privilegiada a `1.30.7-alpine3.24` con digest OCI fijado. Trivy 0.76.2 detectó vulnerabilidades HIGH corregibles en 1.30.4 y señaló 1.30.6/1.30.7 como versiones corregidas. Alpine 3.24 también retiró `libexpat=2.10.0-r0` de su índice y publica `2.11.0-r0`; además se fijó `libxml2=2.13.9-r3` para corregir el hallazgo vigente en la base 1.30.7. Los cambios se incorporaron sin relajar el gate. Los resultados históricos anteriores se conservan como evidencia de su fecha y la validación vigente se registra en el checkpoint R7.
 
-Estado (2026-10-16, Trivy 0.76.0): **passed** con evidencia real reproducida vía `scripts\validate-nginx-security.ps1`:
+En R11 se adoptó la base oficial no privilegiada `1.30.8-alpine3.24` y se
+fijaron `libcrypto3=3.5.9-r1`, `libssl3=3.5.9-r1`,
+`libxml2=2.13.9-r5` y `zlib=1.4-r0`. La imagen exacta
+`sha256:1ae0a7ef3aa361e64fb8d39c351b57d34e687e498f79472e8a3868af7567555c`
+reportó cero vulnerabilidades Critical, High, Medium, Low o Unknown con Trivy
+0.76.2. El SBOM y el reporte detallado permanecen en evidencia privada; el
+estado completo está en `docs/release-readiness/ESTADO_R11.md`.
+
+Estado histórico (2026-10-16, Trivy 0.76.0): **passed** con evidencia real reproducida vía `scripts\validate-nginx-security.ps1`:
 
 ```text
 Docker build: aprobado
