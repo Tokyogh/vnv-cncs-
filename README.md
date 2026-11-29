@@ -11,11 +11,11 @@ público, portal cliente, CRM, vehículos, inventario, ventas, facturación
 interna, documentos, analítica, privacidad, auditoría e integraciones sobre una
 arquitectura Django modular.
 
-> **Estado:** RCT-00 a RCT-08 cerrados con evidencia local; los controles
-> ejecutables de RCT-09 terminaron con D-025 y D-010 bloqueados externamente,
-> y RCT-10 certifica el candidato R6. No está declarado `PRODUCTION READY`;
-> staging, TLS, proveedores, capacidad formal, revisión jurídica y beta humana
-> continúan sujetos a sus gates.
+> **Estado:** R9 cerró 17/17 controles locales, 2.989 pruebas backend y 153
+> E2E; la validación experimental posterior de VINOVA LAB confirmó continuidad,
+> seguridad acotada y carga Gunicorn a 25 VU sin errores. No está declarado
+> `PRODUCTION READY`; staging, TLS, proveedores, SRI real, revisión jurídica y
+> beta humana continúan sujetos a sus gates.
 
 ## Identidad del repositorio
 
@@ -417,9 +417,9 @@ El único índice general descriptivo está en [`INDICE.md`](INDICE.md). Disting
 documentación vigente, evidencia histórica y rutas protegidas.
 Puntos de entrada recomendados:
 
-- [estado RCT](docs/release-readiness/ESTADO_RCT.md);
-- [candidato técnico R6](docs/release-readiness/CANDIDATO_R6.md) y
-  [riesgo Debian D-025](docs/release-readiness/D-025_DEBIAN_R6.md);
+- [estado técnico R9](docs/release-readiness/ESTADO_R9.md);
+- [checkpoint post-R9 y VINOVA LAB](docs/release-readiness/ESTADO_POST_R9_LAB.md);
+- [informe para sustentación del 29 de noviembre de 2026](docs/release-readiness/INFORME_SUSTENTACION_2026-11-29.md);
 - [arquitectura](docs/ARQUITECTURA.md);
 - [funcionalidades](docs/FUNCIONALIDADES.md);
 - [API](docs/API.md);

@@ -1,0 +1,16 @@
+<!-- ES: Gráfico reproducible de errores con datos reales de k6. -->
+<!-- EN: Reproducible error chart using real k6 data. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
+  <title id="title">Errores por escenario</title>
+  <desc id="desc">Cero errores en 1, 5 y 10 VU; 14 rechazos iniciales con runserver a 25 VU; cero con Gunicorn.</desc>
+  <rect width="960" height="480" fill="#f7fbff"/>
+  <text x="480" y="42" text-anchor="middle" font-family="Arial" font-size="24" font-weight="700" fill="#143a5c">Errores de solicitud · VINOVA LAB</text>
+  <line x1="100" y1="390" x2="900" y2="390" stroke="#8aa9bf" stroke-width="2"/>
+  <g font-family="Arial" text-anchor="middle">
+    <rect x="140" y="386" width="100" height="4" fill="#2b87c8"/><rect x="290" y="386" width="100" height="4" fill="#2b87c8"/><rect x="440" y="386" width="100" height="4" fill="#2b87c8"/>
+    <rect x="590" y="82" width="100" height="308" rx="5" fill="#d96b5f"/><rect x="740" y="386" width="100" height="4" fill="#19a59a"/>
+    <g font-size="26" font-weight="700" fill="#143a5c"><text x="190" y="370">0</text><text x="340" y="370">0</text><text x="490" y="370">0</text><text x="640" y="70">14</text><text x="790" y="370">0</text></g>
+    <g font-size="14" fill="#36566f"><text x="190" y="425">runserver 1 VU</text><text x="340" y="425">runserver 5 VU</text><text x="490" y="425">runserver 10 VU</text><text x="640" y="425">runserver 25 VU</text><text x="790" y="425">Gunicorn 25 VU</text></g>
+  </g>
+  <text x="640" y="105" text-anchor="middle" font-family="Arial" font-size="14" fill="#ffffff">primeras peticiones</text>
+</svg>

@@ -428,8 +428,14 @@ regresiones. Las interfaces compartidas se encuentran en [`templates/`](template
 
 ### Release Readiness activo
 
-- 🎯 [`docs/release-readiness/ESTADO_R7.md`](docs/release-readiness/ESTADO_R7.md)
-  — Único checkpoint activo de R7.
+- 🎯 [`docs/release-readiness/ESTADO_R9.md`](docs/release-readiness/ESTADO_R9.md)
+  — Cierre técnico local de R9 y evidencia integral publicada.
+- 🧪 [`docs/release-readiness/ESTADO_POST_R9_LAB.md`](docs/release-readiness/ESTADO_POST_R9_LAB.md)
+  — Checkpoint compacto de la validación post-R9 y VINOVA LAB.
+- 🎓 [`docs/release-readiness/INFORME_SUSTENTACION_2026-11-29.md`](docs/release-readiness/INFORME_SUSTENTACION_2026-11-29.md)
+  — Informe consolidado, mediciones, riesgos y decisión de promoción.
+- 📊 [`docs/release-readiness/evidencias-lab/`](docs/release-readiness/evidencias-lab/)
+  — Gráficos pequeños y reproducibles derivados de métricas LAB reales.
 - 🎯 [`docs/release-readiness/ESTADO_RCT.md`](docs/release-readiness/ESTADO_RCT.md)
   — Cierre histórico de RCT y candidato R6.
 - 🚦 [`docs/release-readiness/MATRIZ_GATES.md`](docs/release-readiness/MATRIZ_GATES.md)
