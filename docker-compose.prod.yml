@@ -40,7 +40,9 @@ x-app: &app
 # EN: The following section declares services, dependencies, and operational topology limits.
 services:
   db:
-    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    build:
+      context: docker/postgres
+    image: vinova-pro-postgres:16.16-r11
     profiles: ["local-db"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Configure POSTGRES_DB}
@@ -61,7 +63,9 @@ services:
     logging: *app-logging
 
   redis:
-    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    build:
+      context: docker/redis
+    image: vinova-pro-redis:7.4.12-r11
     command: >-
       sh -c 'if [ -n "$${REDIS_PASSWORD:-}" ]; then
       exec redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}";

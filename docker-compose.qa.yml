@@ -19,7 +19,9 @@ services:
       VINOVA_QA_EXECUTION_ENABLED: "True"
 
   qa_db:
-    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    build:
+      context: docker/postgres
+    image: vinova-pro-postgres:16.16-r11
     profiles: ["qa"]
     environment:
       POSTGRES_DB: postgres
@@ -37,7 +39,9 @@ services:
       - qa_internal
 
   qa_redis:
-    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    build:
+      context: docker/redis
+    image: vinova-pro-redis:7.4.12-r11
     profiles: ["qa"]
     command: redis-server --save "" --appendonly no
     tmpfs:

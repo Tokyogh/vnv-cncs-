@@ -92,3 +92,52 @@ def test_nginx_entrypoint_is_normalized_for_linux():
     dockerfile = Path("docker/nginx/Dockerfile").read_text(encoding="utf-8")
 
     assert "sed -i 's/\\r$//' /usr/local/bin/vinova-nginx-entrypoint" in dockerfile
+
+
+def test_postgres_runtime_replaces_vulnerable_gosu_and_libraries():
+    """ES: Fija la remediación R11 sin cambiar la versión mayor de PostgreSQL.
+
+    EN: Pin the R11 remediation without changing the PostgreSQL major version.
+    """
+
+    dockerfile = Path("docker/postgres/Dockerfile").read_text(encoding="utf-8")
+
+    assert "postgres:16-alpine@sha256:f2f987" in dockerfile
+    assert "rm -f /usr/local/bin/gosu" in dockerfile
+    assert "gosu=1.19-r6" in dockerfile
+    assert "libcrypto3=3.5.9-r1" in dockerfile
+    assert "libssl3=3.5.9-r1" in dockerfile
+    assert "libxml2=2.13.9-r5" in dockerfile
+
+
+def test_redis_runtime_pins_fixed_alpine_revisions():
+    """ES: Impide recuperar las revisiones vulnerables de Redis R10.
+
+    EN: Prevent restoring the vulnerable Redis R10 revisions.
+    """
+
+    dockerfile = Path("docker/redis/Dockerfile").read_text(encoding="utf-8")
+
+    assert "redis:7-alpine@sha256:7f7d30" in dockerfile
+    assert "libcrypto3=3.5.9-r2" in dockerfile
+    assert "libssl3=3.5.9-r2" in dockerfile
+    assert "zlib=1.4-r0" in dockerfile
+
+
+def test_compose_uses_hardened_postgres_and_redis_images():
+    """ES: Mantiene todos los perfiles Compose sobre las imágenes R11.
+
+    EN: Keep every Compose profile on the R11 images.
+    """
+
+    for compose_path in (
+        "docker-compose.yml",
+        "docker-compose.prod.yml",
+        "docker-compose.qa.yml",
+        "docker-compose.qa-cli.yml",
+    ):
+        compose = Path(compose_path).read_text(encoding="utf-8")
+        assert "vinova-pro-postgres:16.16-r11" in compose
+        assert "vinova-pro-redis:7.4.12-r11" in compose
+        assert "postgres:16-alpine@sha256:f2f987" not in compose
+        assert "redis:7-alpine@sha256:7f7d30" not in compose
