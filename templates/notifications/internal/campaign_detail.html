@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/notifications/internal/campaign_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/notifications/internal/campaign_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ campaign.name }} | Vinova Pro{% endblock %}
+{% block title %}{{ campaign.name }} | VINOVA{% endblock %}
 {% block page_title %}{{ campaign.name }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">{{ campaign.branch.name }} · {{ campaign.get_segment_type_display }} · {{ campaign.get_status_display }}</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:campaign_list' %}">Campañas</a>{% endblock %}

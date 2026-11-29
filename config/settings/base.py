@@ -236,7 +236,7 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
 EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Vinova Pro <no-reply@localhost>")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VINOVA <no-reply@localhost>")
 SERVER_EMAIL = env("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
 VINOVA_EMAIL_MESSAGE_ID_DOMAIN = env("VINOVA_EMAIL_MESSAGE_ID_DOMAIN", default="localhost")
 
@@ -417,7 +417,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {"anon": "60/hour", "user": "1200/hour", "api_client": "600/hour"},
 }
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Vinova Pro API",
+    "TITLE": "VINOVA API",
     "VERSION": VINOVA_PRODUCT_VERSION,
     "ENUM_NAME_OVERRIDES": {
         "LeadStatusEnum": "apps.leads.models.Lead.Status",

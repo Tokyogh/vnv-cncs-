@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/dashboard/role_commercial; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/dashboard/role_commercial interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Dashboard comercial | Vinova Pro{% endblock %}
+{% block title %}Dashboard comercial | VINOVA{% endblock %}
 {% block page_title %}Dashboard comercial{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Vista para gerencia comercial: pipeline, cotizaciones, reservas y oportunidades.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'leads_internal:pipeline' %}">Pipeline CRM</a><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Analítica</a><a class="btn btn-primary" href="{% url 'sales_internal:attention' %}">Ver pendientes</a>{% endblock %}

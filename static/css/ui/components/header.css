@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-24);
-  min-height: var(--header-h);
+  min-height: 85px;
   /* El contenido del header se alinea con el container público de 1200px */
   padding-inline: max(var(--container-gutter), calc((100% - var(--container)) / 2));
   background: var(--surface);
@@ -23,6 +23,8 @@
   gap: var(--space-12);
   flex-shrink: 0;
   border-radius: var(--radius);
+  width: 209.11px;
+  height: 40px;
 }
 
 .public-header .public-brand:hover .public-brand-text strong { color: var(--primary); }
@@ -33,15 +35,16 @@
 }
 
 .public-header .public-brand .brand-mark {
-  width: var(--space-40);
+  width: 100%;
   height: var(--space-40);
   border-radius: var(--radius);
   display: grid;
   place-items: center;
+  justify-items: start;
   color: #fff;
   font-weight: var(--fw-bold);
   font-size: var(--fs-16);
-  background: var(--brand-primary);
+  background: transparent;
 }
 
 .public-header .public-brand-text {

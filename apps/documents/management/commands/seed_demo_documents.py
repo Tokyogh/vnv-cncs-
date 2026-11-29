@@ -53,7 +53,7 @@ class Command(BaseCommand):
             category, _ = DocumentCategory.objects.update_or_create(name=name, defaults={"scope": scope, "is_active": True})
             category_map[name] = category
 
-        private_file = ContentFile(b"%PDF-1.4\n% Vinova Pro demo document\n", name="contrato_demo_multimarca.pdf")
+        private_file = ContentFile(b"%PDF-1.4\n% VINOVA demo document\n", name="contrato_demo_multimarca.pdf")
         metadata = _uploaded_file_metadata(private_file)
         doc, created_doc = PrivateDocument.objects.update_or_create(
             title="Contrato demo multimarca",

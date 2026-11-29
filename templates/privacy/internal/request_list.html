@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/privacy/internal/request_list; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/privacy/internal/request_list interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Solicitudes de titulares | Vinova Pro{% endblock %}
+{% block title %}Solicitudes de titulares | VINOVA{% endblock %}
 {% block page_title %}Solicitudes de titulares{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'privacy:dashboard' %}">Volver</a>{% if request.user.can_manage_privacy %}<a class="btn btn-primary" href="{% url 'privacy:request_create' %}">Nueva solicitud</a>{% endif %}
 {% endblock %}

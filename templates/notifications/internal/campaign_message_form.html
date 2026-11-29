@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/notifications/internal/campaign_message_form; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/notifications/internal/campaign_message_form interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Preparar mensaje | Vinova Pro{% endblock %}
+{% block title %}Preparar mensaje | VINOVA{% endblock %}
 {% block page_title %}Preparar mensaje{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Variables seguras: <code>{customer_name}</code>, <code>{branch_name}</code> y <code>{campaign_name}</code>.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:campaign_detail' object.pk %}">Volver</a>{% endblock %}

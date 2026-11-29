@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/dashboard/role_inventory; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/dashboard/role_inventory interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Dashboard inventario | Vinova Pro{% endblock %}
+{% block title %}Dashboard inventario | VINOVA{% endblock %}
 {% block page_title %}Dashboard inventario{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Panel para bodega, jefe de inventario y control de stock por sucursal.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-primary" href="{% url 'inventory_internal:movement_create' %}">Registrar movimiento</a>{% endblock %}

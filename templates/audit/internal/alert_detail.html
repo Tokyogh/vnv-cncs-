@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/audit/internal/alert_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/audit/internal/alert_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Alerta {{ alert.alert_id }} | Vinova Pro{% endblock %}
+{% block title %}Alerta {{ alert.alert_id }} | VINOVA{% endblock %}
 {% block page_title %}Revisión de alerta{% endblock %}
 {% block page_subtitle %}<p class="page-lead">{{ alert.title }}</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'audit_internal:alerts' %}">Volver</a>{% if alert.audit_log %}<a class="btn btn-secondary" href="{% url 'audit_internal:detail' alert.audit_log.event_id %}">Ver evento original</a>{% endif %}{% endblock %}

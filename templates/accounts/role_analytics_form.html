@@ -1,7 +1,7 @@
 {# ES: Edita únicamente los permisos BI de un rol autorizado. #}
 {# EN: Edits only the BI permissions of an authorized role. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ role.name }} · Visibilidad BI | Vinova Pro{% endblock %}
+{% block title %}{{ role.name }} · Visibilidad BI | VINOVA{% endblock %}
 {% block page_title %}{{ role.name }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Revisa la información que este rol podrá consultar. El alcance por sucursal continúa determinado por cada asignación.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'accounts:role_analytics_list' %}">Volver a roles</a>{% endblock %}

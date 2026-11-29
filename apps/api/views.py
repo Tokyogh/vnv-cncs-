@@ -66,7 +66,7 @@ class APIMetadataAPIView(APIView):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         return Response({
-            "name": "Vinova Pro API",
+            "name": "VINOVA API",
             "api_version": "v1",
             "product_version": settings.VINOVA_PRODUCT_VERSION,
             "authenticated_as": "api_client" if getattr(request, "api_client", None) else "session",
@@ -164,7 +164,7 @@ class WebhookEndpointViewSet(viewsets.ModelViewSet):
             aggregate_type="webhook_endpoint",
             aggregate_id=endpoint.public_id,
             branch=endpoint.branch,
-            payload={"message": "Prueba de webhook de Vinova Pro", "endpoint_id": str(endpoint.public_id)},
+            payload={"message": "Prueba de webhook de VINOVA", "endpoint_id": str(endpoint.public_id)},
         )
         if event is None:
             return Response({"detail": "El endpoint no está suscrito a integration.test ni a '*'."}, status=400)

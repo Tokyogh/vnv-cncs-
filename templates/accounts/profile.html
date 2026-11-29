@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/accounts/profile; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/accounts/profile interface; permissions and data are resolved server-side. #}
 {% extends profile_base_template %}
-{% block title %}Mi perfil | Vinova Pro{% endblock %}
+{% block title %}Mi perfil | VINOVA{% endblock %}
 {% block page_title %}Mi perfil{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Cuenta, roles activos y controles personales de seguridad.</p>{% endblock %}
 {% block content %}
@@ -9,7 +9,7 @@
 {# EN: The following section groups content, empty states, and actions for the current flow. #}
 <section class="profile-public-hero">
   <div>
-    <span class="eyebrow">{% if is_staff_profile %}Mi espacio de trabajo{% else %}Cuenta Vinova Pro{% endif %}</span>
+    <span class="eyebrow">{% if is_staff_profile %}Mi espacio de trabajo{% else %}Cuenta VINOVA{% endif %}</span>
     <h1>Mi perfil</h1>
     <p>Consulta la información de tu cuenta, actualiza tu fotografía y revisa tus opciones de seguridad.</p>
   </div>

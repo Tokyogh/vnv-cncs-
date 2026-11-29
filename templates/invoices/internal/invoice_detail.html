@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/invoices/internal/invoice_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/invoices/internal/invoice_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ invoice.number }} | Vinova Pro{% endblock %}
+{% block title %}{{ invoice.number }} | VINOVA{% endblock %}
 {% block page_title %}{{ invoice.number }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">{{ invoice.get_invoice_type_display }} para {{ invoice.customer_name }}. Control de emisión, pagos, impresión y anulación.</p>{% endblock %}
 {% block topbar_actions %}

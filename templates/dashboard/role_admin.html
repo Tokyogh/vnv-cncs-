@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/dashboard/role_admin; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/dashboard/role_admin interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Dashboard administrador | Vinova Pro{% endblock %}
+{% block title %}Dashboard administrador | VINOVA{% endblock %}
 {% block page_title %}Dashboard administrador{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Centro de control para administración general. Aquí sí aparecen módulos globales, staff, sucursales y operación completa.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'leads_internal:list' %}">CRM</a><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Analítica</a><a class="btn btn-primary" href="{% url 'accounts:user_list' %}">Gestionar staff</a>{% endblock %}

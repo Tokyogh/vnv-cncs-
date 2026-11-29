@@ -108,7 +108,7 @@ class HelpArticleForm(forms.ModelForm):
     def clean_permission_code(self):
         code = self.cleaned_data["permission_code"].strip()
         if code and not PermissionCode.objects.filter(code=code).exists():
-            raise forms.ValidationError("Selecciona un permiso registrado en VINOVA PRO.")
+            raise forms.ValidationError("Selecciona un permiso registrado en VINOVA.")
         return code
 
     def clean_role_codes(self):

@@ -13,7 +13,7 @@ from apps.continuity.services import verify_backup
 
 
 class Command(BaseCommand):
-    help = "Verifica el archivo, hash y manifiesto de un backup de Vinova Pro."
+    help = "Verifica el archivo, hash y manifiesto de un backup de VINOVA."
 
     def add_arguments(self, parser):
         parser.add_argument("backup_id", help="UUID público del backup.")

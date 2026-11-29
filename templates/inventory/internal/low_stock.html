@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/inventory/internal/low_stock; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/inventory/internal/low_stock interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Stock bajo | Vinova Pro{% endblock %}
+{% block title %}Stock bajo | VINOVA{% endblock %}
 {% block page_title %}Alertas de stock bajo{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Artículos cuyo stock físico está en o por debajo del mínimo definido por sucursal.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'inventory_internal:list' %}">Inventario</a>{% endblock %}

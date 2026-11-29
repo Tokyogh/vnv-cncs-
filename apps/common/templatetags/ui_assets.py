@@ -17,7 +17,7 @@ from django.templatetags.static import static
 register = template.Library()
 
 FINAL_ASSETS = {
-    "brand-logo": "img/vinova/vinova-symbol.svg",
+    "brand-logo": "img/branding/VINOVA.svg",
     "dashboard-welcome": "img/vinova/01_dashboard-welcome.webp",
     "home-hero": "img/vinova/02_hero-home.webp",
     "vehicle-catalog-blue": "img/vinova/03_vehicle-catalog-blue.webp",

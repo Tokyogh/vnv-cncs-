@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/dashboard/role_seller; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/dashboard/role_seller interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Dashboard vendedor | Vinova Pro{% endblock %}
+{% block title %}Dashboard vendedor | VINOVA{% endblock %}
 {% block page_title %}Dashboard vendedor{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Panel práctico para vendedores: clientes, cotizaciones y reservas sin opciones administrativas globales.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'leads_internal:list' %}">Mis leads</a><a class="btn btn-primary" href="{% url 'sales_internal:create' %}">Nueva cotización</a>{% endblock %}

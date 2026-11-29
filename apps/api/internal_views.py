@@ -147,7 +147,7 @@ class WebhookTestView(IntegrationAccessMixin, View):
             aggregate_type="webhook_endpoint",
             aggregate_id=endpoint.public_id,
             branch=endpoint.branch,
-            payload={"message": "Prueba operativa de Vinova Pro", "endpoint_id": str(endpoint.public_id)},
+            payload={"message": "Prueba operativa de VINOVA", "endpoint_id": str(endpoint.public_id)},
         )
         if event:
             messages.success(request, f"Evento {event.event_id} enviado a la cola.")

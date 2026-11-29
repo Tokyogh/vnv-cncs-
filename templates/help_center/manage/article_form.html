@@ -1,7 +1,7 @@
 {# ES: Formulario administrativo de artículo con validación y motivo de versión. #}
 {# EN: Administrative article form with validation and version change note. #}
 {% extends "base/base.html" %}
-{% block title %}{{ page_heading }} | Vinova Pro{% endblock %}
+{% block title %}{{ page_heading }} | VINOVA{% endblock %}
 {% block page_title %}{{ page_heading }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">El contenido se guarda como texto seguro y cada cambio crea una versión auditable.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'help_center:manage_articles' %}">Volver a artículos</a>{% if article %}<a class="btn btn-secondary" href="{% url 'help_center:manage_preview' article.pk %}">Previsualizar</a>{% endif %}{% endblock %}

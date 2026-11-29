@@ -60,7 +60,7 @@ SCOPES = {
 
 
 class Command(BaseCommand):
-    help = "Crea o actualiza los alcances API de Vinova Pro."
+    help = "Crea o actualiza los alcances API de VINOVA."
 
     def handle(self, *args, **options):
         for code, (name, description, sensitive) in SCOPES.items():

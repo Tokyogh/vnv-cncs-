@@ -6,8 +6,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2f4d'/%3E%3Ctext x='16' y='23' font-family='Inter,Arial,sans-serif' font-size='20' font-weight='800' text-anchor='middle' fill='%23ffffff'%3EV%3C/text%3E%3C/svg%3E">
-  <title>{{ error_title }} | Vinova Pro</title>
+  <link rel="icon" href="{% static 'img/branding/VINOVA.svg' %}" type="image/svg+xml">
+  <title>{{ error_title }} | VINOVA</title>
   {% include 'components/head_assets.html' with vinova_asset_surface='error' %}
   <link rel="stylesheet" href="{% static 'css/ui/pages/errors.css' %}?v={{ vinova_product_version }}">
 </head>
@@ -18,13 +18,13 @@
   </button>
   <main class="error-page">
     <section class="error-card" aria-labelledby="error-title">
-      <span class="error-mark" aria-hidden="true">V</span>
+      <span class="error-mark" aria-hidden="true"><img src="{% static 'img/branding/VINOVA.svg' %}" alt="" width="2048" height="682"></span>
       <h1 id="error-title">{{ error_title }}</h1>
       <p>{{ error_message }}</p>
       <div class="error-actions">
         <a class="btn btn-primary" href="/">Volver al inicio</a>
       </div>
-      <p class="table-subtext">VINOVA Pro · Si necesitas ayuda, contacta a la concesionaria.</p>
+      <p class="table-subtext">VINOVA · Si necesitas ayuda, contacta a la concesionaria.</p>
     </section>
   </main>
 </body>

@@ -23,12 +23,28 @@ EXPECTED_PHOTO_PATHS = {
     "auth-cover": "img/vinova/09_auth-cover.webp",
 }
 
+EXPECTED_BRAND_PATH = "img/branding/VINOVA.svg"
+
 SUSPICIOUS_ENCODING_MARKERS = ("\u00c3", "\u00c2", "\ufffd", "\u01ed", "\u01e7")
 
 
 def test_final_asset_registry_uses_canonical_vinova_manifest():
+    assert FINAL_ASSETS["brand-logo"] == EXPECTED_BRAND_PATH
     assert {slot: FINAL_ASSETS[slot] for slot in EXPECTED_PHOTO_PATHS} == EXPECTED_PHOTO_PATHS
     assert all(Path(path).suffix == ".webp" for path in EXPECTED_PHOTO_PATHS.values())
+
+
+def test_official_brand_asset_is_a_valid_svg_with_expected_viewbox():
+    from xml.etree import ElementTree
+
+    static_root = Path(__file__).resolve().parents[3] / "static"
+    logo = static_root / EXPECTED_BRAND_PATH
+    root = ElementTree.parse(logo).getroot()
+
+    assert root.tag == "{http://www.w3.org/2000/svg}svg"
+    assert root.attrib["viewBox"] == "0 0 2048 682"
+    assert root.attrib["width"] == "2048"
+    assert root.attrib["height"] == "682"
 
 
 def test_missing_final_asset_keeps_fallback_without_broken_url(settings, tmp_path):

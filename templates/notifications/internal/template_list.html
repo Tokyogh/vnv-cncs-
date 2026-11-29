@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/notifications/internal/template_list; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/notifications/internal/template_list interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Plantillas de notificación | Vinova Pro{% endblock %}
+{% block title %}Plantillas de notificación | VINOVA{% endblock %}
 {% block page_title %}Plantillas de notificación{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Textos reutilizables administrables desde la web. Evitan depender de cambios manuales en archivos del proyecto.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Bandeja</a><a class="btn btn-primary" href="{% url 'notifications_internal:template_create' %}">Nueva plantilla</a>{% endblock %}

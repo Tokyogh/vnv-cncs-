@@ -1,7 +1,7 @@
 {# ES: Lista operaciones propias o visibles dentro del alcance autorizado. #}
 {# EN: Lists owned operations or those visible within the authorized scope. #}
 {% extends 'base/base.html' %}
-{% block title %}Aprobaciones criticas | Vinova Pro{% endblock %}
+{% block title %}Aprobaciones criticas | VINOVA{% endblock %}
 {% block page_title %}Aprobaciones criticas{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Quorum independiente, contenido vinculado, caducidad y ejecucion idempotente.</p>{% endblock %}
 {% block topbar_actions %}{% if request.user.can_configure_critical_quorum %}<a class="btn btn-light" href="{% url 'approvals:policies' %}">Politicas y quorum</a>{% endif %}{% endblock %}

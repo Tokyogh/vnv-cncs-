@@ -2,7 +2,7 @@
 {# EN: Administrative branch detail and its public configuration. #}
 
 {% extends 'base/base.html' %}
-{% block title %}{{ branch.name }} | Vinova Pro{% endblock %}
+{% block title %}{{ branch.name }} | VINOVA{% endblock %}
 {% block page_title %}{{ branch.name }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">{{ branch.get_branch_type_display }} · {{ branch.city }} · {{ branch.company.commercial_name }}</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'institutions:list' %}" target="_blank" rel="noopener">Ver directorio público</a><a class="btn btn-primary" href="{% url 'branches:update' branch.pk %}">Editar sucursal</a>{% endblock %}

@@ -1,7 +1,7 @@
 {# ES: Presenta estado, identificadores y descargas auditadas del expediente SRI. #}
 {# EN: Presents status, identifiers, and audited downloads for the SRI dossier. #}
 {% extends 'base/base.html' %}
-{% block title %}SRI {{ document.invoice.number }} | Vinova Pro{% endblock %}
+{% block title %}SRI {{ document.invoice.number }} | VINOVA{% endblock %}
 {% block page_title %}Expediente SRI {{ document.invoice.number }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Estado tributario privado; no sustituye la consulta oficial ni implica autorización cuando el estado no sea «Autorizado por SRI».</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'sri_integration:documents' %}">Volver a expedientes</a>{% endblock %}

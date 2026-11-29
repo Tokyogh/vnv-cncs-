@@ -56,11 +56,12 @@
 .sidebar .brand-mark {
   display: grid;
   place-items: center;
-  flex: 0 0 var(--space-40);
-  width: var(--space-40);
+  justify-items: start;
+  flex: 0 0 199px;
+  width: 199px;
   height: var(--space-40);
   border-radius: var(--radius);
-  background: var(--primary);
+  background: transparent;
   color: #fff;
   font-weight: var(--fw-bold);
   font-size: var(--fs-18);

@@ -141,7 +141,7 @@ class Command(BaseCommand):
                 )
             )
 
-        return "\n".join(("VINOVA PRO \u2014 CUENTAS DE PRUEBA", "================================", *credentials, ""))
+        return "\n".join(("VINOVA \u2014 CUENTAS DE PRUEBA", "================================", *credentials, ""))
 
     @staticmethod
     def _qa_branch() -> Branch:
@@ -151,8 +151,8 @@ class Command(BaseCommand):
         company, _ = Company.objects.get_or_create(
             ruc=ruc,
             defaults={
-                "legal_name": "QA Organization — VINOVA PRO",
-                "commercial_name": "QA Roles VINOVA PRO",
+                "legal_name": "QA Organization — VINOVA",
+                "commercial_name": "QA Roles VINOVA",
                 "email": "qa.role.accounts@example.invalid",
                 "is_active": True,
             },

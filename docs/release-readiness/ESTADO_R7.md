@@ -571,3 +571,62 @@ DNS/TLS/proveedores, aceptación empresarial y jurídica y autorización
 productiva. VINOVA LAB continúa reservado para su campaña específica. Publicar
 los 26 commits solo tras autorización explícita y una comprobación fast-forward
 inmediatamente anterior al push.
+
+## Actualización R12.1 — identidad oficial VINOVA
+
+### Bloque y estado
+
+- Bloque: implementación definitiva del logotipo, limpieza de identidad visible,
+  navegación principal y evidencia académica.
+- Estado: **cerrado en QA local**; no implica `PRODUCTION READY`, revisión visual
+  humana, beta, aceptación empresarial ni autorización productiva.
+- HEAD de partida: `b374480000c97a50e7672570efdcc21f3e166cdb` en
+  `integration/lite-pro`. El commit focalizado corresponde al cierre de este
+  bloque y se identifica en el informe Git de la misión.
+
+### Cambios y mediciones
+
+- `static/img/branding/VINOVA.svg` quedó como fuente oficial compartida en
+  portal público, login, Staff, portal privado, errores y metadatos visibles.
+  SVG validado: `viewBox="0 0 2048 682"`, SHA-256
+  `53E68B2D8150F3995AE06B25C2E4D54E5EC412C548DC863F7942A7DC4A849A7E`.
+- La identidad visible se normalizó a `VINOVA`; se preservaron los literales
+  internos de compatibilidad de manifiestos de backup y los textos SRI fuera de
+  alcance. No se activaron integraciones ni se generaron datos persistentes.
+- Navegación pública principal final: Inicio, Vehículos, Repuestos cuando está
+  habilitado, Agendar, Instituciones y Contacto. Servicios permanece en el
+  contenido de inicio y `/servicios/`; Nosotros permanece en el pie y
+  `/nosotros/`.
+- Geometría conservada: header público 85 px en escritorio y 64 px hasta 1180
+  px; sidebar Staff 240 px; sidebar portal 260 px. El logo completo mide 209,11
+  × 40 px en público, 199 × 40 px en Staff, 125,72 × 40 px en Staff móvil,
+  133,03 × 39 px en portal y hasta 371,95 × 48 px en login.
+- La verificación automatizada cubrió 320, 390, 768, 1024, 1366, 1440 y 1920
+  px sin desbordamiento horizontal ni solapamiento del logotipo.
+
+### Pruebas y evidencia
+
+- Regresión focalizada Django: **32 passed**. `manage.py check`: sin issues;
+  `makemigrations --check --dry-run`: sin cambios; `collectstatic --dry-run`:
+  251 archivos, incluido el SVG oficial.
+- Playwright R12.1: Chromium, Firefox y WebKit **1 passed** cada uno; el último
+  Chromium para evidencia académica aprobó en **56,32 s**. Las tres familias
+  verificaron carga, proporción, contención, enlaces, navegación y geometría.
+- Ruff, auditor bilingüe estricto y `git diff --check`: **PASS**. El auditor
+  registró 686 módulos Python, 240 HTML, 54 CSS, 8 JavaScript y 74 archivos
+  operativos sin faltantes.
+- `VINOVA_IMAGENES_TESIS/` conserva exactamente **20 PNG**. Solo se regeneraron
+  `03`, `04`, `05`, `06`, `07` y `17`; las otras 14 evidencias históricas no se
+  modificaron. Las versiones previas quedan recuperables en
+  `run/r12-1/thesis-backup/` y el ZIP preexistente no se sobrescribió.
+
+### Riesgos, bloqueos y próxima acción
+
+- No se detectaron vulnerabilidades nuevas ni cambios de permisos, datos,
+  modelos, migraciones, SRI o integridad financiera en este bloque visual.
+- Se preservaron y excluyeron los cambios del propietario en `.gitignore`,
+  `AGENTS.md`, la eliminación de `docs/ui/reference-v2.png`, el ZIP académico y
+  la carpeta de imágenes académicas.
+- Próxima acción exacta: revisión visual manual del propietario y pruebas
+  humanas por roles bajo autorización separada; después continúan los gates
+  externos ya documentados. No desplegar a producción desde este cierre local.

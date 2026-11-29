@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/leads/internal/lead_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/leads/internal/lead_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ lead.code }} | Vinova Pro{% endblock %}
+{% block title %}{{ lead.code }} | VINOVA{% endblock %}
 {% block page_title %}{{ lead.full_name }}{% endblock %}
 {% block page_subtitle %}
   <p class="page-lead">{{ lead.code }} · {{ lead.get_request_type_display }} · Creado {{ lead.created_at|date:'d/m/Y H:i' }}</p>

@@ -96,7 +96,7 @@ for _role_code, _permissions in ROLE_PERMISSION_MAP.items():
 
 
 class Command(BaseCommand):
-    help = 'Crea roles y permisos base de Vinova Pro.'
+    help = 'Crea roles y permisos base de VINOVA.'
     @transaction.atomic
     def handle(self, *args, **options):
         perms = {}

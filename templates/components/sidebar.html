@@ -3,9 +3,8 @@
 {% load ui_assets %}
 <aside class="sidebar" id="staff-sidebar" data-drawer data-drawer-query="(max-width: 900px)" aria-label="Menú interno">
   <div class="brand-block">
-    <a class="sidebar-brand-link" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio público de Vinova Pro">
-      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark">{% if brand_logo %}<img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" decoding="async">{% else %}V{% endif %}</span>
-      <span class="sidebar-brand-copy"><strong>Vinova Pro</strong><span>Área interna</span></span>
+    <a class="sidebar-brand-link" href="{% url 'dashboard:staff_home' %}" aria-label="Ir al dashboard de VINOVA">
+      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
     </a>
     <button class="drawer-close-button sidebar-close" type="button" data-drawer-close aria-label="Cerrar menú">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg>

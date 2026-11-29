@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/documents/internal/asset_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/documents/internal/asset_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ asset.title }} | Vinova Pro{% endblock %}
+{% block title %}{{ asset.title }} | VINOVA{% endblock %}
 {% block page_title %}{{ asset.title }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Detalle de recurso reutilizable.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'documents_internal:assets' %}">Volver</a>{% if request.user.can_manage_documents %}<a class="btn btn-primary" href="{% url 'documents_internal:asset_update' asset.pk %}">Editar</a>{% endif %}{% endblock %}

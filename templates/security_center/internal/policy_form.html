@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/security_center/internal/policy_form; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/security_center/internal/policy_form interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Política de seguridad | Vinova Pro{% endblock %}
+{% block title %}Política de seguridad | VINOVA{% endblock %}
 {% block page_title %}Política de seguridad{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Define controles empresariales sin modificar archivos de configuración.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'security_center:dashboard' %}">Volver</a>{% if request.user.can_view_critical_approvals %}<a class="btn btn-light" href="{% url 'approvals:list' %}">Aprobaciones criticas</a>{% endif %}{% endblock %}

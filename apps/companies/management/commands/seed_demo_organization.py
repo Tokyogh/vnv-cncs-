@@ -19,7 +19,7 @@ from apps.sri_integration.models import SriEstablishment, SriSequence
 class Command(BaseCommand):
     """Seed an idempotent organization fixture for local demonstration only."""
 
-    help = "Crea una empresa y sucursales demo para probar Vinova Pro localmente."
+    help = "Crea una empresa y sucursales demo para probar VINOVA localmente."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -114,7 +114,7 @@ class Command(BaseCommand):
         public_settings.public_email = public_settings.public_email or "contacto@vinova.local"
         public_settings.public_phone = public_settings.public_phone or "+593 2 000 0000"
         public_settings.whatsapp = public_settings.whatsapp or "+593 99 000 0000"
-        public_settings.public_address = public_settings.public_address or "Matriz demo de Vinova Pro"
+        public_settings.public_address = public_settings.public_address or "Matriz demo de VINOVA"
         public_settings.opening_hours = public_settings.opening_hours or "Lunes a viernes: 09h00 - 18h00"
         public_settings.save()
 

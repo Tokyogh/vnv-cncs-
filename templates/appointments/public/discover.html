@@ -1,13 +1,13 @@
 {# ES: Descubrimiento público de citas con continuidad segura tras autenticación. #}
 {# EN: Public appointment discovery with safe continuation after authentication. #}
 {% extends 'base/public.html' %}
-{% block title %}Agendar cita | Vinova Pro{% endblock %}
+{% block title %}Agendar cita | VINOVA{% endblock %}
 {% block main_class %}appointment-public-page{% endblock %}
 {% block content %}
 <section class="appointment-public-hero">
   <div>
     <span class="eyebrow">Atención comercial</span>
-    <h1>Solicita una cita con el equipo de VINOVA PRO</h1>
+    <h1>Solicita una cita con el equipo de VINOVA</h1>
     <p>Elige una sucursal, el tipo de atención y un horario preferido. La solicitud no será una cita confirmada hasta que una persona autorizada revise la disponibilidad y la apruebe.</p>
     <div class="module-actions">
       {% if registration_enabled %}<a class="btn btn-primary" href="{{ register_url }}">Crear cuenta</a>{% endif %}

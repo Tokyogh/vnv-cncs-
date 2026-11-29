@@ -205,7 +205,7 @@ class VehicleForm(forms.ModelForm):
             "short_description": forms.Textarea(attrs={"rows": 2, "maxlength": 220}),
         }
         help_texts = {
-            "vin": "Opcional. Registra el VIN real asignado por el fabricante; Vinova Pro no inventa números de chasis.",
+            "vin": "Opcional. Registra el VIN real asignado por el fabricante; VINOVA no inventa números de chasis.",
             "branch": "Puede quedar vacío si todavía no se asigna a una sucursal.",
             "status": "Solo Disponible aparece en el catálogo público.",
             "is_featured": "Los destacados aparecen primero en la portada y catálogo público.",

@@ -1,7 +1,7 @@
 {# ES: Muestra el contenido exacto y la evidencia antes de aceptar una decision. #}
 {# EN: Shows exact content and evidence before accepting a decision. #}
 {% extends 'base/base.html' %}
-{% block title %}Operacion critica | Vinova Pro{% endblock %}
+{% block title %}Operacion critica | VINOVA{% endblock %}
 {% block page_title %}{{ approval_request.policy.name }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Solicitud {{ approval_request.public_id }} - {{ approval_request.get_status_display }}</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'approvals:list' %}">Volver</a>{% endblock %}

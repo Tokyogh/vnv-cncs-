@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/companies/company_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/companies/company_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ company.commercial_name }} | Vinova Pro{% endblock %}
+{% block title %}{{ company.commercial_name }} | VINOVA{% endblock %}
 {% block page_title %}{{ company.commercial_name }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">{{ company.legal_name }} · RUC {{ company.ruc }}</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-primary" href="{% url 'companies:update' company.pk %}">Editar empresa</a>{% endblock %}

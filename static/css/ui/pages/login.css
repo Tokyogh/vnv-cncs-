@@ -64,17 +64,19 @@
 .login-brand {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  width: min(371.95px, 100%);
+  height: 48px;
   margin-bottom: var(--space-28);
 }
 .login-brand .brand-mark {
   display: grid;
   place-items: center;
-  width: var(--space-48);
+  justify-items: start;
+  width: 100%;
   height: var(--space-48);
-  border: 1px solid rgba(255, 255, 255, .18);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, .12);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: #fff;
   font-size: var(--fs-20);
   font-weight: 800;

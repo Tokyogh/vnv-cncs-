@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/inventory/internal/transfer_form; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/inventory/internal/transfer_form interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ page_heading }} | Vinova Pro{% endblock %}
+{% block title %}{{ page_heading }} | VINOVA{% endblock %}
 {% block page_title %}{{ page_heading }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Transfiere stock entre sucursales manteniendo trazabilidad de origen, destino, cantidades anteriores y cantidades finales.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'inventory_internal:list' %}">Volver</a>{% endblock %}

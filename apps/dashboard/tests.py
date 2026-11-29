@@ -66,7 +66,6 @@ def _public_navigation(response):
     ("path", "active_label"),
     (
         ("/vehicles/", "Vehículos"),
-        ("/servicios/", "Servicios"),
         ("/leads/request/", "Contacto"),
     ),
 )
@@ -93,6 +92,16 @@ def test_about_remains_available_from_home_and_footer_without_crowding_navbar(cl
     assert ">Nosotros</a>" not in navigation
     assert 'href="/nosotros/#nosotros">Nosotros</a>' in response.content.decode()
     assert client.get("/nosotros/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_services_remain_available_from_home_without_crowding_navbar(client):
+    response = client.get("/")
+    navigation = _public_navigation(response)
+
+    assert ">Servicios</a>" not in navigation
+    assert b'id="servicios"' in response.content
+    assert client.get("/servicios/").status_code == 200
 
 
 @pytest.mark.django_db

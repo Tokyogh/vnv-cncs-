@@ -1,7 +1,7 @@
 {# ES: Formulario acotado para metadatos, destacados y especificaciones de un vehículo autorizado. #}
 {# EN: Scoped form for metadata, highlights, and specifications of an authorized vehicle. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ page_heading }} | Vinova Pro{% endblock %}
+{% block title %}{{ page_heading }} | VINOVA{% endblock %}
 {% block page_title %}{{ page_heading }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">{{ vehicle }}. Los cambios quedan vinculados al vehículo y auditados.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'vehicles_internal:detail' vehicle.pk %}">Volver al vehículo</a>{% endblock %}

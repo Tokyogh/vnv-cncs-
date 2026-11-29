@@ -23,7 +23,7 @@ def _money(value) -> str:
 
 def _invoice_lines(invoice) -> list[str]:
     lines = [
-        "VINOVA PRO - DOCUMENTO COMERCIAL INTERNO",
+        "VINOVA - DOCUMENTO COMERCIAL INTERNO",
         f"Numero: {invoice.number}",
         f"Tipo: {invoice.get_invoice_type_display()}",
         f"Fecha de emision: {invoice.issue_date:%d/%m/%Y}",
@@ -103,7 +103,7 @@ def render_invoice_pdf(invoice) -> bytes:
         "/F2 18 Tf",
         "1 1 1 rg",
         "1 0 0 1 52 785 Tm",
-        "(VINOVA PRO - DOCUMENTO COMERCIAL) Tj",
+        "(VINOVA - DOCUMENTO COMERCIAL) Tj",
         "/F1 9 Tf",
         "1 0 0 1 52 767 Tm",
         f"({_pdf_text(invoice.number)} - documento privado) Tj",
@@ -138,7 +138,7 @@ def render_invoice_pdf(invoice) -> bytes:
             "/F1 8 Tf",
             "0.35 0.39 0.45 rg",
             "1 0 0 1 48 36 Tm",
-            "(Generado por VINOVA PRO - descarga privada auditada) Tj",
+            "(Generado por VINOVA - descarga privada auditada) Tj",
             "ET",
         ]
     )

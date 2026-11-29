@@ -42,7 +42,7 @@ ARTICLES = [
     {
         "category": "primeros-pasos",
         "slug": "primeros-pasos-vinova-pro",
-        "title": "Primeros pasos en Vinova Pro",
+        "title": "Primeros pasos en VINOVA",
         "summary": "Recorrido inicial por el área interna, la navegación y las reglas básicas de operación.",
         "article_type": "guide",
         "route_name": "dashboard:staff_home",
@@ -51,7 +51,7 @@ ARTICLES = [
         "order": 10,
         "is_featured": True,
         "content": manual(
-            "Primeros pasos en Vinova Pro",
+            "Primeros pasos en VINOVA",
             "Ayudarte a trabajar dentro del sistema sin exponer información ni realizar acciones fuera de tu rol.",
             [
                 "Ingresa con tu usuario personal; no compartas credenciales.",
@@ -387,7 +387,7 @@ ARTICLES = [
                 "Anonimiza únicamente con autorización y después de revisar impactos.",
                 "Documenta respuesta, responsable y fecha.",
             ],
-            ["Vinova Pro no garantiza cumplimiento legal automático.", "Toda política debe validarse con asesoría jurídica aplicable."],
+            ["VINOVA no garantiza cumplimiento legal automático.", "Toda política debe validarse con asesoría jurídica aplicable."],
             ["Identidad revisada para esta solicitud.", "Alcance de datos confirmado.", "Respuesta y evidencia registradas."],
         ),
     },
@@ -478,7 +478,7 @@ CHECKLISTS = [
     {
         "slug": "puesta-en-marcha-administrador",
         "title": "Puesta en marcha del administrador",
-        "summary": "Revisión inicial después de instalar o actualizar Vinova Pro.",
+        "summary": "Revisión inicial después de instalar o actualizar VINOVA.",
         "permission_code": "accounts.manage_users",
         "role_codes": ["superadmin", "admin_general"],
         "order": 10,

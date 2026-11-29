@@ -33,7 +33,7 @@ class VinovaUserAdmin(UserAdmin):
     list_display = ["username", "email", "first_name", "last_name", "branch", "is_active", "is_staff"]
     search_fields = ["username", "email", "first_name", "last_name"]
     list_filter = ["is_active", "is_staff", "is_superuser", "branch"]
-    fieldsets = UserAdmin.fieldsets + (("Vinova Pro", {"fields": ("phone", "branch", "must_change_password", "failed_login_count", "locked_until", "last_password_change_at")}),)
+    fieldsets = UserAdmin.fieldsets + (("VINOVA", {"fields": ("phone", "branch", "must_change_password", "failed_login_count", "locked_until", "last_password_change_at")}),)
     readonly_fields = ["last_login", "date_joined", "last_password_change_at"]
 
 

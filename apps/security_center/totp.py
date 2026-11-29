@@ -43,6 +43,6 @@ def verify_code(secret: str, token: str, *, at_time: int | None = None, window: 
     return any(hmac.compare_digest(code_for(secret, at_time=now + (step * 30)), token) for step in range(-window, window + 1))
 
 
-def provisioning_uri(secret: str, *, account: str, issuer: str = "Vinova Pro") -> str:
+def provisioning_uri(secret: str, *, account: str, issuer: str = "VINOVA") -> str:
     label = quote(f"{issuer}:{account}")
     return f"otpauth://totp/{label}?secret={secret}&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"

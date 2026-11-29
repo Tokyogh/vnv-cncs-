@@ -61,7 +61,7 @@ class Command(BaseCommand):
                     "cost": data["cost"],
                     "status": InventoryItem.Status.ACTIVE,
                     "track_stock": data.get("track_stock", True),
-                    "description": f"Demo Vinova Pro: {data['name']}.",
+                    "description": f"Demo VINOVA: {data['name']}.",
                 },
             )
             if item.track_stock and created:

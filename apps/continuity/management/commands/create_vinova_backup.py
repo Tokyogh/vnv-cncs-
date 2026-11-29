@@ -14,7 +14,7 @@ from apps.continuity.services import create_backup_record, execute_backup
 
 
 class Command(BaseCommand):
-    help = "Crea un backup verificable de Vinova Pro en private/backups/."
+    help = "Crea un backup verificable de VINOVA en private/backups/."
 
     def add_arguments(self, parser):
         parser.add_argument(

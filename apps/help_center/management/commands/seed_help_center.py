@@ -16,7 +16,7 @@ from apps.help_center.models import HelpArticle, HelpCategory, HelpChecklist, He
 
 
 class Command(BaseCommand):
-    help = "Carga o actualiza el contenido base del Centro de ayuda de Vinova Pro."
+    help = "Carga o actualiza el contenido base del Centro de ayuda de VINOVA."
 
     @transaction.atomic
     def handle(self, *args, **options):

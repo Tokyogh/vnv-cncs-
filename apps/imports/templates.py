@@ -89,9 +89,9 @@ def build_template_workbook(import_type: str) -> Workbook:
 
     headers, example_rows = sample_template_rows(import_type)
     workbook = Workbook()
-    workbook.properties.title = f"Plantilla Vinova Pro - {dict(ImportBatch.ImportType.choices).get(import_type, import_type)}"
-    workbook.properties.subject = "Importación masiva validada por Vinova Pro"
-    workbook.properties.creator = "Vinova Pro"
+    workbook.properties.title = f"Plantilla VINOVA - {dict(ImportBatch.ImportType.choices).get(import_type, import_type)}"
+    workbook.properties.subject = "Importación masiva validada por VINOVA"
+    workbook.properties.creator = "VINOVA"
 
     navy = "17365D"
     corporate_blue = "2F75B5"
@@ -130,8 +130,8 @@ def build_template_workbook(import_type: str) -> Workbook:
         cell.border = border
         requirement = "OBLIGATORIO" if is_required else "OPCIONAL"
         cell.comment = Comment(
-            f"Campo {requirement}. Encabezado reconocido por Vinova Pro; no cambies su nombre.",
-            "Vinova Pro",
+            f"Campo {requirement}. Encabezado reconocido por VINOVA; no cambies su nombre.",
+            "VINOVA",
         )
         width = max(15, min(32, len(str(header)) + 5))
         if header in {"descripcion_publica", "resumen", "motor", "transmision", "seguridad", "interior", "tecnologia"}:

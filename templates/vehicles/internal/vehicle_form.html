@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/vehicles/internal/vehicle_form; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/vehicles/internal/vehicle_form interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ page_heading }} | Vinova Pro{% endblock %}
+{% block title %}{{ page_heading }} | VINOVA{% endblock %}
 {% block page_title %}{{ page_heading }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">El código interno se genera automáticamente. El VIN real del fabricante puede registrarse cuando esté disponible.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'vehicles_internal:list' %}">Volver a vehículos</a>{% endblock %}
@@ -10,7 +10,7 @@
   {% if not form.fields.brand.queryset.exists or not form.fields.model.queryset.exists %}
     <div class="message message-warning">Antes de crear vehículos debes registrar al menos una marca y un modelo.</div>
   {% endif %}
-  <div class="message message-info">Vinova Pro generará una referencia interna única con formato <strong>VIN-MARCA-MODELO-AÑO</strong>. No necesitas escribirla manualmente.</div>
+  <div class="message message-info">VINOVA generará una referencia interna única con formato <strong>VIN-MARCA-MODELO-AÑO</strong>. No necesitas escribirla manualmente.</div>
   <form method="post" class="form-grid vehicle-form-grid">
     {% csrf_token %}
     {% for field in form %}

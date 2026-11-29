@@ -6,8 +6,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2f4d'/%3E%3Ctext x='16' y='23' font-family='Inter,Arial,sans-serif' font-size='20' font-weight='800' text-anchor='middle' fill='%23ffffff'%3EV%3C/text%3E%3C/svg%3E">
-  <title>{% block title %}Vinova Pro{% endblock %}</title>
+  <link rel="icon" href="{% static 'img/branding/VINOVA.svg' %}" type="image/svg+xml">
+  <title>{% block title %}VINOVA{% endblock %}</title>
   {% if vinova_open_graph %}
     <link rel="canonical" href="{{ vinova_open_graph.canonical_url }}">
     <meta property="og:title" content="{{ vinova_open_graph.title }}">
@@ -27,9 +27,8 @@
 <body class="public-body">
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
   <header class="public-header">
-    <a class="public-brand" href="{% url 'dashboard:home' %}" aria-label="Inicio Vinova Pro">
-      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark">{% if brand_logo %}<img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" decoding="async">{% else %}V{% endif %}</span>
-      <span class="public-brand-text"><strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong><small>Vehículos</small></span>
+    <a class="public-brand" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio de VINOVA">
+      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
     </a>
     <button class="drawer-menu-button public-menu-toggle" type="button" data-drawer-open="public-nav-drawer" aria-controls="public-nav-drawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
@@ -37,10 +36,9 @@
     </button>
     <div class="public-nav-drawer" id="public-nav-drawer" data-drawer data-drawer-query="(max-width: 1180px)" aria-label="Menú principal">
       <div class="public-drawer-head">
-        <span class="public-drawer-brand">
-          <span class="brand-mark">{% if brand_logo %}<img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" decoding="async">{% else %}V{% endif %}</span>
-          <span><strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong><small>Navegación</small></span>
-        </span>
+        <a class="public-drawer-brand" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio de VINOVA">
+          <span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
+        </a>
         <button class="drawer-close-button public-drawer-close" type="button" data-drawer-close aria-label="Cerrar menú">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg>
         </button>
@@ -51,7 +49,6 @@
         <a href="{% url 'dashboard:home' %}"{% if request.resolver_match.view_name == 'dashboard:home' %} aria-current="page"{% endif %}>Inicio</a>
         <a href="{% url 'vehicles:catalog' %}"{% if request.resolver_match.namespace == 'vehicles' %} aria-current="page"{% endif %}>Vehículos</a>
         {% if public_modules.parts_catalog %}<a href="{% url 'parts:catalog' %}"{% if request.resolver_match.namespace == 'parts' %} aria-current="page"{% endif %}>Repuestos</a>{% endif %}
-        <a href="{% url 'dashboard:services' %}#servicios"{% if request.resolver_match.view_name == 'dashboard:services' %} aria-current="page"{% endif %}>Servicios</a>
         <a href="{% url 'appointments_public:discover' %}"{% if request.resolver_match.namespace == 'appointments_public' %} aria-current="page"{% endif %}>Agendar</a>
         <a href="{% url 'institutions:list' %}"{% if request.resolver_match.namespace == 'institutions' %} aria-current="page"{% endif %}>Instituciones</a>
         <a href="{% url 'leads:public_request' %}"{% if request.resolver_match.namespace == 'leads' %} aria-current="page"{% endif %}>Contacto</a>
@@ -104,7 +101,7 @@
 
   <footer class="public-footer">
     <div>
-      <strong>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</strong>
+      <strong>{{ vinova_company.commercial_name|default:'VINOVA' }}</strong>
       <p>{{ vinova_public_settings.footer_text|default:'Vehículos, atención y servicios de concesionaria en un solo lugar.' }}</p>
     </div>
     <div>

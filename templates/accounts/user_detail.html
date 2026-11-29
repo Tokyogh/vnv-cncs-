@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/accounts/user_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/accounts/user_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ managed_user.username }} | Vinova Pro{% endblock %}
+{% block title %}{{ managed_user.username }} | VINOVA{% endblock %}
 {% block page_title %}{{ managed_user.get_full_name|default:managed_user.username }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Gestión de acceso, roles múltiples, sucursal y estado del usuario.</p>{% endblock %}
 {% block topbar_actions %}

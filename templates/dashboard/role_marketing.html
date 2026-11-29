@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/dashboard/role_marketing; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/dashboard/role_marketing interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Dashboard catálogo | Vinova Pro{% endblock %}
+{% block title %}Dashboard catálogo | VINOVA{% endblock %}
 {% block page_title %}Dashboard catálogo y marketing{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Vista para administrar presentación comercial, vehículos publicables y recursos multimedia reutilizables.</p>{% endblock %}
 {% block topbar_actions %}{% if request.user.can_view_analytics %}<a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Analítica</a>{% endif %}<a class="btn btn-primary" href="{% url 'vehicles_internal:create' %}">Nuevo vehículo</a>{% endblock %}

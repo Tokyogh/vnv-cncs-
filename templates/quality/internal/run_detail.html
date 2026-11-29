@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/quality/internal/run_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/quality/internal/run_detail interface; permissions and data are resolved server-side. #}
 {% extends "base/base.html" %}
-{% block title %}Ejecución QA | Vinova Pro{% endblock %}
+{% block title %}Ejecución QA | VINOVA{% endblock %}
 {% block page_title %}Validación {{ run.get_profile_display }}{% endblock %}
 {% block page_subtitle %}
   <p class="page-lead">{{ run.public_id }} · {{ run.get_status_display }} · {{ run.environment_name|default:"Entorno no informado" }}</p>

@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/notifications/internal/campaign_list; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/notifications/internal/campaign_list interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Campañas | Vinova Pro{% endblock %}
+{% block title %}Campañas | VINOVA{% endblock %}
 {% block page_title %}Campañas{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Segmentación, revisión y confirmación trazable; ninguna campaña se envía automáticamente.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:sent' %}">Notificaciones</a>{% if can_manage %}<a class="btn btn-primary" href="{% url 'notifications_internal:campaign_create' %}">Nueva campaña</a>{% endif %}{% endblock %}

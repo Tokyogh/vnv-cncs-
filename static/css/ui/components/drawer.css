@@ -45,15 +45,16 @@ body.drawer-open { overflow: hidden; }
 /* --- Barra móvil del staff --- */
 .staff-mobile-bar { display: none; }
 
-.staff-mobile-brand { display: flex; align-items: center; gap: var(--space-12); color: var(--text); }
+.staff-mobile-brand { display: flex; align-items: center; width: 125.72px; height: 40px; color: var(--text); }
 
 .staff-mobile-brand .brand-mark {
   display: grid;
   place-items: center;
-  width: var(--space-40);
+  justify-items: start;
+  width: 100%;
   height: var(--space-40);
   border-radius: var(--radius);
-  background: var(--primary);
+  background: transparent;
   color: #fff;
   font-weight: var(--fw-bold);
 }

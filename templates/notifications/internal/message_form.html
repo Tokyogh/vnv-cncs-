@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/notifications/internal/message_form; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/notifications/internal/message_form interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ page_heading }} | Vinova Pro{% endblock %}
+{% block title %}{{ page_heading }} | VINOVA{% endblock %}
 {% block page_title %}{{ page_heading }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Envía mensajes internos o avisos a clientes sin tocar código, rutas de archivos ni configuraciones técnicas.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Volver</a>{% endblock %}

@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/security_center/internal/dashboard; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/security_center/internal/dashboard interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Seguridad y hardening | Vinova Pro{% endblock %}
+{% block title %}Seguridad y hardening | VINOVA{% endblock %}
 {% block page_title %}Seguridad y hardening{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Control central de 2FA, contraseñas, sesiones, rate limiting y configuración segura.</p>{% endblock %}
 {% block topbar_actions %}{% if request.user.can_approve_staff_access %}<a class="btn btn-light" href="{% url 'security_center:staff_access_requests' %}">Solicitudes Staff</a>{% endif %}{% if request.user.can_manage_security %}<a class="btn btn-primary" href="{% url 'security_center:policy' %}">Editar política</a>{% endif %}{% endblock %}

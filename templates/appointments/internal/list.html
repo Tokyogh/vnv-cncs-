@@ -2,7 +2,7 @@
 {# EN: Staff appointment inbox scoped by permissions and branch. #}
 {% extends 'base/base.html' %}
 {% load customer_verification %}
-{% block title %}Citas comerciales | Vinova Pro{% endblock %}
+{% block title %}Citas comerciales | VINOVA{% endblock %}
 {% block page_title %}Citas comerciales{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Solicitudes que requieren contacto y confirmación humana autorizada.</p>{% endblock %}
 {% block topbar_actions %}{% if request.user.can_configure_appointments %}<a class="btn btn-light" href="{% url 'appointments_internal:config' %}">Disponibilidad</a>{% endif %}{% endblock %}

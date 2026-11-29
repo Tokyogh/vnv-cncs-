@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/sales/internal/sale_form; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/sales/internal/sale_form interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ page_heading }} | Vinova Pro{% endblock %}
+{% block title %}{{ page_heading }} | VINOVA{% endblock %}
 {% block page_title %}{{ page_heading }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Registra el documento comercial base. Las líneas, pagos y cambios de estado se gestionan desde el detalle.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'sales_internal:list' %}">Volver</a>{% endblock %}

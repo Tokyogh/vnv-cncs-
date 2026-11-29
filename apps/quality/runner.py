@@ -503,7 +503,7 @@ def write_reports(report: dict, *, report_dir: Path, run_id: str) -> tuple[Path,
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vinova QA {html.escape(run_id)}</title>
 <style>body{{font-family:Arial,sans-serif;margin:2rem;color:#172033}}table{{width:100%;border-collapse:collapse}}th,td{{padding:.7rem;border:1px solid #d8e0ea;vertical-align:top}}th{{background:#eef3f8}}pre{{white-space:pre-wrap;max-height:24rem;overflow:auto;background:#f7f9fc;padding:1rem}}code{{word-break:break-all}}.summary{{display:flex;gap:1rem;flex-wrap:wrap}}.summary span{{padding:.6rem 1rem;background:#eef3f8;border-radius:.5rem}}</style>
-</head><body><h1>Vinova Pro · QA {html.escape(report['profile'])}</h1>
+</head><body><h1>VINOVA · QA {html.escape(report['profile'])}</h1>
 <p>Estado: <strong>{html.escape(report['status'].upper())}</strong> · Versión {html.escape(report['source_version'])} · {html.escape(report['started_at'])}</p>
 <div class="summary"><span>Aprobadas: {report['counts']['passed']}</span><span>Advertencias: {report['counts']['warning']}</span><span>Fallidas: {report['counts']['failed']}</span><span>Omitidas: {report['counts']['skipped']}</span></div>
 <table><thead><tr><th>Categoría</th><th>Control</th><th>Estado</th><th>Duración</th><th>Evidencia</th></tr></thead><tbody>{''.join(rows)}</tbody></table>

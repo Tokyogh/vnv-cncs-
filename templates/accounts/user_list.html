@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/accounts/user_list; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/accounts/user_list interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Usuarios y roles | Vinova Pro{% endblock %}
+{% block title %}Usuarios y roles | VINOVA{% endblock %}
 {% block page_title %}Usuarios y roles{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Administra usuarios internos, estado de acceso, sucursal principal y roles activos.</p>{% endblock %}
 {% block topbar_actions %}{% if can_manage_analytics_visibility %}<a class="btn btn-secondary" href="{% url 'accounts:role_analytics_list' %}">Visibilidad por rol</a>{% endif %}<a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Crear usuario</a>{% endblock %}

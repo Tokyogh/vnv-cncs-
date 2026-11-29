@@ -6,8 +6,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2f4d'/%3E%3Ctext x='16' y='23' font-family='Inter,Arial,sans-serif' font-size='20' font-weight='800' text-anchor='middle' fill='%23ffffff'%3EV%3C/text%3E%3C/svg%3E">
-<title>{% block title %}Vinova Pro{% endblock %}</title>
+  <link rel="icon" href="{% static 'img/branding/VINOVA.svg' %}" type="image/svg+xml">
+<title>{% block title %}VINOVA{% endblock %}</title>
   {% include 'components/head_assets.html' with vinova_asset_surface='staff' %}
   <script defer src="{% static 'vendor/htmx/htmx.min.js' %}?v=2.0.10"></script>
 </head>
@@ -18,9 +18,8 @@
     <button class="drawer-overlay" type="button" data-drawer-overlay="staff-sidebar" aria-label="Cerrar navegación" tabindex="-1"></button>
     <main class="main-content" id="main-content" tabindex="-1">
       <div class="staff-mobile-bar">
-        <a class="staff-mobile-brand" href="{% url 'dashboard:staff_home' %}" aria-label="Ir al dashboard">
-          {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark">{% if brand_logo %}<img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" decoding="async">{% else %}V{% endif %}</span>
-          <span><strong>Vinova Pro</strong><small>Área interna</small></span>
+        <a class="staff-mobile-brand" href="{% url 'dashboard:staff_home' %}" aria-label="Ir al dashboard de VINOVA">
+          {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
         </a>
         <div class="staff-mobile-actions">
           <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
@@ -35,7 +34,7 @@
       </div>
       <header class="topbar">
         <div class="topbar-heading">
-          <span class="eyebrow">Vinova Pro Enterprise</span>
+          <span class="eyebrow">VINOVA</span>
           <h1>{% block page_title %}Panel empresarial{% endblock %}</h1>
           {% block page_subtitle %}{% endblock %}
         </div>

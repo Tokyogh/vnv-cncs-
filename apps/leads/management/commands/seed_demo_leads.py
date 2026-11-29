@@ -71,7 +71,7 @@ class Command(BaseCommand):
                     "vehicle": vehicle,
                     "branch": branch,
                     "assigned_advisor": advisor,
-                    "message": "Registro demostrativo del CRM Vinova Pro v0.17.",
+                    "message": "Registro demostrativo del CRM VINOVA v0.17.",
                     "consent_data_processing": source in {Lead.Source.WEB_CATALOG, Lead.Source.WEBSITE},
                     "next_follow_up_at": None if status in {Lead.Status.WON, Lead.Status.LOST} else now + timedelta(days=index - 1),
                     "closed_at": now if status == Lead.Status.WON else None,

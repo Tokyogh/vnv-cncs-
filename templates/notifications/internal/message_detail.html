@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/notifications/internal/message_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/notifications/internal/message_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}{{ notification.title }} | Vinova Pro{% endblock %}
+{% block title %}{{ notification.title }} | VINOVA{% endblock %}
 {% block page_title %}{{ notification.title }}{% endblock %}
 {% block page_subtitle %}<p class="page-lead">{{ notification.get_message_type_display }} · {{ notification.get_priority_display }} · {{ notification.sent_at|date:'d/m/Y H:i' }}</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:inbox' %}">Bandeja</a><a class="btn btn-light" href="{% url 'notifications_internal:sent' %}">Enviadas</a>{% endblock %}

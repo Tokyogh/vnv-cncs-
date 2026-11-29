@@ -17,7 +17,7 @@ from apps.notifications.forms import NotificationMessageForm
 
 
 class Command(BaseCommand):
-    help = "Crea plantillas y notificaciones demo para Vinova Pro."
+    help = "Crea plantillas y notificaciones demo para VINOVA."
 
     @transaction.atomic
     def handle(self, *args, **options):

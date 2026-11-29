@@ -21,7 +21,7 @@ class Command(BaseCommand):
     EN: Groups the «command» component and its related rules in the customers domain. It also preserves atomicity and explicit locking.
     """
 
-    help = "Crea clientes demo para validar el módulo comercial de Vinova Pro."
+    help = "Crea clientes demo para validar el módulo comercial de VINOVA."
 
     @transaction.atomic
     def handle(self, *args, **options):

@@ -2,7 +2,7 @@
 {# EN: Renders the templates/dashboard/public_home interface; permissions and data are resolved server-side. #}
 {% extends 'base/public.html' %}
 {% load ui_assets vehicle_media %}
-{% block title %}Vinova Pro | Concesionaria{% endblock %}
+{% block title %}VINOVA | Concesionaria{% endblock %}
 {% block content %}
 {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
 {# EN: The following section groups content, empty states, and actions for the current flow. #}
@@ -28,7 +28,7 @@
   </div>
 </section>
 
-<section class="hero-benefits" aria-label="Beneficios de Vinova Pro">
+<section class="hero-benefits" aria-label="Beneficios de VINOVA">
     <div class="hero-benefit">
       <span class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h3l2-5h2.5L15 11h6"/><path d="M21 11l-1.5 6H6.5L5 11"/><path d="M5 17H3v3h2.2"/><path d="M18 20h3v-3h-1.5"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg></span>
       <div><strong>Asesoría personalizada</strong><p>Acompañamiento humano antes, durante y después de tu compra.</p></div>
@@ -86,7 +86,7 @@
   <div class="about-grid">
     <div class="about-content">
       <span class="eyebrow">Nuestra empresa</span>
-      <h2>{{ vinova_company.commercial_name|default:'Vinova Pro' }}</h2>
+      <h2>{{ vinova_company.commercial_name|default:'VINOVA' }}</h2>
       <p>{{ vinova_public_settings.attention_text|default:'Conoce nuestra selección publicada, los puntos de atención disponibles y los canales para conversar con el equipo.' }}</p>
       <dl class="about-corporate-data">
         {% if vinova_company.legal_name %}<div><dt>Razón social</dt><dd>{{ vinova_company.legal_name }}</dd></div>{% endif %}
@@ -98,7 +98,7 @@
     </div>
     <div class="about-media">
       {% ui_final_asset "showroom-about" as showroom_asset %}{% ui_final_srcset "showroom-about" as showroom_srcset %}
-      <div class="media-slot asset-slot" data-asset-slot="showroom-about" role="img" aria-label="Showroom de la concesionaria Vinova Pro">
+      <div class="media-slot asset-slot" data-asset-slot="showroom-about" role="img" aria-label="Showroom de la concesionaria VINOVA">
         {% if showroom_asset %}<img class="asset-slot-image" src="{{ showroom_asset }}" srcset="{{ showroom_srcset }}" sizes="(max-width: 900px) 100vw, 50vw" width="1670" height="942" alt="" aria-hidden="true" loading="lazy" decoding="async">{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l4-3 4 3v14"/><path d="M13 21V10l7-4v15"/><path d="M9 10v.01"/><path d="M9 14v.01"/><path d="M9 18v.01"/></svg><small>Showroom de la concesionaria</small>{% endif %}
       </div>
     </div>
@@ -113,7 +113,7 @@
 
 <section class="service-hero" id="servicios">
   {% ui_final_asset "workshop-services" as workshop_asset %}{% ui_final_srcset "workshop-services" as workshop_srcset %}
-  <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de Vinova Pro">{% if workshop_asset %}<img class="asset-slot-image" src="{{ workshop_asset }}" srcset="{{ workshop_srcset }}" sizes="100vw" width="1670" height="942" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async">{% endif %}</div>
+  <div class="media-slot asset-slot" data-asset-slot="workshop-services" role="img" aria-label="Taller y servicio postventa de VINOVA">{% if workshop_asset %}<img class="asset-slot-image" src="{{ workshop_asset }}" srcset="{{ workshop_srcset }}" sizes="100vw" width="1670" height="942" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async">{% endif %}</div>
   <div class="service-hero-overlay" aria-hidden="true"></div>
   <div class="service-hero-content">
     <span class="eyebrow">Servicio y postventa</span>

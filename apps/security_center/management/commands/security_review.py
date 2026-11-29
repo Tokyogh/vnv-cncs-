@@ -13,7 +13,7 @@ from django.core.management.base import BaseCommand
 from apps.security_center.models import ActiveSession, SecurityPolicy, UserSecurityProfile
 
 class Command(BaseCommand):
-    help = "Ejecuta una revisión resumida de hardening de Vinova Pro."
+    help = "Ejecuta una revisión resumida de hardening de VINOVA."
 
     def handle(self, *args, **options):
         policy = SecurityPolicy.current()

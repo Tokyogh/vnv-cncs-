@@ -23,7 +23,7 @@ def _absolute_url(request, value) -> str:
 
 
 def public_open_graph_context(request, company=None, public_settings=None, **overrides) -> dict:
-    company_name = _plain_text(getattr(company, "commercial_name", ""), limit=140) or "Vinova Pro"
+    company_name = _plain_text(getattr(company, "commercial_name", ""), limit=140) or "VINOVA"
     default_description = getattr(public_settings, "hero_subtitle", "") or (
         "Catálogo público de vehículos y atención de concesionaria."
     )

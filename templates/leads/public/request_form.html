@@ -2,7 +2,7 @@
 {# EN: Renders the templates/leads/public/request_form interface; permissions and data are resolved server-side. #}
 {% extends 'base/public.html' %}
 {% load ui_assets %}
-{% block title %}Contacto | Vinova Pro{% endblock %}
+{% block title %}Contacto | VINOVA{% endblock %}
 {% block content %}
 {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
 {# EN: The following section groups content, empty states, and actions for the current flow. #}
@@ -78,10 +78,10 @@
   </article>
 
   <aside class="contact-aside">
-    {% ui_final_asset "contact-branch" as contact_asset %}{% ui_final_srcset "contact-branch" as contact_srcset %}<div class="contact-photo media-slot asset-slot" data-asset-slot="contact-branch" role="img" aria-label="Asesoría personalizada en el showroom de Vinova Pro">
+    {% ui_final_asset "contact-branch" as contact_asset %}{% ui_final_srcset "contact-branch" as contact_srcset %}<div class="contact-photo media-slot asset-slot" data-asset-slot="contact-branch" role="img" aria-label="Asesoría personalizada en el showroom de VINOVA">
       {% if contact_asset %}<img class="asset-slot-image" src="{{ contact_asset }}" srcset="{{ contact_srcset }}" sizes="(max-width: 900px) 100vw, 33vw" width="1670" height="942" alt="" aria-hidden="true" loading="lazy" decoding="async">{% else %}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l4-3 4 3v14"/><path d="M13 21V10l7-4v15"/><path d="M9 10v.01"/><path d="M9 14v.01"/><path d="M9 18v.01"/></svg>
-      <small>Sucursal Vinova Pro</small>
+      <small>Sucursal VINOVA</small>
       {% endif %}
     </div>
 

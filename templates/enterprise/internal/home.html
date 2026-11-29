@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/enterprise/internal/home; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/enterprise/internal/home interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% block title %}Centro empresarial | Vinova Pro{% endblock %}
+{% block title %}Centro empresarial | VINOVA{% endblock %}
 {% block page_title %}Centro de configuración empresarial{% endblock %}
 {% block page_subtitle %}<p class="page-lead">Panel visual para administrar la empresa única de esta instalación, su web pública, SRI base y políticas de aprobación.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'dashboard:admin_home' %}">Dashboard admin</a>{% endblock %}
@@ -11,7 +11,7 @@
   <div>
     <span>Instalación independiente</span>
     <h2>{{ company.commercial_name }}</h2>
-    <p>Vinova Pro se mantiene como plataforma propia por empresa: dominio, base, archivos, facturación, SRI y configuración separados.</p>
+    <p>VINOVA se mantiene como plataforma propia por empresa: dominio, base, archivos, facturación, SRI y configuración separados.</p>
   </div>
   <div class="role-dashboard-actions">
     <a class="btn btn-primary" href="{% url 'enterprise:profile' %}">Editar empresa</a>

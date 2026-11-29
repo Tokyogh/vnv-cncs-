@@ -45,6 +45,33 @@
 }
 .brand-mark-image { display: block; width: 100%; height: 100%; object-fit: contain; }
 
+/* ES: El logotipo oficial conserva el rectángulo medido de cada marca sin fondo, recorte ni deformación. */
+/* EN: The official logo keeps each measured brand rectangle without a background, crop, or distortion. */
+.brand-logo-shell {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.brand-logo-shell .brand-mark-image { object-fit: contain; object-position: left center; }
+
+/* ES: Cada imagen usa la altura histórica de su superficie y deja que el SVG conserve su proporción. */
+/* EN: Each image uses its surface's historical height and lets the SVG preserve its aspect ratio. */
+.public-brand .brand-mark-image,
+.public-drawer-brand .brand-mark-image,
+.sidebar-brand-link .brand-mark-image,
+.staff-mobile-brand .brand-mark-image {
+  width: auto;
+  height: 40px;
+  max-height: 40px;
+}
+.login-brand .brand-mark-image {
+  width: auto;
+  height: 48px;
+  max-height: 48px;
+}
+
 .search-form { display:flex;gap:12px }
 .search-form input, .form-stack input { width:100%;border:1px solid var(--border);border-radius:11px;padding:11px 12px }
 .status-badge { position:absolute;top:14px;left:14px;background:var(--surface);color:var(--primary) }

@@ -459,7 +459,7 @@ def _normalize_vehicle(payload: dict[str, str], *, batch: ImportBatch | None = N
     elif internal_code and Vehicle.objects.filter(internal_code__iexact=internal_code, is_deleted=True).exists():
         errors.append("El código interno pertenece a un vehículo eliminado. Debe restaurarse o revisarse manualmente.")
     elif internal_code and not Vehicle.objects.filter(internal_code__iexact=internal_code, is_deleted=False).exists():
-        errors.append("El código interno indicado no existe. Para un vehículo nuevo déjalo vacío y Vinova Pro lo generará automáticamente.")
+        errors.append("El código interno indicado no existe. Para un vehículo nuevo déjalo vacío y VINOVA lo generará automáticamente.")
     if len(brand) > 120:
         errors.append("La marca no puede superar 120 caracteres.")
     if len(model) > 120:
