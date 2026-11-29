@@ -112,16 +112,20 @@ def _role_case(state, role_code: str, account: dict | None, parent_session=None)
             status = response.status
             location = response.headers.get("location", "")
             allowed_actual = _is_allowed_response(status, location)
-            matches = expected == allowed_actual
+            # ES: SRI desactivado responde 404 por aislamiento aunque el rol conserve el permiso potencial.
+            # EN: Disabled SRI returns 404 by isolation even when the role keeps the potential permission.
+            feature_gated = probe.code == "sri" and status == 404
+            matches = _probe_matches(probe.code, status, expected, allowed_actual)
             cell = {
                 "probe": probe.code,
                 "label": probe.label,
                 "path": probe.path,
                 "capability": probe.capability,
-                "expected": "PERMITIDO" if expected else "BLOQUEADO",
+                "expected": "CONDICIONADO" if feature_gated else ("PERMITIDO" if expected else "BLOQUEADO"),
                 "actual": "PERMITIDO" if allowed_actual else "BLOQUEADO",
                 "status_code": status,
                 "location": location,
+                "feature_gated": feature_gated,
                 "matches": matches,
             }
             cells.append(cell)
@@ -179,3 +183,12 @@ def _is_allowed_response(status: int, location: str) -> bool:
     if blocked_redirect or status in {401, 403}:
         return False
     return 200 <= status < 400
+
+
+def _probe_matches(probe_code: str, status: int, expected: bool, allowed_actual: bool) -> bool:
+    """ES: Distingue aislamiento por feature flag de una discrepancia RBAC.
+
+    EN: Distinguish feature-flag isolation from an RBAC discrepancy.
+    """
+
+    return (probe_code == "sri" and status == 404) or expected == allowed_actual

@@ -56,12 +56,14 @@ def _customer(state, session) -> dict:  # noqa: ANN001
     marker = state.config.marker
     page = session.goto("/dashboard/customers/new/")
     select_value_if_present(page, "customer_type", "natural")
-    fill_if_present(page, "first_name", f"Cliente {marker}")
+    fill_if_present(page, "first_name", "Cliente Smoke")
     fill_if_present(page, "last_name", "QA")
     fill_if_present(page, "email", f"smoke-{state.config.run_id}@example.invalid")
     fill_if_present(page, "phone", "0999999999")
     fill_if_present(page, "source", marker)
     fill_if_present(page, "internal_notes", f"Dato ficticio {marker}")
+    select_value_if_present(page, "preferred_contact_method", "email")
+    select_value_if_present(page, "status", "prospect")
     submit_and_wait(page, "Guardar cliente")
     customer_id = id_from_detail_url(page.url, "/dashboard/customers")
     detail = f"/dashboard/customers/{customer_id}/"
@@ -75,7 +77,7 @@ def _customer(state, session) -> dict:  # noqa: ANN001
         )
     )
     page = session.goto(f"/dashboard/customers/{customer_id}/edit/")
-    fill_if_present(page, "city", "Quito QA")
+    fill_if_present(page, "internal_notes", f"Actualizado {marker}")
     submit_and_wait(page, "Guardar cliente")
     if marker not in page.locator("body").inner_text():
         raise AssertionError("El cliente SMOKE no aparece en su detalle.")
@@ -93,7 +95,8 @@ def _vehicle(state, session) -> dict:  # noqa: ANN001
     select_matching_vehicle_catalog(page)
     fill_if_present(page, "year", "2026")
     fill_if_present(page, "version", marker)
-    fill_if_present(page, "plate", f"SMK{state.config.run_id[-5:].upper()}")
+    # ES: VIN y placa son opcionales; el smoke no inventa identificadores vehiculares reales.
+    # EN: VIN and plate are optional; the smoke does not invent real vehicle identifiers.
     fill_if_present(page, "color", "Azul QA")
     fill_if_present(page, "mileage", "0")
     fill_if_present(page, "price", "1000")
@@ -183,8 +186,9 @@ def _sales_and_lead(state, session) -> dict:  # noqa: ANN001
     select_value_if_present(page, "status", "new")
     select_value_if_present(page, "priority", "high")
     select_value_if_present(page, "source", "showroom")
-    fill_if_present(page, "full_name", f"Lead {marker}")
+    fill_if_present(page, "full_name", "Lead Smoke")
     fill_if_present(page, "email", f"lead-{state.config.run_id}@example.invalid")
+    select_value_if_present(page, "preferred_contact_method", "email")
     fill_if_present(page, "internal_notes", marker)
     submit_and_wait(page, "Guardar lead")
     lead_id = id_from_detail_url(page.url, "/dashboard/leads")
@@ -204,9 +208,10 @@ def _sales_and_lead(state, session) -> dict:  # noqa: ANN001
     options = customer_select.locator("option").evaluate_all(
         "opts => opts.map(o => ({value:o.value,text:(o.textContent||'').trim()})).filter(o => o.value)"
     )
-    match = next((item for item in options if marker.lower() in item["text"].lower()), None)
+    customer_id = str(state.metadata.get("customer_id") or "")
+    match = next((item for item in options if str(item["value"]) == customer_id), None)
     if not match:
-        raise AssertionError("La venta no pudo localizar el cliente creado por este run_id.")
+        raise AssertionError("La venta no pudo localizar el cliente creado por esta ejecución.")
     customer_select.select_option(str(match["value"]))
     select_first_nonempty(page, "branch")
     select_value_if_present(page, "source", "showroom") or select_first_nonempty(page, "source")

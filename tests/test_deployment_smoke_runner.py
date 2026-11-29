@@ -131,6 +131,13 @@ def test_role_response_classification():
     assert _is_allowed_response(403, "") is False
 
 
+def test_sri_probe_can_be_feature_gated_by_404():
+    from tests.deployment_smoke.test_roles import _probe_matches
+
+    assert _probe_matches("sri", 404, expected=True, allowed_actual=False) is True
+    assert _probe_matches("vehicles.read", 404, expected=True, allowed_actual=False) is False
+
+
 class _CookieContext:
     def __init__(self, cookies):
         self._cookies = cookies
@@ -164,6 +171,31 @@ def test_cookie_security_remains_required_for_real_production():
 
     with pytest.raises(AssertionError, match="sin Secure"):
         _cookies(_CookieSession(_local_http_cookies()), "production", allow_http_local=False)
+
+
+def test_host_prefixed_cookie_accepts_playwright_host_only_domain():
+    from tests.deployment_smoke.test_security import _cookies
+
+    cookies = [
+        {
+            "name": "__Host-vinova_session",
+            "domain": "localhost",
+            "path": "/",
+            "secure": True,
+            "httpOnly": True,
+            "sameSite": "Lax",
+        }
+    ]
+
+    result = _cookies(_CookieSession(cookies), "staging")
+    assert result["cookies"][0]["name"] == "__Host-vinova_session"
+
+
+def test_public_asset_probe_ignores_embedded_data_uri():
+    from tests.deployment_smoke.test_public import _is_fetchable_asset
+
+    assert _is_fetchable_asset("https://example.com/static/app.css") is True
+    assert _is_fetchable_asset("data:image/svg+xml,%3Csvg%3E") is False
 
 
 def test_local_staging_can_explicitly_skip_ca_verification():

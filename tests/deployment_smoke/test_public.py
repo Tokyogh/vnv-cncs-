@@ -14,6 +14,15 @@ from tests.deployment_smoke.helpers.runtime import run_check
 __test__ = False
 
 
+def _is_fetchable_asset(url: str) -> bool:
+    """ES: Limita las sondas HTTP a recursos de red y excluye URI embebidas.
+
+    EN: Limit HTTP probes to network resources and exclude embedded URIs.
+    """
+
+    return url.lower().startswith(("http://", "https://"))
+
+
 def run(state, session=None):  # noqa: ANN001
     config = state.config
     run_check(
@@ -56,11 +65,12 @@ def _browser_home(session) -> dict:  # noqa: ANN001
     urls = page.locator("link[rel='stylesheet'], script[src], img[src], link[rel~='icon']").evaluate_all(
         "els => els.map(el => el.href || el.src).filter(Boolean)"
     )
-    for url in urls[:80]:
+    fetchable_urls = [url for url in urls if _is_fetchable_asset(url)][:80]
+    for url in fetchable_urls:
         response = page.request.get(url, timeout=session.timeout_ms)
         if response.status >= 400:
             broken.append(f"{response.status} {url}")
     if broken:
         raise AssertionError("Recursos públicos rotos: " + "; ".join(broken[:8]))
     shot = session.screenshot("public-home")
-    return {"title": page.title(), "assets_checked": len(urls), "evidence": [shot]}
+    return {"title": page.title(), "assets_checked": len(fetchable_urls), "evidence": [shot]}

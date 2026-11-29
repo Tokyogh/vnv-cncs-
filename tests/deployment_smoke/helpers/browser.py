@@ -117,7 +117,24 @@ class BrowserSession:
             raise AssertionError(f"La navegación no devolvió respuesta: {path}")
         if response.status >= 500:
             raise AssertionError(f"La ruta {path} respondió HTTP {response.status}.")
+        self._dismiss_cookie_consent()
         return self.page
+
+    def _dismiss_cookie_consent(self) -> None:
+        """ES: Rechaza opciones no esenciales para impedir que el banner bloquee controles del smoke.
+
+        EN: Reject non-essential options so the banner cannot block smoke controls.
+        """
+
+        assert self.page is not None
+        banner = self.page.locator("aside.cookie-consent")
+        if banner.count() == 0 or not banner.is_visible():
+            return
+        reject = banner.get_by_role("button", name="Rechazar opcionales")
+        if reject.count() == 0:
+            raise AssertionError("El consentimiento no ofrece una acción para rechazar opciones no esenciales.")
+        reject.click()
+        self.page.wait_for_load_state("domcontentloaded")
 
     def screenshot(self, label: str, *, full_page: bool = True) -> str:
         assert self.page is not None
@@ -133,10 +150,15 @@ class BrowserSession:
         if not username or not password:
             raise ValueError("Faltan VINOVA_SMOKE_USERNAME/VINOVA_SMOKE_PASSWORD.")
         page = self.goto("/accounts/login/")
-        page.locator("input[name='username']").fill(username)
-        page.locator("input[name='password']").fill(password)
+        # ES: Acota el submit al formulario de credenciales; la página también puede contener formularios de consentimiento.
+        # EN: Scope submit to the credentials form; the page may also contain consent forms.
+        login_form = page.locator("form").filter(has=page.locator("input[name='username']")).first
+        if login_form.count() == 0:
+            raise AssertionError("No se encontró el formulario de inicio de sesión.")
+        login_form.locator("input[name='username']").fill(username)
+        login_form.locator("input[name='password']").fill(password)
         with page.expect_navigation(wait_until="domcontentloaded"):
-            page.locator("form").get_by_role("button").click()
+            login_form.get_by_role("button").click()
         if "/accounts/login/" in page.url or page.locator("input[name='password']").count():
             raise AssertionError("El inicio de sesión no creó una sesión autenticada.")
 
@@ -149,6 +171,8 @@ class BrowserSession:
         if form.count() == 0:
             raise AssertionError("No se encontró el formulario seguro de cierre de sesión.")
         with page.expect_navigation(wait_until="domcontentloaded"):
-            form.get_by_role("button").click()
+            # ES: Envía el formulario aunque el botón esté dentro de una barra lateral colapsada.
+            # EN: Submit the form even when its button is inside a collapsed sidebar.
+            form.evaluate("form => form.requestSubmit()")
         if "/accounts/login/" not in page.url:
             raise AssertionError("El cierre de sesión no redirigió al login.")

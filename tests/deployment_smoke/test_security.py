@@ -133,7 +133,10 @@ def _cookies(session, mode: str, allow_http_local: bool = False) -> dict:  # noq
             insecure_local_cookies.append(cookie["name"])
         if cookie["name"] in session_names and not cookie.get("httpOnly"):
             problems.append(f"{cookie['name']} sin HttpOnly")
-        if cookie["name"].startswith("__Host-") and (cookie.get("domain") or cookie.get("path") != "/"):
+        # ES: Playwright siempre devuelve el host; un prefijo punto identifica una cookie Domain, no host-only.
+        # EN: Playwright always returns the host; a leading dot identifies a Domain cookie, not a host-only cookie.
+        domain_cookie = str(cookie.get("domain", "")).startswith(".")
+        if cookie["name"].startswith("__Host-") and (domain_cookie or cookie.get("path") != "/"):
             problems.append(f"{cookie['name']} incumple el contrato __Host-")
         if str(cookie.get("sameSite", "")).lower() not in {"lax", "strict"}:
             problems.append(f"{cookie['name']} SameSite={cookie.get('sameSite')}")
