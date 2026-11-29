@@ -94,6 +94,19 @@ def test_nginx_entrypoint_is_normalized_for_linux():
     assert "sed -i 's/\\r$//' /usr/local/bin/vinova-nginx-entrypoint" in dockerfile
 
 
+def test_nginx_runtime_uses_r11_fixed_base_and_openssl():
+    """ES: Fija el rebuild que corrige Nginx y OpenSSL en R11.
+
+    EN: Pin the rebuild that fixes Nginx and OpenSSL in R11.
+    """
+
+    dockerfile = Path("docker/nginx/Dockerfile").read_text(encoding="utf-8")
+
+    assert "nginx-unprivileged:1.30.8-alpine3.24@sha256:637c35e" in dockerfile
+    assert "libcrypto3=3.5.9-r1" in dockerfile
+    assert "libssl3=3.5.9-r1" in dockerfile
+
+
 def test_postgres_runtime_replaces_vulnerable_gosu_and_libraries():
     """ES: Fija la remediación R11 sin cambiar la versión mayor de PostgreSQL.
 

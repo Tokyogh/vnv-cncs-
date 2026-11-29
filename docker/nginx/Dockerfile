@@ -1,9 +1,9 @@
 # NGINX estable, no privilegiado y fijado por digest para builds reproducibles.
-# Tag: 1.30.7-alpine3.24
-# Digest OCI (GHCR): sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd
-# ES: Rebuild del mismo tag con paquetes Alpine corregidos, validado por el gate Trivy F11.
-# EN: Same-tag rebuild with fixed Alpine packages, validated by the F11 Trivy gate.
-FROM ghcr.io/nginx/nginx-unprivileged:1.30.7-alpine3.24@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd
+# Tag: 1.30.8-alpine3.24
+# Digest OCI (GHCR): sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a
+# ES: Rebuild estable compatible con paquetes Alpine corregidos, validado por Trivy.
+# EN: Compatible stable rebuild with fixed Alpine packages, validated by Trivy.
+FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine3.24@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a
 
 LABEL org.opencontainers.image.title="Vinova Pro NGINX" \
       org.opencontainers.image.version="1.0.2" \
@@ -21,6 +21,8 @@ COPY --chown=101:101 entrypoint.sh /usr/local/bin/vinova-nginx-entrypoint
 # EN: Also normalize the script so a Windows context keeps a valid Linux shebang.
 RUN apk add --no-cache --upgrade \
         libexpat=2.11.0-r0 \
+        libcrypto3=3.5.9-r1 \
+        libssl3=3.5.9-r1 \
         libxml2=2.13.9-r5 \
         pcre2=10.49-r0 \
         tiff=4.7.2-r0 \
