@@ -581,8 +581,9 @@ inmediatamente anterior al push.
 - Estado: **cerrado en QA local**; no implica `PRODUCTION READY`, revisión visual
   humana, beta, aceptación empresarial ni autorización productiva.
 - HEAD de partida: `b374480000c97a50e7672570efdcc21f3e166cdb` en
-  `integration/lite-pro`. El commit focalizado corresponde al cierre de este
-  bloque y se identifica en el informe Git de la misión.
+  `integration/lite-pro`. Commit funcional: `7c9b8228d530c2d6d6d9145080faaf96f02cc28b`
+  (`feat(ui): adoptar identidad oficial VINOVA`). Publicado por fast-forward en
+  `origin/integration/lite-pro`; divergencia posterior: **0 delante / 0 detrás**.
 
 ### Cambios y mediciones
 
