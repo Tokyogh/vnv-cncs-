@@ -51,14 +51,16 @@ def test_release_dependency_installation_is_hash_locked():
     assert compose["services"]["web"]["build"]["args"]["REQUIREMENTS_FILE"] == "production.lock"
 
 
-def test_docker_context_excludes_lite_and_local_tls_secrets():
-    """Evita datos ajenos/secretos en imagen. / Keep foreign data and secrets out of images."""
+def test_docker_context_excludes_lite_local_tls_secrets_and_thesis_evidence():
+    """Evita datos ajenos/privados en imagen. / Keep foreign/private data out of images."""
 
     dockerignore = (Path(settings.BASE_DIR) / ".dockerignore").read_text(encoding="utf-8").splitlines()
 
     assert "web_carros" in dockerignore
     assert "docker/nginx/certs/*" in dockerignore
     assert "!docker/nginx/certs/.gitkeep" in dockerignore
+    assert "VINOVA_IMAGENES_TESIS" in dockerignore
+    assert "VINOVA_EVIDENCIAS_TESIS.zip" in dockerignore
 
 
 def test_trivy_gate_uses_a_digest_pinned_scanner():

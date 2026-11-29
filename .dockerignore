@@ -37,3 +37,8 @@ qa-reports
 qa_reports
 playwright-report
 test-results
+
+# ES: Evidencias locales de tesis; nunca deben incorporarse a imágenes distribuibles.
+# EN: Local thesis evidence; never include it in distributable images.
+VINOVA_IMAGENES_TESIS
+VINOVA_EVIDENCIAS_TESIS.zip

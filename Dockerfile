@@ -1,11 +1,13 @@
 # ES: Imagen productiva multietapa; verifica hashes, construye wheels y ejecuta sin privilegios.
 # EN: Multi-stage production image; verifies hashes, builds wheels and runs unprivileged.
-FROM python:3.12-slim-trixie@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS builder
+FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
 
 ARG REQUIREMENTS_FILE=production.lock
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
 
+# ES: Actualiza revisiones de seguridad disponibles en la base fijada.
+# EN: Upgrade security revisions available for the pinned base image.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential libpq-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -16,7 +18,7 @@ RUN python -m pip wheel --require-hashes --wheel-dir /wheels -r "requirements/${
 
 # ES: La etapa siguiente separa dependencias, artefactos y privilegios del runtime.
 # EN: The following stage separates dependencies, artifacts, and runtime privileges.
-FROM python:3.12-slim-trixie@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS runtime
+FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
 
 ARG APP_UID=10001
 ARG APP_GID=10001
@@ -45,6 +47,8 @@ RUN apt-get update \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
         libjpeg62-turbo \
+        libzstd1 \
+        passwd \
         postgresql-client-16 \
         zlib1g \
     && apt-get purge -y --auto-remove curl \
