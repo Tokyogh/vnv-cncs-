@@ -5,9 +5,9 @@
 > evidencia sin recorrer directorios generados o privados. **Audiencia:**
 > desarrollo, QA, Seguridad, Operaciones y responsables del producto.
 > **Alcance:** rama `integration/lite-pro`; no describe el contenido interno de
-> dependencias ni datos locales. **Estado:** vigente durante R9; el estado
-> ejecutable se registra en
-> [`docs/release-readiness/ESTADO_R9.md`](docs/release-readiness/ESTADO_R9.md).
+> dependencias ni datos locales. **Estado:** vigente durante R10; el cierre
+> técnico y la decisión de promoción se registran en
+> [`docs/release-readiness/ESTADO_R10.md`](docs/release-readiness/ESTADO_R10.md).
 
 Este es el único índice general descriptivo. Los `README.md` especializados de
 manuales, mapas o evidencia visual son guías de sus colecciones, no índices
@@ -428,8 +428,10 @@ regresiones. Las interfaces compartidas se encuentran en [`templates/`](template
 
 ### Release Readiness activo
 
+- 🧭 [`docs/release-readiness/ESTADO_R10.md`](docs/release-readiness/ESTADO_R10.md)
+  — Cierre R10: artefactos, SBOM, seguridad, staging local y promoción bloqueada.
 - 🎯 [`docs/release-readiness/ESTADO_R9.md`](docs/release-readiness/ESTADO_R9.md)
-  — Cierre técnico local de R9 y evidencia integral publicada.
+  — Cierre técnico histórico de R9 y evidencia integral publicada.
 - 🧪 [`docs/release-readiness/ESTADO_POST_R9_LAB.md`](docs/release-readiness/ESTADO_POST_R9_LAB.md)
   — Checkpoint compacto de la validación post-R9 y VINOVA LAB.
 - 🎓 [`docs/release-readiness/INFORME_SUSTENTACION_2026-11-29.md`](docs/release-readiness/INFORME_SUSTENTACION_2026-11-29.md)

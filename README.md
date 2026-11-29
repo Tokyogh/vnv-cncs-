@@ -417,6 +417,7 @@ El único índice general descriptivo está en [`INDICE.md`](INDICE.md). Disting
 documentación vigente, evidencia histórica y rutas protegidas.
 Puntos de entrada recomendados:
 
+- [estado de cierre R10](docs/release-readiness/ESTADO_R10.md);
 - [estado técnico R9](docs/release-readiness/ESTADO_R9.md);
 - [checkpoint post-R9 y VINOVA LAB](docs/release-readiness/ESTADO_POST_R9_LAB.md);
 - [informe para sustentación del 29 de noviembre de 2026](docs/release-readiness/INFORME_SUSTENTACION_2026-11-29.md);
