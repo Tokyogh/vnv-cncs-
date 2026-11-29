@@ -81,3 +81,14 @@ def test_production_entrypoint_is_normalized_for_linux():
     dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
 
     assert "sed -i 's/\\r$//' /usr/local/bin/vinova-entrypoint" in dockerfile
+
+
+def test_nginx_entrypoint_is_normalized_for_linux():
+    """ES: Impide que CRLF invalide el shebang del proxy Nginx.
+
+    EN: Prevent CRLF from invalidating the Nginx proxy shebang.
+    """
+
+    dockerfile = Path("docker/nginx/Dockerfile").read_text(encoding="utf-8")
+
+    assert "sed -i 's/\\r$//' /usr/local/bin/vinova-nginx-entrypoint" in dockerfile

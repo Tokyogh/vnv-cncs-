@@ -17,6 +17,8 @@ COPY --chown=101:101 entrypoint.sh /usr/local/bin/vinova-nginx-entrypoint
 
 # ES: Fija únicamente las revisiones Alpine que corrigen los CVE detectados por F11.
 # EN: Pin only the Alpine revisions that remediate the CVEs detected during F11.
+# ES: Normaliza además el script para que un contexto de Windows conserve un shebang Linux válido.
+# EN: Also normalize the script so a Windows context keeps a valid Linux shebang.
 RUN apk add --no-cache --upgrade \
         libexpat=2.11.0-r0 \
         libxml2=2.13.9-r5 \
@@ -24,6 +26,7 @@ RUN apk add --no-cache --upgrade \
         tiff=4.7.2-r0 \
         zlib=1.4-r0 \
     && rm -f /etc/nginx/conf.d/default.conf \
+    && sed -i 's/\r$//' /usr/local/bin/vinova-nginx-entrypoint \
     && chmod 0755 /usr/local/bin/vinova-nginx-entrypoint \
     && chown -R 101:101 \
         /etc/nginx/conf.d \
