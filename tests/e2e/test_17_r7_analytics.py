@@ -30,7 +30,9 @@ class TestR7AnalyticsFilters(VinovaE2EBase):
             assert_no_document_overflow(self.page, "/dashboard/analytics/", viewport)
             assert_controls_are_labeled(self.page, "/dashboard/analytics/")
 
-        self.page.get_by_label("Periodo").select_option("previous_quarter")
+        # ES: El id del control evita colisionar con el aria-label descriptivo del gráfico por periodo.
+        # EN: The control id avoids colliding with the descriptive aria-label of the period chart.
+        self.page.locator("#id_period").select_option("previous_quarter")
         self.page.get_by_label("Agrupación").select_option("quarter")
         self.page.get_by_label("Estado comercial").select_option("sold")
         self.page.get_by_label("Tipo de operación").select_option("sale")
@@ -43,7 +45,7 @@ class TestR7AnalyticsFilters(VinovaE2EBase):
         assert "operation_kind=sale" in self.page.url
         assert trend_basis.is_visible()
 
-        self.page.get_by_label("Periodo").select_option("custom")
+        self.page.locator("#id_period").select_option("custom")
         self.page.get_by_label("Desde").fill("2026-11-26")
         self.page.get_by_label("Hasta").fill("2026-11-25")
         self.page.get_by_role("button", name="Actualizar").click()

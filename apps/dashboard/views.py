@@ -58,10 +58,12 @@ class PublicHomeView(TemplateView):
     """
 
     template_name = "dashboard/public_home.html"
+    show_about_section = False
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx.update(public_home_context())
+        ctx["show_about_section"] = self.show_about_section
         return ctx
 
 
@@ -71,6 +73,8 @@ class PublicServicesView(PublicHomeView):
 
 class PublicAboutView(PublicHomeView):
     """Public company entry point; content remains shared with the home page."""
+
+    show_about_section = True
 
 
 class DashboardRouterView(LoginRequiredMixin, TemplateView):

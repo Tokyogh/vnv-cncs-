@@ -60,9 +60,9 @@
   flex: 0 0 199px;
   width: 199px;
   height: var(--space-40);
-  border-radius: var(--radius);
-  background: rgba(248, 252, 255, .96);
-  box-shadow: 0 0 0 4px rgba(248, 252, 255, .96);
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(246, 251, 255, .82), rgba(246, 251, 255, .56) 78%, transparent);
+  box-shadow: none;
   color: #fff;
   font-weight: var(--fw-bold);
   font-size: var(--fs-18);

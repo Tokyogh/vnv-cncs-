@@ -59,9 +59,23 @@
 /* ES: En superficies oscuras el contenedor aporta contraste sin alterar los colores del SVG oficial. */
 /* EN: On dark surfaces the container adds contrast without altering the official SVG colors. */
 [data-theme="dark"] .brand-logo-shell {
-  border-radius: var(--radius-sm);
-  background: rgba(248, 252, 255, .96);
-  box-shadow: 0 0 0 4px rgba(248, 252, 255, .96);
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(246, 251, 255, .82), rgba(246, 251, 255, .56) 78%, transparent);
+  box-shadow: none;
+}
+
+/* ES: La cabecera pública conserva el soporte oscuro frente a su regla de geometría posterior. */
+/* EN: The public header keeps dark contrast support over its later geometry rule. */
+[data-theme="dark"] .public-header .public-brand .brand-logo-shell {
+  background: linear-gradient(90deg, rgba(246, 251, 255, .82), rgba(246, 251, 255, .56) 78%, transparent);
+}
+
+/* ES: Login y Staff usan fondos oscuros aun cuando la preferencia global es clara. */
+/* EN: Login and Staff use dark surfaces even when the global preference is light. */
+.login-brand .brand-logo-shell {
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(246, 251, 255, .82), rgba(246, 251, 255, .5) 78%, transparent);
+  box-shadow: none;
 }
 
 /* ES: Cada imagen usa la altura histórica de su superficie y deja que el SVG conserve su proporción. */

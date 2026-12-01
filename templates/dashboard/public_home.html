@@ -82,7 +82,7 @@
   </div>
 </section>
 
-<section class="public-section public-about" id="nosotros">
+{% if show_about_section %}<section class="public-section public-about" id="nosotros">
   <div class="about-grid">
     <div class="about-content">
       <span class="eyebrow">Nuestra empresa</span>
@@ -109,7 +109,7 @@
     <article><strong>{{ public_brand_count }}</strong><span>Marcas disponibles</span></article>
     <article><strong>{{ public_model_count }}</strong><span>Modelos disponibles</span></article>
   </div>
-</section>
+</section>{% endif %}
 
 <section class="service-hero" id="servicios">
   {% ui_final_asset "workshop-services" as workshop_asset %}{% ui_final_srcset "workshop-services" as workshop_srcset %}

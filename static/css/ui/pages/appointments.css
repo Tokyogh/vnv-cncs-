@@ -2,14 +2,25 @@
 /* EN: Mobile-first components for public, portal, and Staff appointment flows. */
 
 .appointment-public-page { min-width: 0; }
-.appointment-public-hero { display: grid; gap: 1.5rem; padding: clamp(2rem, 7vw, 6rem) max(1rem, 5vw); background: linear-gradient(145deg, var(--surface, #fff), #e9f7ff); }
-.appointment-public-hero h1 { max-width: 18ch; font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1.04; }
-.appointment-public-hero p { max-width: 65ch; }
-.appointment-public-summary { padding: 1.25rem; border: 1px solid var(--border, #d6e4ee); border-radius: 1.25rem; background: color-mix(in srgb, var(--surface, #fff) 92%, transparent); }
+.appointment-public-hero { position: relative; isolation: isolate; display: grid; gap: 1.5rem; min-height: clamp(32rem, 68vh, 46rem); padding: clamp(3rem, 8vw, 7rem) max(1rem, 5vw); overflow: hidden; color: #fff; background: linear-gradient(145deg, #0a2945, #0b76af); }
+.appointment-public-media, .appointment-public-overlay { position: absolute; inset: 0; z-index: -2; }
+.appointment-public-media img { width: 100%; height: 100%; object-fit: cover; object-position: 66% center; }
+.appointment-public-overlay { z-index: -1; background: linear-gradient(98deg, rgba(5, 25, 44, .96) 0%, rgba(5, 35, 61, .88) 48%, rgba(5, 35, 61, .56) 100%); }
+.appointment-public-copy { align-self: center; }
+.appointment-public-hero .eyebrow { color: #a9dfff; }
+.appointment-public-hero h1 { max-width: 16ch; margin-bottom: 1rem; color: #fff; font-size: clamp(2.25rem, 7vw, 4.8rem); line-height: 1.02; letter-spacing: -.035em; }
+.appointment-public-hero p { max-width: 62ch; color: rgba(238, 248, 255, .9); font-size: clamp(1rem, 1.6vw, 1.15rem); line-height: 1.7; }
+.appointment-public-note { margin-top: 1rem; font-size: .9rem !important; }
+.appointment-public-summary { align-self: center; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid rgba(196, 232, 252, .28); border-radius: 1.25rem; background: rgba(5, 31, 53, .7); box-shadow: 0 1.25rem 3.5rem rgba(1, 14, 26, .25); backdrop-filter: blur(12px); }
 .appointment-public-summary ol { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.appointment-public-summary li { display: grid; gap: .25rem; }
-.appointment-trust-grid { display: grid; gap: 1rem; }
-.appointment-trust-grid article { padding: 1.25rem; border: 1px solid var(--border, #d6e4ee); border-radius: 1rem; }
+.appointment-public-summary li { display: grid; gap: .3rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(196, 232, 252, .18); }
+.appointment-public-summary li:last-child { padding-bottom: 0; border-bottom: 0; }
+.appointment-public-summary strong { color: #fff; font-size: 1rem; }
+.appointment-public-summary span { color: rgba(226, 243, 253, .82); line-height: 1.5; }
+.appointment-trust-grid { display: grid; gap: 1rem; padding-block: clamp(2rem, 5vw, 4rem); }
+.appointment-trust-grid article { padding: clamp(1.25rem, 2.5vw, 1.75rem); border: 1px solid var(--border, #d6e4ee); border-radius: 1rem; background: var(--surface, #fff); box-shadow: var(--shadow-xs); }
+.appointment-trust-grid h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.appointment-trust-grid p { margin: 0; color: var(--text-muted, #607080); line-height: 1.6; }
 .appointment-card-list { display: grid; gap: 1rem; }
 .appointment-card { min-width: 0; }
 .appointment-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; }
@@ -48,6 +59,8 @@
 }
 
 @media (max-width: 430px) {
+  .appointment-public-hero { min-height: 0; padding-block: 2.5rem; }
+  .appointment-public-media img { object-position: 72% center; }
   .appointment-public-hero .module-actions, .appointment-card .btn, .appointment-primary-action .btn { width: 100%; }
   .appointment-public-hero .module-actions > *, .appointment-primary-action > * { flex: 1 1 100%; }
   .appointment-card-head .state { max-width: 100%; white-space: normal; }

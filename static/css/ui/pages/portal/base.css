@@ -200,7 +200,7 @@
   .portal-welcome > span { display: block; }
   .portal-welcome strong { display: block; max-width: 190px; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
   .portal-topbar-actions { gap: 6px; }
-  .portal-topbar-actions .theme-toggle { display: none; }
+  .portal-topbar-actions .theme-toggle { display: grid; }
   .portal-topbar-actions > * { width: 44px; height: 44px; }
   .portal-main { padding: 24px 16px 40px; }
   .portal-heading { margin-bottom: 20px; }

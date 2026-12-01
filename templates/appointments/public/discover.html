@@ -1,11 +1,15 @@
 {# ES: Descubrimiento público de citas con continuidad segura tras autenticación. #}
 {# EN: Public appointment discovery with safe continuation after authentication. #}
 {% extends 'base/public.html' %}
+{% load ui_assets %}
 {% block title %}Agendar cita | VINOVA{% endblock %}
 {% block main_class %}appointment-public-page{% endblock %}
 {% block content %}
 <section class="appointment-public-hero">
-  <div>
+  {% ui_final_asset "workshop-services" as appointment_hero %}{% ui_final_srcset "workshop-services" as appointment_hero_srcset %}
+  {% if appointment_hero %}<div class="appointment-public-media" aria-hidden="true"><img src="{{ appointment_hero }}" srcset="{{ appointment_hero_srcset }}" sizes="100vw" width="1670" height="942" alt="" loading="eager" fetchpriority="high" decoding="async"></div>{% endif %}
+  <div class="appointment-public-overlay" aria-hidden="true"></div>
+  <div class="appointment-public-copy">
     <span class="eyebrow">Atención comercial</span>
     <h1>Solicita una cita con el equipo de VINOVA</h1>
     <p>Elige una sucursal, el tipo de atención y un horario preferido. La solicitud no será una cita confirmada hasta que una persona autorizada revise la disponibilidad y la apruebe.</p>
@@ -13,7 +17,7 @@
       {% if registration_enabled %}<a class="btn btn-primary" href="{{ register_url }}">Crear cuenta</a>{% endif %}
       <a class="btn btn-secondary" href="{{ login_url }}">Iniciar sesión</a>
     </div>
-    {% if not registration_enabled %}<p class="muted">El registro publico no esta habilitado en esta instalacion. Si ya tienes cuenta, inicia sesion; en otro caso, contacta a la concesionaria.</p>{% endif %}
+    {% if not registration_enabled %}<p class="appointment-public-note">El registro público no está habilitado en esta instalación. Si ya tienes cuenta, inicia sesión; en otro caso, contacta a la concesionaria.</p>{% endif %}
   </div>
   <aside class="appointment-public-summary" aria-label="Cómo funciona">
     <ol>

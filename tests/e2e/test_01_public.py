@@ -349,6 +349,8 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             assert items.nth(index).locator("p").inner_text().strip() != ""
             assert items.nth(index).locator(".service-state").inner_text().strip() != ""
 
+        assert self.page.locator("#nosotros").count() == 0
+        self.page.goto(f"{self.live_server_url}/nosotros/#nosotros", wait_until="load")
         about = self.page.locator("#nosotros")
         assert about.locator(".about-content h2").is_visible()
         assert about.locator(".about-content .btn").is_visible()

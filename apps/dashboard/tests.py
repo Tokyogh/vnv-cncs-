@@ -50,7 +50,7 @@ def test_public_home_restores_safe_defaults_for_company_without_settings(client)
 
     assert response.status_code == 200
     assert b'id="servicios"' in response.content
-    assert b'id="nosotros"' in response.content
+    assert b'id="nosotros"' not in response.content
     assert CompanyPublicSettings.objects.count() == 1
 
 
@@ -91,7 +91,10 @@ def test_about_remains_available_from_home_and_footer_without_crowding_navbar(cl
 
     assert ">Nosotros</a>" not in navigation
     assert 'href="/nosotros/#nosotros">Nosotros</a>' in response.content.decode()
-    assert client.get("/nosotros/").status_code == 200
+    assert 'id="nosotros"' not in response.content.decode()
+    about_response = client.get("/nosotros/")
+    assert about_response.status_code == 200
+    assert 'id="nosotros"' in about_response.content.decode()
 
 
 @pytest.mark.django_db
@@ -187,11 +190,15 @@ def test_hiding_public_branches_keeps_services_and_about_available(client):
     )
     CompanyPublicSettings.objects.create(company=company, show_public_branches=False)
 
-    for path in ("/", "/servicios/", "/nosotros/"):
+    for path in ("/", "/servicios/"):
         body = client.get(path).content.decode()
         assert 'id="servicios"' in body
-        assert 'id="nosotros"' in body
+        assert 'id="nosotros"' not in body
         assert 'id="concesionarias"' not in body
+
+    about_body = client.get("/nosotros/").content.decode()
+    assert 'id="nosotros"' in about_body
+    assert 'id="concesionarias"' not in about_body
 
 
 @pytest.mark.django_db
