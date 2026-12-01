@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import random
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -41,17 +41,17 @@ SCALE_TARGETS = {
         "movements": 6, "appointments": 2,
     },
     "small": {
-        "customers": 100, "vehicles": 40, "leads": 150, "quotes": 70,
+        "customers": 100, "vehicles": 80, "leads": 150, "quotes": 70,
         "reservations": 30, "sales": 40, "payments": 60, "parts": 30,
         "movements": 200, "appointments": 50,
     },
     "medium": {
-        "customers": 300, "vehicles": 150, "leads": 600, "quotes": 300,
+        "customers": 300, "vehicles": 400, "leads": 600, "quotes": 300,
         "reservations": 150, "sales": 200, "payments": 300, "parts": 150,
         "movements": 1000, "appointments": 250,
     },
     "full": {
-        "customers": 1000, "vehicles": 300, "leads": 1500, "quotes": 700,
+        "customers": 1000, "vehicles": 800, "leads": 1500, "quotes": 700,
         "reservations": 300, "sales": 400, "payments": 600, "parts": 300,
         "movements": 2000, "appointments": 500,
     },
@@ -121,6 +121,7 @@ class Command(BaseCommand):
         self.batches: dict[type, list] = {}
         self.synthetic_counts: dict[str, int] = {}
         self._committed_vehicle_ids: set[int] = set()
+        self._sale_stamps: dict[int, datetime] = {}
 
     def add_arguments(self, parser):
         parser.add_argument("--scale", choices=sorted(SCALE_TARGETS), default="medium")
@@ -142,6 +143,12 @@ class Command(BaseCommand):
         self.rng.seed(options["seed"])
         self.faker.seed_instance(options["seed"])
         self.months = max(1, min(options["months"], 36))
+        self._repair_anchor = timezone.localtime(timezone.now()).replace(
+            hour=0,
+            minute=0,
+            second=0,
+            microsecond=0,
+        )
         targets = SCALE_TARGETS[options["scale"]]
 
         with transaction.atomic():
@@ -350,6 +357,7 @@ class Command(BaseCommand):
             city, province = CITIES[index % len(CITIES)]
             vehicle = vehicles[index % len(vehicles)] if vehicles else None
             branch = vehicle.branch if vehicle else branches[index % len(branches)]
+            status = statuses[index % len(statuses)]
             lead = Lead.objects.filter(**key).first()
             if lead is not None and MARKER not in (lead.internal_notes or ""):
                 raise CommandError(f"El correo {email} pertenece a un lead real; siembra cancelada.")
@@ -362,7 +370,7 @@ class Command(BaseCommand):
                     city=city,
                     province=province,
                     request_type=request_types[index % len(request_types)],
-                    status=statuses[index % len(statuses)],
+                    status=status,
                     priority=priorities[index % len(priorities)],
                     source=sources[index % len(sources)],
                     customer=customers[index % len(customers)] if index % 5 == 0 else None,
@@ -375,6 +383,7 @@ class Command(BaseCommand):
                     budget_max=self._money(self.rng.randrange(30000, 70000)),
                     message=f"{MARKER} · interés sintético para análisis BI",
                     internal_notes=f"{MARKER} · lead sintético para BI",
+                    lost_reason="Sin coincidencia con el presupuesto" if status == Lead.Status.LOST else "",
                     consent_data_processing=True,
                     created_by=advisors[index % len(advisors)],
                 )
@@ -493,8 +502,51 @@ class Command(BaseCommand):
         if existing is not None:
             if MARKER not in (existing.internal_notes or ""):
                 raise CommandError(f"La operación {number} existe y no es sintética; siembra cancelada.")
+            if existing.vehicle_id is None and kind != SaleRecord.Kind.QUOTE:
+                candidate = next(
+                    (
+                        vehicle for vehicle in vehicles
+                        if vehicle.branch_id == existing.branch_id
+                        and vehicle.status == Vehicle.Status.AVAILABLE
+                        and vehicle.pk not in self._committed_vehicle_ids
+                    ),
+                    None,
+                )
+                if candidate is not None:
+                    # ES: Repara sólo operaciones marcadas al ampliar una siembra previa con más unidades.
+                    # EN: Repairs marked operations only when scaling a prior seed with more vehicles.
+                    candidate.status = (
+                        Vehicle.Status.RESERVED
+                        if kind == SaleRecord.Kind.RESERVATION
+                        else Vehicle.Status.SOLD
+                    )
+                    candidate.save(update_fields=["status", "updated_at"])
+                    existing.vehicle = candidate
+                    existing.save(update_fields=["vehicle", "updated_at"])
             if existing.vehicle_id and kind != SaleRecord.Kind.QUOTE:
                 self._committed_vehicle_ids.add(existing.vehicle_id)
+            if existing.status == SaleRecord.Status.SOLD:
+                repaired_created_at = self._repair_anchor - timedelta(
+                    days=((index // 2) * 17) % (self.months * 30),
+                    hours=(index * 7) % 24,
+                )
+                if existing.created_at != repaired_created_at:
+                    SaleRecord.objects.filter(pk=existing.pk).update(
+                        created_at=repaired_created_at,
+                        updated_at=repaired_created_at,
+                    )
+                    existing.created_at = repaired_created_at
+                    existing.updated_at = repaired_created_at
+                corrected_closed_at = min(timezone.now(), existing.created_at + timedelta(days=2))
+                if existing.closed_at != corrected_closed_at:
+                    existing.closed_at = corrected_closed_at
+                    SaleRecord.objects.filter(pk=existing.pk).update(closed_at=corrected_closed_at)
+                history_stamp = min(existing.created_at + timedelta(hours=1), corrected_closed_at)
+                existing.status_history.update(
+                    created_at=history_stamp,
+                    updated_at=history_stamp,
+                )
+            self._sale_stamps[existing.pk] = existing.created_at
             return existing, False
 
         customer = customers[index % len(customers)]
@@ -509,7 +561,14 @@ class Command(BaseCommand):
         ]
         vehicle = candidates[index % len(candidates)] if candidates else None
         price = vehicle.price if vehicle else self._money(self.rng.randrange(12000, 60000))
-        stamp = timezone.now() - timedelta(days=self.rng.randrange(0, self.months * 30))
+        stamp = (
+            self._repair_anchor - timedelta(
+                days=((index // 2) * 17) % (self.months * 30),
+                hours=(index * 7) % 24,
+            )
+            if kind == SaleRecord.Kind.SALE
+            else timezone.now() - timedelta(days=self.rng.randrange(0, self.months * 30))
+        )
         sale = create_sale_from_data(
             actor=None,
             validated_data={
@@ -533,8 +592,7 @@ class Command(BaseCommand):
         if vehicle and kind != SaleRecord.Kind.QUOTE:
             self._committed_vehicle_ids.add(vehicle.pk)
         self._stamp(sale, stamp)
-        for history in sale.status_history.all():
-            self._stamp(history, stamp)
+        self._sale_stamps[sale.pk] = stamp
         return sale, True
 
     def _seed_sales(self, branches, advisors, customers, vehicles, items, quote_total, reservation_total, sale_total, payment_total):
@@ -553,24 +611,38 @@ class Command(BaseCommand):
                 if not created:
                     continue
                 if tracked_items and index % 3 == 0:
-                    item = tracked_items[index % len(tracked_items)]
-                    line = sale.lines.create(
-                        item=item,
-                        description=item.name,
-                        quantity=Decimal(self.rng.randrange(1, 3)),
-                        unit_price=item.price,
-                        discount_amount=Decimal("0.00"),
-                    )
-                    line.calculate_totals()
-                    line.save()
+                    quantity = Decimal(self.rng.randrange(1, 3))
+                    stocked_items = []
+                    for candidate in tracked_items:
+                        stock = BranchStock.objects.filter(item=candidate, branch=sale.branch).first()
+                        available = (stock.quantity if stock else Decimal("0")) - (
+                            stock.reserved_quantity if stock else Decimal("0")
+                        )
+                        if available >= quantity:
+                            stocked_items.append(candidate)
+                    if stocked_items:
+                        item = stocked_items[index % len(stocked_items)]
+                        line = sale.lines.create(
+                            item=item,
+                            description=item.name,
+                            quantity=quantity,
+                            unit_price=item.price,
+                            discount_amount=Decimal("0.00"),
+                        )
+                        line.calculate_totals()
+                        line.save()
                 if kind == SaleRecord.Kind.SALE:
+                    synthetic_created_at = sale.created_at
                     confirm_sale(actor=None, sale=sale, note=f"{MARKER} · cierre sintético")
                     sale.refresh_from_db()
-                    sale.closed_at = min(timezone.now(), sale.created_at + timedelta(days=2))
-                    for history in sale.status_history.all():
-                        if not history.created_at or history.created_at > sale.created_at:
-                            history.created_at = sale.created_at + timedelta(hours=1)
-                            history.updated_at = history.created_at
+                    # ES: El servicio bloquea y recarga otra instancia; restauramos la fecha sintética en el lote.
+                    # EN: The service locks and reloads another instance; restore the synthetic date in the batch.
+                    sale.created_at = synthetic_created_at
+                    sale.updated_at = synthetic_created_at
+                    sale.closed_at = min(timezone.now(), synthetic_created_at + timedelta(days=2))
+                history_stamp = sale.created_at + timedelta(hours=1)
+                for history in sale.status_history.all():
+                    self._stamp(history, min(history_stamp, sale.closed_at or history_stamp))
                 recalculate_sale_totals(sale)
 
         sold_sales = list(
@@ -585,7 +657,20 @@ class Command(BaseCommand):
             if sale is None:
                 break
             reference = f"SYN-PAG-{index + 1:04d}"
-            if SalePayment.objects.filter(reference=reference).exists():
+            existing_payment = SalePayment.objects.filter(reference=reference).first()
+            if existing_payment is not None:
+                if MARKER not in (existing_payment.notes or ""):
+                    raise CommandError(f"El pago {reference} no es sintético; siembra cancelada.")
+                corrected_paid_at = self._sale_stamps.get(sale.pk, sale.created_at) + timedelta(days=1)
+                if existing_payment.paid_at != corrected_paid_at:
+                    existing_payment.paid_at = corrected_paid_at
+                    existing_payment.created_at = corrected_paid_at
+                    existing_payment.updated_at = corrected_paid_at
+                    existing_payment.save(update_fields=["paid_at", "updated_at"])
+                    SalePayment.objects.filter(pk=existing_payment.pk).update(
+                        created_at=corrected_paid_at,
+                        updated_at=corrected_paid_at,
+                    )
                 continue
             sale.refresh_from_db()
             if sale.balance_due <= 0:
@@ -600,7 +685,7 @@ class Command(BaseCommand):
                 status=SalePayment.Status.CONFIRMED,
                 amount=amount,
                 reference=reference,
-                paid_at=sale.created_at + timedelta(days=1),
+                paid_at=self._sale_stamps.get(sale.pk, sale.created_at) + timedelta(days=1),
                 notes=f"{MARKER} · pago interno sintético",
             )
             payment.full_clean()
