@@ -25,6 +25,11 @@ SESSION_COOKIE_NAME = "__Host-vinova_session"
 SESSION_COOKIE_PATH = "/"
 SESSION_COOKIE_DOMAIN = None
 CSRF_COOKIE_SECURE = True
+# ES: Los formularios Django entregan el token en el DOM; producción no
+# necesita exponer la cookie CSRF a JavaScript.
+# EN: Django forms deliver the token in the DOM; production does not need to
+# expose the CSRF cookie to JavaScript.
+CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_NAME = "__Host-vinova_csrf"
 CSRF_COOKIE_PATH = "/"
 CSRF_COOKIE_DOMAIN = None

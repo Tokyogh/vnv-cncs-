@@ -136,7 +136,7 @@ def test_security_headers_do_not_require_inline_scripts():
     assert "https://unpkg.com" in script_directive
     assert "object-src 'none'" in csp
     assert "frame-ancestors 'none'" in csp
-    assert response["Cross-Origin-Resource-Policy"] == "same-site"
+    assert response["Cross-Origin-Resource-Policy"] == "same-origin"
     assert response["X-Permitted-Cross-Domain-Policies"] == "none"
 
 

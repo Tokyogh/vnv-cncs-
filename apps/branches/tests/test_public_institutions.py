@@ -195,6 +195,8 @@ def test_directory_map_provider_is_optional_and_public_key_is_never_required(cli
     with override_settings(MAPTILER_PUBLIC_KEY="public-browser-key"):
         with_key = client.get(reverse("institutions:list"))
     assert b"maplibre-gl@4.7.1" in with_key.content
+    assert with_key.content.count(b'integrity="sha384-') == 2
+    assert with_key.content.count(b'crossorigin="anonymous"') == 2
     assert b'data-maptiler-key="public-browser-key"' in with_key.content
 
 

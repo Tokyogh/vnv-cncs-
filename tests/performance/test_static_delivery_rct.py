@@ -24,8 +24,12 @@ def test_nginx_compresses_only_static_text_and_versions_immutable_cache():
     for name in ("http.conf.template", "https.conf.template"):
         content = (templates / name).read_text(encoding="utf-8")
         static_block = content.split("location /static/ {", maxsplit=1)[1].split("}", maxsplit=1)[0]
+        media_block = content.split("location /media/ {", maxsplit=1)[1].split("}", maxsplit=1)[0]
 
+        assert "server_tokens off;" in content
         assert "etag on;" in static_block
+        assert "add_header Cross-Origin-Resource-Policy same-origin always;" in static_block
+        assert "add_header Cross-Origin-Resource-Policy same-origin always;" in media_block
         assert "gzip on;" in static_block
         assert "gzip_min_length 1024;" in static_block
         assert "image/webp" not in static_block

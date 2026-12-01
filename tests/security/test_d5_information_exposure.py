@@ -49,6 +49,7 @@ def test_session_and_csrf_cookie_flags_are_hardened():
     assert production["session_domain"] is production["csrf_domain"] is None
     assert production["expire_at_browser_close"] is True
     assert production["csrf_secure"] is True
+    assert production["csrf_httponly"] is True
     assert production["session_httponly"] is True
 
 

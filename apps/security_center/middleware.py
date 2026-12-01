@@ -37,7 +37,7 @@ class SecurityHeadersMiddleware:
         response.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
         response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
-        response.setdefault("Cross-Origin-Resource-Policy", "same-site")
+        response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         ga4_active = bool(getattr(request, "vinova_ga4_active", False))
         script_sources = ["'self'", "https://unpkg.com", f"'nonce-{request.csp_nonce}'"]

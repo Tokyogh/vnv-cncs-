@@ -39,6 +39,7 @@ from django.conf import settings
 print(json.dumps({
     "session_secure": settings.SESSION_COOKIE_SECURE,
     "csrf_secure": settings.CSRF_COOKIE_SECURE,
+    "csrf_httponly": settings.CSRF_COOKIE_HTTPONLY,
     "session_httponly": settings.SESSION_COOKIE_HTTPONLY,
     "coop": settings.SECURE_CROSS_ORIGIN_OPENER_POLICY,
     "save_every_request": settings.SESSION_SAVE_EVERY_REQUEST,

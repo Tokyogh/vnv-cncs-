@@ -79,6 +79,7 @@ def test_production_settings_hardcode_secure_cookies():
 
     assert production["session_secure"] is True
     assert production["csrf_secure"] is True
+    assert production["csrf_httponly"] is True
     assert production["coop"] == "same-origin"
     assert production["save_every_request"] is True
 
