@@ -18,7 +18,6 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.utils import timezone
 from django.utils.text import slugify
-from faker import Faker
 
 from apps.accounts.models import User
 from apps.analytics.models import VehicleInteraction
@@ -106,6 +105,42 @@ APPOINTMENT_TYPES = (
 )
 
 
+class SyntheticIdentityFactory:
+    """ES: Genera identidades ficticias deterministas sin dependencias de ejecución extra.
+
+    EN: Generates deterministic fictional identities without extra runtime dependencies.
+    """
+
+    FIRST_NAMES = (
+        "Andrea", "Carlos", "Daniela", "Esteban", "Fernanda", "Gabriel",
+        "Isabel", "Javier", "Karina", "Luis", "María", "Nicolás",
+        "Paola", "Ricardo", "Sofía", "Tomás", "Valentina", "Xavier",
+    )
+    LAST_NAMES = (
+        "Alvarado", "Benítez", "Cárdenas", "Delgado", "Espinosa", "Flores",
+        "Gómez", "Herrera", "Ibarra", "Jaramillo", "López", "Mendoza",
+        "Navarro", "Ortiz", "Paredes", "Quintero", "Rivas", "Zambrano",
+    )
+
+    def __init__(self) -> None:
+        self.rng = random.Random()
+
+    def seed_instance(self, seed: int) -> None:
+        self.rng.seed(seed)
+
+    def first_name(self) -> str:
+        return self.rng.choice(self.FIRST_NAMES)
+
+    def last_name(self) -> str:
+        return self.rng.choice(self.LAST_NAMES)
+
+    def name(self) -> str:
+        return f"{self.first_name()} {self.last_name()}"
+
+    def numerify(self, pattern: str) -> str:
+        return "".join(str(self.rng.randrange(10)) if char == "#" else char for char in pattern)
+
+
 class Command(BaseCommand):
     """ES: Orquesta la siembra sintética con protección de entorno e idempotencia.
 
@@ -117,7 +152,7 @@ class Command(BaseCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.rng = random.Random()
-        self.faker = Faker("es_ES")
+        self.faker = SyntheticIdentityFactory()
         self.batches: dict[type, list] = {}
         self.synthetic_counts: dict[str, int] = {}
         self._committed_vehicle_ids: set[int] = set()
