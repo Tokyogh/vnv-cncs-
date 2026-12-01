@@ -309,7 +309,14 @@ class Command(BaseCommand):
         verifier = (10 - total % 10) % 10
         return f"{base}{verifier}"
 
-    def _get_or_create_marked(self, model, key: dict, defaults: dict, marker_field: str):
+    def _get_or_create_marked(
+        self,
+        model,
+        key: dict,
+        defaults: dict,
+        marker_field: str,
+        marker_value: str = MARKER,
+    ):
         """ES: Reutiliza registros sintéticos y rechaza colisiones con datos reales.
 
         EN: Reuses synthetic records and rejects collisions with real data.
@@ -317,7 +324,7 @@ class Command(BaseCommand):
 
         existing = model.objects.filter(**key).first()
         if existing is not None:
-            if MARKER not in (getattr(existing, marker_field) or ""):
+            if marker_value not in (getattr(existing, marker_field) or ""):
                 raise CommandError(f"Identificador {key} pertenece a un registro no sintético; siembra cancelada.")
             return existing, False
         instance = model(**{**key, **defaults})
@@ -392,17 +399,29 @@ class Command(BaseCommand):
                 "mileage": self.rng.randrange(0, 70000),
                 "price": self._money(self.rng.randrange(14000, 62000)),
                 "status": Vehicle.Status.AVAILABLE,
-                "short_description": f"{MARKER} · unidad sintética para BI",
-                "description": "Unidad sintética creada para demostración local.",
+                "short_description": "Unidad disponible para información comercial y prueba de manejo.",
+                "description": "Consulta equipamiento, disponibilidad y condiciones con un asesor de la sucursal.",
                 "public_slug": slugify(f"sintetico-{model.brand.name}-{model.name}-{index + 1}"),
                 "published_at": timezone.now(),
                 "is_featured": index % 17 == 0,
             }
-            vehicle, created = self._get_or_create_marked(Vehicle, key, defaults, "short_description")
+            vehicle, created = self._get_or_create_marked(
+                Vehicle,
+                key,
+                defaults,
+                "internal_code",
+                marker_value="SYN-VHC-",
+            )
             if created:
                 self._stamp(vehicle)
+            elif MARKER in vehicle.short_description or vehicle.description == "Unidad sintética creada para demostración local.":
+                # ES: Retira el marcador técnico únicamente del copy público de unidades sintéticas ya creadas.
+                # EN: Removes the technical marker only from public copy of existing synthetic vehicles.
+                vehicle.short_description = defaults["short_description"]
+                vehicle.description = defaults["description"]
+                vehicle.save(update_fields=["short_description", "description", "updated_at"])
             vehicles.append(vehicle)
-        self.synthetic_counts["vehiculos"] = Vehicle.objects.filter(short_description__contains=MARKER).count()
+        self.synthetic_counts["vehiculos"] = Vehicle.objects.filter(internal_code__startswith="SYN-VHC-").count()
         return vehicles
 
     def _seed_leads(self, branches, advisors, vehicles, customers, total):
@@ -828,7 +847,7 @@ class Command(BaseCommand):
 
         return {
             "clientes": Customer.objects.filter(internal_notes__contains=MARKER).count(),
-            "vehiculos": Vehicle.objects.filter(short_description__contains=MARKER).count(),
+            "vehiculos": Vehicle.objects.filter(internal_code__startswith="SYN-VHC-").count(),
             "leads": Lead.objects.filter(internal_notes__contains=MARKER).count(),
             "cotizaciones": SaleRecord.objects.filter(
                 number__startswith="COT", internal_notes__contains=MARKER

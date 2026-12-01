@@ -193,7 +193,8 @@ def test_seed_demo_bi_is_idempotent_and_coherent(demo_context):
     )
 
     assert Customer.objects.filter(internal_notes__contains=MARKER).count() == 4
-    assert Vehicle.objects.filter(short_description__contains=MARKER).count() == 3
+    assert Vehicle.objects.filter(internal_code__startswith="SYN-VHC-").count() == 3
+    assert not Vehicle.objects.filter(short_description__contains=MARKER).exists()
     assert Lead.objects.filter(internal_notes__contains=MARKER).count() == 5
     assert SaleRecord.objects.filter(internal_notes__contains=MARKER).count() == 8
     assert SaleRecord.objects.filter(
@@ -289,20 +290,20 @@ def test_seed_demo_bi_can_scale_up_after_previous_seed(demo_context, monkeypatch
     )
 
     assert Customer.objects.filter(internal_notes__contains=MARKER).count() == 6
-    assert Vehicle.objects.filter(short_description__contains=MARKER).count() == 8
+    assert Vehicle.objects.filter(internal_code__startswith="SYN-VHC-").count() == 8
     assert Lead.objects.filter(internal_notes__contains=MARKER).count() == 7
     assert SaleRecord.objects.filter(internal_notes__contains=MARKER).count() == 12
     assert AppointmentRequest.objects.filter(customer_notes__contains=MARKER).count() == 3
     assert Vehicle.objects.filter(
-        short_description__contains=MARKER,
+        internal_code__startswith="SYN-VHC-",
         status=Vehicle.Status.RESERVED,
     ).count() == 3
     assert Vehicle.objects.filter(
-        short_description__contains=MARKER,
+        internal_code__startswith="SYN-VHC-",
         status=Vehicle.Status.SOLD,
     ).count() == 4
     assert Vehicle.objects.filter(
-        short_description__contains=MARKER,
+        internal_code__startswith="SYN-VHC-",
         status=Vehicle.Status.AVAILABLE,
     ).count() == 1
 
