@@ -55,7 +55,7 @@
       {% for card in executive_summary.cards %}
         <article class="metric-card">
           <span>{{ card.label }}</span>
-          <strong>{% if card.kind == 'currency' %}${% endif %}{{ card.value }}</strong>
+          <strong>{% if card.kind == 'currency' %}${{ card.value|floatformat:2 }}{% else %}{{ card.value }}{% endif %}</strong>
           <small>{{ card.basis }}</small>
         </article>
       {% empty %}
@@ -79,7 +79,7 @@
     <article class="metric-card"><span>Neto sin ajustes</span><strong>{{ stock_flow.net_without_adjustments }}</strong><small>{{ stock_flow.basis }}</small></article>
     {% endif %}
     {% if analytics_access.costs and analytics_access.profitability %}
-    <article class="metric-card"><span>Margen potencial de repuestos</span><strong>${{ inventory_profitability.potential_margin_total }}</strong><small>Sin coste registrado: {{ inventory_profitability.missing_cost }}</small></article>
+    <article class="metric-card"><span>Margen potencial de repuestos</span><strong>${{ inventory_profitability.potential_margin_total|floatformat:2 }}</strong><small>Sin coste registrado: {{ inventory_profitability.missing_cost }}</small></article>
     {% endif %}
   </section>
   {% endif %}
@@ -95,7 +95,7 @@
     {% if analytics_access.costs and analytics_access.profitability %}
     <article class="panel-card table-panel">
       <div class="panel-header"><div><h2>Rentabilidad potencial de inventario</h2><p>{{ inventory_profitability.basis }}</p></div></div>
-      <div class="responsive-table"><table class="data-table"><thead><tr><th>Artículo</th><th>Stock</th><th>Margen/u.</th><th>Margen potencial</th><th>Salidas</th><th>Salidas / stock actual</th></tr></thead><tbody>{% for row in inventory_profitability.rows %}<tr><td>{{ row.name }}<span class="table-subtext">{{ row.sku }}</span></td><td>{{ row.quantity }}</td><td>${{ row.unit_margin }}{% if row.margin_percent != None %}<span class="table-subtext">{{ row.margin_percent }}%</span>{% endif %}</td><td>${{ row.potential_margin }}</td><td>{{ row.outgoing_units }}</td><td>{% if row.demand_ratio != None %}{{ row.demand_ratio }}×{% else %}N/D{% endif %}</td></tr>{% empty %}<tr><td colspan="6">No hay artículos con coste verificable dentro del alcance.</td></tr>{% endfor %}</tbody></table></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Artículo</th><th>Stock</th><th>Margen/u.</th><th>Margen potencial</th><th>Salidas</th><th>Salidas / stock actual</th></tr></thead><tbody>{% for row in inventory_profitability.rows %}<tr><td>{{ row.name }}<span class="table-subtext">{{ row.sku }}</span></td><td>{{ row.quantity }}</td><td>${{ row.unit_margin|floatformat:2 }}{% if row.margin_percent != None %}<span class="table-subtext">{{ row.margin_percent }}%</span>{% endif %}</td><td>${{ row.potential_margin|floatformat:2 }}</td><td>{{ row.outgoing_units }}</td><td>{% if row.demand_ratio != None %}{{ row.demand_ratio }}×{% else %}N/D{% endif %}</td></tr>{% empty %}<tr><td colspan="6">No hay artículos con coste verificable dentro del alcance.</td></tr>{% endfor %}</tbody></table></div>
       <p class="table-subtext">Salidas / stock actual es un indicador operativo del periodo; no es rotación contable ni usa inventario promedio.</p>
     </article>
     {% endif %}
@@ -117,17 +117,17 @@
   <section class="detail-grid two-columns">
     <article class="panel-card">
       <div class="panel-header"><div><h2>Vehículos más comercializados</h2><p>Unidades vendidas agrupadas por marca y modelo.</p></div></div>
-      <div class="responsive-table"><table class="data-table"><thead><tr><th>Vehículo</th><th>Segmento</th><th>Unidades</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in top_sold_vehicles %}<tr><td>{{ row.vehicle__brand__name }} {{ row.vehicle__model__name }}</td><td>{{ row.vehicle__model__segment|default:'Sin segmento' }}</td><td>{{ row.units }}</td>{% if analytics_access.revenue %}<td>${{ row.total }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}4{% else %}3{% endif %}">Sin ventas vehiculares.</td></tr>{% endfor %}</tbody></table></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Vehículo</th><th>Segmento</th><th>Unidades</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in top_sold_vehicles %}<tr><td>{{ row.vehicle__brand__name }} {{ row.vehicle__model__name }}</td><td>{{ row.vehicle__model__segment|default:'Sin segmento' }}</td><td>{{ row.units }}</td>{% if analytics_access.revenue %}<td>${{ row.total|floatformat:2 }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}4{% else %}3{% endif %}">Sin ventas vehiculares.</td></tr>{% endfor %}</tbody></table></div>
     </article>
     <article class="panel-card">
       <div class="panel-header"><div><h2>Ventas por segmento</h2><p>Distribución de unidades vendidas según el segmento registrado en el modelo.</p></div></div>
-      <div class="responsive-table"><table class="data-table"><thead><tr><th>Segmento</th><th>Unidades</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in sales_by_segment %}<tr><td>{{ row.segment }}</td><td>{{ row.units }}</td>{% if analytics_access.revenue %}<td>${{ row.total }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}3{% else %}2{% endif %}">Sin segmentos vendidos.</td></tr>{% endfor %}</tbody></table></div>
+      <div class="responsive-table"><table class="data-table"><thead><tr><th>Segmento</th><th>Unidades</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in sales_by_segment %}<tr><td>{{ row.segment }}</td><td>{{ row.units }}</td>{% if analytics_access.revenue %}<td>${{ row.total|floatformat:2 }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}3{% else %}2{% endif %}">Sin segmentos vendidos.</td></tr>{% endfor %}</tbody></table></div>
     </article>
   </section>
   {% if analytics_access.crm %}
   <section class="panel-card">
     <div class="panel-header"><div><h2>Ventas por responsable autorizado</h2><p>Solo se muestran identidades cuando el rol también puede consultar CRM.</p></div></div>
-    <div class="responsive-table"><table class="data-table"><thead><tr><th>Responsable</th><th>Ventas</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in sales_by_advisor %}<tr><td>{{ row.display }}</td><td>{{ row.sales }}</td>{% if analytics_access.revenue %}<td>${{ row.total }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}3{% else %}2{% endif %}">Sin responsables con ventas.</td></tr>{% endfor %}</tbody></table></div>
+    <div class="responsive-table"><table class="data-table"><thead><tr><th>Responsable</th><th>Ventas</th>{% if analytics_access.revenue %}<th>Total</th>{% endif %}</tr></thead><tbody>{% for row in sales_by_advisor %}<tr><td>{{ row.display }}</td><td>{{ row.sales }}</td>{% if analytics_access.revenue %}<td>${{ row.total|floatformat:2 }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if analytics_access.revenue %}3{% else %}2{% endif %}">Sin responsables con ventas.</td></tr>{% endfor %}</tbody></table></div>
   </section>
   {% endif %}
   {% endif %}
@@ -159,10 +159,10 @@
     <div class="metric-grid analytics-metric-grid">
       <article class="metric-card"><span>Documentos del periodo</span><strong>{{ billing_summary.documents }}</strong><small>Incluye borradores, proformas, recibos y notas; no equivale a ventas.</small></article>
       <article class="metric-card"><span>Documentos económicos emitidos</span><strong>{{ billing_summary.economic_documents }}</strong><small>Documentos comerciales y recibos en estado emitido, parcial o pagado.</small></article>
-      <article class="metric-card"><span>Valor documental interno</span><strong>${{ billing_summary.internal_document_value }}</strong><small>No se suma nuevamente a ventas ni se presenta como efectivo.</small></article>
-      <article class="metric-card"><span>Pagado registrado en documentos</span><strong>${{ billing_summary.recorded_paid }}</strong><small>Acumulado del cohorte documental; no sustituye el indicador de cobros confirmados.</small></article>
-      <article class="metric-card"><span>Pagos asignados</span><strong>${{ billing_summary.payment_allocations }}</strong><small>Aplicaciones realizadas en el periodo; no son cobros adicionales.</small></article>
-      <article class="metric-card"><span>Saldo documental</span><strong>${{ billing_summary.outstanding_balance }}</strong><small>Saldo registrado en documentos económicos del cohorte.</small></article>
+      <article class="metric-card"><span>Valor documental interno</span><strong>${{ billing_summary.internal_document_value|floatformat:2 }}</strong><small>No se suma nuevamente a ventas ni se presenta como efectivo.</small></article>
+      <article class="metric-card"><span>Pagado registrado en documentos</span><strong>${{ billing_summary.recorded_paid|floatformat:2 }}</strong><small>Acumulado del cohorte documental; no sustituye el indicador de cobros confirmados.</small></article>
+      <article class="metric-card"><span>Pagos asignados</span><strong>${{ billing_summary.payment_allocations|floatformat:2 }}</strong><small>Aplicaciones realizadas en el periodo; no son cobros adicionales.</small></article>
+      <article class="metric-card"><span>Saldo documental</span><strong>${{ billing_summary.outstanding_balance|floatformat:2 }}</strong><small>Saldo registrado en documentos económicos del cohorte.</small></article>
       <article class="metric-card"><span>Autorizados por SRI</span><strong>{{ billing_summary.authorized_tax_documents }}</strong><small>{{ billing_summary.tax_dossiers }} expedientes de {{ billing_summary.tax_eligible }} documentos elegibles.</small></article>
     </div>
     <p class="table-subtext">{{ billing_traceability.basis }} {{ billing_traceability.tax_basis }} Sin trámite SRI: {{ billing_summary.tax_not_started }}; estados autorizados con evidencia incompleta: {{ billing_traceability.authorized_incomplete }}; identificadores heredados sin expediente: {{ billing_traceability.legacy_identifiers_without_dossier }}.</p>
@@ -176,14 +176,14 @@
   <section class="metric-grid analytics-metric-grid">
     {% if analytics_access.sales %}
     <article class="metric-card">
-      <span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong>{% if analytics_access.revenue %}<small>${{ metrics.sales_total }} ·
+      <span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong>{% if analytics_access.revenue %}<small>${{ metrics.sales_total|floatformat:2 }} ·
         {% if metrics.sales_change != None %}{{ metrics.sales_change }}% vs. período anterior{% else %}Sin base anterior{% endif %}</small>
       {% endif %}
     </article>
     {% endif %}
     {% if analytics_access.revenue %}
     <article class="metric-card">
-      <span>Pagos confirmados</span><strong>${{ metrics.payments_total }}</strong><small>Saldo: ${{ metrics.balance_total }}</small>
+      <span>Pagos confirmados</span><strong>${{ metrics.payments_total|floatformat:2 }}</strong><small>Saldo: ${{ metrics.balance_total|floatformat:2 }}</small>
     </article>
     {% endif %}
     {% if analytics_access.inventory %}
@@ -198,6 +198,15 @@
     <article class="panel-card">
       <h2>Tendencia de ventas</h2>
       <p class="table-subtext">Agrupación {{ trend_granularity_label }} dentro del periodo seleccionado.</p>
+      <div class="analytics-bar-chart" role="img" aria-label="Gráfico de ventas por periodo">
+        {% for row in sales_trend %}
+          <div class="analytics-bar-row">
+            <span>{{ row.period_label }}</span>
+            <div class="analytics-bar-track"><i style="--chart-value:{{ row.chart_percent }}%"></i></div>
+            <strong>{{ row.count }}</strong>
+          </div>
+        {% empty %}<p class="muted">Sin ventas para graficar en el periodo.</p>{% endfor %}
+      </div>
       <div class="responsive-table">
         <table class="data-table">
           <thead>
@@ -215,7 +224,7 @@
                 <td>{{ row.period_label }}</td>
                 <td>{{ row.count }}</td>
                 {% if analytics_access.revenue %}
-                <td>${{ row.total }}</td>
+                <td>${{ row.total|floatformat:2 }}</td>
                 {% endif %}
               </tr>
               {% empty %}
@@ -230,6 +239,15 @@
     {% if analytics_access.global_branches %}
     <article class="panel-card">
       <h2>Rendimiento por sucursal</h2>
+      <div class="analytics-bar-chart" role="img" aria-label="Gráfico de ventas por sucursal">
+        {% for row in branch_performance %}
+          <div class="analytics-bar-row">
+            <span>{{ row.branch__name }}</span>
+            <div class="analytics-bar-track"><i style="--chart-value:{{ row.chart_percent }}%"></i></div>
+            <strong>{{ row.sales }}</strong>
+          </div>
+        {% empty %}<p class="muted">Sin sucursales con ventas para graficar.</p>{% endfor %}
+      </div>
       <div class="responsive-table">
         <table class="data-table">
           <thead>
@@ -247,7 +265,7 @@
                 <td>{{ row.branch__name }}</td>
                 <td>{{ row.sales }}</td>
                 {% if analytics_access.revenue %}
-                <td>${{ row.total }}</td>
+                <td>${{ row.total|floatformat:2 }}</td>
                 {% endif %}
               </tr>
               {% empty %}
@@ -289,6 +307,15 @@
           <h2>Captación por origen</h2>
           <p>Contactos creados en el periodo y su estado ganado actual, agrupados sin datos personales.</p>
         </div>
+      </div>
+      <div class="analytics-bar-chart analytics-source-chart" role="img" aria-label="Gráfico de leads por origen">
+        {% for row in sources %}
+          <div class="analytics-bar-row">
+            <span>{{ row.label }}</span>
+            <div class="analytics-bar-track"><i style="--chart-value:{{ row.chart_percent }}%"></i></div>
+            <strong>{{ row.leads }}</strong>
+          </div>
+        {% empty %}<p class="muted">Sin orígenes para graficar.</p>{% endfor %}
       </div>
       <div class="responsive-table compact-table">
         <table class="data-table">

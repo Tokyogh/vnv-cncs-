@@ -95,3 +95,45 @@
 
 /* --- Badges de funnel / timeline en reportes --- */
 .funnel-list, .timeline-list { display: grid; gap: var(--space-10); }
+
+/* ES: Gráficos BI nativos, accesibles y alimentados por los selectores del servidor. */
+/* EN: Native accessible BI charts populated by server-side selectors. */
+.analytics-bar-chart {
+  display: grid;
+  gap: var(--space-10);
+  margin: var(--space-16) 0;
+  padding: var(--space-12);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.analytics-bar-row {
+  display: grid;
+  grid-template-columns: minmax(82px, 0.8fr) minmax(110px, 2fr) minmax(28px, auto);
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+}
+.analytics-bar-row > span {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.analytics-bar-row > strong { color: var(--text); font-size: var(--fs-12); text-align: right; }
+.analytics-bar-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+}
+.analytics-bar-track > i {
+  display: block;
+  width: var(--chart-value, 0%);
+  min-width: 2px;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+}

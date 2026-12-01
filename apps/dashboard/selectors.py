@@ -487,8 +487,14 @@ def worker_dashboard_context(user):
     }
 
 
-def _metric(label, value, *, tone="primary", hint=""):
-    return {"label": label, "value": value, "tone": tone, "hint": hint}
+def _metric(label, value, *, tone="primary", hint="", is_currency=False):
+    return {
+        "label": label,
+        "value": value,
+        "tone": tone,
+        "hint": hint,
+        "is_currency": is_currency,
+    }
 
 
 ADAPTIVE_WIDGET_URLS = {
@@ -530,7 +536,13 @@ def _adaptive_metric_widget(key, user):
             _metric("Operaciones abiertas", values["open"], hint="Cotizadas, reservadas o aprobadas"),
             _metric("Reservas", values["reserved"], tone="warning", hint="Dentro de tu alcance"),
             _metric("Ventas del mes", values["sold_month"], tone="success"),
-            _metric("Ingresos del mes", values["revenue_month"], tone="success", hint="Ventas confirmadas"),
+            _metric(
+                "Ingresos del mes",
+                values["revenue_month"],
+                tone="success",
+                hint="Ventas confirmadas",
+                is_currency=True,
+            ),
         ], values
     if key == "leads":
         terminal = [Lead.Status.WON, Lead.Status.LOST]

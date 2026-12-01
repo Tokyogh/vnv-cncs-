@@ -682,7 +682,7 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     funnel = [{"code": code, "label": label, "count": funnel_counts.get(code, 0)} for code, label in Lead.Status.choices]
     max_funnel = max([row["count"] for row in funnel] or [1])
     for row in funnel:
-        row["percent"] = round(row["count"] / max_funnel * 100, 1) if max_funnel else 0
+        row["percent"] = round(row["count"] / max_funnel * 100) if max_funnel else 0
 
     vehicles = list(
         leads.filter(vehicle__isnull=False)
@@ -708,6 +708,9 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     for row in sources:
         row["label"] = source_labels.get(row["source"], row["source"])
         row["conversion"] = round(row["won"] / row["leads"] * 100, 1) if row["leads"] else 0
+    source_peak = max([row["leads"] for row in sources] or [1])
+    for row in sources:
+        row["chart_percent"] = round(row["leads"] / source_peak * 100) if source_peak else 0
 
     advisors = list(
         leads.filter(assigned_advisor__isnull=False)
@@ -775,6 +778,9 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         }
         for row in trend_rows
     ]
+    trend_peak = max([row["count"] for row in sales_trend] or [1])
+    for row in sales_trend:
+        row["chart_percent"] = round(row["count"] / trend_peak * 100) if trend_peak else 0
     branch_advisor_rows = list(
         sold_sales.values(
             "branch_id",
@@ -817,6 +823,9 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         branch_rollup.values(),
         key=lambda row: (-row["total"], row["branch__name"] or ""),
     )[:12]
+    branch_peak = max([row["sales"] for row in branch_performance] or [1])
+    for row in branch_performance:
+        row["chart_percent"] = round(row["sales"] / branch_peak * 100) if branch_peak else 0
     operations_by_status = [
         {"code": code, "label": label, "count": status_counts.get(code, 0)}
         for code, label in SaleRecord.Status.choices

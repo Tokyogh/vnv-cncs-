@@ -33,7 +33,7 @@
     <div class="adaptive-metrics">
       {% for item in dashboard_primary_widget.items %}
       <article class="adaptive-metric adaptive-metric--{{ item.tone }}">
-        <span>{{ item.label }}</span><strong>{{ item.value }}</strong>{% if item.hint %}<small>{{ item.hint }}</small>{% endif %}
+        <span>{{ item.label }}</span><strong>{% if item.is_currency %}${{ item.value|floatformat:2 }}{% else %}{{ item.value }}{% endif %}</strong>{% if item.hint %}<small>{{ item.hint }}</small>{% endif %}
       </article>
       {% endfor %}
     </div>
@@ -100,7 +100,7 @@
         <header><div><h3>{{ widget.title }}</h3><p>{{ widget.description }}</p></div><a href="{{ widget.url }}">Abrir detalle</a></header>
         <div class="adaptive-metrics adaptive-metrics--compact">
           {% for item in widget.items %}
-          <div class="adaptive-metric adaptive-metric--{{ item.tone }}"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div>
+          <div class="adaptive-metric adaptive-metric--{{ item.tone }}"><span>{{ item.label }}</span><strong>{% if item.is_currency %}${{ item.value|floatformat:2 }}{% else %}{{ item.value }}{% endif %}</strong></div>
           {% endfor %}
         </div>
       </article>

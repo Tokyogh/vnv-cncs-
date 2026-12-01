@@ -45,7 +45,7 @@
       <thead><tr><th>Vendedor</th><th>Ventas</th><th>Total</th><th>Cobrado</th><th>Saldo</th></tr></thead>
       <tbody>
         {% for row in seller_rows %}
-          <tr><td>{{ row.advisor__first_name }} {{ row.advisor__last_name }}<span class="table-subtext">{{ row.advisor__username }}</span></td><td>{{ row.count }}</td><td>${{ row.total|default:'0.00' }}</td><td>${{ row.paid|default:'0.00' }}</td><td>${{ row.balance|default:'0.00' }}</td></tr>
+          <tr><td>{{ row.advisor__first_name }} {{ row.advisor__last_name }}<span class="table-subtext">{{ row.advisor__username }}</span></td><td>{{ row.count }}</td><td>${{ row.total|default:'0.00'|floatformat:2 }}</td><td>${{ row.paid|default:'0.00'|floatformat:2 }}</td><td>${{ row.balance|default:'0.00'|floatformat:2 }}</td></tr>
         {% empty %}<tr><td colspan="5">Sin ventas cerradas por vendedor.</td></tr>{% endfor %}
       </tbody>
     </table>
@@ -55,7 +55,7 @@
 {% elif report_type == 'branches' %}
 <section class="reports-branch-grid">
   {% for row in branch_cards %}
-    <article class="panel-card branch-report-card"><h2>{{ row.branch.name }}</h2><p>{{ row.branch.city }} · {{ row.branch.get_branch_type_display }}</p><div class="report-mini-metrics"><span>Ventas <strong>{{ row.sales_count }}</strong></span><span>Total <strong>${{ row.sales_total }}</strong></span><span>Documentos comerciales <strong>{{ row.invoices_count }}</strong></span><span>Stock bajo <strong>{{ row.low_stock }}</strong></span></div></article>
+    <article class="panel-card branch-report-card"><h2>{{ row.branch.name }}</h2><p>{{ row.branch.city }} · {{ row.branch.get_branch_type_display }}</p><div class="report-mini-metrics"><span>Ventas <strong>{{ row.sales_count }}</strong></span><span>Total <strong>${{ row.sales_total|floatformat:2 }}</strong></span><span>Documentos comerciales <strong>{{ row.invoices_count }}</strong></span><span>Stock bajo <strong>{{ row.low_stock }}</strong></span></div></article>
   {% empty %}<article class="panel-card">No hay sucursales para este filtro.</article>{% endfor %}
 </section>
 {% elif report_type == 'vehicles' %}

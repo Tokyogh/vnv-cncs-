@@ -31,9 +31,9 @@
 </section>
 
 <section class="metric-grid reports-status-grid">
-  <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}&sale_status=sold"><span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total }}</small></a>
-  <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}"><span>Pagos confirmados</span><strong>${{ metrics.payments_total }}</strong><small>Saldo pendiente: ${{ metrics.pending_balance }}</small></a>
-  <article class="metric-card"><span>Documentos comerciales en rango</span><strong>{{ metrics.invoices_count }}</strong><small>${{ metrics.invoices_total }}</small></article>
+  <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}&sale_status=sold"><span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong><small>${{ metrics.sales_total|floatformat:2 }}</small></a>
+  <a class="metric-card" href="{% url 'reports_internal:detail' 'sales' %}?{{ request.GET.urlencode }}"><span>Pagos confirmados</span><strong>${{ metrics.payments_total|floatformat:2 }}</strong><small>Saldo pendiente: ${{ metrics.pending_balance|floatformat:2 }}</small></a>
+  <article class="metric-card"><span>Documentos comerciales en rango</span><strong>{{ metrics.invoices_count }}</strong><small>${{ metrics.invoices_total|floatformat:2 }}</small></article>
   <a class="metric-card" href="{% url 'reports_internal:detail' 'vehicles' %}?{{ request.GET.urlencode }}"><span>Vehículos disponibles</span><strong>{{ metrics.available_vehicles }}</strong><small>Reservados: {{ metrics.reserved_vehicles }}</small></a>
   <a class="metric-card" href="{% url 'reports_internal:detail' 'inventory' %}?{{ request.GET.urlencode }}"><span>Stock bajo</span><strong>{{ metrics.low_stock }}</strong><small>Requiere revisión</small></a>
 </section>
@@ -45,7 +45,7 @@
       <thead><tr><th>Vendedor</th><th class="num">Ventas</th><th class="num">Total</th><th class="num">Cobrado</th><th class="num">Saldo</th></tr></thead>
       <tbody>
         {% for row in seller_summary %}
-          <tr><td data-label="Vendedor">{{ row.advisor__first_name }} {{ row.advisor__last_name }}<span class="table-subtext">{{ row.advisor__username }}</span></td><td class="num">{{ row.count }}</td><td class="num">${{ row.total|default:'0.00' }}</td><td class="num">${{ row.paid|default:'0.00' }}</td><td class="num">${{ row.balance|default:'0.00' }}</td></tr>
+          <tr><td data-label="Vendedor">{{ row.advisor__first_name }} {{ row.advisor__last_name }}<span class="table-subtext">{{ row.advisor__username }}</span></td><td class="num">{{ row.count }}</td><td class="num">${{ row.total|default:'0.00'|floatformat:2 }}</td><td class="num">${{ row.paid|default:'0.00'|floatformat:2 }}</td><td class="num">${{ row.balance|default:'0.00'|floatformat:2 }}</td></tr>
         {% empty %}<tr class="empty-table-row"><td colspan="5">Sin ventas cerradas por vendedor en este rango.</td></tr>{% endfor %}
       </tbody>
     </table>
@@ -69,7 +69,7 @@
         <thead><tr><th>Sucursal</th><th class="num">Ventas</th><th class="num">Total</th></tr></thead>
         <tbody>
           {% for row in branch_summary %}
-            <tr><td data-label="Sucursal">{{ row.branch__name|default:'Sin sucursal' }}<span class="table-subtext">{{ row.branch__city }}</span></td><td class="num">{{ row.count }}</td><td class="num">${{ row.total|default:'0.00' }}</td></tr>
+            <tr><td data-label="Sucursal">{{ row.branch__name|default:'Sin sucursal' }}<span class="table-subtext">{{ row.branch__city }}</span></td><td class="num">{{ row.count }}</td><td class="num">${{ row.total|default:'0.00'|floatformat:2 }}</td></tr>
           {% empty %}<tr class="empty-table-row"><td colspan="3">Sin ventas en este rango.</td></tr>{% endfor %}
         </tbody>
       </table>

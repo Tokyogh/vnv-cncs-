@@ -56,6 +56,13 @@ class ReportsEnterpriseTests(TestCase):
         self.assertIn(b"SALE-RPT-001", export.content)
         self.assertTrue(ReportExportJob.objects.filter(report_type="sales", export_format="csv", status=ReportExportJob.Status.COMPLETED).exists())
 
+    def test_customers_report_detail_renders_status_rows(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("reports_internal:detail", kwargs={"report_type": "customers"}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Clientes nuevos")
+        self.assertContains(response, "Carlos Paz")
+
     def test_reports_api_summary(self):
         self.client.force_login(self.user)
         response = self.client.get("/api/reports/summary/")
