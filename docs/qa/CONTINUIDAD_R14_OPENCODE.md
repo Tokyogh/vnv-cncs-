@@ -6,7 +6,7 @@ Este checkpoint operativo registra la ejecución de la misión R14 en VINOVA PRO
 
 ## Estado actual
 
-- **Bloque:** P0 visual global.
+- **Bloque:** P1 portal cliente y perfil.
 - **Estado:** en curso.
 - **Inicio:** 2026-12-01, zona `America/Guayaquil`.
 - **Repositorio:** `C:\Users\elias\OneDrive\Escritorio\vinova-cns+`.
@@ -36,6 +36,7 @@ No incluir estos cambios en commits R14 salvo que el propietario los haya puesto
 - Branding: `static/css/ui/components/brand.css`, `sidebar.css`, `templates/base/public.html`, `templates/base/base.html`, `templates/components/sidebar.html`, `templates/portal/base.html`, `templates/accounts/login.html`.
 - Inicio: `templates/dashboard/public_home.html`, `static/css/ui/pages/home.css`.
 - Portal cliente: `templates/portal/base.html`, `static/css/ui/pages/portal/base.css`.
+- Perfil cliente: `templates/portal/profile.html`, `static/css/ui/pages/portal/profile.css`, `static/js/portal.js`, `apps/portal/views.py`, `apps/accounts/forms.py`, `apps/accounts/views.py`.
 - Regresiones: `tests/e2e/test_02_auth.py`, `test_11_portal.py`, `test_18_r12_branding.py`.
 
 ## Diagnóstico y decisiones técnicas
@@ -46,6 +47,9 @@ No incluir estos cambios en commits R14 salvo que el propietario los haya puesto
 4. Staff y portal enlazan la marca con `{% url 'dashboard:home' %}`; público y login ya usaban esa ruta. Los dashboards locales conservan enlaces propios en la navegación.
 5. El hero oscuro usaba `brightness(.78)` sobre toda la fotografía. Se elevó a `.94` y se añadió un gradiente localizado sólo detrás del texto; los CTA conservaron destinos y recibieron iconos SVG pequeños.
 6. Los datos DEMO no se ejecutarán hasta identificar de forma positiva la base y demostrar que es un entorno local aislado, sin SRI ni proveedores externos.
+7. `Mi perfil` reutiliza `PortalCustomerProfileForm`, `AvatarUploadForm` y los endpoints existentes. No se cambiaron modelos, identidad, ownership, formatos, tamaño ni dimensiones permitidas.
+8. La vista previa de avatar usa `FileReader` y una URL `data:` compatible con la CSP existente. Una primera implementación con `blob:` fue rechazada por la regresión CSP y se sustituyó sin ampliar `connect-src` ni debilitar seguridad.
+9. La sidebar cliente usa una superficie celeste uniforme en claro y un gradiente azul sobrio en oscuro; el avatar superior conserva enlace directo a `portal:profile`.
 
 ## Fases
 
@@ -53,7 +57,7 @@ No incluir estos cambios en commits R14 salvo que el propietario los haya puesto
 |---|---|---|
 | Reconocimiento | Completado | Repo, rama, HEAD, remoto, cambios locales, logo y evidencia R13 verificados selectivamente. |
 | P0 visual global | Completado | Botones/foco, branding, búsqueda redundante, navbar, hero y headers corregidos. Django check, Ruff y 4 recorridos E2E finales PASS; capturas reales inspeccionadas. |
-| P1 portal/perfil | Pendiente | Reutilizar componentes existentes y preservar navegación/sidebar aprobadas. |
+| P1 portal/perfil | Completado | Perfil horizontal/compacto, responsive, vista previa/estado de carga, contacto, verificación y seguridad; sidebar/tema refinados. Backend y navegación preservados. |
 | P1 DEMO/BI | Pendiente | Identificar aislamiento, generador existente y consultas reales antes de implementar. |
 | P2 | Pendiente | Vehículos, Swagger, listados, inactividad y evidencias, sólo en estado verificable. |
 
@@ -93,15 +97,53 @@ python -m pytest -q tests/e2e/test_02_auth.py::TestAuthenticationAndNavigation::
 
 Resultado final: branding/hero responsive 1 PASS y hover/focus del CTA administrativo 1 PASS. La primera ejecución del test de hover falló porque la aserción buscaba el CTA dentro de su propio destino `/dashboard/admin/`; se corrigió la regresión para verificarlo en `/dashboard/`, donde el botón existe contractualmente, sin modificar código productivo para ocultar el fallo. Capturas inspeccionadas en `run/r14/p0-branding/`: logo Staff legible sobre superficie clara, header sin colisiones, navbar sin lupa, CTA con iconos y responsive sin desbordamiento en los anchos cubiertos (320, 390, 768, 1024, 1366, 1440 y 1920 px).
 
+Pruebas de perfil:
+
+```powershell
+python -m pytest -q apps/portal/tests/test_portal.py::test_profile_updates_only_allowed_contact_fields apps/portal/tests/test_portal.py::test_dashboard_activity_and_breadcrumbs_are_private_and_accessible apps/accounts/tests/test_avatar.py::test_profile_renders_avatar_image_and_fallback apps/accounts/tests/test_avatar.py::test_invalid_upload_keeps_previous_avatar
+python -m pytest -q tests/e2e/test_11_portal.py::TestClientPortal::test_portal_responsive_keyboard_accessibility_and_module_gate -s
+```
+
+Resultado: backend 4 PASS en 64,98 s; E2E Chromium final 1 PASS en 64,98 s. La primera corrida E2E detectó y bloqueó la URL `blob:` por CSP; la solución final con `FileReader` pasó sin errores de consola. La CSP vigente ya admite `data:` en `img-src` y no fue modificada. La regresión ampliada añadió rechazo de tipo inválido, mensaje accesible, vista previa válida, modo oscuro y captura `profile-dark.png`. Capturas generadas en `run/r14/profile-final/chromium/`; las comprobaciones automáticas confirmaron ausencia de desbordamiento, etiquetas, errores de consola, errores JavaScript y errores HTTP inesperados a 390×844 y 1440×900. Este modelo no dispone de entrada visual de imagen, por lo que la revisión humana de capturas permanece como tarea reservada al propietario.
+
+Verificaciones de cierre del bloque:
+
+```powershell
+$env:VINOVA_QA_PROFILE_LOGIN_ENABLED='False'
+$env:DJANGO_SETTINGS_MODULE='config.settings.test'
+python manage.py check --settings=config.settings.test
+python -m ruff check tests/e2e/test_11_portal.py apps/portal/tests/test_portal.py apps/accounts/tests/test_avatar.py
+python scripts/audit_bilingual_documentation.py --strict
+git diff --check
+```
+
+Resultado: Django check 0 issues; Ruff PASS; auditor bilingüe estricto PASS con 690 módulos Python, 210 símbolos complejos, 240 HTML, 54 CSS, 8 JS y cero secciones internas ausentes; `git diff --check` PASS.
+
 ## Riesgos y bloqueos
 
 - No existe todavía evidencia de que una base activa sea DEMO/LAB; queda prohibido poblarla hasta verificarla.
+- La inspección visual humana de capturas no está disponible en este modelo; las comprobaciones son automáticas y la aceptación visual humana sigue reservada.
 - Los cambios locales preexistentes requieren staging selectivo.
 - No declarar `PRODUCTION READY`; validaciones humanas, externas, empresariales y jurídicas permanecen reservadas.
 
 ## Próxima acción exacta
 
-Crear el commit focalizado P0 y publicarlo mediante fast-forward seguro. Después remodelar exclusivamente `templates/portal/profile.html` y su CSS/JS, sin alterar la navegación aprobada.
+Publicar el commit focalizado del perfil. Después identificar el generador DEMO y la base activa de manera positiva; no poblar nada hasta demostrar aislamiento local y proveedores externos OFF.
+
+Comandos exactos de continuidad:
+
+```powershell
+git status --short --branch
+git log -5 --oneline
+git diff --check
+python manage.py check --settings=config.settings.test
+python -m ruff check <archivos Python modificados>
+python scripts/audit_bilingual_documentation.py --strict
+$env:VINOVA_QA_PROFILE_LOGIN_ENABLED='False'
+$env:DJANGO_SETTINGS_MODULE='config.settings.test'
+$env:VINOVA_E2E_ACTIVE='1'
+python -m pytest -q tests/e2e/test_11_portal.py::TestClientPortal::test_portal_responsive_keyboard_accessibility_and_module_gate -s
+```
 
 ## Instrucciones obligatorias para continuidad
 

@@ -62,6 +62,60 @@
     });
   });
 
+  /* ES: La vista previa mejora la carga del avatar; el backend conserva la validación real y la persistencia. */
+  /* EN: The preview improves avatar upload UX; the backend keeps authoritative validation and persistence. */
+  const avatarForm = document.querySelector("[data-avatar-form]");
+  const avatarInput = avatarForm?.querySelector("input[type='file']");
+  const avatarPreview = document.querySelector("[data-avatar-preview]");
+  const avatarFilename = avatarForm?.querySelector("[data-avatar-filename]");
+  const avatarStatus = avatarForm?.querySelector("[data-avatar-status]");
+  const avatarSubmit = avatarForm?.querySelector("[data-avatar-submit]");
+
+  avatarInput?.addEventListener("change", () => {
+    const file = avatarInput.files?.[0];
+    if (!file || !avatarPreview || !avatarFilename || !avatarStatus) return;
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowedTypes.has(file.type)) {
+      avatarInput.value = "";
+      avatarFilename.textContent = "Ningún archivo seleccionado";
+      avatarStatus.textContent = "Selecciona una imagen JPG, PNG o WEBP.";
+      avatarStatus.classList.add("is-error");
+      return;
+    }
+
+    let image = avatarPreview.querySelector("img");
+    if (!image) {
+      image = document.createElement("img");
+      image.className = "avatar avatar-profile";
+      image.alt = "Vista previa de la fotografía de perfil";
+      avatarPreview.replaceChildren(image);
+    }
+    avatarFilename.textContent = file.name;
+    avatarStatus.textContent = "Preparando vista previa…";
+    avatarStatus.classList.remove("is-error");
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      image.src = String(reader.result || "");
+      avatarStatus.textContent = "Vista previa lista. Guarda la fotografía para aplicar el cambio.";
+    });
+    reader.addEventListener("error", () => {
+      avatarStatus.textContent = "No fue posible mostrar la vista previa. Selecciona otra imagen.";
+      avatarStatus.classList.add("is-error");
+    });
+    reader.readAsDataURL(file);
+  });
+
+  avatarForm?.addEventListener("submit", (event) => {
+    if (event.submitter?.formAction.includes("/delete/")) return;
+    if (!avatarInput?.files?.length) return;
+    avatarForm.setAttribute("aria-busy", "true");
+    if (avatarSubmit) {
+      avatarSubmit.disabled = true;
+      avatarSubmit.textContent = "Guardando…";
+    }
+    if (avatarStatus) avatarStatus.textContent = "Cargando y validando la fotografía…";
+  });
+
   const dialog = document.querySelector("#portal-detail-dialog");
   const dialogBody = dialog?.querySelector("[data-portal-dialog-body]");
   const closeDialog = () => dialog?.close();

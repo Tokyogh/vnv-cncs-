@@ -8,6 +8,8 @@ Regression coverage for 11 portal in the e2e domain.
 
 from __future__ import annotations
 
+import base64
+
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, User, UserRole
@@ -141,6 +143,54 @@ class TestClientPortal(VinovaE2EBase):
                 assert self.page.locator(".portal-notification-icon svg").count() == 1
                 assert_no_document_overflow(self.page, route, viewport)
                 assert_controls_are_labeled(self.page, route)
+
+        self.page.set_viewport_size({"width": 1440, "height": 900})
+        self.page.goto(f"{self.live_server_url}/mi-cuenta/perfil/", wait_until="load")
+        assert self.page.locator(".portal-profile-overview").is_visible()
+        assert self.page.locator(".portal-profile-facts > div").count() == 6
+        assert self.page.locator(".portal-profile-lower > .panel-card").count() == 2
+        assert self.page.locator(".portal-avatar-link").get_attribute("href") == "/mi-cuenta/perfil/"
+        avatar_input = self.page.locator("[data-avatar-form] input[type='file']")
+        assert avatar_input.get_attribute("accept") == "image/jpeg,image/png,image/webp"
+        avatar_input.set_input_files(
+            {
+                "name": "vista-previa.png",
+                "mimeType": "image/png",
+                "buffer": base64.b64decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+                ),
+            }
+        )
+        assert self.page.locator("[data-avatar-filename]").inner_text() == "vista-previa.png"
+        self.page.wait_for_function(
+            "() => document.querySelector('[data-avatar-preview] img')?.src.startsWith('data:image/png;base64,')"
+        )
+        avatar_input.set_input_files(
+            {"name": "nota.txt", "mimeType": "text/plain", "buffer": b"no es una imagen"}
+        )
+        assert self.page.locator("[data-avatar-filename]").inner_text() == "Ningún archivo seleccionado"
+        assert "JPG, PNG o WEBP" in self.page.locator("[data-avatar-status]").inner_text()
+        assert "is-error" in (self.page.locator("[data-avatar-status]").get_attribute("class") or "")
+        avatar_input.set_input_files(
+            {
+                "name": "vista-previa.png",
+                "mimeType": "image/png",
+                "buffer": base64.b64decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+                ),
+            }
+        )
+        assert_no_document_overflow(self.page, "/mi-cuenta/perfil/", {"width": 1440, "height": 900})
+        self.page.screenshot(path=str(self.artifact_root / "profile-desktop.png"), full_page=True)
+        self.page.locator("[data-theme-toggle]").click()
+        assert self.page.locator("html").get_attribute("data-theme") == "dark"
+        assert_no_document_overflow(self.page, "/mi-cuenta/perfil/", {"width": 1440, "height": 900})
+        self.page.screenshot(path=str(self.artifact_root / "profile-dark.png"), full_page=True)
+        self.page.locator("[data-theme-toggle]").click()
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.goto(f"{self.live_server_url}/mi-cuenta/perfil/", wait_until="load")
+        assert_no_document_overflow(self.page, "/mi-cuenta/perfil/", {"width": 390, "height": 844})
+        self.page.screenshot(path=str(self.artifact_root / "profile-mobile.png"), full_page=True)
 
         self.page.goto(f"{self.live_server_url}/mi-cuenta/", wait_until="load")
         self.page.set_viewport_size({"width": 768, "height": 1024})

@@ -6,49 +6,86 @@
 {% block portal_heading %}Mi perfil{% endblock %}
 {% block portal_lead %}Actualiza tus canales de contacto. La identidad del expediente solo puede cambiarla personal autorizado.{% endblock %}
 {% block portal_content %}
-<section class="panel-card"><div class="panel-header"><div><h2>Verificación de contacto</h2><p>La validez del formato no equivale a posesión confirmada.</p></div><a class="btn btn-secondary" href="{% url 'portal:phone_verification' %}">Verificar teléfono</a></div></section>
-<section class="portal-grid">
-  <article class="panel-card">
-    <h2>Identidad y verificación {% customer_verification_badge portal_customer %}</h2>
-    <dl class="data-list">
+{# ES: El resumen superior separa fotografía, identidad y acciones conservando la validación del servidor. #}
+{# EN: The top summary separates photo, identity, and actions while preserving server-side validation. #}
+<section class="panel-card portal-profile-overview portal-grid" aria-labelledby="portal-profile-summary-title">
+  <div class="portal-profile-photo">
+    <div class="portal-avatar-preview" data-avatar-preview>
+      {% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-profile' avatar_alt='Fotografía de perfil' %}
+    </div>
+    <div class="portal-profile-photo-copy">
+      <span class="eyebrow">Fotografía de perfil</span>
+      <h2>{{ portal_customer.display_name }}</h2>
+      <p>{{ request.user.email }}</p>
+    </div>
+    <form method="post" action="{% url 'accounts:avatar_update' %}" enctype="multipart/form-data" class="portal-avatar-form" data-avatar-form>
+      {% csrf_token %}
+      <div class="portal-avatar-input">
+        {{ avatar_form.avatar }}
+        <label class="btn btn-secondary portal-avatar-picker" for="{{ avatar_form.avatar.id_for_label }}">Cambiar fotografía</label>
+        <span class="portal-avatar-filename" data-avatar-filename>Ningún archivo seleccionado</span>
+      </div>
+      <small>{{ avatar_form.avatar.help_text }}</small>
+      <p class="portal-avatar-status" data-avatar-status role="status" aria-live="polite"></p>
+      <div class="module-actions">
+        <button class="btn btn-primary" type="submit" data-avatar-submit>Guardar fotografía</button>
+        {% if request.user.avatar %}<button class="btn btn-light" type="submit" formaction="{% url 'accounts:avatar_delete' %}" formnovalidate>Eliminar</button>{% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="portal-profile-identity">
+    <div class="panel-header">
+      <div>
+        <span class="eyebrow">Información personal</span>
+        <h2 id="portal-profile-summary-title">Cuenta y expediente</h2>
+        <p>Los datos de identidad son de solo lectura y requieren gestión autorizada para modificarse.</p>
+      </div>
+      {% customer_verification_badge portal_customer %}
+    </div>
+    <dl class="portal-profile-facts">
       <div><dt>Nombre</dt><dd>{{ portal_customer.display_name }}</dd></div>
       <div><dt>Identificación</dt><dd>{{ portal_customer.identification_number|default:'No registrada' }}</dd></div>
       <div><dt>Correo de acceso</dt><dd>{{ request.user.email }}</dd></div>
-      <div><dt>Estado</dt><dd>{{ portal_customer.get_status_display }}</dd></div>
-      <div><dt>Correo confirmado</dt><dd>{% if verification_status.email_confirmed %}Sí{% else %}Pendiente{% endif %}</dd></div>
-      <div><dt>Teléfono confirmado</dt><dd>{% if verification_status.phone_confirmed %}Sí{% else %}Pendiente{% endif %}</dd></div>
-      <div><dt>Identidad revisada</dt><dd>{% if verification_status.identity_reviewed %}Sí{% else %}Pendiente{% endif %}</dd></div>
+      <div><dt>Estado de cuenta</dt><dd>{{ portal_customer.get_status_display }}</dd></div>
+      <div><dt>Sucursal</dt><dd>{{ portal_customer.assigned_branch|default:'Sin sucursal asignada' }}</dd></div>
+      <div><dt>Canal preferido</dt><dd>{{ portal_customer.get_preferred_contact_method_display }}</dd></div>
     </dl>
-    <p class="muted">La validación de formato no demuestra identidad. Para corregir nombre, identificación o correo de acceso, contacta a la concesionaria.</p>
-  </article>
-  <article class="panel-card">
-    <h2>Fotografía</h2>
-    {% include 'components/avatar.html' with avatar_user=request.user avatar_size='avatar-profile' avatar_alt='Fotografía de perfil' %}
-    <form method="post" action="{% url 'accounts:avatar_update' %}" enctype="multipart/form-data" class="form-stack">
-      {% csrf_token %}
-      <label class="form-field"><span>{{ avatar_form.avatar.label }}</span>{{ avatar_form.avatar }}<small>{{ avatar_form.avatar.help_text }}</small></label>
-      <div class="module-actions">
-        <button class="btn btn-primary">Guardar fotografía</button>
-        {% if request.user.avatar %}<button class="btn btn-light" formaction="{% url 'accounts:avatar_delete' %}" formnovalidate>Eliminar</button>{% endif %}
-      </div>
-    </form>
-  </article>
+  </div>
 </section>
-<section class="panel-card portal-profile-form">
-  <div class="panel-header"><div><h2>Datos de contacto</h2><p>Estos datos ayudan a coordinar atención comercial y postventa. Solo el dato correspondiente al canal preferido es obligatorio.</p></div></div>
+
+<section class="panel-card portal-profile-form" aria-labelledby="portal-contact-title">
+  <div class="panel-header"><div><span class="eyebrow">Contacto</span><h2 id="portal-contact-title">Datos de contacto</h2><p>Estos datos ayudan a coordinar atención comercial y postventa. Solo el dato correspondiente al canal preferido es obligatorio.</p></div></div>
   <form method="post" class="form-grid" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form %}<label class="form-field"><span>{{ field.label }}{% if field.field.required %} <b aria-hidden="true">*</b><span class="sr-only"> (obligatorio)</span>{% endif %}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}
-    <div class="form-actions"><button class="btn btn-primary">Guardar cambios</button></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Guardar cambios</button><a class="btn btn-light" href="{% url 'portal:profile' %}">Cancelar</a></div>
   </form>
 </section>
-<section class="panel-card">
-  <div class="panel-header"><div><h2>Seguridad de la cuenta</h2><p>Administra tu contraseña, segundo factor y sesiones activas sin salir del portal privado.</p></div></div>
-  <div class="module-actions">
-    <a class="btn btn-primary" href="{% url 'security_center:password_change' %}">Cambiar contraseña</a>
-    {% if request.user.security_profile.two_factor_enabled %}<a class="btn btn-light" href="{% url 'security_center:two_factor_disable' %}">Administrar 2FA</a>{% else %}<a class="btn btn-secondary" href="{% url 'security_center:two_factor_setup' %}">Activar 2FA</a>{% endif %}
-    <a class="btn btn-light" href="{% url 'security_center:my_sessions' %}">Ver sesiones</a>
-  </div>
+
+<section class="portal-profile-lower">
+  <article class="panel-card portal-verification-card">
+    <div class="panel-header"><div><span class="eyebrow">Verificación</span><h2>Estado de verificación</h2><p>La validez del formato no equivale a posesión confirmada ni a comprobación oficial de identidad.</p></div></div>
+    <dl class="portal-verification-list">
+      <div><dt>Correo confirmado</dt><dd><span class="state {% if verification_status.email_confirmed %}state-ok{% else %}state-warning{% endif %}">{% if verification_status.email_confirmed %}Confirmado{% else %}Pendiente{% endif %}</span></dd></div>
+      <div><dt>Teléfono confirmado</dt><dd><span class="state {% if verification_status.phone_confirmed %}state-ok{% else %}state-warning{% endif %}">{% if verification_status.phone_confirmed %}Confirmado{% else %}Pendiente{% endif %}</span></dd></div>
+      <div><dt>Identidad revisada</dt><dd><span class="state {% if verification_status.identity_reviewed %}state-ok{% else %}state-warning{% endif %}">{% if verification_status.identity_reviewed %}Revisada{% else %}Pendiente{% endif %}</span></dd></div>
+    </dl>
+    <a class="btn btn-secondary" href="{% url 'portal:phone_verification' %}">Verificar teléfono</a>
+  </article>
+
+  <article class="panel-card portal-security-card">
+    <div class="panel-header"><div><span class="eyebrow">Seguridad</span><h2>Seguridad de la cuenta</h2><p>Administra tu contraseña, segundo factor y sesiones activas sin salir del portal privado.</p></div></div>
+    <dl class="portal-security-status">
+      <div><dt>Segundo factor</dt><dd>{% if request.user.security_profile.two_factor_enabled %}Activo{% else %}No configurado{% endif %}</dd></div>
+      <div><dt>Último acceso</dt><dd>{{ request.user.last_login|date:'d/m/Y H:i'|default:'No registrado' }}</dd></div>
+    </dl>
+    <div class="module-actions">
+      <a class="btn btn-primary" href="{% url 'security_center:password_change' %}">Cambiar contraseña</a>
+      {% if request.user.security_profile.two_factor_enabled %}<a class="btn btn-light" href="{% url 'security_center:two_factor_disable' %}">Administrar 2FA</a>{% else %}<a class="btn btn-secondary" href="{% url 'security_center:two_factor_setup' %}">Activar 2FA</a>{% endif %}
+      <a class="btn btn-light" href="{% url 'security_center:my_sessions' %}">Ver sesiones</a>
+    </div>
+  </article>
 </section>
 {% endblock %}
