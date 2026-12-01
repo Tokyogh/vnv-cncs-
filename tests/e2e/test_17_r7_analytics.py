@@ -22,16 +22,32 @@ class TestR7AnalyticsFilters(VinovaE2EBase):
         assert self.page.get_by_text("Contactos captados", exact=True).is_visible()
         assert self.page.get_by_role("heading", name="Actividad CRM agregada").is_visible()
         assert self.page.get_by_role("heading", name="Clientes nuevos por estado").is_visible()
-        assert self.page.get_by_role("heading", name="Embudo comercial por estado real").is_visible()
+        assert self.page.get_by_role("heading", name="Embudo comercial", exact=True).is_visible()
         assert self.page.get_by_role("heading", name="Facturación y documentos").is_visible()
+        charts = self.page.locator("[data-bi-chart]")
+        assert charts.count() == 4
+        assert all(chart.is_visible() for chart in charts.all())
+        assert self.page.locator('[data-bi-chart="monthly-sales"] .analytics-column-chart').is_visible()
+        assert self.page.locator('[data-bi-chart="branch-sales"] .analytics-bar-chart').is_visible()
+        assert self.page.locator('[data-bi-chart="lead-sources"] .analytics-donut').is_visible()
+        assert self.page.locator('[data-bi-chart="sales-funnel"] .analytics-funnel').is_visible()
         for width in (320, 360, 375, 390, 430, 768, 1024, 1440):
             viewport = {"width": width, "height": 900}
             self.page.set_viewport_size(viewport)
             assert_no_document_overflow(self.page, "/dashboard/analytics/", viewport)
             assert_controls_are_labeled(self.page, "/dashboard/analytics/")
 
+        evidence_root = self.artifact_root / "r143-analytics"
+        evidence_root.mkdir(parents=True, exist_ok=True)
+        self.page.set_viewport_size({"width": 1440, "height": 1000})
+        self.page.screenshot(path=str(evidence_root / "analytics-light.png"), full_page=True)
+        self.page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        self.page.screenshot(path=str(evidence_root / "analytics-dark.png"), full_page=True)
+        self.page.evaluate("document.documentElement.dataset.theme = 'light'")
+
         # ES: El id del control evita colisionar con el aria-label descriptivo del gráfico por periodo.
         # EN: The control id avoids colliding with the descriptive aria-label of the period chart.
+        self.page.locator(".analytics-advanced-filters summary").click()
         self.page.locator("#id_period").select_option("previous_quarter")
         self.page.get_by_label("Agrupación").select_option("quarter")
         self.page.get_by_label("Estado comercial").select_option("sold")

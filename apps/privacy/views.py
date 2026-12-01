@@ -89,7 +89,7 @@ class PublicDataSubjectRequestView(CreateView):
 
     def post(self, request, *args, **kwargs):
         if public_rate_limit_exceeded(request, scope="privacy-request"):
-            return public_rate_limited_response()
+            return public_rate_limited_response(request)
         return super().post(request, *args, **kwargs)
 
     @transaction.atomic

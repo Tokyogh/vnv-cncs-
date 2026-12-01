@@ -14,34 +14,85 @@
   <section class="panel-card compact analytics-toolbar">
     {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
     {# EN: The following form renders server errors; browser checks do not replace server validation. #}
-    <form method="get" class="internal-filter-form dense-filter-form analytics-filter-form">
-      <label class="filter-field"><span>{{ filter_form.period.label }}</span>{{ filter_form.period }}{% for error in filter_form.period.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      <label class="filter-field"><span>{{ filter_form.start_date.label }}</span>{{ filter_form.start_date }}{% for error in filter_form.start_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      <label class="filter-field"><span>{{ filter_form.end_date.label }}</span>{{ filter_form.end_date }}{% for error in filter_form.end_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      <label class="filter-field"><span>{{ filter_form.granularity.label }}</span>{{ filter_form.granularity }}{% for error in filter_form.granularity.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      <label class="filter-field"><span>{{ filter_form.branch.label }}</span>{{ filter_form.branch }}{% for error in filter_form.branch.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      {% if analytics_access.sales %}
-      <label class="filter-field"><span>{{ filter_form.sale_status.label }}</span>{{ filter_form.sale_status }}{% for error in filter_form.sale_status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      <label class="filter-field"><span>{{ filter_form.operation_kind.label }}</span>{{ filter_form.operation_kind }}{% for error in filter_form.operation_kind.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      <label class="filter-field"><span>{{ filter_form.vehicle_segment.label }}</span>{{ filter_form.vehicle_segment }}{% for error in filter_form.vehicle_segment.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      {% endif %}
-      {% if analytics_access.billing %}
-      <label class="filter-field"><span>{{ filter_form.invoice_status.label }}</span>{{ filter_form.invoice_status }}{% for error in filter_form.invoice_status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      <label class="filter-field"><span>{{ filter_form.invoice_type.label }}</span>{{ filter_form.invoice_type }}{% for error in filter_form.invoice_type.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      {% endif %}
-      {% if analytics_access.crm %}
-      <label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}{% for error in filter_form.advisor.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      <label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}{% for error in filter_form.source.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      {% endif %}
-      {% if analytics_access.inventory %}
-      <label class="filter-field"><span>{{ filter_form.low_rotation_days.label }}</span>{{ filter_form.low_rotation_days }}{% for error in filter_form.low_rotation_days.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-      {% endif %}
-      {% for error in filter_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-      <div class="filter-actions"><button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a></div>
+    <form method="get" class="analytics-filter-form analytics-filter-shell">
+      <div class="analytics-filter-primary">
+        <label class="filter-field"><span>{{ filter_form.period.label }}</span>{{ filter_form.period }}{% for error in filter_form.period.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+        <label class="filter-field"><span>{{ filter_form.start_date.label }}</span>{{ filter_form.start_date }}{% for error in filter_form.start_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+        <label class="filter-field"><span>{{ filter_form.end_date.label }}</span>{{ filter_form.end_date }}{% for error in filter_form.end_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+        <label class="filter-field"><span>{{ filter_form.branch.label }}</span>{{ filter_form.branch }}{% for error in filter_form.branch.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+        {% if analytics_access.crm %}<label class="filter-field"><span>{{ filter_form.advisor.label }}</span>{{ filter_form.advisor }}{% for error in filter_form.advisor.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endif %}
+        <div class="filter-actions"><button class="btn btn-primary">Actualizar</button><a class="btn btn-light" href="{% url 'analytics_internal:home' %}">Limpiar</a></div>
+      </div>
+      <details class="analytics-advanced-filters">
+        <summary>Filtros avanzados</summary>
+        <div class="analytics-filter-advanced">
+          <label class="filter-field"><span>{{ filter_form.granularity.label }}</span>{{ filter_form.granularity }}{% for error in filter_form.granularity.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+          {% if analytics_access.sales %}
+          <label class="filter-field"><span>{{ filter_form.sale_status.label }}</span>{{ filter_form.sale_status }}{% for error in filter_form.sale_status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+          <label class="filter-field"><span>{{ filter_form.operation_kind.label }}</span>{{ filter_form.operation_kind }}{% for error in filter_form.operation_kind.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+          <label class="filter-field"><span>{{ filter_form.vehicle_segment.label }}</span>{{ filter_form.vehicle_segment }}{% for error in filter_form.vehicle_segment.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+          {% endif %}
+          {% if analytics_access.billing %}
+          <label class="filter-field"><span>{{ filter_form.invoice_status.label }}</span>{{ filter_form.invoice_status }}{% for error in filter_form.invoice_status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+          <label class="filter-field"><span>{{ filter_form.invoice_type.label }}</span>{{ filter_form.invoice_type }}{% for error in filter_form.invoice_type.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+          {% endif %}
+          {% if analytics_access.crm %}<label class="filter-field"><span>{{ filter_form.source.label }}</span>{{ filter_form.source }}{% for error in filter_form.source.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endif %}
+          {% if analytics_access.inventory %}<label class="filter-field"><span>{{ filter_form.low_rotation_days.label }}</span>{{ filter_form.low_rotation_days }}{% for error in filter_form.low_rotation_days.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endif %}
+        </div>
+      </details>
+      {% for error in filter_form.non_field_errors %}<p class="field-error analytics-filter-error">{{ error }}</p>{% endfor %}
     </form>
     <p class="table-subtext">Periodo aplicado: {{ analytics_period.start|date:'d/m/Y' }}–{{ analytics_period.end|date:'d/m/Y' }}. Los límites incluyen ambos días.</p>
     <p class="table-subtext">Periodo, sucursal y responsable se aplican a sus datos relacionados. Origen filtra contactos y actividad CRM; estado, tipo y segmento filtran operaciones comerciales; el umbral clasifica solo inventario.</p>
   </section>
+  {% if analytics_access.has_sections %}
+  <section class="metric-grid analytics-overview-kpis" aria-label="Indicadores comerciales principales">
+    {% if analytics_access.sales %}<article class="metric-card"><span>Ventas</span><strong>{{ metrics.sales_count }}</strong><small>Operaciones cerradas en el periodo.</small></article>{% endif %}
+    {% if analytics_access.revenue %}<article class="metric-card"><span>Ingresos</span><strong>${{ metrics.sales_total|floatformat:2 }}</strong><small>Valor de ventas; no equivale a cobros.</small></article>{% endif %}
+    {% if analytics_access.crm %}<article class="metric-card"><span>Leads</span><strong>{{ metrics.total }}</strong><small>Contactos captados en el periodo.</small></article>{% endif %}
+    {% if analytics_access.crm %}<article class="metric-card"><span>Conversión</span><strong>{{ metrics.conversion }}%</strong><small>Ganados sobre contactos captados.</small></article>{% endif %}
+    {% if analytics_access.revenue %}<article class="metric-card"><span>Cobros</span><strong>${{ metrics.payments_total|floatformat:2 }}</strong><small>Pagos confirmados por fecha de cobro.</small></article>{% endif %}
+    {% if analytics_access.crm %}<article class="metric-card"><span>Reservas</span><strong>{{ metrics.reservations }}</strong><small>Etapa comercial registrada.</small></article>{% endif %}
+  </section>
+  {% endif %}
+  {% if analytics_access.sales or analytics_access.crm %}
+  <section class="analytics-chart-grid" aria-label="Panel gráfico de inteligencia comercial">
+    {% if analytics_access.sales %}
+    <article class="panel-card analytics-chart-card" data-bi-chart="monthly-sales">
+      <div class="panel-header"><div><h2>Ventas mensuales</h2><p>Evolución de operaciones vendidas dentro del periodo filtrado.</p></div></div>
+      <div class="analytics-column-chart" role="img" aria-label="Gráfico de ventas mensuales">
+        {% for row in monthly_sales_trend %}<div class="analytics-column"><strong>{{ row.count }}</strong><div class="analytics-column-track"><i style="--chart-value:{{ row.chart_percent }}%"></i></div><span>{{ row.period_label }}</span></div>{% empty %}<p class="muted">Sin ventas para graficar en el periodo.</p>{% endfor %}
+      </div>
+    </article>
+    {% if analytics_access.global_branches %}
+    <article class="panel-card analytics-chart-card" data-bi-chart="branch-sales">
+      <div class="panel-header"><div><h2>Ventas por sucursal</h2><p>Comparativo horizontal dentro del alcance autorizado.</p></div></div>
+      <div class="analytics-bar-chart" role="img" aria-label="Gráfico de ventas por sucursal">
+        {% for row in branch_performance %}<div class="analytics-bar-row"><span title="{{ row.branch__name }}">{{ row.branch__name }}</span><div class="analytics-bar-track"><i style="--chart-value:{{ row.chart_percent }}%"></i></div><strong>{{ row.sales }}</strong></div>{% empty %}<p class="muted">Sin sucursales con ventas para graficar.</p>{% endfor %}
+      </div>
+    </article>
+    {% endif %}
+    {% endif %}
+    {% if analytics_access.crm %}
+    <article class="panel-card analytics-chart-card" data-bi-chart="lead-sources">
+      <div class="panel-header"><div><h2>Origen de leads</h2><p>Distribución de contactos sin exponer datos personales.</p></div></div>
+      <div class="analytics-donut-layout">
+        <svg class="analytics-donut" viewBox="0 0 42 42" role="img" aria-label="Gráfico de dona del origen de leads">
+          <circle class="analytics-donut-base" cx="21" cy="21" r="15.9155"></circle>
+          {% for row in sources %}<circle class="analytics-donut-segment analytics-donut-segment-{{ forloop.counter }}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{ row.share_percent }} 100" stroke-dashoffset="{{ row.donut_offset }}"><title>{{ row.label }}: {{ row.leads }}</title></circle>{% endfor %}
+        </svg>
+        <ul class="analytics-donut-legend">{% for row in sources %}<li class="analytics-donut-legend-{{ forloop.counter }}"><span aria-hidden="true"></span><strong>{{ row.label }}</strong><small>{{ row.leads }} · {{ row.share_percent }}%</small></li>{% empty %}<li class="muted">Sin orígenes para graficar.</li>{% endfor %}</ul>
+      </div>
+    </article>
+    <article class="panel-card analytics-chart-card" data-bi-chart="sales-funnel">
+      <div class="panel-header"><div><h2>Embudo comercial</h2><p>Estado actual de los contactos captados en el periodo.</p></div></div>
+      <div class="funnel-list analytics-funnel" role="img" aria-label="Gráfico del embudo comercial">
+        {% for row in funnel %}<div class="funnel-row"><span>{{ row.label }}</span><div class="funnel-track"><i style="width:{{ row.percent }}%"></i></div><strong>{{ row.count }}</strong></div>{% endfor %}
+      </div>
+    </article>
+    {% endif %}
+  </section>
+  {% endif %}
   {% if analytics_access.executive %}
   <section class="panel-card analytics-executive-summary" aria-labelledby="executive-summary-title">
     <div class="panel-header">
@@ -172,41 +223,11 @@
     <article class="panel-card"><div class="panel-header"><div><h2>Expedientes tributarios</h2><p>Estados del flujo SRI separado; recibido o firmado no significa autorizado.</p></div></div><div class="responsive-table"><table class="data-table"><thead><tr><th>Estado tributario</th><th>Expedientes</th></tr></thead><tbody>{% for row in tax_statuses %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div></article>
   </section>
   {% endif %}
-  {% if analytics_access.sales or analytics_access.revenue or analytics_access.inventory %}
-  <section class="metric-grid analytics-metric-grid">
-    {% if analytics_access.sales %}
-    <article class="metric-card">
-      <span>Ventas cerradas</span><strong>{{ metrics.sales_count }}</strong>{% if analytics_access.revenue %}<small>${{ metrics.sales_total|floatformat:2 }} ·
-        {% if metrics.sales_change != None %}{{ metrics.sales_change }}% vs. período anterior{% else %}Sin base anterior{% endif %}</small>
-      {% endif %}
-    </article>
-    {% endif %}
-    {% if analytics_access.revenue %}
-    <article class="metric-card">
-      <span>Pagos confirmados</span><strong>${{ metrics.payments_total|floatformat:2 }}</strong><small>Saldo: ${{ metrics.balance_total|floatformat:2 }}</small>
-    </article>
-    {% endif %}
-    {% if analytics_access.inventory %}
-    <article class="metric-card">
-      <span>Inventario</span><strong>{{ metrics.stock_units }}</strong><small>Stock bajo: {{ metrics.low_stock }}</small>
-    </article>
-    {% endif %}
-  </section>
-  {% endif %}
   {% if analytics_access.sales %}
-  <section class="detail-grid two-columns">
+  <section class="detail-grid two-columns analytics-detail-tables">
     <article class="panel-card">
-      <h2>Tendencia de ventas</h2>
+      <h2>Detalle temporal de ventas</h2>
       <p class="table-subtext">Agrupación {{ trend_granularity_label }} dentro del periodo seleccionado.</p>
-      <div class="analytics-bar-chart" role="img" aria-label="Gráfico de ventas por periodo">
-        {% for row in sales_trend %}
-          <div class="analytics-bar-row">
-            <span>{{ row.period_label }}</span>
-            <div class="analytics-bar-track"><i style="--chart-value:{{ row.chart_percent }}%"></i></div>
-            <strong>{{ row.count }}</strong>
-          </div>
-        {% empty %}<p class="muted">Sin ventas para graficar en el periodo.</p>{% endfor %}
-      </div>
       <div class="responsive-table">
         <table class="data-table">
           <thead>
@@ -238,16 +259,7 @@
     </article>
     {% if analytics_access.global_branches %}
     <article class="panel-card">
-      <h2>Rendimiento por sucursal</h2>
-      <div class="analytics-bar-chart" role="img" aria-label="Gráfico de ventas por sucursal">
-        {% for row in branch_performance %}
-          <div class="analytics-bar-row">
-            <span>{{ row.branch__name }}</span>
-            <div class="analytics-bar-track"><i style="--chart-value:{{ row.chart_percent }}%"></i></div>
-            <strong>{{ row.sales }}</strong>
-          </div>
-        {% empty %}<p class="muted">Sin sucursales con ventas para graficar.</p>{% endfor %}
-      </div>
+      <h2>Detalle por sucursal</h2>
       <div class="responsive-table">
         <table class="data-table">
           <thead>
@@ -281,41 +293,13 @@
   </section>
   {% endif %}
   {% if analytics_access.crm %}
-  <section class="detail-grid two-columns analytics-main-grid">
+  <section class="analytics-detail-tables">
     <article class="panel-card">
       <div class="panel-header">
         <div>
-          <h2>Embudo comercial por estado real</h2>
-          <p>Estado actual de los contactos captados dentro del periodo; no representa una secuencia histórica.</p>
-        </div>
-      </div>
-      <div class="funnel-list">
-        {% for row in funnel %}
-          <div class="funnel-row">
-            <span>{{ row.label }}</span>
-            <div class="funnel-track">
-              <i style="width:{{ row.percent }}%"></i>
-            </div>
-            <strong>{{ row.count }}</strong>
-          </div>
-        {% endfor %}
-      </div>
-    </article>
-    <article class="panel-card">
-      <div class="panel-header">
-        <div>
-          <h2>Captación por origen</h2>
+          <h2>Detalle de captación por origen</h2>
           <p>Contactos creados en el periodo y su estado ganado actual, agrupados sin datos personales.</p>
         </div>
-      </div>
-      <div class="analytics-bar-chart analytics-source-chart" role="img" aria-label="Gráfico de leads por origen">
-        {% for row in sources %}
-          <div class="analytics-bar-row">
-            <span>{{ row.label }}</span>
-            <div class="analytics-bar-track"><i style="--chart-value:{{ row.chart_percent }}%"></i></div>
-            <strong>{{ row.leads }}</strong>
-          </div>
-        {% empty %}<p class="muted">Sin orígenes para graficar.</p>{% endfor %}
       </div>
       <div class="responsive-table compact-table">
         <table class="data-table">

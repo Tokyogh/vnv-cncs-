@@ -709,8 +709,13 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         row["label"] = source_labels.get(row["source"], row["source"])
         row["conversion"] = round(row["won"] / row["leads"] * 100, 1) if row["leads"] else 0
     source_peak = max([row["leads"] for row in sources] or [1])
+    source_total = sum(row["leads"] for row in sources)
+    source_offset = 0.0
     for row in sources:
         row["chart_percent"] = round(row["leads"] / source_peak * 100) if source_peak else 0
+        row["share_percent"] = round(row["leads"] / source_total * 100, 2) if source_total else 0
+        row["donut_offset"] = round(-source_offset, 2)
+        source_offset += row["share_percent"]
 
     advisors = list(
         leads.filter(assigned_advisor__isnull=False)
@@ -781,6 +786,21 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     trend_peak = max([row["count"] for row in sales_trend] or [1])
     for row in sales_trend:
         row["chart_percent"] = round(row["count"] / trend_peak * 100) if trend_peak else 0
+    monthly_sales_trend = [
+        {
+            **row,
+            "period_label": _period_label(row["period_start"], "month"),
+        }
+        for row in sold_sales.annotate(period_start=TruncMonth("created_at"))
+        .values("period_start")
+        .annotate(count=Count("id"), total=Sum("total"))
+        .order_by("period_start")
+    ]
+    monthly_peak = max([row["count"] for row in monthly_sales_trend] or [1])
+    for row in monthly_sales_trend:
+        row["chart_percent"] = (
+            round(row["count"] / monthly_peak * 100) if monthly_peak else 0
+        )
     branch_advisor_rows = list(
         sold_sales.values(
             "branch_id",
@@ -1017,6 +1037,7 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
         },
         "funnel": funnel, "vehicles": vehicles, "cities": cities, "sources": sources, "advisors": advisors,
         "sales_trend": sales_trend,
+        "monthly_sales_trend": monthly_sales_trend,
         "analytics_period": {
             "start": cleaned["start_date"],
             "end": cleaned["end_date"],

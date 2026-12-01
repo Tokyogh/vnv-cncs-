@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -171,12 +172,26 @@ class QAProfileLoginView(View):
             raise Http404
         if request.user.is_authenticated:
             raise PermissionDenied("Cierra la sesión actual antes de seleccionar un perfil QA.")
-        if public_rate_limit_exceeded(request, scope="qa-profile-login"):
-            return public_rate_limited_response()
+        window = settings.VINOVA_QA_PROFILE_LOGIN_WINDOW_SECONDS
+        if public_rate_limit_exceeded(
+            request,
+            scope="qa-profile-login-global",
+            limit=settings.VINOVA_QA_PROFILE_LOGIN_TOTAL_MAX_ATTEMPTS,
+            window=window,
+        ):
+            return public_rate_limited_response(request, retry_after=window)
         try:
             profile = resolve_qa_profile(request.POST.get("profile", ""))
         except KeyError as exc:
             raise Http404("El perfil QA no está configurado.") from exc
+        if public_rate_limit_exceeded(
+            request,
+            scope="qa-profile-login-profile",
+            client_identity=profile.code,
+            limit=settings.VINOVA_QA_PROFILE_LOGIN_MAX_ATTEMPTS,
+            window=window,
+        ):
+            return public_rate_limited_response(request, retry_after=window)
 
         login(request, profile.user, backend="apps.accounts.backends.EmailOrUsernameBackend")
         request.session["vinova_2fa_verified"] = False
@@ -218,7 +233,7 @@ class ClientRegistrationView(FormView):
 
     def post(self, request, *args, **kwargs):
         if public_rate_limit_exceeded(request, scope="client-registration"):
-            return public_rate_limited_response()
+            return public_rate_limited_response(request)
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
@@ -262,7 +277,7 @@ class EmailVerificationResendView(FormView):
 
     def post(self, request, *args, **kwargs):
         if public_rate_limit_exceeded(request, scope="email-verification-resend"):
-            return public_rate_limited_response()
+            return public_rate_limited_response(request)
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
@@ -316,7 +331,7 @@ class ClientInvitationAcceptView(View):
 
     def post(self, request, *args, **kwargs):
         if public_rate_limit_exceeded(request, scope="client-invitation-accept"):
-            return public_rate_limited_response()
+            return public_rate_limited_response(request)
         form = self._form(request.POST)
         if not form.is_valid():
             return render(request, self.template_name, {"invitation": self.invitation, "form": form})
@@ -346,7 +361,7 @@ class VinovaPasswordResetView(PasswordResetView):
 
     def post(self, request, *args, **kwargs):
         if public_rate_limit_exceeded(request, scope="password-reset"):
-            return public_rate_limited_response()
+            return public_rate_limited_response(request)
         return super().post(request, *args, **kwargs)
 
 

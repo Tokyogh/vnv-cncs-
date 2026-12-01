@@ -119,7 +119,7 @@ class PublicLeadRequestView(View):
 
     def post(self, request, vehicle_id=None):
         if public_rate_limit_exceeded(request, scope="lead-request"):
-            return public_rate_limited_response()
+            return public_rate_limited_response(request)
         vehicle = self._vehicle(vehicle_id)
         form = PublicLeadForm(request.POST, vehicle=vehicle)
         if form.is_valid():

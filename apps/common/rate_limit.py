@@ -11,7 +11,7 @@ import logging
 
 from django.conf import settings
 from django.core.cache import cache
-from django.http import HttpResponse
+from django.shortcuts import render
 
 
 logger = logging.getLogger(__name__)
@@ -25,11 +25,34 @@ def _client_ip(request):
     return request.META.get("REMOTE_ADDR", "") or "unknown"
 
 
-def public_rate_limit_exceeded(request, *, scope):
-    limit = max(1, int(getattr(settings, "VINOVA_PUBLIC_FORM_MAX_SUBMISSIONS", 8)))
-    window = max(60, int(getattr(settings, "VINOVA_PUBLIC_FORM_WINDOW_SECONDS", 3600)))
-    identity = hashlib.sha256(f"{settings.SECRET_KEY}:{scope}:{_client_ip(request)}".encode()).hexdigest()
-    key = f"vinova:public-form:{scope}:{identity}"
+def _rate_limit_key(*, scope: str, client_ip: str, client_identity: str = "") -> str:
+    identity = hashlib.sha256(
+        f"{settings.SECRET_KEY}:{scope}:{client_ip}:{client_identity}".encode()
+    ).hexdigest()
+    return f"vinova:public-form:{scope}:{identity}"
+
+
+def public_rate_limit_exceeded(
+    request,
+    *,
+    scope,
+    client_identity="",
+    limit=None,
+    window=None,
+):
+    limit = max(
+        1,
+        int(limit or getattr(settings, "VINOVA_PUBLIC_FORM_MAX_SUBMISSIONS", 8)),
+    )
+    window = max(
+        60,
+        int(window or getattr(settings, "VINOVA_PUBLIC_FORM_WINDOW_SECONDS", 3600)),
+    )
+    key = _rate_limit_key(
+        scope=scope,
+        client_ip=_client_ip(request),
+        client_identity=str(client_identity),
+    )
     try:
         if cache.add(key, 1, timeout=window):
             return False
@@ -39,7 +62,36 @@ def public_rate_limit_exceeded(request, *, scope):
         return False
 
 
-def public_rate_limited_response():
-    response = HttpResponse("Demasiadas solicitudes. Intenta nuevamente más tarde.", status=429)
-    response["Retry-After"] = str(max(60, int(getattr(settings, "VINOVA_PUBLIC_FORM_WINDOW_SECONDS", 3600))))
+def clear_public_rate_limit(*, scope: str, client_ip: str, client_identity: str = "") -> bool:
+    """ES: Elimina exclusivamente una cuota conocida sin vaciar la caché.
+
+    EN: Deletes only one known quota without flushing the cache.
+    """
+
+    return bool(
+        cache.delete(
+            _rate_limit_key(
+                scope=scope,
+                client_ip=client_ip,
+                client_identity=client_identity,
+            )
+        )
+    )
+
+
+def public_rate_limited_response(request, *, retry_after=None):
+    retry_after = max(
+        60,
+        int(
+            retry_after
+            or getattr(settings, "VINOVA_PUBLIC_FORM_WINDOW_SECONDS", 3600)
+        ),
+    )
+    response = render(
+        request,
+        "errors/rate_limited.html",
+        {"retry_after": retry_after},
+        status=429,
+    )
+    response["Retry-After"] = str(retry_after)
     return response

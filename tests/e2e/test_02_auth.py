@@ -12,12 +12,109 @@ import pytest
 from django.conf import settings
 
 from apps.accounts.models import PermissionCode, Role, User, UserRole
+from apps.customers.models import Customer
 from tests.e2e.helpers.base import VinovaE2EBase
 
 pytestmark = pytest.mark.e2e
 
 
 class TestAuthenticationAndNavigation(VinovaE2EBase):
+    @staticmethod
+    def _contrast_ratio(foreground: str, background: str) -> float:
+        def luminance(css_rgb: str) -> float:
+            channels = [int(value.strip()) / 255 for value in css_rgb[4:-1].split(",")]
+            linear = [
+                value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+                for value in channels
+            ]
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+        light = luminance(foreground)
+        dark = luminance(background)
+        return (max(light, dark) + 0.05) / (min(light, dark) + 0.05)
+
+    def _assert_primary_button_legible(self, locator):
+        assert locator.is_visible()
+        assert locator.inner_text().strip()
+        styles = locator.evaluate(
+            """element => {
+              const style = getComputedStyle(element);
+              return {
+                color: style.color,
+                backgroundColor: style.backgroundColor,
+                opacity: style.opacity,
+                visibility: style.visibility,
+                filter: style.filter,
+                textShadow: style.textShadow,
+              };
+            }"""
+        )
+        assert styles["opacity"] == "1"
+        assert styles["visibility"] == "visible"
+        assert styles["filter"] == "none"
+        assert self._contrast_ratio(styles["color"], styles["backgroundColor"]) >= 4.5
+        return styles
+
+    def test_02_primary_button_text_remains_legible_on_hover_in_all_surfaces(self):
+        evidence_root = self.artifact_root / "r143-primary-hover"
+        evidence_root.mkdir(parents=True, exist_ok=True)
+        self.page.set_viewport_size({"width": 1440, "height": 900})
+
+        for theme in ("light", "dark"):
+            self.page.goto(f"{self.live_server_url}/citas/", wait_until="networkidle")
+            self.page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
+            create_account = self.page.locator(".appointment-public-copy a.btn-primary")
+            before = self._assert_primary_button_legible(create_account)
+            create_account.screenshot(path=str(evidence_root / f"create-account-{theme}-before.png"))
+            create_account.hover()
+            after = self._assert_primary_button_legible(create_account)
+            create_account.screenshot(path=str(evidence_root / f"create-account-{theme}-after.png"))
+            assert before["color"] == after["color"]
+            assert before["backgroundColor"] != after["backgroundColor"]
+
+        public_samples = (
+            ("/", ".hero-actions .btn-primary"),
+            ("/citas/", ".appointment-public-copy .btn-primary"),
+            ("/accounts/login/", "button.btn-primary"),
+        )
+        for route, selector in public_samples:
+            self.page.goto(f"{self.live_server_url}{route}", wait_until="networkidle")
+            button = self.page.locator(selector).first
+            self._assert_primary_button_legible(button)
+            button.hover()
+            self._assert_primary_button_legible(button)
+
+        self.login(self.admin)
+        for route in ("/dashboard/", "/dashboard/vehicles/"):
+            self.page.goto(f"{self.live_server_url}{route}", wait_until="networkidle")
+            button = self.page.locator(".btn-primary:visible").first
+            self._assert_primary_button_legible(button)
+            button.hover()
+            self._assert_primary_button_legible(button)
+
+        portal_permission, _ = PermissionCode.objects.get_or_create(
+            code="portal.access",
+            defaults={"module": "portal", "name": "Acceso al portal"},
+        )
+        portal_role = Role.objects.create(code="r143_portal", name="Cliente R14.3")
+        portal_role.permissions.add(portal_permission)
+        portal_user = User.objects.create_user(
+            username="r143-portal",
+            email="r143-portal@example.invalid",
+            password=self.password,
+        )
+        UserRole.objects.create(user=portal_user, role=portal_role)
+        self.customer.account = portal_user
+        self.customer.status = Customer.Status.ACTIVE
+        self.customer.save(update_fields=["account", "status", "updated_at"])
+        self.context.clear_cookies(name=settings.SESSION_COOKIE_NAME)
+        self.login(portal_user)
+        self.page.goto(f"{self.live_server_url}/mi-cuenta/perfil/", wait_until="networkidle")
+        portal_button = self.page.locator(".btn-primary:visible").first
+        self._assert_primary_button_legible(portal_button)
+        portal_button.hover()
+        self._assert_primary_button_legible(portal_button)
+
     def test_02a_qa_profile_selector_uses_real_rbac_without_browser_credentials(self):
         permission, _ = PermissionCode.objects.get_or_create(
             code="dashboard.view",

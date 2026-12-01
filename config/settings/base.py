@@ -31,6 +31,10 @@ env = environ.Env(
 )
 if not env.bool("VINOVA_QA_IGNORE_PROJECT_ENV", default=False) and (BASE_DIR / ".env").exists():
     environ.Env.read_env(BASE_DIR / ".env")
+VINOVA_STATIC_ASSET_VERSION = env(
+    "VINOVA_STATIC_ASSET_VERSION",
+    default=f"{VINOVA_PRODUCT_VERSION}-r14.3",
+)
 
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
@@ -108,6 +112,7 @@ TEMPLATES = [
                 "apps.enterprise.context_processors.enterprise_public_context",
                 "apps.help_center.context_processors.help_center_context",
                 "apps.common.context_processors.optional_modules_context",
+                "apps.common.context_processors.public_account_navigation_context",
                 "apps.common.context_processors.staff_shell_context",
                 "apps.common.navigation.navigation_context",
                 "apps.privacy.context_processors.cookie_preferences_context",
@@ -384,6 +389,9 @@ VINOVA_QA_ENVIRONMENT = env("VINOVA_QA_ENVIRONMENT", default="application")
 VINOVA_QA_REPORT_ROOT = Path(env("VINOVA_QA_REPORT_ROOT", default=str(PRIVATE_STORAGE_ROOT / "qa_reports")))
 VINOVA_QA_PROFILE_LOGIN_ENABLED = env.bool("VINOVA_QA_PROFILE_LOGIN_ENABLED", default=False)
 VINOVA_QA_PROFILE_ACCOUNTS = env.dict("VINOVA_QA_PROFILE_ACCOUNTS", default={})
+VINOVA_QA_PROFILE_LOGIN_MAX_ATTEMPTS = env.int("VINOVA_QA_PROFILE_LOGIN_MAX_ATTEMPTS", default=12)
+VINOVA_QA_PROFILE_LOGIN_TOTAL_MAX_ATTEMPTS = env.int("VINOVA_QA_PROFILE_LOGIN_TOTAL_MAX_ATTEMPTS", default=64)
+VINOVA_QA_PROFILE_LOGIN_WINDOW_SECONDS = env.int("VINOVA_QA_PROFILE_LOGIN_WINDOW_SECONDS", default=300)
 if VINOVA_QA_PROFILE_LOGIN_ENABLED:
     if not DEBUG or VINOVA_ENVIRONMENT != "local-qa":
         raise ImproperlyConfigured(

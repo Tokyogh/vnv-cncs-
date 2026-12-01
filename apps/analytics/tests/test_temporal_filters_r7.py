@@ -151,6 +151,14 @@ class AnalyticsTemporalFilterTests(TestCase):
         )
         self.assertEqual(max(row["chart_percent"] for row in monthly["sales_trend"]), 100)
         self.assertTrue(all(isinstance(row["chart_percent"], int) for row in monthly["sales_trend"]))
+        self.assertEqual(
+            [row["period_label"] for row in monthly["monthly_sales_trend"]],
+            ["10/2026", "11/2026"],
+        )
+        self.assertEqual(
+            [row["total"] for row in monthly["monthly_sales_trend"]],
+            [Decimal("5.00"), Decimal("77.00")],
+        )
 
         quarterly = commercial_dashboard_data(
             self.user,

@@ -22,6 +22,7 @@ def optional_modules_context(request):
     )
     return {
         "vinova_product_version": settings.VINOVA_PRODUCT_VERSION,
+        "vinova_static_asset_version": settings.VINOVA_STATIC_ASSET_VERSION,
         "optional_modules": {
             "post_sales": can_view_post_sales,
             "sri": bool(
@@ -42,6 +43,21 @@ def optional_modules_context(request):
         "public_modules": {
             "parts_catalog": bool(settings.VINOVA_PUBLIC_PARTS_CATALOG_ENABLED),
         },
+    }
+
+
+def public_account_navigation_context(request):
+    """ES: Resuelve el menú público según permisos efectivos y contexto.
+
+    EN: Resolves the public account menu from effective permissions and context.
+    """
+
+    from apps.accounts.navigation import public_account_menu_items
+
+    return {
+        "public_account_menu_items": public_account_menu_items(
+            getattr(request, "user", None)
+        )
     }
 
 

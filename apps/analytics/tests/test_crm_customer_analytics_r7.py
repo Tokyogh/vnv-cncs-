@@ -258,6 +258,8 @@ def test_crm_cohort_uses_traceable_milestones_and_branch_scope(crm_analytics_con
         Customer.Status.INACTIVE: 0,
         Customer.Status.ARCHIVED: 0,
     }
+    assert round(sum(row["share_percent"] for row in data["sources"]), 1) == 100.0
+    assert data["sources"][0]["donut_offset"] == 0.0
 
 
 @pytest.mark.django_db
@@ -301,6 +303,8 @@ def test_crm_dashboard_and_export_expose_auditable_aggregates(client, crm_analyt
     assert dashboard.status_code == 200
     assert "Contactos captados" in dashboard.content.decode()
     assert "Actividad CRM agregada" in dashboard.content.decode()
+    assert 'data-bi-chart="lead-sources"' in dashboard.content.decode()
+    assert 'data-bi-chart="sales-funnel"' in dashboard.content.decode()
     export = client.get("/dashboard/analytics/export/")
     assert export.status_code == 200
     workbook = load_workbook(BytesIO(export.content), read_only=True)

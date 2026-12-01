@@ -166,6 +166,7 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
             result.pop(key, None)
     if not visibility.sales:
         result.pop("sales_trend", None)
+        result.pop("monthly_sales_trend", None)
         result.pop("trend_granularity", None)
         result.pop("trend_granularity_label", None)
         result.pop("branch_performance", None)
@@ -183,6 +184,10 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
             result["sales_trend"] = [
                 {key: value for key, value in row.items() if key != "total"}
                 for row in result.get("sales_trend", [])
+            ]
+            result["monthly_sales_trend"] = [
+                {key: value for key, value in row.items() if key != "total"}
+                for row in result.get("monthly_sales_trend", [])
             ]
             branch_performance = [
                 {key: value for key, value in row.items() if key != "total"}

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
+from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.test import Client
 from django.urls import reverse
@@ -78,6 +79,62 @@ def test_profile_login_preserves_rbac_and_records_audit(client, qa_profile_conte
         user=user,
         after__role="vendedor",
     ).exists()
+
+
+def test_profile_quotas_are_isolated_and_render_a_styled_429(
+    client,
+    qa_profile_context,
+    settings,
+    django_user_model,
+):
+    cache.clear()
+    user, _role = qa_profile_context
+    permission = PermissionCode.objects.get(code="dashboard.view")
+    second_role = Role.objects.create(code="marketing", name="Marketing", level=40)
+    second_role.permissions.add(permission)
+    second_user = django_user_model.objects.create_user(
+        username="qa-marketing",
+        email="qa-marketing@example.invalid",
+        password=None,
+    )
+    UserRole.objects.create(user=second_user, role=second_role)
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {
+        "vendedor": user.username,
+        "marketing": second_user.username,
+    }
+    settings.VINOVA_QA_PROFILE_LOGIN_MAX_ATTEMPTS = 1
+    settings.VINOVA_QA_PROFILE_LOGIN_TOTAL_MAX_ATTEMPTS = 10
+    settings.VINOVA_QA_PROFILE_LOGIN_WINDOW_SECONDS = 120
+
+    assert client.post(reverse("accounts:qa_profile_login"), {"profile": "vendedor"}).status_code == 302
+    client.logout()
+    assert client.post(reverse("accounts:qa_profile_login"), {"profile": "marketing"}).status_code == 302
+    client.logout()
+
+    limited = client.post(reverse("accounts:qa_profile_login"), {"profile": "vendedor"})
+
+    body = limited.content.decode()
+    assert limited.status_code == 429
+    assert limited["Retry-After"] == "120"
+    assert "Demasiadas solicitudes" in body
+    assert "auth-public-card" in body
+    assert "Volver al inicio de sesión" in body
+
+
+def test_qa_global_quota_still_rejects_repeated_invalid_abuse(
+    client,
+    qa_profile_context,
+    settings,
+):
+    cache.clear()
+    settings.VINOVA_QA_PROFILE_LOGIN_TOTAL_MAX_ATTEMPTS = 1
+    settings.VINOVA_QA_PROFILE_LOGIN_WINDOW_SECONDS = 120
+
+    first = client.post(reverse("accounts:qa_profile_login"), {"profile": "not-configured"})
+    limited = client.post(reverse("accounts:qa_profile_login"), {"profile": "another-invalid"})
+
+    assert first.status_code == 404
+    assert limited.status_code == 429
 
 
 def test_profile_login_rejects_arbitrary_identifier(client, qa_profile_context):

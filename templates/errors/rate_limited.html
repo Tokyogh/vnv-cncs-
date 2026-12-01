@@ -1,0 +1,16 @@
+{# ES: Presenta un límite temporal con el shell visual público. #}
+{# EN: Presents a temporary limit within the public visual shell. #}
+{% extends 'base/public.html' %}
+{% block title %}Espera antes de intentarlo de nuevo | VINOVA{% endblock %}
+{% block content %}
+<section class="auth-public-card" role="alert" aria-labelledby="rate-limit-title">
+  <span class="eyebrow">Protección temporal</span>
+  <h1 id="rate-limit-title">Demasiadas solicitudes</h1>
+  <p>Este acceso alcanzó su límite temporal. Intenta nuevamente en unos minutos.</p>
+  <p class="muted">La protección continúa activa y no se modificaron tu cuenta ni tus permisos.</p>
+  <div class="module-actions">
+    <a class="btn btn-primary" href="{% url 'accounts:login' %}">Volver al inicio de sesión</a>
+    <a class="btn btn-light" href="{% url 'dashboard:home' %}">Ir al inicio</a>
+  </div>
+</section>
+{% endblock %}

@@ -122,7 +122,7 @@ def test_authenticated_staff_user_can_open_public_home_without_losing_session(cl
 
     assert response.status_code == 200
     assert response.context["user"] == user
-    assert b"Mi espacio de trabajo" in response.content
+    assert "Área de trabajo" in response.content.decode()
     assert b"Iniciar sesi" not in response.content
 
 
