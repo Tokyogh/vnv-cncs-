@@ -128,9 +128,17 @@ class Command(BaseCommand):
         parser.add_argument("--seed", type=int, default=20261201)
         parser.add_argument("--months", type=int, default=18)
         parser.add_argument(
+            "--allow-local-qa",
+            action="store_true",
+            help=(
+                "Autoriza de forma explícita la inserción aditiva en PostgreSQL local-qa; "
+                "no habilita staging ni producción."
+            ),
+        )
+        parser.add_argument(
             "--confirm-demo-target",
             required=True,
-            help="Nombre exacto de la base DEMO/LAB autorizada; debe coincidir con la conexión activa.",
+            help="Nombre exacto de la base autorizada; debe coincidir con la conexión activa.",
         )
 
     def handle(self, *args, **options):
@@ -139,7 +147,10 @@ class Command(BaseCommand):
         EN: Validates the environment and runs all seeding inside one transaction.
         """
 
-        self._validate_environment(options["confirm_demo_target"])
+        self._validate_environment(
+            options["confirm_demo_target"],
+            allow_local_qa=options["allow_local_qa"],
+        )
         self.rng.seed(options["seed"])
         self.faker.seed_instance(options["seed"])
         self.months = max(1, min(options["months"], 36))
@@ -172,26 +183,39 @@ class Command(BaseCommand):
         for label, count in self._counts().items():
             self.stdout.write(f"  {label}: {count}")
 
-    def _validate_environment(self, confirmed_name: str) -> None:
-        """ES: Impide la ejecución fuera de DEMO/LAB o sobre una base no confirmada.
+    def _validate_environment(self, confirmed_name: str, *, allow_local_qa: bool = False) -> None:
+        """ES: Impide la ejecución fuera de DEMO/LAB o del PostgreSQL QA local confirmado.
 
-        EN: Prevents execution outside DEMO/LAB or against an unconfirmed database.
+        EN: Prevents execution outside DEMO/LAB or the confirmed local QA PostgreSQL database.
         """
 
         environment = str(getattr(settings, "VINOVA_ENVIRONMENT", "")).strip().lower()
-        if environment not in {"demo", "lab"}:
-            raise CommandError(f"Entorno '{environment}' no autorizado; se requiere DEMO o LAB explícito.")
+        if environment not in {"demo", "lab", "local-qa"}:
+            raise CommandError(
+                f"Entorno '{environment}' no autorizado; se requiere DEMO, LAB o local-qa explícito."
+            )
         if getattr(settings, "VINOVA_MODULE_SRI_ENABLED", False):
             raise CommandError("El generador exige VINOVA_MODULE_SRI_ENABLED=False.")
 
         db = connection.settings_dict
         name = str(db.get("NAME") or "")
-        host = str(db.get("HOST") or "")
+        host = str(db.get("HOST") or "").strip().lower()
         if confirmed_name != name or not name:
             raise CommandError("El valor de --confirm-demo-target debe coincidir exactamente con el NAME de la base activa.")
         lowered = f"{name} {host}".lower()
         if any(token in lowered for token in ("prod", "production", "produccion", "live")):
             raise CommandError("La base activa parece productiva; siembra cancelada.")
+        if environment == "local-qa":
+            if not allow_local_qa:
+                raise CommandError(
+                    "local-qa exige la confirmación explícita --allow-local-qa; siembra cancelada."
+                )
+            if not settings.DEBUG:
+                raise CommandError("local-qa exige DEBUG=True; siembra cancelada.")
+            if connection.vendor != "postgresql":
+                raise CommandError("local-qa sólo admite PostgreSQL; siembra cancelada.")
+            if host not in {"db", "localhost", "127.0.0.1", "::1"}:
+                raise CommandError("local-qa exige un host PostgreSQL local autorizado; siembra cancelada.")
         # ES: Las bases SQLite en memoria usadas por pytest son efímeras y no pueden ser productivas.
         # EN: In-memory SQLite databases used by pytest are ephemeral and cannot be production data.
         ephemeral_sqlite = ":memory:" in name.lower() or "memorydb" in name.lower()

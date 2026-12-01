@@ -13,7 +13,7 @@ from django.db import connection
 from django.test import override_settings
 from django.utils import timezone
 
-from apps.analytics.management.commands.seed_demo_bi import SCALE_TARGETS
+from apps.analytics.management.commands.seed_demo_bi import Command, SCALE_TARGETS
 from apps.analytics.models import VehicleInteraction
 from apps.appointments.models import AppointmentRequest
 from apps.branches.models import Branch
@@ -82,10 +82,11 @@ def _database_name() -> str:
 
 
 @pytest.mark.django_db
+@override_settings(VINOVA_ENVIRONMENT="production")
 def test_seed_demo_bi_rejects_non_demo_environment(demo_context):
-    """ES: Rechaza la siembra cuando el entorno no está identificado como DEMO o LAB.
+    """ES: Rechaza la siembra cuando el entorno no es DEMO, LAB ni QA local.
 
-    EN: Rejects seeding when the environment is not explicitly DEMO or LAB.
+    EN: Rejects seeding unless the environment is DEMO, LAB, or local QA.
     """
 
     with pytest.raises(CommandError, match="Entorno"):
@@ -114,6 +115,41 @@ def test_seed_demo_bi_requires_exact_database_confirmation(demo_context):
             "--confirm-demo-target",
             f"{_database_name()}-otro",
         )
+
+
+@pytest.mark.django_db
+@override_settings(VINOVA_ENVIRONMENT="local-qa", VINOVA_MODULE_SRI_ENABLED=False, DEBUG=True)
+def test_seed_demo_bi_local_qa_requires_explicit_authorization(demo_context):
+    """ES: Impide tocar la base QA local sin la barrera explícita de línea de comandos.
+
+    EN: Prevents touching the local QA database without the explicit command-line barrier.
+    """
+
+    with pytest.raises(CommandError, match="--allow-local-qa"):
+        call_command(
+            "seed_demo_bi",
+            "--scale",
+            "tiny",
+            "--confirm-demo-target",
+            _database_name(),
+        )
+
+
+@pytest.mark.django_db
+@override_settings(VINOVA_ENVIRONMENT="local-qa", VINOVA_MODULE_SRI_ENABLED=False, DEBUG=True)
+def test_seed_demo_bi_local_qa_accepts_only_local_postgresql(demo_context, monkeypatch):
+    """ES: Autoriza local-qa sólo cuando la conexión confirmada es PostgreSQL local.
+
+    EN: Allows local-qa only when the confirmed connection is local PostgreSQL.
+    """
+
+    monkeypatch.setattr(connection, "vendor", "postgresql")
+    monkeypatch.setitem(connection.settings_dict, "HOST", "127.0.0.1")
+    Command()._validate_environment(_database_name(), allow_local_qa=True)
+
+    monkeypatch.setitem(connection.settings_dict, "HOST", "database.example.invalid")
+    with pytest.raises(CommandError, match="host PostgreSQL local"):
+        Command()._validate_environment(_database_name(), allow_local_qa=True)
 
 
 @pytest.mark.django_db

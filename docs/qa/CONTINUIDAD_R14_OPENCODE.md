@@ -4,6 +4,20 @@
 
 Este checkpoint operativo registra la ejecución de la misión R14 en VINOVA PRO para que OpenCode pueda continuar sin repetir R13 ni reconstruir decisiones ya verificadas. Está dirigido al propietario y al siguiente agente técnico. R14 se limita al refinamiento visual y funcional autorizado, datos sintéticos aislados, BI, QA focalizada y preparación de la demostración; no constituye autorización productiva.
 
+## R14.2 — consolidación en PostgreSQL habitual
+
+- **Bloque actual:** respaldo verificable y preparación de carga aditiva.
+- **Estado:** PostgreSQL local-qa identificado y respaldado; generador habilitado sólo con confirmación explícita; carga pendiente.
+- **HEAD inicial R14.2:** `e28d95ca423e7d2c8d933e4a1a3032377390ff47`.
+- **Instalación identificada:** composición local `vinova-cns`, Django `config.settings.local`, PostgreSQL 16.16, base `vinova_pro`, host interno `db`, volumen `vinova-cns_postgres_data`, `DEBUG=True`, entorno `local-qa`, SRI desactivado y acceso QA local habilitado.
+- **Respaldo previo:** `C:\Users\elias\VINOVA_BACKUPS\R14_2\vinova_pro_pre_r14_2_20261201-043353.dump`, 1.309.355 bytes, SHA-256 `3D7F58503A7CE7EB723ECD388CA6A80D6F729B33DBC498872F58783025F6B56D`.
+- **Restauración verificada:** restauración aislada satisfactoria; Django Check 0 incidencias, 108 migraciones, 117 tablas, cero FK sin validar y conteos críticos idénticos. La base aislada se eliminó después de comprobarla; el respaldo externo se conserva.
+- **Punto de recuperación:** detener servicios que escriban, crear una base aislada o vacía autorizada y ejecutar `pg_restore --exit-on-error --no-owner --no-privileges`; nunca restaurar automáticamente sobre la base habitual.
+- **Inventario inicial:** 122 usuarios, 19 sucursales, 9 clientes, 6 vehículos, 3 leads, 5 operaciones comerciales, 1 pago, 10 ítems, 13 movimientos, 0 citas y 60 interacciones; cero registros con marcador `R14-SYNTHETIC`.
+- **Generador:** `seed_demo_bi` conserva DEMO/LAB y admite `local-qa` únicamente con `--allow-local-qa`, PostgreSQL, `DEBUG=True`, host local autorizado, nombre exacto confirmado y SRI apagado.
+- **Pruebas del bloque:** generador 10 PASS; Ruff PASS; Django Check 0 incidencias.
+- **Siguiente acción:** ejecutar la carga completa en una transacción, repetirla para comprobar idempotencia y comparar los datos anteriores contra el respaldo.
+
 ## Estado actual
 
 - **Bloque:** cierre P0/P1 R14 para demostración.
