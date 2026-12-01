@@ -28,13 +28,15 @@ $FailFastOverride = $null
 
 $AllowedScenarios = @(
     "public", "auth", "vehicles", "customers", "inventory",
-    "sales", "documents", "security", "roles", "accessibility", "portal", "maps", "f19", "f20", "f21", "all"
+    "sales", "documents", "security", "roles", "accessibility", "portal", "maps", "f19", "f20", "f21",
+    "rct", "rct_frontend", "r7_analytics", "r12_branding", "all"
 )
 $LegacyAliases = @{
     "test_01" = "public"; "test_02" = "auth"; "test_03" = "vehicles";
     "test_04" = "customers"; "test_05" = "inventory"; "test_06" = "sales";
     "test_07" = "documents"; "test_08" = "security"; "test_09" = "roles";
-    "test_10" = "accessibility"; "test_11" = "portal"; "test_12" = "maps"; "test_13" = "f19"; "test_14" = "f20"; "test_15" = "f21"
+    "test_10" = "accessibility"; "test_11" = "portal"; "test_12" = "maps"; "test_13" = "f19"; "test_14" = "f20"; "test_15" = "f21";
+    "test_16" = "rct"; "test_17" = "rct_frontend"; "test_18" = "r12_branding"
 }
 
 # ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
@@ -106,7 +108,7 @@ try {
             throw "No uses listas con comas. Escribe: scripts\qa-e2e.cmd inventory accessibility"
         }
         if ($AllowedScenarios -notcontains $Lower) {
-            throw "Escenario E2E no permitido: $Token. Usa public, auth, vehicles, customers, inventory, sales, documents, security, roles, accessibility, portal, maps, f19, f20, f21 o all."
+            throw "Escenario E2E no permitido: $Token. Usa un escenario registrado en scripts/run_e2e.py o all."
         }
         if (-not $RequestedScenarios.Contains($Lower)) { $RequestedScenarios.Add($Lower) }
     }

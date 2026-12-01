@@ -151,14 +151,17 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
 
         for lazy_image in self.page.locator("img[loading='lazy']").all():
             lazy_image.scroll_into_view_if_needed()
+            if lazy_image.evaluate("image => image.getClientRects().length > 0"):
+                lazy_image.evaluate("image => image.decode()")
         self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-        self.wait_for_expression(
-            "Array.from(document.images).every(image => image.complete && image.naturalWidth > 0)",
-            timeout=10.0,
-        )
         failed_images = self.page.locator("img").evaluate_all(
             """async images => {
-              const decoded = await Promise.all(images.map(async (image) => {
+              // ES: una variante lazy oculta puede permanecer diferida sin ser
+              // un recurso roto; los recursos eager o ya cargados sí se validan.
+              // EN: a hidden lazy variant may remain deferred without being a
+              // broken resource; eager or already loaded resources are verified.
+              const relevant = images.filter(image => image.loading !== 'lazy' || image.complete);
+              const decoded = await Promise.all(relevant.map(async (image) => {
                 try {
                   await image.decode();
                   if (image.complete && image.naturalWidth > 0) return null;

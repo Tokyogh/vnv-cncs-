@@ -19,7 +19,13 @@ def login(page: Page, live_server_url: str, user: User, password: str) -> None:
     page.locator("input[name='password']").fill(password)
     page.get_by_role("button", name="Ingresar").click()
     page.wait_for_function("() => window.location.pathname.startsWith('/dashboard/')")
-    page.wait_for_load_state("networkidle")
+    # ES: el dashboard puede mantener actividad de red no crítica; el contrato
+    # de autenticación exige documento cargado y shell privado visible, no una
+    # ventana de red global inactiva.
+    # EN: the dashboard may keep non-critical network activity; the
+    # authentication contract requires a loaded document and visible private
+    # shell, not a globally idle network window.
+    page.wait_for_load_state("load")
 
     assert page.locator("#main-content").is_visible()
     assert page.locator("nav[aria-label='Navegación interna']").is_visible()

@@ -92,7 +92,7 @@ def test_user_detail_has_plain_title_and_unique_security_section(client, managem
     content = response.content.decode()
 
     assert response.status_code == 200
-    assert f"<title>{employee_a.username} | Vinova Pro</title>" in content
+    assert f"<title>{employee_a.username} | VINOVA</title>" in content
     assert "<section" not in content.split("</title>", 1)[0]
     assert content.count("<h2>Seguridad avanzada</h2>") == 1
 

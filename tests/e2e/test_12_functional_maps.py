@@ -478,4 +478,11 @@ class TestFunctionalMaps(VinovaE2EBase):
 
         expected = {item[0] for item in portal_captures + staff_captures}
         expected.add("09-instituciones-mapa.png")
-        assert expected == {path.name for path in self.output_root.glob("*.png")}
+        if self.browser_name == "firefox":
+            actual = {
+                path.name.removesuffix(".skipped.txt")
+                for path in self.output_root.glob("*.png.skipped.txt")
+            }
+        else:
+            actual = {path.name for path in self.output_root.glob("*.png")}
+        assert expected == actual

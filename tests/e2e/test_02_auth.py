@@ -115,10 +115,15 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         assert "Tunland" in self.page.locator("body").inner_text()
 
         brand = self.page.locator("#staff-sidebar .sidebar-brand-link")
-        assert brand.get_attribute("href") == "/"
+        assert brand.get_attribute("href") == "/dashboard/"
         brand.focus()
         assert brand.evaluate("element => document.activeElement === element")
         brand.click()
+        self.page.wait_for_url(f"{self.live_server_url}/dashboard/")
+
+        # ES: R12 mantiene la marca de Staff dentro del espacio de trabajo; la navegación pública se valida aparte.
+        # EN: R12 keeps the Staff brand inside the workspace; public navigation is validated separately.
+        self.page.goto(f"{self.live_server_url}/")
         self.page.wait_for_url(f"{self.live_server_url}/")
         account_menu = self.page.locator(".public-account-menu")
         account_menu.locator("summary").click()
@@ -167,7 +172,7 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
             self.page.evaluate("value => localStorage.setItem('vinova-theme', value)", theme)
             for width, height in ((1440, 900), (390, 844)):
                 self.page.set_viewport_size({"width": width, "height": height})
-                self.page.reload(wait_until="load")
+                self.reload_page(wait_until="load")
                 if width <= 900:
                     drawer_trigger = self.page.locator('[data-drawer-open="staff-sidebar"]')
                     drawer_trigger.click()
@@ -175,16 +180,14 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
 
                 brand = self.page.locator("#staff-sidebar .sidebar-brand-link")
                 mark = brand.locator(".brand-mark")
-                copy = brand.locator(".sidebar-brand-copy")
+                image = mark.locator("img")
                 assert brand.is_visible()
-                assert brand.get_attribute("href") == "/"
-                assert mark.bounding_box()["width"] == 40
+                assert brand.get_attribute("href") == "/dashboard/"
+                assert image.is_visible()
+                assert image.get_attribute("src").endswith("/static/img/branding/VINOVA.svg")
+                assert mark.bounding_box()["width"] >= 190
                 assert mark.bounding_box()["height"] == 40
-                assert abs(
-                    mark.bounding_box()["y"] + mark.bounding_box()["height"] / 2
-                    - (copy.bounding_box()["y"] + copy.bounding_box()["height"] / 2)
-                ) <= 1
-                assert copy.evaluate("element => element.scrollWidth <= element.clientWidth")
+                assert 2.9 <= image.bounding_box()["width"] / image.bounding_box()["height"] <= 3.1
                 assert self.page.evaluate(
                     "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
                 )

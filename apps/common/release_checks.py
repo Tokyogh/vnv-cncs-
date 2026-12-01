@@ -332,23 +332,22 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
 
     # ES: Los servicios de terceros deben ser reproducibles; una etiqueta por sí sola es mutable.
     # EN: Third-party services must be reproducible; a tag on its own is mutable.
-    external_images = {
-        "docker-compose.yml": (local, {"db", "redis", "mailpit", "minio"}),
-        "docker-compose.prod.yml": (production, {"db", "redis"}),
-        "docker-compose.qa.yml": (qa, {"qa_db", "qa_redis"}),
-        "docker-compose.qa-cli.yml": (qa_cli, {"qa_db", "qa_redis"}),
+    compose_files = {
+        "docker-compose.yml": local,
+        "docker-compose.prod.yml": production,
+        "docker-compose.qa.yml": qa,
+        "docker-compose.qa-cli.yml": qa_cli,
     }
     digest_pattern = re.compile(r"@sha256:[0-9a-f]{64}$")
-    for compose_name, (compose, service_names) in external_images.items():
-        services = compose.get("services", {})
-        for service_name in service_names:
-            service = services.get(service_name, {})
-            if not service:
+    for compose_name, compose in compose_files.items():
+        for service_name, service in compose.get("services", {}).items():
+            # ES: Las imágenes construidas desde Dockerfiles propios son de primera parte y se validan en sus gates.
+            # EN: Images built from first-party Dockerfiles are validated by their dedicated gates.
+            if service.get("build") or not service.get("image"):
                 continue
             image = str(service.get("image", ""))
             if not digest_pattern.search(image):
                 failures.append(f"{compose_name}:{service_name} no fija la imagen externa por digest SHA-256")
-
 
     cli_runner = qa_cli.get("services", {}).get("qa_runner", {})
     if "env_file" in cli_runner:
@@ -465,8 +464,10 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
 
     nginx_dockerfile = (root / "docker/nginx/Dockerfile").read_text(encoding="utf-8")
     for token in (
-        "FROM ghcr.io/nginx/nginx-unprivileged:1.30.7-alpine3.24@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd",
+        "FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine3.24@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a",
         "libexpat=2.11.0-r0",
+        "libcrypto3=3.5.9-r1",
+        "libssl3=3.5.9-r1",
         "libxml2=2.13.9-r5",
         "pcre2=10.49-r0",
         "tiff=4.7.2-r0",

@@ -118,6 +118,15 @@ class TestRctFrontend(VinovaE2EBase):
                   (total, duration) => total + Math.max(0, duration - 50), 0
                 )),
                 resource_count: resources.length,
+                official_logo_count: resources.filter(
+                  item => new URL(item.name).pathname === '/static/img/branding/VINOVA.svg'
+                ).length,
+                // ES: Conserva rutas y tipos para explicar variaciones del presupuesto sin registrar hosts ni consultas.
+                // EN: Keeps paths and types to explain budget changes without recording hosts or query strings.
+                resources: resources.map(item => ({
+                  path: new URL(item.name).pathname,
+                  type: item.initiatorType,
+                })),
                 css_count: byType('link').filter(item => item.name.includes('.css')).length,
                 script_count: byType('script').length,
                 encoded_bytes: encoded(resources) + (navigation?.encodedBodySize || 0),
@@ -159,7 +168,10 @@ class TestRctFrontend(VinovaE2EBase):
                 evidence = json.dumps(metrics, ensure_ascii=False, sort_keys=True)
                 assert metrics["encoded_bytes"] > 0, evidence
                 assert metrics["css_count"] <= 32, evidence
-                assert metrics["resource_count"] <= 42, evidence
+                # ES: R12 añade el SVG como imagen/favicon y escritorio suma la variante AVIF de 1440 px; ambas reutilizan caché.
+                # EN: R12 adds the SVG as image/favicon and desktop adds the 1440 px AVIF variant; both reuse cache.
+                assert metrics["official_logo_count"] <= 2, evidence
+                assert metrics["resource_count"] <= 44, evidence
                 if metrics["supports_lcp"] and metrics["performance_budget_enforced"]:
                     assert 0 < metrics["lcp_ms"] <= 4_000, evidence
                 if metrics["supports_cls"]:

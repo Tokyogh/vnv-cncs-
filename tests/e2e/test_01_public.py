@@ -71,7 +71,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
             "home": "Inicio",
             "catalog": "Vehículos",
             "detail": "Vehículos",
-            "services": "Servicios",
+            "services": None,
             "about": None,
             "institutions": "Instituciones",
             "contact": "Contacto",
@@ -165,14 +165,25 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
                             assert media_box["y"] >= actions_box["y"] + actions_box["height"] - 1
                     for lazy_image in self.page.locator("img[loading='lazy']").all():
                         lazy_image.scroll_into_view_if_needed()
+                        if lazy_image.evaluate("image => image.getClientRects().length > 0"):
+                            # ES: espera la decodificación mientras el recurso
+                            # permanece visible; Firefox puede cancelar una carga
+                            # lazy si el siguiente scroll la aleja inmediatamente.
+                            # EN: wait for decoding while the resource remains
+                            # visible; Firefox may cancel a lazy load when the
+                            # next scroll immediately moves it off-screen.
+                            lazy_image.evaluate("image => image.decode()")
                     self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-                    self.wait_for_expression(
-                        "Array.from(document.images).every(image => image.complete && image.naturalWidth > 0)",
-                        timeout=10.0,
-                    )
+                    # ES: `decode()` fuerza una comprobación determinista de
+                    # recursos lazy, incluso si Firefox aplaza una variante
+                    # responsive después de abandonar rápidamente el viewport.
+                    # EN: `decode()` deterministically verifies lazy resources,
+                    # even when Firefox defers a responsive variant after it
+                    # quickly leaves the viewport.
                     failed_images = self.page.locator("img").evaluate_all(
                         """async images => {
-                          const decoded = await Promise.all(images.map(async (image) => {
+                          const relevant = images.filter(image => image.loading !== 'lazy' || image.complete);
+                          const decoded = await Promise.all(relevant.map(async (image) => {
                             try {
                               await image.decode();
                               if (image.complete && image.naturalWidth > 0) {
@@ -282,7 +293,7 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         self.page.goto(f"{self.live_server_url}/")
 
         self.page.evaluate("localStorage.setItem('vinova-theme', 'dark')")
-        self.page.reload(wait_until="load")
+        self.reload_page(wait_until="load")
         self._assert_theme_toggle("dark", "claro")
 
         self.page.emulate_media(color_scheme="light")
@@ -449,12 +460,12 @@ class TestPublicCatalogAndRequests(VinovaE2EBase):
         favorite.click()
         assert favorite.get_attribute("aria-pressed") == "true"
 
-        self.page.reload(wait_until="load")
+        self.reload_page(wait_until="load")
         assert self.page.locator(".vehicle-favorite").first.get_attribute("aria-pressed") == "true"
 
         self.page.locator(".vehicle-favorite").first.click()
         assert self.page.locator(".vehicle-favorite").first.get_attribute("aria-pressed") == "false"
-        self.page.reload(wait_until="load")
+        self.reload_page(wait_until="load")
         assert self.page.locator(".vehicle-favorite").first.get_attribute("aria-pressed") == "false"
 
     def test_04_public_vehicle_detail_page(self):

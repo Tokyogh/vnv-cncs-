@@ -82,3 +82,10 @@ def test_active_staff_shell_has_no_release_badge_or_stability_label():
 
     assert "v2.0.0 Stable" not in active_shell
     assert "preparación de release" not in active_shell.casefold()
+
+
+def test_drawer_focus_prioritizes_close_control_before_linked_brand():
+    source = _source("static/js/vinova.js")
+
+    assert "drawer.querySelector('[data-drawer-close]')" in source
+    assert "|| drawer.querySelector('a[href], button:not([disabled])')" in source

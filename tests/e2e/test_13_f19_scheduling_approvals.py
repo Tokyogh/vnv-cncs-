@@ -149,7 +149,7 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         )
         response = self.page.goto(f"{self.live_server_url}{discover}", wait_until="networkidle")
         assert response is not None and response.status == 200
-        assert self.page.get_by_role("heading", name="Solicita una cita con el equipo de VINOVA PRO").is_visible()
+        assert self.page.get_by_role("heading", name="Solicita una cita con el equipo de VINOVA").is_visible()
         self._capture("f19-01-agendamiento-publico.png")
         self._assert_responsive_current("/citas/")
 
@@ -234,8 +234,12 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
             self.page.get_by_role("button", name="Guardar sucursal").click()
         appointment.refresh_from_db()
         assert appointment.branch == self.branch
-        self.page.get_by_role("button", name="Confirmar cita").click()
-        self.page.wait_for_load_state("networkidle")
+        # ES: La confirmación también envía un POST; espera su navegación
+        # antes de consultar el estado persistido.
+        # EN: Confirmation also submits a POST; await its navigation before
+        # reading the persisted status.
+        with self.page.expect_navigation(wait_until="networkidle"):
+            self.page.get_by_role("button", name="Confirmar cita").click()
         appointment.refresh_from_db()
         assert appointment.status == AppointmentRequest.Status.CONFIRMED
         assert [message.subject for message in mail.outbox] == [
@@ -250,7 +254,7 @@ class TestF19SchedulingAndApprovals(VinovaE2EBase):
         assert set(deliveries.values_list("status", flat=True)) == {NotificationDelivery.Status.ACCEPTED}
         assert not deliveries.filter(delivered_at__isnull=False).exists()
         self.page.set_viewport_size({"width": 390, "height": 844})
-        self.page.reload(wait_until="networkidle")
+        self.reload_page(wait_until="networkidle")
         self._capture("f19-08-confirmacion-humana.png")
 
         self._reset_browser_session()

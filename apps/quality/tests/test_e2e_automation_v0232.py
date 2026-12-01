@@ -114,6 +114,49 @@ def test_e2e_script_accepts_absolute_writable_output(tmp_path, monkeypatch):
     assert summary["counts"]["passed"] == 1
 
 
+def test_e2e_script_isolates_process_owned_browser_scenarios(tmp_path, monkeypatch):
+    module = _load_e2e_script()
+    output = tmp_path / "runtime" / "e2e-isolated"
+    recorded_commands = []
+
+    def fake_run(command, *, cwd, env, junit, completion, process_owned_exit):
+        recorded_commands.append(command)
+        junit.parent.mkdir(parents=True, exist_ok=True)
+        junit.write_text(
+            "<?xml version='1.0' encoding='utf-8'?><testsuites><testsuite tests='1'>"
+            f"<testcase name='test_{junit.stem}' time='0.1'/></testsuite></testsuites>",
+            encoding="utf-8",
+        )
+        return SimpleNamespace(returncode=0), False
+
+    monkeypatch.setenv("VINOVA_E2E_PROCESS_OWNS_BROWSER_EXIT", "1")
+    monkeypatch.setattr(module, "browser_preflight", lambda browsers: ({"firefox": "/tmp/firefox"}, {}))
+    monkeypatch.setattr(module, "run_pytest_command", fake_run)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "run_e2e.py",
+            "public",
+            "auth",
+            "--browsers",
+            "firefox",
+            "--output",
+            str(output),
+        ],
+    )
+
+    assert module.main() == 0
+    summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
+    assert summary["isolated_scenarios"] is True
+    assert summary["isolated_browsers"] == ["firefox"]
+    assert summary["forced_process_exits"] == []
+    assert summary["counts"]["passed"] == 2
+    assert len(recorded_commands) == 2
+    assert any("tests/e2e/test_01_public.py" in command for command in recorded_commands)
+    assert any("tests/e2e/test_02_auth.py" in command for command in recorded_commands)
+
+
 def test_qa_compose_uses_private_network_and_no_host_ports():
     compose = yaml.safe_load((Path(settings.BASE_DIR) / "docker-compose.qa.yml").read_text(encoding="utf-8"))
     assert compose["networks"]["qa_internal"]["internal"] is True
@@ -159,10 +202,10 @@ def test_product_version_is_v02325():
     assert settings.SPECTACULAR_SETTINGS["VERSION"] == settings.VINOVA_PRODUCT_VERSION
 
 
-def test_e2e_suite_has_eighteen_independent_business_scenarios():
+def test_e2e_suite_has_nineteen_independent_business_scenarios():
     directory = Path(settings.BASE_DIR) / "tests" / "e2e"
     scenario_files = sorted(directory.glob("test_[0-9][0-9]_*.py"))
-    assert len(scenario_files) == 18
+    assert len(scenario_files) == 19
     combined = "\n".join(path.read_text(encoding="utf-8") for path in scenario_files)
     for module_name in (
         "vehicle_creation_flow",
@@ -180,6 +223,7 @@ def test_e2e_suite_has_eighteen_independent_business_scenarios():
         "test_ga4_network_is_public_consent_bound_and_failure_safe",
         "test_17_rct_frontend_metrics_and_responsive_gallery",
         "test_17_r7_temporal_presets_crm_and_errors_are_actionable",
+        "test_r12_official_logo_navigation_and_responsive_geometry",
     ):
         assert module_name in combined
 
@@ -191,3 +235,38 @@ def test_rct_frontend_keeps_performance_budget_separate_from_video_evidence():
     assert "VINOVA_E2E_RECORD_VIDEO" in frontend_test
     assert 'metrics["performance_budget_enforced"]' in frontend_test
     assert 'metrics["lcp_ms"] <= 4_000' in frontend_test
+
+
+def test_windows_cross_browser_runner_isolates_shutdown_and_uses_safe_reload():
+    root = Path(settings.BASE_DIR)
+    runner = (root / "scripts" / "run_e2e.py").read_text(encoding="utf-8")
+    process_exit = (root / "scripts" / "pytest_process_exit.py").read_text(encoding="utf-8")
+    base = (root / "tests" / "e2e" / "helpers" / "base.py").read_text(encoding="utf-8")
+
+    assert 'os.name == "nt" and browser in {"firefox", "webkit"}' in runner
+    assert 'env["VINOVA_E2E_PROCESS_OWNS_BROWSER_EXIT"] = "1"' in runner
+    assert 'root / "scripts" / "pytest_process_exit.py"' in runner
+    assert "def run_pytest_command(" in runner
+    assert "junit_exit_code(junit)" in runner
+    assert "completion_exit_code(completion)" in runner
+    assert "promote_terminal_passed_completion" in runner
+    assert '"pytest-terminal+collection"' in runner
+    assert '"e2e_pytest_shutdown"' in runner
+    shutdown_plugin = (root / "scripts" / "e2e_pytest_shutdown.py").read_text(encoding="utf-8")
+    assert "@pytest.hookimpl(tryfirst=True)" in shutdown_plugin
+    assert shutdown_plugin.count("@pytest.hookimpl(tryfirst=True)") == 2
+    assert 'all("teardown" in _REPORTS.get(nodeid, {})' in shutdown_plugin
+    assert '"expected_nodeids": _EXPECTED' in shutdown_plugin
+    assert "exit_code = int(pytest.main" in process_exit
+    assert "os._exit(exit_code)" in process_exit
+    assert 'def reload_page(self, *, wait_until: str = "load"' in base
+    assert 'self.browser_name == "firefox" and os.name == "nt"' in base
+
+
+def test_e2e_login_waits_for_private_shell_instead_of_global_network_idle():
+    auth = (Path(settings.BASE_DIR) / "tests" / "e2e" / "helpers" / "auth.py").read_text(encoding="utf-8")
+
+    assert 'page.wait_for_load_state("networkidle")' not in auth
+    assert 'page.wait_for_load_state("load")' in auth
+    assert 'page.locator("#main-content").is_visible()' in auth
+    assert 'page.locator("nav[aria-label=' in auth

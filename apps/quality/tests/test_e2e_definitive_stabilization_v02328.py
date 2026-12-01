@@ -52,8 +52,9 @@ def test_accessibility_e2e_reports_exact_unlabeled_controls():
 def test_targeted_e2e_runner_has_closed_named_scenarios():
     source = _read("scripts/run_e2e.py")
 
-    for scenario in ("public", "inventory", "accessibility", "portal"):
+    for scenario in ("public", "inventory", "accessibility", "portal", "r12_branding"):
         assert f'"{scenario}": (' in source
+    assert '"r12_branding": ("tests/e2e/test_18_r12_branding.py"' in source
     assert 'parser.add_argument("scenarios", nargs="*"' in source
     assert 'parser.add_argument("--fail-fast"' in source
     assert 'command.append("--maxfail=1")' in source
@@ -94,7 +95,9 @@ def test_targeted_platform_scripts_are_present_and_closed():
     assert 'switch ($Lower)' not in powershell
     assert '"python", "scripts/run_e2e.py"' in powershell
     assert "--fail-fast" in powershell
+    assert '"r12_branding", "all"' in powershell
     assert "ALLOWED=" in shell
+    assert "r12_branding all" in shell
     assert 'scripts/run_e2e.py "${SCENARIOS[@]}"' in shell
 
 

@@ -249,7 +249,10 @@
       button.setAttribute('aria-expanded', 'true');
     });
     updateDrawerScrollLock();
-    const first = drawer.querySelector('[data-drawer-close], a[href], button:not([disabled])');
+    // ES: Prioriza el cierre aunque la marca enlazada aparezca antes en el DOM.
+    // EN: Prioritize the close control even when the linked brand appears first in the DOM.
+    const first = drawer.querySelector('[data-drawer-close]')
+      || drawer.querySelector('a[href], button:not([disabled])');
     if (first) {
       window.requestAnimationFrame(() => {
         if (drawer.classList.contains('is-open')) first.focus({ preventScroll: true });

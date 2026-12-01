@@ -14,7 +14,7 @@ BROWSER="chromium"
 REBUILD=0
 FAIL_FAST="auto"
 SCENARIOS=()
-ALLOWED=" public auth vehicles customers inventory sales documents security roles accessibility portal maps f19 all "
+ALLOWED=" public auth vehicles customers inventory sales documents security roles accessibility portal maps f19 f20 f21 rct rct_frontend r7_analytics r12_branding all "
 
 # ES: La sección siguiente define precondiciones, límites y propagación explícita de fallos.
 # EN: The following section defines preconditions, limits, and explicit failure propagation.
@@ -52,6 +52,11 @@ while (($#)); do
     test_11) SCENARIOS+=(portal) ;;
     test_12) SCENARIOS+=(maps) ;;
     test_13) SCENARIOS+=(f19) ;;
+    test_14) SCENARIOS+=(f20) ;;
+    test_15) SCENARIOS+=(f21) ;;
+    test_16) SCENARIOS+=(rct) ;;
+    test_17) SCENARIOS+=(rct_frontend) ;;
+    test_18) SCENARIOS+=(r12_branding) ;;
     *)
       if [[ "$ALLOWED" != *" $1 "* ]]; then
         after_failure argument-validation "Escenario E2E no permitido: $1" 2

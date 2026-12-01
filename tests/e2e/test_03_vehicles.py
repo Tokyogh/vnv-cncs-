@@ -82,13 +82,17 @@ class TestVehicleFlow(VinovaE2EBase):
         assert self.vehicle.vin not in row.inner_text()
 
         self.page.locator("select[name='visibility']").select_option("other_branches")
-        self.page.get_by_role("button", name="Aplicar", exact=True).click()
-        self.page.wait_for_load_state("networkidle")
+        # ES: Vincula la espera al envío para que WebKit no valide la URL
+        # anterior antes de que comience la navegación del formulario GET.
+        # EN: Tie the wait to submission so WebKit cannot validate the old URL
+        # before the GET form navigation starts.
+        with self.page.expect_navigation(wait_until="networkidle"):
+            self.page.get_by_role("button", name="Aplicar", exact=True).click()
         assert "visibility=other_branches" in self.page.url
 
         available_card = self.page.locator("a.metric-card", has_text="Disponibles")
-        available_card.click()
-        self.page.wait_for_load_state("networkidle")
+        with self.page.expect_navigation(wait_until="networkidle"):
+            available_card.click()
         assert "status=available" in self.page.url
         assert available_card.get_attribute("aria-current") == "page"
 

@@ -125,7 +125,7 @@ class TestResponsiveKeyboardAndAccessibility(VinovaE2EBase):
 
         self.page.goto(f"{self.live_server_url}/dashboard/vehicles/")
         assert self.page.locator("[data-nav-recents]").count() == 0
-        self.page.reload()
+        self.reload_page()
         assert self.page.locator('[data-nav-star="customers"]').get_attribute("aria-pressed") == "true"
 
         self.page.keyboard.press("Control+k")

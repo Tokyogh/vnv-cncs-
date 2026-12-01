@@ -78,9 +78,11 @@ def test_nginx_image_pins_fixed_alpine_revisions():
 
     dockerfile = (Path(settings.BASE_DIR) / "docker/nginx/Dockerfile").read_text(encoding="utf-8")
 
-    assert "@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd" in dockerfile
+    assert "@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a" in dockerfile
     for package in (
         "libexpat=2.11.0-r0",
+        "libcrypto3=3.5.9-r1",
+        "libssl3=3.5.9-r1",
         "libxml2=2.13.9-r5",
         "pcre2=10.49-r0",
         "tiff=4.7.2-r0",
@@ -90,20 +92,29 @@ def test_nginx_image_pins_fixed_alpine_revisions():
 
 
 @pytest.mark.parametrize(
-    ("compose_filename", "service_names"),
+    ("compose_filename", "expected_external_services"),
     [
-        ("docker-compose.yml", {"db", "redis", "mailpit", "minio"}),
-        ("docker-compose.prod.yml", {"db", "redis"}),
-        ("docker-compose.qa.yml", {"qa_db", "qa_redis"}),
-        ("docker-compose.qa-cli.yml", {"qa_db", "qa_redis"}),
+        ("docker-compose.yml", {"mailpit", "minio"}),
+        ("docker-compose.prod.yml", set()),
+        ("docker-compose.qa.yml", set()),
+        ("docker-compose.qa-cli.yml", set()),
     ],
 )
-def test_third_party_container_images_are_digest_pinned(compose_filename: str, service_names: set[str]):
+def test_third_party_container_images_are_digest_pinned(
+    compose_filename: str,
+    expected_external_services: set[str],
+):
     """Impide tags externos mutables. / Prevent mutable third-party image tags."""
 
     compose = yaml.safe_load((Path(settings.BASE_DIR) / compose_filename).read_text(encoding="utf-8"))
 
-    for service_name in service_names:
+    external_services = {
+        service_name
+        for service_name, service in compose["services"].items()
+        if service.get("image") and not service.get("build")
+    }
+    assert external_services == expected_external_services
+    for service_name in external_services:
         image = compose["services"][service_name]["image"]
         assert re.search(r"@sha256:[0-9a-f]{64}$", image)
 

@@ -12,9 +12,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -41,6 +43,7 @@ SCENARIOS = {
     "rct": ("tests/e2e/test_16_rct_ga4.py", "RCT analítica pública"),
     "rct_frontend": ("tests/e2e/test_17_rct_frontend.py", "RCT frontend y rendimiento"),
     "r7_analytics": ("tests/e2e/test_17_r7_analytics.py", "R7 analítica empresarial"),
+    "r12_branding": ("tests/e2e/test_18_r12_branding.py", "R12 identidad visual oficial"),
 }
 
 LEGACY_ALIASES = {
@@ -61,6 +64,7 @@ LEGACY_ALIASES = {
     "test_15": "f21",
     "test_16": "rct",
     "test_17": "rct_frontend",
+    "test_18": "r12_branding",
 }
 
 MODULE_BY_TEST_PREFIX = {
@@ -86,6 +90,7 @@ MODULE_BY_TEST_PREFIX = {
     "test_rct": SCENARIOS["rct"][1],
     "test_17_r7": SCENARIOS["r7_analytics"][1],
     "test_17": SCENARIOS["rct_frontend"][1],
+    "test_18": SCENARIOS["r12_branding"][1],
 }
 
 
@@ -135,6 +140,168 @@ def parse_junit(path: Path, browser: str) -> list[dict]:
             }
         )
     return results
+
+
+def parse_completion(path: Path, browser: str) -> list[dict]:
+    """Lee el respaldo estructurado de Pytest. / Read Pytest structured fallback evidence."""
+
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    if payload.get("complete") is not True:
+        return []
+    results = []
+    for item in payload.get("results", []):
+        name = str(item.get("nodeid", "sin_nombre")).rsplit("::", 1)[-1]
+        status = {"failed": "failed", "skipped": "skipped"}.get(item.get("status"), "passed")
+        results.append(
+            {
+                "browser": browser,
+                "module": module_for(name),
+                "test": name,
+                "status": status,
+                "duration_seconds": float(item.get("duration_seconds", 0) or 0),
+                "message": str(item.get("message", ""))[:500],
+                "evidence_source": "pytest-completion",
+            }
+        )
+    return results
+
+
+def junit_exit_code(path: Path) -> int | None:
+    """Devuelve el estado de un JUnit completo. / Return a complete JUnit status."""
+
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return None
+    cases = list(root.iter("testcase"))
+    if not cases:
+        return 1
+    return int(any(case.find("failure") is not None or case.find("error") is not None for case in cases))
+
+
+def completion_exit_code(path: Path) -> int | None:
+    """Devuelve el estado del marcador completo. / Return the completed marker status."""
+
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if payload.get("complete") is not True or not isinstance(payload.get("exit_code"), int):
+        return None
+    return payload["exit_code"]
+
+
+def promote_terminal_passed_completion(path: Path, passed_count: int) -> bool:
+    """Promueve un resumen todo-verde exacto. / Promote an exact all-green summary."""
+
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    nodeids = payload.get("expected_nodeids")
+    if not isinstance(nodeids, list) or passed_count != len(nodeids) or not nodeids:
+        return False
+    payload.update(
+        {
+            "complete": True,
+            "exit_code": 0,
+            "evidence_source": "pytest-terminal+collection",
+            "results": [
+                {
+                    "nodeid": nodeid,
+                    "status": "passed",
+                    "duration_seconds": 0,
+                    "message": "",
+                    "phase": "terminal-summary",
+                    "evidence_source": "pytest-terminal+collection",
+                }
+                for nodeid in nodeids
+            ],
+        }
+    )
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary.replace(path)
+    return True
+
+
+def stream_pytest_output(stream, terminal_state: dict[str, int]) -> None:
+    """Retransmite salida y detecta solo resumen verde. / Relay output and detect only green summary."""
+
+    for line in iter(stream.readline, ""):
+        sys.stdout.write(line)
+        sys.stdout.flush()
+        match = re.fullmatch(r"\s*(\d+) passed(?:, \d+ skipped)? in .+\s*", line)
+        if match:
+            terminal_state["passed"] = int(match.group(1))
+
+
+def run_pytest_command(
+    command: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    junit: Path,
+    completion: Path,
+    process_owned_exit: bool,
+) -> tuple[subprocess.CompletedProcess, bool]:
+    """Ejecuta Pytest con cierre acotado. / Run Pytest with bounded shutdown."""
+
+    if not process_owned_exit:
+        return subprocess.run(command, cwd=cwd, env=env, check=False), False
+
+    process = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
+    )
+    terminal_state: dict[str, int] = {}
+    output_thread = threading.Thread(
+        target=stream_pytest_output,
+        args=(process.stdout, terminal_state),
+        daemon=True,
+    )
+    output_thread.start()
+    junit_ready_at: float | None = None
+    junit_status: int | None = None
+    while process.poll() is None:
+        current_status = junit_exit_code(junit)
+        if current_status is None:
+            current_status = completion_exit_code(completion)
+        if current_status is None and "passed" in terminal_state:
+            if promote_terminal_passed_completion(completion, terminal_state["passed"]):
+                current_status = 0
+        if current_status is None:
+            junit_ready_at = None
+            junit_status = None
+        elif junit_ready_at is None:
+            junit_ready_at = time.monotonic()
+            junit_status = current_status
+        elif time.monotonic() - junit_ready_at >= 5:
+            # ES: JUnit ya es válido y estable. Se concede una gracia antes
+            # de terminar solo el proceso aislado cuyo driver no cerró.
+            # EN: JUnit is already valid and stable. Allow a grace period, then
+            # terminate only the isolated process whose driver did not close.
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+            output_thread.join(timeout=1)
+            return subprocess.CompletedProcess(command, junit_status or 0), True
+        time.sleep(0.2)
+    output_thread.join(timeout=1)
+    return subprocess.CompletedProcess(command, process.returncode or 0), False
 
 
 def browser_preflight(browsers: list[str]) -> tuple[dict[str, str], dict[str, str]]:
@@ -300,11 +467,24 @@ def main(argv: list[str] | None = None) -> int:
 
     all_results: list[dict] = []
     commands: list[list[str]] = []
+    forced_process_exits: list[dict[str, str]] = []
     return_code = 0
+    requested_process_owned_exit = os.getenv("VINOVA_E2E_PROCESS_OWNS_BROWSER_EXIT") == "1"
+    requested_isolation = os.getenv("VINOVA_E2E_ISOLATE_SCENARIOS", "False").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    isolated_browsers: list[str] = []
     for browser in browsers:
         browser_dir = output / browser
         browser_dir.mkdir(parents=True, exist_ok=True)
-        junit = browser_dir / "junit.xml"
+        browser_process_owned_exit = requested_process_owned_exit or (
+            os.name == "nt" and browser in {"firefox", "webkit"}
+        )
+        isolate_scenarios = requested_isolation or browser_process_owned_exit
+        if isolate_scenarios:
+            isolated_browsers.append(browser)
         env = os.environ.copy()
         env.update(
             {
@@ -316,35 +496,91 @@ def main(argv: list[str] | None = None) -> int:
                 "VINOVA_E2E_EXECUTABLE_PATH": resolved_browsers[browser],
             }
         )
-        command = [
-            sys.executable,
-            "-m",
-            "pytest",
-            "-q",
-            *(SCENARIOS[name][0] for name in selected),
-            "--junitxml",
-            str(junit),
-        ]
-        if args.fail_fast:
-            command.append("--maxfail=1")
-        commands.append(command)
-        try:
-            process = subprocess.run(command, cwd=root, env=env, check=False)
-            return_code = max(return_code, process.returncode)
-        except OSError as exc:
-            return_code = max(return_code, 1)
-            all_results.append(
-                {
-                    "browser": browser,
-                    "module": "Infraestructura E2E",
-                    "test": "pytest-launch",
-                    "status": "error",
-                    "duration_seconds": 0.0,
-                    "message": str(exc),
-                }
-            )
-            continue
-        all_results.extend(parse_junit(junit, browser))
+        if browser_process_owned_exit:
+            env["VINOVA_E2E_PROCESS_OWNS_BROWSER_EXIT"] = "1"
+        if isolate_scenarios:
+            # ES: los motores cuyo cierre queda en manos del proceso se ejecutan
+            # por escenario para liberar el navegador al terminar cada Python.
+            # EN: engines whose shutdown is owned by the process run per
+            # scenario so the browser is released when each Python process exits.
+            test_groups = [([SCENARIOS[name][0]], browser_dir / f"junit-{name}.xml") for name in selected]
+        else:
+            test_groups = [
+                (
+                    [*(SCENARIOS[name][0] for name in selected)],
+                    browser_dir / "junit.xml",
+                )
+            ]
+
+        for scenario_files, junit in test_groups:
+            completion = junit.with_suffix(".completion.json")
+            command_env = env.copy()
+            command_env["VINOVA_E2E_COMPLETION_PATH"] = str(completion)
+            if browser_process_owned_exit:
+                # ES: Pytest devuelve primero su estado y escribe JUnit; el
+                # lanzador cierra luego el proceso sin esperar el driver que
+                # Firefox/WebKit puede dejar bloqueado en Windows.
+                # EN: Pytest returns its status and writes JUnit first; the
+                # launcher then exits without waiting on the driver that
+                # Firefox/WebKit may leave blocked on Windows.
+                command = [
+                    sys.executable,
+                    str(root / "scripts" / "pytest_process_exit.py"),
+                    "-p",
+                    "e2e_pytest_shutdown",
+                    "-q",
+                    *scenario_files,
+                    "--junitxml",
+                    str(junit),
+                ]
+            else:
+                command = [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    "-q",
+                    *scenario_files,
+                    "--junitxml",
+                    str(junit),
+                ]
+            if args.fail_fast:
+                command.append("--maxfail=1")
+            commands.append(command)
+            try:
+                process, forced_exit = run_pytest_command(
+                    command,
+                    cwd=root,
+                    env=command_env,
+                    junit=junit,
+                    completion=completion,
+                    process_owned_exit=browser_process_owned_exit,
+                )
+                if forced_exit:
+                    forced_process_exits.append(
+                        {"browser": browser, "junit": str(junit), "completion": str(completion)}
+                    )
+                return_code = max(return_code, process.returncode)
+            except OSError as exc:
+                return_code = max(return_code, 1)
+                all_results.append(
+                    {
+                        "browser": browser,
+                        "module": "Infraestructura E2E",
+                        "test": "pytest-launch",
+                        "status": "error",
+                        "duration_seconds": 0.0,
+                        "message": str(exc),
+                    }
+                )
+                if args.fail_fast:
+                    break
+                continue
+            evidence_results = parse_junit(junit, browser) if junit.exists() else parse_completion(completion, browser)
+            if not evidence_results:
+                evidence_results = parse_junit(junit, browser)
+            all_results.extend(evidence_results)
+            if args.fail_fast and process.returncode:
+                break
 
     matrix: dict[str, dict] = defaultdict(
         lambda: {"passed": 0, "failed": 0, "error": 0, "skipped": 0, "total": 0}
@@ -358,6 +594,9 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": 1,
         "browsers": browsers,
         "selected_scenarios": selected,
+        "isolated_scenarios": bool(isolated_browsers),
+        "isolated_browsers": isolated_browsers,
+        "forced_process_exits": forced_process_exits,
         "fail_fast": args.fail_fast,
         "duration_seconds": round(time.monotonic() - started, 3),
         "status": "passed" if return_code == 0 else "failed",
