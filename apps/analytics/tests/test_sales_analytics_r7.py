@@ -3,7 +3,7 @@
 EN: Verifies R7 sales aggregates and traceable reservation conversion.
 """
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from io import BytesIO
 
@@ -152,10 +152,19 @@ def sales_analytics_context(django_user_model):
         previous_status=SaleRecord.Status.QUOTED,
         new_status=SaleRecord.Status.RESERVED,
     )
-    now = timezone.now()
-    SaleStatusHistory.objects.filter(pk=reserved_history.pk).update(created_at=now - timedelta(days=2))
-    SaleStatusHistory.objects.filter(pk=sold_history.pk).update(created_at=now - timedelta(days=1))
-    SaleStatusHistory.objects.filter(pk=active_history.pk).update(created_at=now - timedelta(hours=1))
+    period_start = timezone.localdate().replace(day=1)
+    start_of_month = timezone.make_aware(
+        datetime.combine(period_start, time.min), timezone.get_current_timezone()
+    )
+    SaleStatusHistory.objects.filter(pk=reserved_history.pk).update(
+        created_at=start_of_month + timedelta(minutes=1)
+    )
+    SaleStatusHistory.objects.filter(pk=sold_history.pk).update(
+        created_at=start_of_month + timedelta(minutes=2)
+    )
+    SaleStatusHistory.objects.filter(pk=active_history.pk).update(
+        created_at=start_of_month + timedelta(minutes=3)
+    )
     return user
 
 

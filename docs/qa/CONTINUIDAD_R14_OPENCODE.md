@@ -6,12 +6,13 @@ Este checkpoint operativo registra la ejecución de la misión R14 en VINOVA PRO
 
 ## Estado actual
 
-- **Bloque:** P1 portal cliente y perfil.
-- **Estado:** en curso.
+- **Bloque:** P1 DEMO/BI — generador sintético.
+- **Estado:** implementación y pruebas focalizadas completadas; población de una base real pendiente.
 - **Inicio:** 2026-12-01, zona `America/Guayaquil`.
 - **Repositorio:** `C:\Users\elias\OneDrive\Escritorio\vinova-cns+`.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `3aa89817dc9e5dc0adce1879fe5ff0397964f926`.
+- **HEAD actual:** `91fa0215b403b30333a2b6d81dee867ad91a49a2` (`feat(portal): remodelar mi perfil con vista previa segura`, ya publicado).
 - **Upstream:** `origin/integration/lite-pro`.
 - **Remoto autorizado:** `origin` → `https://github.com/Tokyogh/vnv-cncs-.git`.
 - **Logo oficial confirmado:** `static/img/branding/VINOVA.svg` (existente; no modificar).
@@ -38,6 +39,8 @@ No incluir estos cambios en commits R14 salvo que el propietario los haya puesto
 - Portal cliente: `templates/portal/base.html`, `static/css/ui/pages/portal/base.css`.
 - Perfil cliente: `templates/portal/profile.html`, `static/css/ui/pages/portal/profile.css`, `static/js/portal.js`, `apps/portal/views.py`, `apps/accounts/forms.py`, `apps/accounts/views.py`.
 - Regresiones: `tests/e2e/test_02_auth.py`, `test_11_portal.py`, `test_18_r12_branding.py`.
+- Generador DEMO/BI: `apps/analytics/management/commands/seed_demo_bi.py`, `apps/analytics/management/__init__.py`, `apps/analytics/management/commands/__init__.py`.
+- Regresiones DEMO/BI: `apps/analytics/tests/test_seed_demo_bi.py`, `apps/analytics/tests/test_sales_analytics_r7.py`.
 
 ## Diagnóstico y decisiones técnicas
 
@@ -50,6 +53,10 @@ No incluir estos cambios en commits R14 salvo que el propietario los haya puesto
 7. `Mi perfil` reutiliza `PortalCustomerProfileForm`, `AvatarUploadForm` y los endpoints existentes. No se cambiaron modelos, identidad, ownership, formatos, tamaño ni dimensiones permitidas.
 8. La vista previa de avatar usa `FileReader` y una URL `data:` compatible con la CSP existente. Una primera implementación con `blob:` fue rechazada por la regresión CSP y se sustituyó sin ampliar `connect-src` ni debilitar seguridad.
 9. La sidebar cliente usa una superficie celeste uniforme en claro y un gradiente azul sobrio en oscuro; el avatar superior conserva enlace directo a `portal:profile`.
+10. El generador `seed_demo_bi` exige entorno `demo`/`lab`, SRI desactivado, coincidencia exacta del NAME activo y rechaza nombres productivos. Acepta bases SQLite efímeras en memoria exclusivamente para pruebas automatizadas.
+11. La idempotencia se apoya en identificadores deterministas y el marcador `R14-SYNTHETIC`. Los conteos finales se recalculan desde la base para que una segunda ejecución no altere la salida.
+12. Las operaciones que comprometen vehículos excluyen unidades reservadas o vendidas y registran las unidades comprometidas para evitar doble asignación al ampliar la escala.
+13. La regresión `test_sales_aggregates_respect_states_history_and_branch_scope` era dependiente de la fecha: usaba `now - 2 días` aunque el filtro consultaba el mes actual. Se fijaron las fechas de historial al inicio del periodo; la expectativa de conversión no se modificó.
 
 ## Fases
 
@@ -58,7 +65,7 @@ No incluir estos cambios en commits R14 salvo que el propietario los haya puesto
 | Reconocimiento | Completado | Repo, rama, HEAD, remoto, cambios locales, logo y evidencia R13 verificados selectivamente. |
 | P0 visual global | Completado | Botones/foco, branding, búsqueda redundante, navbar, hero y headers corregidos. Django check, Ruff y 4 recorridos E2E finales PASS; capturas reales inspeccionadas. |
 | P1 portal/perfil | Completado | Perfil horizontal/compacto, responsive, vista previa/estado de carga, contacto, verificación y seguridad; sidebar/tema refinados. Backend y navegación preservados. |
-| P1 DEMO/BI | Pendiente | Identificar aislamiento, generador existente y consultas reales antes de implementar. |
+| P1 DEMO/BI | En curso | Generador protegido, idempotente y escalable implementado con regresiones; pendiente identificar base DEMO/LAB real, poblarla y validar paneles BI con datos. |
 | P2 | Pendiente | Vehículos, Swagger, listados, inactividad y evidencias, sólo en estado verificable. |
 
 ## Pruebas y comandos
@@ -119,16 +126,33 @@ git diff --check
 
 Resultado: Django check 0 issues; Ruff PASS; auditor bilingüe estricto PASS con 690 módulos Python, 210 símbolos complejos, 240 HTML, 54 CSS, 8 JS y cero secciones internas ausentes; `git diff --check` PASS.
 
+Pruebas del generador DEMO/BI:
+
+```powershell
+$env:VINOVA_QA_PROFILE_LOGIN_ENABLED='False'
+$env:DJANGO_SETTINGS_MODULE='config.settings.test'
+python -m pytest -q apps/analytics/tests/test_seed_demo_bi.py
+python -m pytest -q apps/analytics/tests/test_sales_analytics_r7.py::test_sales_aggregates_respect_states_history_and_branch_scope
+python -m pytest -q apps/analytics/tests
+python -m ruff check apps/analytics/management apps/analytics/tests/test_seed_demo_bi.py apps/analytics/tests/test_sales_analytics_r7.py
+python manage.py check --settings=config.settings.test
+python scripts/audit_bilingual_documentation.py --strict
+git diff --check
+```
+
+Resultado: 5 regresiones nuevas PASS en 42,13 s; prueba de conversión aislada PASS en 52,21 s tras corregir la fecha del fixture; suite `apps/analytics/tests` 31 PASS en 37,92 s; Ruff PASS; Django 0 issues; auditor estricto PASS; `git diff --check` PASS con única advertencia informativa de LF→CRLF en el fixture modificado. No se pobló ninguna base real.
+
 ## Riesgos y bloqueos
 
 - No existe todavía evidencia de que una base activa sea DEMO/LAB; queda prohibido poblarla hasta verificarla.
+- El generador quedó validado contra la base efímera de pruebas, no contra una instalación DEMO real ni con escala `full`.
 - La inspección visual humana de capturas no está disponible en este modelo; las comprobaciones son automáticas y la aceptación visual humana sigue reservada.
-- Los cambios locales preexistentes requieren staging selectivo.
+- Los cambios locales preexistentes requieren staging selectivo; el bloque DEMO/BI aún no está commiteado.
 - No declarar `PRODUCTION READY`; validaciones humanas, externas, empresariales y jurídicas permanecen reservadas.
 
 ## Próxima acción exacta
 
-Publicar el commit focalizado del perfil. Después identificar el generador DEMO y la base activa de manera positiva; no poblar nada hasta demostrar aislamiento local y proveedores externos OFF.
+Verificar de forma positiva la base DEMO/LAB activa, su NAME exacto, el entorno y SRI OFF. Solo entonces ejecutar `seed_demo_bi` con la escala autorizada, validar los paneles BI con los datos generados y actualizar este checkpoint; no publicar cambios sin revisión selectiva del diff.
 
 Comandos exactos de continuidad:
 
@@ -139,6 +163,7 @@ git diff --check
 python manage.py check --settings=config.settings.test
 python -m ruff check <archivos Python modificados>
 python scripts/audit_bilingual_documentation.py --strict
+python manage.py seed_demo_bi --scale <tiny|small|medium|full> --seed 20261201 --months 18 --confirm-demo-target <NAME>
 $env:VINOVA_QA_PROFILE_LOGIN_ENABLED='False'
 $env:DJANGO_SETTINGS_MODULE='config.settings.test'
 $env:VINOVA_E2E_ACTIVE='1'
