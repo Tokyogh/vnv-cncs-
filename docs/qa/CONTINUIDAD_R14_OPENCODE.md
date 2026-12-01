@@ -6,13 +6,13 @@ Este checkpoint operativo registra la ejecución de la misión R14 en VINOVA PRO
 
 ## Estado actual
 
-- **Bloque:** P1 DEMO/BI — generador sintético.
-- **Estado:** implementación y pruebas focalizadas completadas; población de una base real pendiente.
+- **Bloque:** cierre P0/P1 R14 para demostración.
+- **Estado:** DEMO aislado poblado, BI visual y perfil verificados; pendientes P1/P2 no bloqueantes documentados.
 - **Inicio:** 2026-12-01, zona `America/Guayaquil`.
 - **Repositorio:** `C:\Users\elias\OneDrive\Escritorio\vinova-cns+`.
 - **Rama:** `integration/lite-pro`.
 - **HEAD inicial:** `3aa89817dc9e5dc0adce1879fe5ff0397964f926`.
-- **HEAD actual:** `91fa0215b403b30333a2b6d81dee867ad91a49a2` (`feat(portal): remodelar mi perfil con vista previa segura`, ya publicado).
+- **HEAD técnico previo al checkpoint final:** `5708898a` (`feat(bi): completar visualizacion y reportes R14`).
 - **Upstream:** `origin/integration/lite-pro`.
 - **Remoto autorizado:** `origin` → `https://github.com/Tokyogh/vnv-cncs-.git`.
 - **Logo oficial confirmado:** `static/img/branding/VINOVA.svg` (existente; no modificar).
@@ -49,7 +49,7 @@ No incluir estos cambios en commits R14 salvo que el propietario los haya puesto
 3. El SVG oficial se conserva byte a byte. El contraste se aporta mediante una superficie clara discreta del contenedor; no se aplican filtros al SVG. La sidebar Staff siempre es oscura, por lo que su shell recibe contraste incluso bajo tema claro.
 4. Staff y portal enlazan la marca con `{% url 'dashboard:home' %}`; público y login ya usaban esa ruta. Los dashboards locales conservan enlaces propios en la navegación.
 5. El hero oscuro usaba `brightness(.78)` sobre toda la fotografía. Se elevó a `.94` y se añadió un gradiente localizado sólo detrás del texto; los CTA conservaron destinos y recibieron iconos SVG pequeños.
-6. Los datos DEMO no se ejecutarán hasta identificar de forma positiva la base y demostrar que es un entorno local aislado, sin SRI ni proveedores externos.
+6. La base DEMO fue identificada positivamente en el directorio temporal de OpenCode; usa SQLite independiente, entorno `demo`, SRI OFF y proveedores simulados de prueba.
 7. `Mi perfil` reutiliza `PortalCustomerProfileForm`, `AvatarUploadForm` y los endpoints existentes. No se cambiaron modelos, identidad, ownership, formatos, tamaño ni dimensiones permitidas.
 8. La vista previa de avatar usa `FileReader` y una URL `data:` compatible con la CSP existente. Una primera implementación con `blob:` fue rechazada por la regresión CSP y se sustituyó sin ampliar `connect-src` ni debilitar seguridad.
 9. La sidebar cliente usa una superficie celeste uniforme en claro y un gradiente azul sobrio en oscuro; el avatar superior conserva enlace directo a `portal:profile`.
@@ -65,7 +65,7 @@ No incluir estos cambios en commits R14 salvo que el propietario los haya puesto
 | Reconocimiento | Completado | Repo, rama, HEAD, remoto, cambios locales, logo y evidencia R13 verificados selectivamente. |
 | P0 visual global | Completado | Botones/foco, branding, búsqueda redundante, navbar, hero y headers corregidos. Django check, Ruff y 4 recorridos E2E finales PASS; capturas reales inspeccionadas. |
 | P1 portal/perfil | Completado | Perfil horizontal/compacto, responsive, vista previa/estado de carga, contacto, verificación y seguridad; sidebar/tema refinados. Backend y navegación preservados. |
-| P1 DEMO/BI | En curso | Generador protegido, idempotente y escalable implementado con regresiones; pendiente identificar base DEMO/LAB real, poblarla y validar paneles BI con datos. |
+| P1 DEMO/BI | Completado | SQLite aislado verificado y reparado; 3 gráficos BI, filtros, reportes, responsive y consola comprobados con datos persistidos. |
 | P2 | Pendiente | Vehículos, Swagger, listados, inactividad y evidencias, sólo en estado verificable. |
 
 ## Pruebas y comandos
@@ -142,33 +142,45 @@ git diff --check
 
 Resultado: 5 regresiones nuevas PASS en 42,13 s; prueba de conversión aislada PASS en 52,21 s tras corregir la fecha del fixture; suite `apps/analytics/tests` 31 PASS en 37,92 s; Ruff PASS; Django 0 issues; auditor estricto PASS; `git diff --check` PASS con única advertencia informativa de LF→CRLF en el fixture modificado. No se pobló ninguna base real.
 
+## Recuperación final de OpenCode y entorno DEMO
+
+- Los commits recuperados y ya publicados eran `91fa0215` (perfil) y `20991431` (generador inicial). Ninguno incluyó archivos del propietario.
+- Los cambios que seguían sin commit eran correcciones del generador, sus regresiones, una regresión de reportes y el fallback de filas por estado/acción.
+- Base aislada: `C:\Users\elias\AppData\Local\Temp\opencode\vinova-r14-demo\demo.sqlite3` (no pertenece al repositorio).
+- Conteos verificados: 1.000 clientes, 800 vehículos, 1.500 leads, 700 cotizaciones, 300 reservas, 400 ventas confirmadas, 596 pagos internos, 300 repuestos, 2.120 movimientos, 500 citas y 1.500 interacciones.
+- Estados de unidades reparados desde la causa: 100 disponibles, 300 reservadas y 400 vendidas. La diferencia 500/290/10 provenía de ampliar una siembra previa sin enlazar unidades a operaciones sintéticas ya existentes.
+- Fechas de ventas distribuidas entre junio de 2025 y diciembre de 2026. La reparación conserva cierres y pagos coherentes con la fecha de creación.
+- Chromium autenticado: administrador, reportes, reporte de ventas y analítica HTTP 200; tres gráficos BI poblados, filtro de sucursal y rango temporal operativos; anchos 320, 390, 768, 1024 y 1440 sin overflow; cero errores de consola.
+- Capturas inspeccionadas en `C:\Users\elias\AppData\Local\Temp\opencode\vinova-r14-demo\visual\`. No se versionan por contener evidencia temporal.
+- Perfil: `FileReader`/`data:` compatible con CSP, avatar, guardado, validaciones, dark mode, enlace y responsive cerrados por el commit `91fa0215`; CSP global no fue ampliada.
+
+## Inicio corto para la sustentación
+
+Desde la raíz del repositorio:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_r14_demo.ps1
+```
+
+Abrir `http://127.0.0.1:8765` y usar las credenciales temporales privadas ya almacenadas fuera del repositorio. El script valida `demo.sqlite3`, rechaza un proceso ajeno en el puerto 8765 y configura exclusivamente `demo_r14_settings`; mantener la terminal abierta. No ejecutar `seed_demo_bi` durante la sustentación: los datos ya existen.
+
+## Pruebas finales recuperadas
+
+- `apps/analytics/tests` + reportes + dashboard focal: 40 PASS en 69,40 s.
+- Filtros temporales después de corregir anchos localizados: 5 PASS en 63,11 s.
+- Django Check: 0 issues. Ruff: PASS. Auditor bilingüe estricto: PASS (692 módulos Python, 240 HTML, 54 CSS, 8 JS). `git diff --check`: PASS con avisos informativos LF→CRLF.
+- Playwright Chromium DEMO final: 4 rutas, 3 gráficos, 5 anchos responsive, filtro de sucursal y cero errores de consola; capturas revisadas visualmente.
+
 ## Riesgos y bloqueos
 
-- No existe todavía evidencia de que una base activa sea DEMO/LAB; queda prohibido poblarla hasta verificarla.
-- El generador quedó validado contra la base efímera de pruebas, no contra una instalación DEMO real ni con escala `full`.
-- La inspección visual humana de capturas no está disponible en este modelo; las comprobaciones son automáticas y la aceptación visual humana sigue reservada.
-- Los cambios locales preexistentes requieren staging selectivo; el bloque DEMO/BI aún no está commiteado.
-- No declarar `PRODUCTION READY`; validaciones humanas, externas, empresariales y jurídicas permanecen reservadas.
+- La base DEMO es temporal y depende del directorio local de OpenCode; conservarla hasta terminar la sustentación.
+- Los importes se presentan a dos decimales, pero los cálculos y `Decimal` almacenados no fueron alterados.
+- Persisten validaciones reservadas: revisión manual del propietario, beta humana, aceptación empresarial/jurídica y cualquier despliegue productivo.
+- No declarar `PRODUCTION READY`; esta evidencia corresponde a un DEMO local autenticado.
 
 ## Próxima acción exacta
 
-Verificar de forma positiva la base DEMO/LAB activa, su NAME exacto, el entorno y SRI OFF. Solo entonces ejecutar `seed_demo_bi` con la escala autorizada, validar los paneles BI con los datos generados y actualizar este checkpoint; no publicar cambios sin revisión selectiva del diff.
-
-Comandos exactos de continuidad:
-
-```powershell
-git status --short --branch
-git log -5 --oneline
-git diff --check
-python manage.py check --settings=config.settings.test
-python -m ruff check <archivos Python modificados>
-python scripts/audit_bilingual_documentation.py --strict
-python manage.py seed_demo_bi --scale <tiny|small|medium|full> --seed 20261201 --months 18 --confirm-demo-target <NAME>
-$env:VINOVA_QA_PROFILE_LOGIN_ENABLED='False'
-$env:DJANGO_SETTINGS_MODULE='config.settings.test'
-$env:VINOVA_E2E_ACTIVE='1'
-python -m pytest -q tests/e2e/test_11_portal.py::TestClientPortal::test_portal_responsive_keyboard_accessibility_and_module_gate -s
-```
+Realizar la sustentación con el script anterior. Después, continuar únicamente pendientes reales de P1/P2: gestión multimedia de vehículos, Swagger en blanco, paginación de reportes largos, menús redundantes e inactividad segura. No reabrir P0 ni regenerar la base sin necesidad.
 
 ## Instrucciones obligatorias para continuidad
 
