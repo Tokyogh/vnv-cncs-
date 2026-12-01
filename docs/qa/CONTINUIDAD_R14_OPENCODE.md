@@ -6,22 +6,29 @@ Este checkpoint operativo registra la ejecución de la misión R14 en VINOVA PRO
 
 ## R14.2 — consolidación en PostgreSQL habitual
 
-- **Bloque actual:** respaldo verificable y preparación de carga aditiva.
-- **Estado:** PostgreSQL local-qa identificado y respaldado; generador habilitado sólo con confirmación explícita; carga pendiente.
+- **Bloque actual:** cierre técnico local y publicación del candidato R14.2.
+- **Estado:** completado en PostgreSQL `local-qa`; carga aditiva, BI, recorridos visuales, recuperación e idempotencia verificadas. No constituye autorización productiva.
 - **HEAD inicial R14.2:** `e28d95ca423e7d2c8d933e4a1a3032377390ff47`.
+- **Commits técnicos R14.2 antes de este checkpoint:** `15bbdd90`, `52badd65`, `80e9be41` y `5f18bd58`.
 - **Instalación identificada:** composición local `vinova-cns`, Django `config.settings.local`, PostgreSQL 16.16, base `vinova_pro`, host interno `db`, volumen `vinova-cns_postgres_data`, `DEBUG=True`, entorno `local-qa`, SRI desactivado y acceso QA local habilitado.
 - **Respaldo previo:** `C:\Users\elias\VINOVA_BACKUPS\R14_2\vinova_pro_pre_r14_2_20261201-043353.dump`, 1.309.355 bytes, SHA-256 `3D7F58503A7CE7EB723ECD388CA6A80D6F729B33DBC498872F58783025F6B56D`.
-- **Restauración verificada:** restauración aislada satisfactoria; Django Check 0 incidencias, 108 migraciones, 117 tablas, cero FK sin validar y conteos críticos idénticos. La base aislada se eliminó después de comprobarla; el respaldo externo se conserva.
+- **Restauración verificada:** dos restauraciones aisladas satisfactorias; Django Check 0 incidencias, 108 migraciones, 117 tablas y cero FK sin validar. Se compararon hashes de las filas originales en 116 tablas con id numérico y 88 claves originales de `django_session`: cero diferencias. Las bases aisladas se eliminaron; el respaldo externo se conserva.
 - **Punto de recuperación:** detener servicios que escriban, crear una base aislada o vacía autorizada y ejecutar `pg_restore --exit-on-error --no-owner --no-privileges`; nunca restaurar automáticamente sobre la base habitual.
 - **Inventario inicial:** 122 usuarios, 19 sucursales, 9 clientes, 6 vehículos, 3 leads, 5 operaciones comerciales, 1 pago, 10 ítems, 13 movimientos, 0 citas y 60 interacciones; cero registros con marcador `R14-SYNTHETIC`.
 - **Generador:** `seed_demo_bi` conserva DEMO/LAB y admite `local-qa` únicamente con `--allow-local-qa`, PostgreSQL, `DEBUG=True`, host local autorizado, nombre exacto confirmado y SRI apagado.
-- **Pruebas del bloque:** generador 10 PASS; Ruff PASS; Django Check 0 incidencias.
-- **Siguiente acción:** ejecutar la carga completa en una transacción, repetirla para comprobar idempotencia y comparar los datos anteriores contra el respaldo.
+- **Carga sintética aditiva:** 1.000 clientes, 800 vehículos, 1.500 leads, 700 cotizaciones, 300 reservas, 400 ventas confirmadas, 600 pagos, 300 repuestos, 2.134 movimientos, 500 citas y 1.500 interacciones. Totales finales: 1.009 clientes, 806 vehículos, 1.503 leads, 1.405 operaciones, 601 pagos, 310 ítems, 2.147 movimientos, 500 citas y 1.560 interacciones.
+- **Integridad e idempotencia:** segunda ejecución idéntica sin duplicados; 100 unidades disponibles, 300 reservadas y 400 vendidas; cero enlaces inválidos de venta/pago/stock, cero identificadores sintéticos duplicados, cero FK inválidas y cero documentos o artefactos SRI. Fechas de venta entre 2025-06-09 y 2026-12-01.
+- **BI verificado:** rango 2025-06-01 a 2026-12-01 con 1.503 leads, 1.560 interacciones y 400 ventas; 19 periodos no vacíos, 5 sucursales visibles con 400 ventas, 15 asesores, 8 filas de embudo, 8 estados operativos y 3 tipos de operación.
+- **UX verificada:** inicio sin bloque institucional duplicado, sección completa en `/nosotros/`, hero de citas responsive, branding oscuro sin caja blanca, tema del portal accesible en móvil y catálogo sin marcadores técnicos. Chromium real sobre PostgreSQL cubrió 12 capturas, 320/390/768/1024/1440 px, modal de vehículo, Staff, inventario, reportes, BI y portal, sin overflow ni errores de consola.
+- **Pruebas del bloque:** generador 10 PASS; regresión backend ampliada 105 PASS; focales previas 24 PASS; E2E Chromium final 6 PASS en una ejecución; Ruff PASS; Django Check 0 incidencias; auditor bilingüe estricto PASS; `git diff --check` PASS.
+- **Limpieza:** retirados el lanzador `scripts/start_r14_demo.ps1` y el DEMO SQLite obsoleto `vinova-r14-demo`; no había proceso ni listener activo. Se eliminaron 269 archivos temporales y se recuperaron 28.201.522 bytes. El respaldo PostgreSQL externo y los volúmenes habituales se preservaron.
+- **Bloqueos reservados:** revisión manual del propietario, pruebas humanas por roles, beta real, aceptación empresarial/jurídica, VINOVA LAB intensivo y cualquier despliegue productivo siguen sin autorización.
+- **Siguiente acción:** revisión manual reservada del candidato local ya publicado; no regenerar datos ni restaurar el respaldo salvo recuperación expresamente autorizada.
 
 ## Estado actual
 
-- **Bloque:** cierre P0/P1 R14 para demostración.
-- **Estado:** DEMO aislado poblado, BI visual y perfil verificados; pendientes P1/P2 no bloqueantes documentados.
+- **Bloque:** cierre R14.2 sobre instalación habitual.
+- **Estado:** PostgreSQL local-qa poblado, BI visual y perfil verificados; DEMO aislado retirado y pendientes P1/P2 no bloqueantes documentados.
 - **Inicio:** 2026-12-01, zona `America/Guayaquil`.
 - **Repositorio:** `C:\Users\elias\OneDrive\Escritorio\vinova-cns+`.
 - **Rama:** `integration/lite-pro`.
@@ -156,27 +163,21 @@ git diff --check
 
 Resultado: 5 regresiones nuevas PASS en 42,13 s; prueba de conversión aislada PASS en 52,21 s tras corregir la fecha del fixture; suite `apps/analytics/tests` 31 PASS en 37,92 s; Ruff PASS; Django 0 issues; auditor estricto PASS; `git diff --check` PASS con única advertencia informativa de LF→CRLF en el fixture modificado. No se pobló ninguna base real.
 
-## Recuperación final de OpenCode y entorno DEMO
+## Evidencia histórica del entorno DEMO retirado
 
 - Los commits recuperados y ya publicados eran `91fa0215` (perfil) y `20991431` (generador inicial). Ninguno incluyó archivos del propietario.
 - Los cambios que seguían sin commit eran correcciones del generador, sus regresiones, una regresión de reportes y el fallback de filas por estado/acción.
-- Base aislada: `C:\Users\elias\AppData\Local\Temp\opencode\vinova-r14-demo\demo.sqlite3` (no pertenece al repositorio).
+- Base aislada usada históricamente: `C:\Users\elias\AppData\Local\Temp\opencode\vinova-r14-demo\demo.sqlite3`; quedó eliminada al cerrar R14.2 y nunca perteneció al repositorio.
 - Conteos verificados: 1.000 clientes, 800 vehículos, 1.500 leads, 700 cotizaciones, 300 reservas, 400 ventas confirmadas, 596 pagos internos, 300 repuestos, 2.120 movimientos, 500 citas y 1.500 interacciones.
 - Estados de unidades reparados desde la causa: 100 disponibles, 300 reservadas y 400 vendidas. La diferencia 500/290/10 provenía de ampliar una siembra previa sin enlazar unidades a operaciones sintéticas ya existentes.
 - Fechas de ventas distribuidas entre junio de 2025 y diciembre de 2026. La reparación conserva cierres y pagos coherentes con la fecha de creación.
 - Chromium autenticado: administrador, reportes, reporte de ventas y analítica HTTP 200; tres gráficos BI poblados, filtro de sucursal y rango temporal operativos; anchos 320, 390, 768, 1024 y 1440 sin overflow; cero errores de consola.
-- Capturas inspeccionadas en `C:\Users\elias\AppData\Local\Temp\opencode\vinova-r14-demo\visual\`. No se versionan por contener evidencia temporal.
+- Las capturas se inspeccionaron en la ruta temporal `vinova-r14-demo\visual`; quedaron retiradas junto al DEMO después de consolidar la evidencia vigente en PostgreSQL.
 - Perfil: `FileReader`/`data:` compatible con CSP, avatar, guardado, validaciones, dark mode, enlace y responsive cerrados por el commit `91fa0215`; CSP global no fue ampliada.
 
-## Inicio corto para la sustentación
+## Inicio habitual para revisión R14.2
 
-Desde la raíz del repositorio:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_r14_demo.ps1
-```
-
-Abrir `http://127.0.0.1:8765` y usar las credenciales temporales privadas ya almacenadas fuera del repositorio. El script valida `demo.sqlite3`, rechaza un proceso ajeno en el puerto 8765 y configura exclusivamente `demo_r14_settings`; mantener la terminal abierta. No ejecutar `seed_demo_bi` durante la sustentación: los datos ya existen.
+El arranque R14 aislado por SQLite y puerto 8765 quedó retirado después de consolidar y verificar PostgreSQL. Para revisión local se usa exclusivamente la composición habitual `vinova-cns` y el acceso QA local ya configurado; no ejecutar nuevamente `seed_demo_bi` porque los datos R14.2 son persistentes e idempotentes.
 
 ## Pruebas finales recuperadas
 
@@ -187,14 +188,14 @@ Abrir `http://127.0.0.1:8765` y usar las credenciales temporales privadas ya alm
 
 ## Riesgos y bloqueos
 
-- La base DEMO es temporal y depende del directorio local de OpenCode; conservarla hasta terminar la sustentación.
+- El DEMO SQLite temporal ya fue retirado; la revisión depende ahora del PostgreSQL habitual y de conservar su respaldo verificado externo.
 - Los importes se presentan a dos decimales, pero los cálculos y `Decimal` almacenados no fueron alterados.
 - Persisten validaciones reservadas: revisión manual del propietario, beta humana, aceptación empresarial/jurídica y cualquier despliegue productivo.
-- No declarar `PRODUCTION READY`; esta evidencia corresponde a un DEMO local autenticado.
+- No declarar `PRODUCTION READY`; esta evidencia corresponde a un candidato local autenticado.
 
 ## Próxima acción exacta
 
-Realizar la sustentación con el script anterior. Después, continuar únicamente pendientes reales de P1/P2: gestión multimedia de vehículos, Swagger en blanco, paginación de reportes largos, menús redundantes e inactividad segura. No reabrir P0 ni regenerar la base sin necesidad.
+Realizar la revisión reservada sobre la composición habitual. Después, continuar únicamente pendientes reales de P1/P2: gestión multimedia de vehículos, Swagger en blanco, paginación de reportes largos, menús redundantes e inactividad segura. No reabrir P0 ni regenerar la base sin necesidad.
 
 ## Instrucciones obligatorias para continuidad
 
@@ -202,4 +203,4 @@ Realizar la sustentación con el script anterior. Después, continuar únicament
 - No reconstruir diseños aprobados ni modificar `static/img/branding/VINOVA.svg`.
 - No tocar `web_carros/`, `C:\VINOVA-COMERCIAL`, bases productivas, secretos o evidencias privadas.
 - No usar Git destructivo, no debilitar seguridad y no inventar resultados.
-- Mantener los datos DEMO aislados y completar pendientes en el orden P0 → P1 → P2.
+- Mantener los datos sintéticos identificables en PostgreSQL local-qa y completar pendientes en el orden P0 → P1 → P2.
