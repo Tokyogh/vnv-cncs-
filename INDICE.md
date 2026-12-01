@@ -5,9 +5,10 @@
 > evidencia sin recorrer directorios generados o privados. **Audiencia:**
 > desarrollo, QA, Seguridad, Operaciones y responsables del producto.
 > **Alcance:** rama `integration/lite-pro`; no describe el contenido interno de
-> dependencias ni datos locales. **Estado:** vigente durante R11; el cierre
-> técnico y la decisión de promoción se registran en
-> [`docs/release-readiness/ESTADO_R11.md`](docs/release-readiness/ESTADO_R11.md).
+> dependencias ni datos locales. **Estado:** vigente durante R13; la validación
+> técnica integral se registra en
+> [`docs/qa/VALIDACION_INTEGRAL_VINOVA.md`](docs/qa/VALIDACION_INTEGRAL_VINOVA.md)
+> y no equivale a autorización productiva.
 
 Este es el único índice general descriptivo. Los `README.md` especializados de
 manuales, mapas o evidencia visual son guías de sus colecciones, no índices
@@ -428,6 +429,9 @@ regresiones. Las interfaces compartidas se encuentran en [`templates/`](template
 
 ### Release Readiness activo
 
+- ✅ [`docs/qa/VALIDACION_INTEGRAL_VINOVA.md`](docs/qa/VALIDACION_INTEGRAL_VINOVA.md)
+  — Certificación técnica local R13, tablas académicas, riesgos y matriz de
+  cobertura del commit evaluado.
 - 🛡️ [`docs/release-readiness/ESTADO_R11.md`](docs/release-readiness/ESTADO_R11.md)
   — Cierre R11: remediación de imágenes, restore, staging y promoción preparada.
 - 🧭 [`docs/release-readiness/ESTADO_R10.md`](docs/release-readiness/ESTADO_R10.md)

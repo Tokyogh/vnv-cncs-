@@ -631,3 +631,44 @@ inmediatamente anterior al push.
 - Próxima acción exacta: revisión visual manual del propietario y pruebas
   humanas por roles bajo autorización separada; después continúan los gates
   externos ya documentados. No desplegar a producción desde este cierre local.
+
+## Actualización R13 — validación integral definitiva
+
+### Bloque y estado
+
+- Bloque: certificación funcional, seguridad, rendimiento, continuidad y tablas
+  académicas sobre `integration/lite-pro`.
+- Estado: **validación técnica local completada para el alcance documentado**;
+  no implica `PRODUCTION READY`, beta humana, autorización SRI, aceptación
+  jurídica/empresarial ni despliegue.
+- Commits funcionales: `6d5df449` (`fix(qa): estabilizar certificacion integral
+  R13`) y `38a3395c` (`fix(security): endurecer superficie publica R13`).
+
+### Resultados
+
+- Backend final: **2.997 passed, 66 skipped, 0 failed** en 156,65 s. E2E:
+  **156/156** entre Chromium, Firefox y WebKit, sin fallos ni skips.
+- Django checks, migraciones, Ruff, auditor bilingüe y templates Nginx: PASS.
+- ZAP pasivo: 132 URL, 0 FAIL; se corrigieron CSRF HttpOnly de producción,
+  versión Nginx, CORP y SRI de MapLibre. pip-audit: 55 dependencias y 0 CVE;
+  Gitleaks: 0 en 440 commits.
+- Trivy final: aplicación con 13 CVE High únicas sin versión fija informada;
+  Nginx/PostgreSQL/Redis y secretos de imagen: 0. Bandit conserva 2 High por
+  RSA-SHA1 en el módulo tributario OFF. Ocho posibles secretos locales fueron
+  clasificados sin exponer valores; no existe exposición demostrada.
+- k6/Gunicorn reutilizado: 25 VU, 745 solicitudes, 20,943 req/s, p95 1.595,90
+  ms, p99 4.243,04 ms y 0 errores. Restore aislado reutilizado: 19,549 s con
+  integridad verificada.
+- El 85 % de satisfacción no tiene muestra ni respuestas: **NO MEDIDO**. Hay
+  252 casos humanos pendientes y se definió un instrumento de encuesta.
+
+### Riesgos, evidencia y próxima acción
+
+- Informe único: `docs/qa/VALIDACION_INTEGRAL_VINOVA.md`. Evidencia pesada
+  permanece privada/ignorada en `run/r13/`, `private/qa_reports/` y el LAB.
+- Cambios del propietario preservados y excluidos: `.gitignore`, `AGENTS.md`,
+  eliminación de `docs/ui/reference-v2.png`, ZIP y carpeta académica.
+- Próxima acción exacta: obtener parche Debian o decisión formal sobre las 13
+  CVE High; validar staging real/DNS/TLS/proveedores y restore; después ejecutar
+  revisión visual, beta, encuesta, aceptación empresarial/jurídica y sólo con
+  autorización separada considerar producción.
