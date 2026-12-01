@@ -18,7 +18,7 @@
   <div class="portal-app-shell">
     <aside class="portal-sidebar" id="portal-sidebar" aria-label="Navegación de mi cuenta">
       <div class="portal-sidebar-brand">
-        <a href="{% url 'portal:dashboard' %}" aria-label="Ir al inicio de mi portal VINOVA">
+        <a href="{% url 'dashboard:home' %}" aria-label="Ir al inicio global de VINOVA">
           {% ui_final_asset "brand-logo" as brand_logo %}
           <span class="portal-brand-mark brand-logo-shell"><img src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682"></span>
         </a>
@@ -71,11 +71,6 @@
           <span>Hola,</span>
           <strong>{{ portal_customer.first_name|default:portal_customer.display_name }}{% customer_verification_badge portal_customer %} <span aria-hidden="true">👋</span></strong>
         </div>
-        <form class="portal-global-search" action="{% url 'portal:vehicle_list' %}" method="get" role="search">
-          <label class="sr-only" for="portal-search">Buscar en mis vehículos</label>
-          <span aria-hidden="true">⌕</span>
-          <input id="portal-search" type="search" name="q" placeholder="Buscar vehículo..." value="{% if request.resolver_match.url_name == 'vehicle_list' %}{{ request.GET.q }}{% endif %}">
-        </form>
         <div class="portal-topbar-actions">
           <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema">◐</button>
           <details class="portal-notification-menu">

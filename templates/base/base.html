@@ -18,7 +18,7 @@
     <button class="drawer-overlay" type="button" data-drawer-overlay="staff-sidebar" aria-label="Cerrar navegación" tabindex="-1"></button>
     <main class="main-content" id="main-content" tabindex="-1">
       <div class="staff-mobile-bar">
-        <a class="staff-mobile-brand" href="{% url 'dashboard:staff_home' %}" aria-label="Ir al dashboard de VINOVA">
+        <a class="staff-mobile-brand" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio global de VINOVA">
           {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
         </a>
         <div class="staff-mobile-actions">
@@ -41,21 +41,6 @@
         <div class="topbar-actions">
           {% block topbar_actions %}{% endblock %}
           {% if request.user.is_authenticated %}
-            {% if request.user.can_view_internal_vehicles %}
-              {# ES: El formulario siguiente presenta errores del servidor; el navegador no sustituye su validación. #}
-              {# EN: The following form renders server errors; browser checks do not replace server validation. #}
-              <form class="topbar-search" method="get" action="{% url 'vehicles_internal:list' %}" role="search">
-                <label class="sr-only" for="staff-quick-search">Buscar en vehículos</label>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input id="staff-quick-search" type="search" name="q" placeholder="Buscar vehículo, VIN o placa" autocomplete="off">
-              </form>
-            {% elif request.user.can_view_customers %}
-              <form class="topbar-search" method="get" action="{% url 'customers_internal:list' %}" role="search">
-                <label class="sr-only" for="staff-quick-search">Buscar en clientes</label>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input id="staff-quick-search" type="search" name="q" placeholder="Buscar cliente, cédula o RUC" autocomplete="off">
-              </form>
-            {% endif %}
             {% if staff_nav_json %}
               <button class="command-palette-trigger" type="button" aria-haspopup="dialog" aria-controls="command-palette" aria-expanded="false" aria-label="Buscar o preguntar a VINOVA" data-command-palette-trigger>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>

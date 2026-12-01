@@ -12,8 +12,8 @@
     <h1>Tu próximo<br>viaje comienza<br><span class="accent-word">aquí</span></h1>
     <p>{{ vinova_public_settings.hero_subtitle|default:'Descubre vehículos listos para estrenar, financiamiento a tu medida y un equipo que acompaña cada decisión.' }}</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}">{{ vinova_public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
-      <a class="btn btn-light" href="{% url 'leads:public_request' %}">{{ vinova_public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
+      <a class="btn btn-primary" href="{% url 'vehicles:catalog' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h2l2-5h10l2 5h2"/><path d="M5 13v5h2"/><path d="M19 13v5h-2"/><path d="M7 18h10"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg>{{ vinova_public_settings.hero_primary_label|default:'Ver vehículos disponibles' }}</a>
+      <a class="btn btn-light" href="{% url 'leads:public_request' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M8 9h8M8 13h5"/></svg>{{ vinova_public_settings.hero_secondary_label|default:'Solicitar atención' }}</a>
     </div>
   </div>
   <div class="hero-media">

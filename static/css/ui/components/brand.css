@@ -56,6 +56,14 @@
 }
 .brand-logo-shell .brand-mark-image { object-fit: contain; object-position: left center; }
 
+/* ES: En superficies oscuras el contenedor aporta contraste sin alterar los colores del SVG oficial. */
+/* EN: On dark surfaces the container adds contrast without altering the official SVG colors. */
+[data-theme="dark"] .brand-logo-shell {
+  border-radius: var(--radius-sm);
+  background: rgba(248, 252, 255, .96);
+  box-shadow: 0 0 0 4px rgba(248, 252, 255, .96);
+}
+
 /* ES: Cada imagen usa la altura histórica de su superficie y deja que el SVG conserve su proporción. */
 /* EN: Each image uses its surface's historical height and lets the SVG preserve its aspect ratio. */
 .public-brand .brand-mark-image,

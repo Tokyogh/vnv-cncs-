@@ -92,6 +92,8 @@ class TestOfficialBrandR121(VinovaE2EBase):
             primary_navigation = self.page.locator(".public-nav").inner_text()
             assert "Nosotros" not in primary_navigation
             assert "Servicios" not in primary_navigation
+            assert self.page.locator(".public-header-search").count() == 0
+            assert self.page.locator(".hero-actions .btn svg").count() == 2
             assert self.page.locator(".public-brand").get_attribute("href") == "/"
 
             if (width, height) in ((390, 844), (768, 1024), (1440, 900)):
@@ -128,7 +130,7 @@ class TestOfficialBrandR121(VinovaE2EBase):
                 _assert_close(_box(self.page, ".sidebar")["width"], 240)
                 _assert_close(_box(self.page, ".sidebar-brand-link")["width"], 199)
                 _assert_logo(self.page, ".sidebar-brand-link img")
-                assert self.page.locator(".sidebar-brand-link").get_attribute("href") == "/dashboard/"
+                assert self.page.locator(".sidebar-brand-link").get_attribute("href") == "/"
             else:
                 _assert_close(_box(self.page, ".staff-mobile-brand")["width"], 125.72)
                 _assert_logo(self.page, ".staff-mobile-brand img")
@@ -158,7 +160,7 @@ class TestOfficialBrandR121(VinovaE2EBase):
                 _assert_close(_box(self.page, ".portal-sidebar")["width"], 260)
                 _assert_close(_box(self.page, ".portal-sidebar-brand > a")["width"], 133.03)
                 _assert_logo(self.page, ".portal-sidebar-brand img")
-                assert self.page.locator(".portal-sidebar-brand > a").get_attribute("href") == "/mi-cuenta/"
+                assert self.page.locator(".portal-sidebar-brand > a").get_attribute("href") == "/"
 
             if (width, height) in ((390, 844), (1440, 900)):
                 surface_dir = evidence_root / f"{width}x{height}"

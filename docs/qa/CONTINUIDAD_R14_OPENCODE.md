@@ -1,0 +1,112 @@
+# Continuidad R14 para OpenCode
+
+## Propósito, alcance y audiencia
+
+Este checkpoint operativo registra la ejecución de la misión R14 en VINOVA PRO para que OpenCode pueda continuar sin repetir R13 ni reconstruir decisiones ya verificadas. Está dirigido al propietario y al siguiente agente técnico. R14 se limita al refinamiento visual y funcional autorizado, datos sintéticos aislados, BI, QA focalizada y preparación de la demostración; no constituye autorización productiva.
+
+## Estado actual
+
+- **Bloque:** P0 visual global.
+- **Estado:** en curso.
+- **Inicio:** 2026-12-01, zona `America/Guayaquil`.
+- **Repositorio:** `C:\Users\elias\OneDrive\Escritorio\vinova-cns+`.
+- **Rama:** `integration/lite-pro`.
+- **HEAD inicial:** `3aa89817dc9e5dc0adce1879fe5ff0397964f926`.
+- **Upstream:** `origin/integration/lite-pro`.
+- **Remoto autorizado:** `origin` → `https://github.com/Tokyogh/vnv-cncs-.git`.
+- **Logo oficial confirmado:** `static/img/branding/VINOVA.svg` (existente; no modificar).
+- **R13:** no repetir. La evidencia reportada permanece histórica y no se atribuye a R14.
+
+## Cambios locales del propietario que deben preservarse
+
+Estado observado antes de R14:
+
+- `.gitignore` modificado.
+- `AGENTS.md` modificado.
+- `docs/ui/reference-v2.png` eliminado localmente.
+- `VINOVA_IMAGENES_TESIS/` sin seguimiento.
+- `descargar.py` sin seguimiento.
+- `iniciar.py` sin seguimiento.
+
+No incluir estos cambios en commits R14 salvo que el propietario los haya puesto expresamente dentro del alcance y se revise el diff exacto. Nunca usar `git add -A`.
+
+## Componentes y rutas relevantes
+
+- Botones y foco: `static/css/ui/components/buttons.css`, `forms.css`, `header.css`.
+- Branding: `static/css/ui/components/brand.css`, `sidebar.css`, `templates/base/public.html`, `templates/base/base.html`, `templates/components/sidebar.html`, `templates/portal/base.html`, `templates/accounts/login.html`.
+- Inicio: `templates/dashboard/public_home.html`, `static/css/ui/pages/home.css`.
+- Portal cliente: `templates/portal/base.html`, `static/css/ui/pages/portal/base.css`.
+- Regresiones: `tests/e2e/test_02_auth.py`, `test_11_portal.py`, `test_18_r12_branding.py`.
+
+## Diagnóstico y decisiones técnicas
+
+1. Los botones compartidos no tenían transición ni foco propio y el estado activo desplazaba el componente. Se centralizaron color, fondo, borde, foco, disabled y active sin traslación ni cambio de dimensiones.
+2. Los wrappers de búsqueda aplicaban un anillo mientras el input global podía heredar otro. Las búsquedas globales redundantes se eliminaron de Staff y portal; los endpoints y filtros contextuales permanecen. El input interno restante evita un segundo `box-shadow`.
+3. El SVG oficial se conserva byte a byte. El contraste se aporta mediante una superficie clara discreta del contenedor; no se aplican filtros al SVG. La sidebar Staff siempre es oscura, por lo que su shell recibe contraste incluso bajo tema claro.
+4. Staff y portal enlazan la marca con `{% url 'dashboard:home' %}`; público y login ya usaban esa ruta. Los dashboards locales conservan enlaces propios en la navegación.
+5. El hero oscuro usaba `brightness(.78)` sobre toda la fotografía. Se elevó a `.94` y se añadió un gradiente localizado sólo detrás del texto; los CTA conservaron destinos y recibieron iconos SVG pequeños.
+6. Los datos DEMO no se ejecutarán hasta identificar de forma positiva la base y demostrar que es un entorno local aislado, sin SRI ni proveedores externos.
+
+## Fases
+
+| Fase | Estado | Resultado / siguiente verificación |
+|---|---|---|
+| Reconocimiento | Completado | Repo, rama, HEAD, remoto, cambios locales, logo y evidencia R13 verificados selectivamente. |
+| P0 visual global | Completado | Botones/foco, branding, búsqueda redundante, navbar, hero y headers corregidos. Django check, Ruff y 4 recorridos E2E finales PASS; capturas reales inspeccionadas. |
+| P1 portal/perfil | Pendiente | Reutilizar componentes existentes y preservar navegación/sidebar aprobadas. |
+| P1 DEMO/BI | Pendiente | Identificar aislamiento, generador existente y consultas reales antes de implementar. |
+| P2 | Pendiente | Vehículos, Swagger, listados, inactividad y evidencias, sólo en estado verificable. |
+
+## Pruebas y comandos
+
+Ejecutados al inicio:
+
+```powershell
+git rev-parse --show-toplevel
+git branch --show-current
+git rev-parse HEAD
+git remote -v
+git status --short --branch
+```
+
+Resultado: repositorio y rama autorizados; HEAD R13 exacto; cambios locales del propietario presentes. Las pruebas focalizadas se registrarán con comando, resultado y alcance después de cada bloque.
+
+Pruebas P0 ejecutadas:
+
+```powershell
+$env:VINOVA_QA_PROFILE_LOGIN_ENABLED='False'
+$env:DJANGO_SETTINGS_MODULE='config.settings.test'
+python manage.py check --settings=config.settings.test
+python -m ruff check tests/e2e/test_02_auth.py tests/e2e/test_11_portal.py tests/e2e/test_18_r12_branding.py
+$env:VINOVA_E2E_ACTIVE='1'
+python -m pytest -q tests/e2e/test_02_auth.py::TestAuthenticationAndNavigation::test_02b_staff_shell_sidebar_topbar tests/e2e/test_11_portal.py::TestClientPortal::test_portal_responsive_keyboard_accessibility_and_module_gate -s
+```
+
+Resultados: Django 0 issues; Ruff PASS; E2E Chromium 2 passed en 76,71 s. El 404 de `/mi-cuenta/servicios/` es el gate contractual esperado del módulo deshabilitado. Capturas inspeccionadas en `run/r14/p0-e2e/`; se confirmó la necesidad de reforzar el contenedor claro del logo en la sidebar Staff y se aplicó antes de la siguiente corrida.
+
+Regresión ampliada:
+
+```powershell
+python -m pytest -q tests/e2e/test_02_auth.py::TestAuthenticationAndNavigation::test_02c_staff_executive_summary tests/e2e/test_18_r12_branding.py::TestOfficialBrandR121::test_r12_official_logo_navigation_and_responsive_geometry -s
+python -m pytest -q tests/e2e/test_02_auth.py::TestAuthenticationAndNavigation::test_02c_staff_executive_summary -s
+```
+
+Resultado final: branding/hero responsive 1 PASS y hover/focus del CTA administrativo 1 PASS. La primera ejecución del test de hover falló porque la aserción buscaba el CTA dentro de su propio destino `/dashboard/admin/`; se corrigió la regresión para verificarlo en `/dashboard/`, donde el botón existe contractualmente, sin modificar código productivo para ocultar el fallo. Capturas inspeccionadas en `run/r14/p0-branding/`: logo Staff legible sobre superficie clara, header sin colisiones, navbar sin lupa, CTA con iconos y responsive sin desbordamiento en los anchos cubiertos (320, 390, 768, 1024, 1366, 1440 y 1920 px).
+
+## Riesgos y bloqueos
+
+- No existe todavía evidencia de que una base activa sea DEMO/LAB; queda prohibido poblarla hasta verificarla.
+- Los cambios locales preexistentes requieren staging selectivo.
+- No declarar `PRODUCTION READY`; validaciones humanas, externas, empresariales y jurídicas permanecen reservadas.
+
+## Próxima acción exacta
+
+Crear el commit focalizado P0 y publicarlo mediante fast-forward seguro. Después remodelar exclusivamente `templates/portal/profile.html` y su CSS/JS, sin alterar la navegación aprobada.
+
+## Instrucciones obligatorias para continuidad
+
+- Continuar desde este checkpoint; no reiniciar R14 ni repetir R13.
+- No reconstruir diseños aprobados ni modificar `static/img/branding/VINOVA.svg`.
+- No tocar `web_carros/`, `C:\VINOVA-COMERCIAL`, bases productivas, secretos o evidencias privadas.
+- No usar Git destructivo, no debilitar seguridad y no inventar resultados.
+- Mantener los datos DEMO aislados y completar pendientes en el orden P0 → P1 → P2.

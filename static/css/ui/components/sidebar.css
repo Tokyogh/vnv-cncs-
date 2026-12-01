@@ -61,7 +61,8 @@
   width: 199px;
   height: var(--space-40);
   border-radius: var(--radius);
-  background: transparent;
+  background: rgba(248, 252, 255, .96);
+  box-shadow: 0 0 0 4px rgba(248, 252, 255, .96);
   color: #fff;
   font-weight: var(--fw-bold);
   font-size: var(--fs-18);

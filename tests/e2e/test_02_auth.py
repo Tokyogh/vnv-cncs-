@@ -106,23 +106,22 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         background = active.first.evaluate("el => getComputedStyle(el).backgroundColor")
         assert background == "rgb(0, 107, 199)"
 
-        search = self.page.locator(".topbar-search")
-        assert search.count() == 1
-        assert search.locator("input[name='q']").count() == 1
+        assert self.page.locator(".topbar-search").count() == 0
+        assert self.page.locator("[data-command-palette-trigger]").count() == 1
 
         self.page.goto(f"{self.live_server_url}/dashboard/vehicles/")
         assert self.page.locator('#staff-sidebar .side-nav a[aria-current="page"]').inner_text().strip() == "Vehículos"
         assert "Tunland" in self.page.locator("body").inner_text()
 
         brand = self.page.locator("#staff-sidebar .sidebar-brand-link")
-        assert brand.get_attribute("href") == "/dashboard/"
+        assert brand.get_attribute("href") == "/"
         brand.focus()
         assert brand.evaluate("element => document.activeElement === element")
         brand.click()
-        self.page.wait_for_url(f"{self.live_server_url}/dashboard/")
+        self.page.wait_for_url(f"{self.live_server_url}/")
 
-        # ES: R12 mantiene la marca de Staff dentro del espacio de trabajo; la navegación pública se valida aparte.
-        # EN: R12 keeps the Staff brand inside the workspace; public navigation is validated separately.
+        # ES: R14 centraliza la marca de Staff en el inicio global; el acceso al área conserva su opción autorizada.
+        # EN: R14 centralizes the Staff brand on the global home; workspace access keeps its authorized option.
         self.page.goto(f"{self.live_server_url}/")
         self.page.wait_for_url(f"{self.live_server_url}/")
         account_menu = self.page.locator(".public-account-menu")
@@ -156,6 +155,17 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         assert self.page.locator(".dashboard-welcome").is_visible()
         assert self.page.locator(".adaptive-metric").count() >= 4
         assert self.page.locator(".adaptive-widget--actions").is_visible()
+        self.page.goto(f"{self.live_server_url}/dashboard/")
+        area_link = self.page.get_by_role("link", name="Abrir vista del área")
+        link_box = area_link.bounding_box()
+        area_link.hover()
+        hover_box = area_link.bounding_box()
+        assert link_box is not None and hover_box is not None
+        assert link_box["width"] == hover_box["width"]
+        assert link_box["height"] == hover_box["height"]
+        assert area_link.evaluate("element => getComputedStyle(element).color") != "rgba(0, 0, 0, 0)"
+        area_link.focus()
+        assert area_link.evaluate("element => getComputedStyle(element).outlineStyle") == "solid"
         actions = self.page.locator(".dashboard-action")
         assert actions.count() == self.page.locator(".dashboard-action__icon svg").count()
         assert all(not value.strip() for value in self.page.locator(".dashboard-action__icon").all_inner_texts())
@@ -182,7 +192,7 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
                 mark = brand.locator(".brand-mark")
                 image = mark.locator("img")
                 assert brand.is_visible()
-                assert brand.get_attribute("href") == "/dashboard/"
+                assert brand.get_attribute("href") == "/"
                 assert image.is_visible()
                 assert image.get_attribute("src").endswith("/static/img/branding/VINOVA.svg")
                 assert mark.bounding_box()["width"] >= 190

@@ -66,6 +66,8 @@
   gap: var(--space-16);
 }
 
+.hero-actions .btn svg { width: 17px; height: 17px; flex: 0 0 auto; }
+
 /* La fotografía, su iluminación y el copy comparten el mismo stage. */
 .hero-media {
   position: absolute;
@@ -130,7 +132,16 @@
   object-position: right center;
 }
 
-[data-theme="dark"] .hero-image img { filter: brightness(.78) saturate(.88) contrast(.97); }
+[data-theme="dark"] .public-hero::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: min(62%, 900px);
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 88%, transparent) 54%, transparent 100%);
+}
+[data-theme="dark"] .hero-image img { filter: brightness(.94) saturate(.96) contrast(1.02); }
 
 /* =========================================
    FRANJA DE BENEFICIOS
