@@ -145,7 +145,8 @@ def restrict_analytics_payload(data: dict, visibility: AnalyticsVisibility) -> d
 
     if not visibility.crm:
         for key in (
-            "funnel", "vehicles", "cities", "sources", "advisors", "recent_leads", "recent_activity",
+            "funnel", "vehicles", "cities", "sources", "source_chart", "advisors",
+            "recent_leads", "recent_activity",
             "sales_by_advisor", "crm_stages", "crm_stage_summary", "customer_statuses",
             "activity_by_type", "crm_traceability",
         ):

@@ -15,6 +15,7 @@ from django.urls import reverse
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.accounts.qa_profile_login import qa_profile_choices
 from apps.audit.models import AuditLog
+from apps.common.rate_limit import _rate_limit_key
 from apps.customers.models import Customer
 
 
@@ -209,6 +210,38 @@ def test_profile_mapping_rejects_role_without_permissions(qa_profile_context):
 
     with pytest.raises(ImproperlyConfigured, match="permisos verificables"):
         qa_profile_choices()
+
+
+def test_reset_qa_profile_rate_limit_only_deletes_target_quotas(
+    qa_profile_context,
+):
+    client_ip = "198.51.100.24"
+    target_keys = (
+        _rate_limit_key(
+            scope="qa-profile-login-profile",
+            client_ip=client_ip,
+            client_identity="vendedor",
+        ),
+        _rate_limit_key(scope="qa-profile-login-global", client_ip=client_ip),
+        _rate_limit_key(scope="qa-profile-login", client_ip=client_ip),
+    )
+    unrelated_key = _rate_limit_key(
+        scope="qa-profile-login-profile",
+        client_ip=client_ip,
+        client_identity="cliente",
+    )
+    for key in (*target_keys, unrelated_key):
+        cache.set(key, 7, timeout=300)
+
+    call_command(
+        "reset_qa_profile_rate_limit",
+        client_ip=client_ip,
+        profile="vendedor",
+        verbosity=0,
+    )
+
+    assert all(cache.get(key) is None for key in target_keys)
+    assert cache.get(unrelated_key) == 7
 
 
 @pytest.mark.django_db

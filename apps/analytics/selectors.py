@@ -181,6 +181,41 @@ def _percentage(part, total):
     return round(part / total * 100, 1) if total else None
 
 
+def _build_source_chart_rows(sources, *, max_segments=8):
+    """ES: Limita la dona sin perder totales, agrupando el excedente en Otros.
+
+    EN: Bounds the donut without losing totals by grouping overflow into Other.
+    """
+
+    chart_rows = [dict(row) for row in sources[:max_segments]]
+    if len(sources) > max_segments:
+        overflow = sources[max_segments - 1 :]
+        overflow_leads = sum(row["leads"] for row in overflow)
+        overflow_won = sum(row["won"] for row in overflow)
+        chart_rows = [dict(row) for row in sources[: max_segments - 1]]
+        chart_rows.append(
+            {
+                "source": "other",
+                "label": "Otros",
+                "leads": overflow_leads,
+                "won": overflow_won,
+                "conversion": round(overflow_won / overflow_leads * 100, 1)
+                if overflow_leads
+                else 0,
+            }
+        )
+
+    source_peak = max([row["leads"] for row in chart_rows] or [1])
+    source_total = sum(row["leads"] for row in chart_rows)
+    source_offset = 0.0
+    for row in chart_rows:
+        row["chart_percent"] = round(row["leads"] / source_peak * 100) if source_peak else 0
+        row["share_percent"] = round(row["leads"] / source_total * 100, 2) if source_total else 0
+        row["donut_offset"] = round(-source_offset, 2)
+        source_offset += row["share_percent"]
+    return chart_rows
+
+
 def _crm_lead_metrics(leads):
     """ES: Consolida hitos y anomalías CRM en una sola consulta.
 
@@ -708,14 +743,7 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
     for row in sources:
         row["label"] = source_labels.get(row["source"], row["source"])
         row["conversion"] = round(row["won"] / row["leads"] * 100, 1) if row["leads"] else 0
-    source_peak = max([row["leads"] for row in sources] or [1])
-    source_total = sum(row["leads"] for row in sources)
-    source_offset = 0.0
-    for row in sources:
-        row["chart_percent"] = round(row["leads"] / source_peak * 100) if source_peak else 0
-        row["share_percent"] = round(row["leads"] / source_total * 100, 2) if source_total else 0
-        row["donut_offset"] = round(-source_offset, 2)
-        source_offset += row["share_percent"]
+    source_chart = _build_source_chart_rows(sources)
 
     advisors = list(
         leads.filter(assigned_advisor__isnull=False)
@@ -1035,7 +1063,8 @@ def commercial_dashboard_data(user, cleaned, *, permission_codes=("analytics.vie
             "activities": activity_count,
             "previous_sales_total": previous_total, "sales_change": sales_change,
         },
-        "funnel": funnel, "vehicles": vehicles, "cities": cities, "sources": sources, "advisors": advisors,
+        "funnel": funnel, "vehicles": vehicles, "cities": cities, "sources": sources,
+        "source_chart": source_chart, "advisors": advisors,
         "sales_trend": sales_trend,
         "monthly_sales_trend": monthly_sales_trend,
         "analytics_period": {

@@ -11,7 +11,7 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.accounts.models import PermissionCode, Role, UserRole
-from apps.analytics.selectors import commercial_dashboard_data
+from apps.analytics.selectors import _build_source_chart_rows, commercial_dashboard_data
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
@@ -36,6 +36,27 @@ def _commercial_operation(*, number, customer, branch, status):
 
 def _status_event(sale, status):
     return SaleStatusHistory.objects.create(sale=sale, new_status=status)
+
+
+def test_source_donut_groups_overflow_without_losing_totals():
+    sources = [
+        {
+            "source": f"source-{index}",
+            "label": f"Origen {index}",
+            "leads": 10 - index,
+            "won": index % 3,
+            "conversion": 0,
+        }
+        for index in range(9)
+    ]
+
+    chart = _build_source_chart_rows(sources)
+
+    assert len(chart) == 8
+    assert chart[-1]["label"] == "Otros"
+    assert chart[-1]["leads"] == sources[-2]["leads"] + sources[-1]["leads"]
+    assert sum(row["leads"] for row in chart) == sum(row["leads"] for row in sources)
+    assert round(sum(row["share_percent"] for row in chart), 1) == 100.0
 
 
 @pytest.fixture
@@ -258,8 +279,8 @@ def test_crm_cohort_uses_traceable_milestones_and_branch_scope(crm_analytics_con
         Customer.Status.INACTIVE: 0,
         Customer.Status.ARCHIVED: 0,
     }
-    assert round(sum(row["share_percent"] for row in data["sources"]), 1) == 100.0
-    assert data["sources"][0]["donut_offset"] == 0.0
+    assert round(sum(row["share_percent"] for row in data["source_chart"]), 1) == 100.0
+    assert data["source_chart"][0]["donut_offset"] == 0.0
 
 
 @pytest.mark.django_db

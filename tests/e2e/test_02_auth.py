@@ -63,10 +63,17 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         for theme in ("light", "dark"):
             self.page.goto(f"{self.live_server_url}/citas/", wait_until="networkidle")
             self.page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
+            self.page.mouse.move(1, 1)
+            # ES: Espera la transición global de tema para comparar colores finales,
+            # no un fotograma intermedio de la animación.
+            # EN: Wait for the global theme transition so final colors are compared,
+            # rather than an intermediate animation frame.
+            self.page.wait_for_timeout(300)
             create_account = self.page.locator(".appointment-public-copy a.btn-primary")
             before = self._assert_primary_button_legible(create_account)
             create_account.screenshot(path=str(evidence_root / f"create-account-{theme}-before.png"))
             create_account.hover()
+            self.page.wait_for_timeout(300)
             after = self._assert_primary_button_legible(create_account)
             create_account.screenshot(path=str(evidence_root / f"create-account-{theme}-after.png"))
             assert before["color"] == after["color"]
@@ -108,7 +115,11 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
         self.customer.status = Customer.Status.ACTIVE
         self.customer.save(update_fields=["account", "status", "updated_at"])
         self.context.clear_cookies(name=settings.SESSION_COOKIE_NAME)
-        self.login(portal_user)
+        self.page.goto(f"{self.live_server_url}/accounts/login/")
+        self.page.locator("input[name='username']").fill(portal_user.username)
+        self.page.locator("input[name='password']").fill(self.password)
+        self.page.get_by_role("button", name="Ingresar").click()
+        self.page.wait_for_url(f"{self.live_server_url}/mi-cuenta/")
         self.page.goto(f"{self.live_server_url}/mi-cuenta/perfil/", wait_until="networkidle")
         portal_button = self.page.locator(".btn-primary:visible").first
         self._assert_primary_button_legible(portal_button)

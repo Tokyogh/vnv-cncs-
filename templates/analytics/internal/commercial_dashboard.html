@@ -79,9 +79,9 @@
       <div class="analytics-donut-layout">
         <svg class="analytics-donut" viewBox="0 0 42 42" role="img" aria-label="Gráfico de dona del origen de leads">
           <circle class="analytics-donut-base" cx="21" cy="21" r="15.9155"></circle>
-          {% for row in sources %}<circle class="analytics-donut-segment analytics-donut-segment-{{ forloop.counter }}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{ row.share_percent }} 100" stroke-dashoffset="{{ row.donut_offset }}"><title>{{ row.label }}: {{ row.leads }}</title></circle>{% endfor %}
+          {% for row in source_chart %}<circle class="analytics-donut-segment analytics-donut-segment-{{ forloop.counter }}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{ row.share_percent }} 100" stroke-dashoffset="{{ row.donut_offset }}"><title>{{ row.label }}: {{ row.leads }}</title></circle>{% endfor %}
         </svg>
-        <ul class="analytics-donut-legend">{% for row in sources %}<li class="analytics-donut-legend-{{ forloop.counter }}"><span aria-hidden="true"></span><strong>{{ row.label }}</strong><small>{{ row.leads }} · {{ row.share_percent }}%</small></li>{% empty %}<li class="muted">Sin orígenes para graficar.</li>{% endfor %}</ul>
+        <ul class="analytics-donut-legend">{% for row in source_chart %}<li class="analytics-donut-legend-{{ forloop.counter }}"><span aria-hidden="true"></span><strong>{{ row.label }}</strong><small>{{ row.leads }} · {{ row.share_percent }}%</small></li>{% empty %}<li class="muted">Sin orígenes para graficar.</li>{% endfor %}</ul>
       </div>
     </article>
     <article class="panel-card analytics-chart-card" data-bi-chart="sales-funnel">
