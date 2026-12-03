@@ -161,8 +161,33 @@ def export_database(output: Path) -> None:
             "docker", "exec", container, "pg_dump", "-U", user, "-d", database,
             "--format=custom", "--compress=9", "--no-owner", "--no-acl",
         ], check=True, stdout=stream)
-    query = "select schemaname||'.'||relname||'='||n_live_tup from pg_stat_user_tables order by 1"
-    counts = run(["docker", "exec", container, "psql", "-U", user, "-d", database, "-Atc", query], capture=True).stdout
+    # ES: Las estadísticas pueden quedar en cero aunque existan filas; contamos
+    # cada tabla exactamente dentro de una sola sesión PostgreSQL de solo lectura.
+    # EN: Statistics can remain zero even when rows exist; count each table
+    # exactly in one read-only PostgreSQL session.
+    table_query = "select schemaname,relname from pg_stat_user_tables order by 1,2"
+    table_rows = run(
+        ["docker", "exec", container, "psql", "-U", user, "-d", database, "-AtF", "\t", "-c", table_query],
+        capture=True,
+    ).stdout.splitlines()
+    count_queries: list[str] = ["BEGIN TRANSACTION READ ONLY;"]
+    for row in table_rows:
+        schema, table = row.split("\t", 1)
+        identifier = f'"{schema.replace(chr(34), chr(34) * 2)}"."{table.replace(chr(34), chr(34) * 2)}"'
+        label = f"{schema}.{table}".replace("'", "''")
+        count_queries.append(f"SELECT '{label}=' || COUNT(*) FROM {identifier};")
+    count_queries.append("ROLLBACK;")
+    process = subprocess.run(
+        ["docker", "exec", "-i", container, "psql", "-U", user, "-d", database, "-Atq"],
+        cwd=ROOT,
+        check=True,
+        text=True,
+        input="\n".join(count_queries) + "\n",
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    counts = process.stdout
     (output / "source-counts.txt").write_text(counts, encoding="utf-8")
 
 
