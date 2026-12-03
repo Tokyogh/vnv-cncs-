@@ -52,6 +52,13 @@ class InstallerSelfTest(unittest.TestCase):
     def test_volume_names_are_project_scoped(self) -> None:
         self.assertEqual(instalador.volume_name("vinova-lab", "postgres_data"), "vinova-lab_postgres_data")
 
+    def test_volume_creation_sets_compose_ownership_labels(self) -> None:
+        with patch.object(instalador, "run") as runner:
+            instalador.prepare_storage("vinova-lab", {"storage_restored": True})
+        first = runner.call_args_list[0].args[0]
+        self.assertIn("com.docker.compose.project=vinova-lab", first)
+        self.assertIn("com.docker.compose.volume=postgres_data", first)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

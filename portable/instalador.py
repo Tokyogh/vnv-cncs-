@@ -327,7 +327,12 @@ def copy_tree_to_volume(source: Path, volume: str, owner: str) -> None:
 def prepare_storage(project: str, state: dict[str, object]) -> None:
     """ES: Crea volúmenes y restaura datos una sola vez. EN: Creates volumes and restores data once."""
     for logical in ("postgres_data", "redis_data", "staticfiles", "media", "private", "app_run"):
-        run(["docker", "volume", "create", volume_name(project, logical)], capture=True)
+        run([
+            "docker", "volume", "create",
+            "--label", f"com.docker.compose.project={project}",
+            "--label", f"com.docker.compose.volume={logical}",
+            volume_name(project, logical),
+        ], capture=True)
     if state.get("storage_restored"):
         return
     copy_tree_to_volume(ROOT / "storage" / "media", volume_name(project, "media"), "10001:101")
@@ -373,14 +378,12 @@ def restore_database(project: str, state: dict[str, object], env: dict[str, str]
     ).stdout.strip()
     if tables and int(tables) > 0:
         raise InstallError("La base destino contiene tablas y no se sobrescribirá automáticamente.")
-    roles = ROOT / "database" / "roles.sql"
-    if roles.is_file():
-        with roles.open("rb") as stream:
-            run([
-                "docker", "compose", "--ansi", "never", "--project-name", project,
-                "--env-file", str(ENV_FILE), "-f", str(COMPOSE_FILE),
-                "exec", "-T", "db", "psql", "-U", user, "-d", "postgres",
-            ], check=False, stdin=stream)
+    role_exists = compose(
+        project, "exec", "-T", "db", "psql", "-U", user, "-d", "postgres",
+        "-Atc", "select 1 from pg_roles where rolname=current_user", capture=True,
+    ).stdout.strip()
+    if role_exists != "1":
+        raise InstallError("PostgreSQL no creó el rol de aplicación esperado.")
     with dump.open("rb") as stream:
         run([
             "docker", "compose", "--ansi", "never", "--project-name", project,
