@@ -36,7 +36,7 @@ Propósito: conservar evidencia reproducible del cierre de estabilización y de 
 - Servicios persistentes: Nginx, Gunicorn, PostgreSQL, Redis, Mailpit, Celery Worker y Celery Beat, todos sanos. `app_init` terminó correctamente como tarea de inicialización.
 - Datos: 117 de 117 tablas comparadas con conteos exactos, sin diferencias; cero migraciones pendientes y cero claves foráneas sin validar.
 - Archivos: multimedia 25/25 y privados 125/125, sin ausentes, extras ni diferencias SHA-256.
-- Flujos reales: instalación rápida, restauración, reejecución idempotente, parada, inicio, reinicio, healthchecks, Redis `PONG` e inicio de sesión normal con una cuenta existente.
+- Flujos reales: el paquete final `cert7` aprobó instalación rápida, restauración, reejecución idempotente, healthchecks, Redis `PONG` e inicio de sesión normal con una cuenta existente. Parada, inicio y reinicio se aprobaron antes en `cert5` con el mismo instalador, antes de los cambios posteriores limitados a conteos de evidencia y a la imagen de Mailpit.
 - Navegador: Chromium, Firefox y WebKit aprobaron `/`, `/vehicles/`, `/accounts/login/`, `/health/live/` y `/health/ready/`; cero errores de consola, cero overflow a 390 px, atajo QA ausente y redirección autenticada al dashboard.
 - Tiempos medidos en el candidato final: instalación efectiva 3 min 12 s; reejecución idempotente 58 s; verificación íntegra 27–42 s según caché de archivos.
 - Una primera instalación de `cert7` falló al copiar el AOF de Redis por falta de memoria porque stacks de certificación anteriores se habían reiniciado con Docker Desktop. Se detuvieron solo esos contenedores de prueba, se preservaron sus volúmenes y el reintento del mismo paquete aprobó. El entorno habitual `vinova-cns` no fue limpiado ni reconstruido.
@@ -56,6 +56,7 @@ Propósito: conservar evidencia reproducible del cierre de estabilización y de 
 
 - Trivy 0.76.2 con base vigente reportó 0 HIGH/0 CRITICAL en PostgreSQL, Redis, Nginx y Mailpit parcheado.
 - La imagen web conserva 56 ocurrencias HIGH correspondientes a 13 CVE únicas y 0 CRITICAL. Debian las clasifica como `affected` o `fix_deferred`; el escaneo no ofrece `FixedVersion` y la imagen base oficial ya estaba actualizada. Este riesgo alto no se acepta unilateralmente y bloquea una promoción productiva.
+- El `.env` raíz ya estaba versionado desde el commit histórico `3fdf01e1` y no cambió en esta misión. La visibilidad del remoto no pudo verificarse independientemente con las herramientas disponibles; si contiene credenciales reales, deben rotarse porque retirar el archivo del árbol actual no revocaría una exposición previa.
 - La certificación es local y aislada sobre el motor Docker existente; no equivale a prueba física en una segunda computadora, beta humana, aceptación empresarial ni certificación independiente.
 - SRI, GA4 y proveedores opcionales permanecen desactivados o condicionados. No se ejecutó VINOVA LAB, no se desplegó a producción y no se declara `PRODUCTION READY`.
 - Veredicto: el paquete es candidato funcional para traslado offline y prueba de sustentación en una computadora compatible, condicionado a la prueba física del laboratorio. No es candidato autorizado para producción mientras el riesgo HIGH no sea remediado o aceptado por la autoridad correspondiente.
