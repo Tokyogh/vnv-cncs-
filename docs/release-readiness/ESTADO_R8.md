@@ -94,11 +94,11 @@ Actualizado: 2026-11-27. Rama: `integration/lite-pro`. HEAD publicado al iniciar
   sintéticas, muestra únicamente los nombres de roles reales y no expone
   usuarios, IDs ni contraseñas al navegador. El acceso conserva el backend de
   sesión, RBAC, MFA pendiente y auditoría; nunca altera roles existentes.
-- La activación exige simultáneamente `DEBUG=True`, entorno `local-qa`, mapa no
-  vacío, cuenta `qa-*`, correo `.invalid`, un solo rol real con permisos y, para
-  cliente, expediente sintético activo. Staff, superusuarios, Owner real,
-  staging, producción, perfiles arbitrarios y alcances de sucursal incoherentes
-  se rechazan por defecto.
+- La activación exige un entorno local autorizado, mapa no vacío, cuenta `qa-*`,
+  correo `.invalid`, un solo rol real con permisos y, para cliente, expediente
+  sintético activo. `DEBUG` ya no es requisito, por lo que Portable conserva
+  `DEBUG=False`. Staff, superusuarios, Owner real, staging, producción,
+  perfiles arbitrarios y alcances de sucursal incoherentes se rechazan por defecto.
 - El aprovisionamiento temporal valida sin escribir salvo `--apply`, crea
   contraseñas inutilizables y rechaza cuentas existentes que exigirían reparar
   identidad, rol o sucursal. La retirada previa a un release comercial quedó

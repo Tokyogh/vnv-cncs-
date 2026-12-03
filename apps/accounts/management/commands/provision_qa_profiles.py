@@ -70,10 +70,14 @@ class Command(BaseCommand):
                 branch = Branch.objects.filter(pk=options["branch_id"], is_active=True).first()
                 if branch is None:
                     raise CommandError("La sucursal QA indicada no existe o está inactiva.")
-            else:
+            elif options["apply"]:
                 branch = self._local_qa_branch()
                 self.stdout.write(
                     f"Sucursal sintética local disponible: {branch.name} ({branch.code})."
+                )
+            else:
+                self.stdout.write(
+                    "La sucursal sintética local se creará únicamente al ejecutar con --apply."
                 )
 
         self._validate_usernames(configured)

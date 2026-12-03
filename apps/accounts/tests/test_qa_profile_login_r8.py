@@ -406,3 +406,27 @@ def test_provision_command_creates_isolated_qa_branch_for_scoped_roles(settings,
     assert branch.is_active is True
     assert user.branch_id == branch.pk
     assert user.active_role_assignments().get().branch_id == branch.pk
+
+
+@pytest.mark.django_db
+def test_provision_command_dry_run_does_not_create_qa_scope(settings, django_user_model):
+    from apps.branches.models import Branch
+    from apps.companies.models import Company
+
+    settings.DEBUG = False
+    settings.VINOVA_ENVIRONMENT = "portable"
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor"}
+    permission = PermissionCode.objects.create(
+        code="dashboard.view",
+        module="dashboard",
+        name="Ver dashboard",
+    )
+    role = Role.objects.create(code="vendedor", name="Vendedor", level=30)
+    role.permissions.add(permission)
+
+    call_command("provision_qa_profiles", verbosity=0)
+
+    assert not django_user_model.objects.filter(username="qa-vendedor").exists()
+    assert not Company.objects.exists()
+    assert not Branch.objects.exists()

@@ -80,14 +80,16 @@ Resultados actuales: [informe F21](f21-integraciones-responsive/INFORME_FINAL.md
 
 ## Selector temporal de perfiles R8
 
-El login puede mostrar perfiles sintéticos únicamente con `DEBUG=True`,
-`VINOVA_ENVIRONMENT=local-qa`, `VINOVA_QA_PROFILE_LOGIN_ENABLED=True` y un mapa
-cerrado `VINOVA_QA_PROFILE_ACCOUNTS=rol=qa-usuario`. Cada cuenta debe usar un
-correo `.invalid`, conservar exclusivamente el rol indicado y estar preparada
-de antemano; cliente requiere además un expediente sintético activo vinculado.
-El servidor valida rol, permisos y cuenta, no publica usuarios ni contraseñas,
-no acepta IDs y registra `qa.profile_login`. Producción y staging rechazan la
-activación.
+El login muestra perfiles sintéticos en instalaciones locales autorizadas
+(`local`, `local-qa`, `development`, `dev`, `demo`, `test` y `portable`) con
+`VINOVA_QA_PROFILE_LOGIN_ENABLED=True` y un mapa cerrado
+`VINOVA_QA_PROFILE_ACCOUNTS=rol=qa-usuario`. `DEBUG` no es necesario: Portable
+permanece con `DEBUG=False`. Cada cuenta debe usar un correo `.invalid`,
+conservar exclusivamente el rol indicado y estar aprovisionada de antemano;
+cliente requiere además un expediente sintético activo vinculado. El servidor
+valida rol, permisos y cuenta, no publica usuarios ni contraseñas, no acepta
+IDs y registra `qa.profile_login`. Staging, producción y cualquier entorno no
+local rechazan la activación.
 
 Después de declarar el mapa, la preparación es explícita y reversible:
 
