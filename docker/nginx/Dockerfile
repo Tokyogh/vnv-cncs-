@@ -15,18 +15,21 @@ USER root
 COPY --chown=101:101 templates /opt/vinova/templates
 COPY --chown=101:101 entrypoint.sh /usr/local/bin/vinova-nginx-entrypoint
 
-# ES: Fija únicamente las revisiones Alpine que corrigen los CVE detectados por F11.
-# EN: Pin only the Alpine revisions that remediate the CVEs detected during F11.
+# ES: Actualiza la rama Alpine fijada por digest sin depender de revisiones APK
+# retiradas del índice; el paquete portable fija la imagen resultante por hash.
+# EN: Update the digest-pinned Alpine branch without relying on APK revisions
+# removed from the index; the portable package pins the resulting image by hash.
 # ES: Normaliza además el script para que un contexto de Windows conserve un shebang Linux válido.
 # EN: Also normalize the script so a Windows context keeps a valid Linux shebang.
-RUN apk add --no-cache --upgrade \
-        libexpat=2.11.0-r0 \
-        libcrypto3=3.5.9-r1 \
-        libssl3=3.5.9-r1 \
-        libxml2=2.13.9-r5 \
-        pcre2=10.49-r0 \
-        tiff=4.7.2-r0 \
-        zlib=1.4-r0 \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache --upgrade \
+        libexpat \
+        libcrypto3 \
+        libssl3 \
+        libxml2 \
+        pcre2 \
+        tiff \
+        zlib \
     && rm -f /etc/nginx/conf.d/default.conf \
     && sed -i 's/\r$//' /usr/local/bin/vinova-nginx-entrypoint \
     && chmod 0755 /usr/local/bin/vinova-nginx-entrypoint \

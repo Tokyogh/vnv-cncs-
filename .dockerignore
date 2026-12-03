@@ -26,6 +26,8 @@ logs/*
 !logs/.gitkeep
 run/*
 !run/.gitkeep
+dist
+VINOVA-PORTABLE
 celerybeat-schedule
 backups
 node_modules

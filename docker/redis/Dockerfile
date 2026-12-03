@@ -12,9 +12,9 @@ LABEL org.opencontainers.image.title="Vinova Pro Redis" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
-# ES: Instala las revisiones exactas que corrigen OpenSSL y zlib en Alpine 3.22.
-# EN: Install the exact revisions that fix OpenSSL and zlib in Alpine 3.22.
-RUN apk add --no-cache --upgrade \
-        libcrypto3=3.5.9-r2 \
-        libssl3=3.5.9-r2 \
-        zlib=1.4-r0
+# ES: Conserva la rama Alpine de la base fijada por digest y adopta sus últimas
+# revisiones compatibles. Alpine no conserva revisiones antiguas en el índice.
+# EN: Keep the Alpine branch from the digest-pinned base and adopt its latest
+# compatible revisions. Alpine does not retain old revisions in its index.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache --upgrade libcrypto3 libssl3 zlib

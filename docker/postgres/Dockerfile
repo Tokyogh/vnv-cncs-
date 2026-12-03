@@ -12,14 +12,15 @@ LABEL org.opencontainers.image.title="Vinova Pro PostgreSQL" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
-# ES: Reemplaza el binario gosu compilado con Go vulnerable y actualiza solo
-# las bibliotecas con correcciones publicadas en el repositorio Alpine 3.24.
-# EN: Replace the gosu binary built with vulnerable Go and update only the
-# libraries with fixes published in the Alpine 3.24 repository.
+# ES: Reemplaza el binario gosu compilado con Go vulnerable y aplica las
+# revisiones compatibles disponibles para la rama Alpine fijada por el digest.
+# Las revisiones APK no se fijan porque Alpine retira la revisión anterior al
+# publicar una nueva; el artefacto distribuible se fija por ID y SHA-256.
+# EN: Replace the gosu binary built with vulnerable Go and apply compatible
+# revisions from the Alpine branch pinned by digest. APK revisions remain
+# unpinned because Alpine removes older revisions when publishing a new one;
+# the distributable artifact is pinned by image ID and SHA-256 instead.
 RUN rm -f /usr/local/bin/gosu \
-    && apk add --no-cache --upgrade \
-        gosu=1.19-r6 \
-        libcrypto3=3.5.9-r1 \
-        libssl3=3.5.9-r1 \
-        libxml2=2.13.9-r5 \
+    && apk upgrade --no-cache \
+    && apk add --no-cache --upgrade gosu libcrypto3 libssl3 libxml2 \
     && gosu --version
