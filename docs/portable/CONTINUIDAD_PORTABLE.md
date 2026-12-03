@@ -78,4 +78,4 @@ Propósito: conservar evidencia reproducible del cierre de estabilización y de 
 
 ## Próxima acción exacta
 
-Publicar `550d267c` y este checkpoint por fast-forward en `origin/integration/lite-pro`. Para la sustentación puede usarse de inmediato la copia operativa en `C:\PRUEBA-COLEGIO\VINOVA-PORTABLE-ENTREGA-SEGURA`; para traslado, transferir el original homónimo de `dist`, abrir `INSTALAR-VINOVA.bat` y elegir **1. Instalar VINOVA**. La prueba física en otra computadora continúa reservada al laboratorio.
+La misión R14.3.1 y su checkpoint quedaron publicados por fast-forward en `origin/integration/lite-pro`, sin divergencia al verificar el remoto. Para la sustentación puede usarse de inmediato la copia operativa en `C:\PRUEBA-COLEGIO\VINOVA-PORTABLE-ENTREGA-SEGURA`; para traslado, transferir el original homónimo de `dist`, abrir `INSTALAR-VINOVA.bat` y elegir **1. Instalar VINOVA**. La próxima acción reservada es la prueba física en otra computadora del laboratorio.
