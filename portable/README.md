@@ -41,6 +41,7 @@ Si una política institucional bloquea WSL, virtualización o Docker Desktop, en
 ## Recuperación
 
 - Una interrupción no repite una restauración completada; el checkpoint está en `.vinova-portable-state.json`.
+- `.env` permanece sellado por SHA-256; los puertos elegidos se escriben en `.env.runtime` sin alterar el paquete original.
 - **Reparar** no borra volúmenes ni restaura de nuevo la base.
 - Para una restauración deliberada desde cero se requiere conservar la instalación actual y usar otro `--project-name`; no elimine volúmenes manualmente.
 - La base lógica está en `database/vinova.dump`; los roles preservados están en `database/roles.sql`. PostgreSQL crea idempotentemente el único rol de aplicación a partir del `.env` antes de restaurar.

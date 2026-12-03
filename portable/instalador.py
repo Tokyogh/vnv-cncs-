@@ -30,6 +30,7 @@ import webbrowser
 ROOT = Path(__file__).resolve().parent
 COMPOSE_FILE = ROOT / "docker-compose.yml"
 ENV_FILE = ROOT / ".env"
+RUNTIME_ENV_FILE = ROOT / ".env.runtime"
 MANIFEST_FILE = ROOT / "manifest.json"
 STATE_FILE = ROOT / ".vinova-portable-state.json"
 LOG_DIR = ROOT / "logs"
@@ -102,23 +103,11 @@ def load_env() -> dict[str, str]:
     return values
 
 
-def save_env(values: dict[str, str]) -> None:
-    """ES: Actualiza solo la configuración portable. EN: Updates only portable configuration."""
-    existing = ENV_FILE.read_text(encoding="utf-8-sig").splitlines()
-    rendered: list[str] = []
-    seen: set[str] = set()
-    for raw in existing:
-        if "=" in raw and not raw.lstrip().startswith("#"):
-            key = raw.split("=", 1)[0].strip()
-            if key in values:
-                rendered.append(f"{key}={values[key]}")
-                seen.add(key)
-                continue
-        rendered.append(raw)
-    for key, value in values.items():
-        if key not in seen:
-            rendered.append(f"{key}={value}")
-    ENV_FILE.write_text("\n".join(rendered).rstrip() + "\n", encoding="utf-8")
+def save_runtime_env(values: dict[str, str]) -> None:
+    """ES: Genera configuración mutable sin alterar el archivo sellado. EN: Generates mutable config without changing the sealed file."""
+    values["VINOVA_RUNTIME_ENV_FILE"] = RUNTIME_ENV_FILE.name
+    rendered = [f"{key}={value}" for key, value in values.items()]
+    RUNTIME_ENV_FILE.write_text("\n".join(rendered).rstrip() + "\n", encoding="utf-8")
 
 
 def load_state() -> dict[str, object]:
@@ -199,7 +188,7 @@ def compose(project: str, *arguments: str, check: bool = True, capture: bool = F
     """ES: Ejecuta Compose con proyecto y archivos aislados. EN: Runs Compose with isolated project and files."""
     command = [
         "docker", "compose", "--ansi", "never", "--project-name", project,
-        "--env-file", str(ENV_FILE), "-f", str(COMPOSE_FILE), *arguments,
+        "--env-file", str(RUNTIME_ENV_FILE), "-f", str(COMPOSE_FILE), *arguments,
     ]
     return run(command, check=check, capture=capture)
 
@@ -387,7 +376,7 @@ def restore_database(project: str, state: dict[str, object], env: dict[str, str]
     with dump.open("rb") as stream:
         run([
             "docker", "compose", "--ansi", "never", "--project-name", project,
-            "--env-file", str(ENV_FILE), "-f", str(COMPOSE_FILE),
+                "--env-file", str(RUNTIME_ENV_FILE), "-f", str(COMPOSE_FILE),
             "exec", "-T", "db", "pg_restore", "-U", user, "-d", database,
             "--no-owner", "--no-acl", "--exit-on-error",
         ], stdin=stream)
@@ -407,7 +396,7 @@ def configure_ports(state: dict[str, object], env: dict[str, str]) -> dict[str, 
     env["ALLOWED_HOSTS"] = "localhost,127.0.0.1,[::1]"
     env["CSRF_TRUSTED_ORIGINS"] = f"http://localhost:{http},http://127.0.0.1:{http}"
     state.update({"http_port": http, "mailpit_port": mail})
-    save_env(env)
+    save_runtime_env(env)
     save_state(state)
     return env
 
@@ -438,9 +427,9 @@ def install(project: str, *, full: bool = False, open_browser: bool = True) -> N
     ready, detail = docker_ready()
     if not ready:
         raise InstallError(detail)
+    manifest = verify_integrity()
     state = load_state()
     env = configure_ports(state, load_env())
-    manifest = verify_integrity()
     required = int(manifest.get("minimum_free_bytes", 0))
     if shutil.disk_usage(ROOT).free < required:
         raise InstallError(f"Espacio insuficiente. Se requieren al menos {required / 2**30:.2f} GiB libres.")

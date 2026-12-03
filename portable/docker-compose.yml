@@ -4,7 +4,7 @@ x-app: &app
   image: vinova-portable-web:r14.3-98c1c026
   pull_policy: never
   env_file:
-    - .env
+    - ${VINOVA_RUNTIME_ENV_FILE:-.env.runtime}
   environment: &app-environment
     DJANGO_SETTINGS_MODULE: config.settings.portable
     DEBUG: "False"

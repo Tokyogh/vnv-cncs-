@@ -59,6 +59,20 @@ class InstallerSelfTest(unittest.TestCase):
         self.assertIn("com.docker.compose.project=vinova-lab", first)
         self.assertIn("com.docker.compose.volume=postgres_data", first)
 
+    def test_runtime_environment_does_not_change_sealed_environment(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova portable ") as temp:
+            root = Path(temp)
+            sealed = root / ".env"
+            runtime = root / ".env.runtime"
+            sealed.write_text("SECRET_KEY=preservada\nVINOVA_HTTP_PORT=8088\n", encoding="utf-8")
+            original = sealed.read_bytes()
+            with patch.object(instalador, "ENV_FILE", sealed), patch.object(instalador, "RUNTIME_ENV_FILE", runtime):
+                values = instalador.load_env()
+                values["VINOVA_HTTP_PORT"] = "8089"
+                instalador.save_runtime_env(values)
+            self.assertEqual(sealed.read_bytes(), original)
+            self.assertIn("VINOVA_HTTP_PORT=8089", runtime.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
