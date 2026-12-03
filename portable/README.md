@@ -13,7 +13,7 @@ No ejecute comandos Docker manualmente ni mueva archivos individuales fuera de l
 
 ## Requisitos
 
-- Windows 10/11 x64 con virtualización habilitada.
+- Windows 10/11 x64 con virtualización habilitada. La interfaz se publica solo en `127.0.0.1`.
 - Python 3.10 o superior.
 - WSL2 operativo.
 - Docker Desktop con contenedores Linux y Docker Compose v2.
@@ -54,7 +54,7 @@ Si una política institucional bloquea WSL, virtualización o Docker Desktop, en
 - **Puerto ocupado:** cierre el proceso si corresponde o deje que el instalador elija otro puerto.
 - **Espacio insuficiente:** traslade la carpeta a una unidad NTFS/exFAT con espacio; no quite archivos del paquete.
 - **Archivo dañado:** vuelva a copiar el paquete completo y ejecute **Verificar integridad**.
-- **Servicios externos:** correo real, SRI, Sentry y otros proveedores continúan condicionados a conectividad y configuración; Mailpit cubre el correo local de demostración.
+- **Servicios externos:** SRI, Sentry y otros proveedores permanecen desactivados o condicionados; Mailpit cubre el correo local de demostración sin salir a internet.
 
 ## Automatización
 

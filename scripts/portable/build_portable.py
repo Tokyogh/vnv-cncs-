@@ -72,7 +72,7 @@ def render_portable_env(source: Path, destination: Path) -> None:
     redis_password = quote(values.get("REDIS_PASSWORD", ""), safe="")
     redis_auth = f":{redis_password}@" if redis_password else ""
     overrides = {
-        "DJANGO_SETTINGS_MODULE": "config.settings.production",
+        "DJANGO_SETTINGS_MODULE": "config.settings.portable",
         "DEBUG": "False",
         "VINOVA_ENVIRONMENT": "portable",
         "VINOVA_QA_PROFILE_LOGIN_ENABLED": "False",
@@ -86,6 +86,9 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "EMAIL_PORT": "1025",
         "EMAIL_USE_TLS": "False",
         "EMAIL_USE_SSL": "False",
+        "SENTRY_DSN": "",
+        "VINOVA_API_DOCS_PUBLIC": "False",
+        "VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS": "False",
         "SECURE_SSL_REDIRECT": "False",
         "SECURE_HSTS_SECONDS": "0",
         "NGINX_TLS_ENABLED": "False",
