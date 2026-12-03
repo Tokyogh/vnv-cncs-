@@ -1,0 +1,285 @@
+# -*- coding: utf-8 -*-
+"""ES: Construye el paquete privado VINOVA Portable desde R14.3.
+
+EN: Builds the private VINOVA Portable package from R14.3.
+
+El script preserva secretos sin mostrarlos, exporta respaldos lógicos y fija
+las imágenes por ID y SHA-256. Debe ejecutarse desde el repositorio estable.
+The script preserves secrets without printing them, exports logical backups,
+and pins images by ID and SHA-256. Run it from the stable repository.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import time
+from urllib.parse import quote
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parents[2]
+STABLE_SHA = "98c1c026337b90f14a33d4369b9f5c1edeaccc3e"
+SHORT_SHA = STABLE_SHA[:8]
+IMAGE_TAGS = (
+    f"vinova-portable-web:r14.3-{SHORT_SHA}",
+    f"vinova-portable-postgres:r14.3-{SHORT_SHA}",
+    f"vinova-portable-redis:r14.3-{SHORT_SHA}",
+    f"vinova-portable-nginx:r14.3-{SHORT_SHA}",
+    f"vinova-portable-mailpit:r14.3-{SHORT_SHA}",
+)
+
+
+def run(command: list[str], *, capture: bool = False, stdout=None) -> subprocess.CompletedProcess[str]:
+    """ES: Ejecuta un paso y detiene ante errores. EN: Runs a step and stops on errors."""
+    print(f"[portable] {' '.join(command[:5])}", flush=True)
+    return subprocess.run(
+        command,
+        cwd=ROOT,
+        check=True,
+        text=stdout is None,
+        capture_output=capture,
+        stdout=stdout,
+        encoding="utf-8" if capture else None,
+        errors="replace" if capture else None,
+    )
+
+
+def parse_env(path: Path) -> dict[str, str]:
+    """ES: Lee variables sin imprimir valores. EN: Reads variables without printing values."""
+    values: dict[str, str] = {}
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():
+        if raw.strip() and not raw.lstrip().startswith("#") and "=" in raw:
+            key, value = raw.split("=", 1)
+            values[key.strip()] = value.strip()
+    return values
+
+
+def render_portable_env(source: Path, destination: Path) -> None:
+    """ES: Conserva claves reales y adapta solo endpoints locales. EN: Preserves real keys and adapts local endpoints only."""
+    values = parse_env(source)
+    required = ("SECRET_KEY", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD")
+    missing = [key for key in required if not values.get(key)]
+    if missing:
+        raise RuntimeError(f"Variables requeridas ausentes: {', '.join(missing)}")
+    user = quote(values["POSTGRES_USER"], safe="")
+    password = quote(values["POSTGRES_PASSWORD"], safe="")
+    database = quote(values["POSTGRES_DB"], safe="")
+    redis_password = quote(values.get("REDIS_PASSWORD", ""), safe="")
+    redis_auth = f":{redis_password}@" if redis_password else ""
+    overrides = {
+        "DJANGO_SETTINGS_MODULE": "config.settings.production",
+        "DEBUG": "False",
+        "VINOVA_ENVIRONMENT": "portable",
+        "VINOVA_QA_PROFILE_LOGIN_ENABLED": "False",
+        "ALLOWED_HOSTS": "localhost,127.0.0.1,[::1]",
+        "CSRF_TRUSTED_ORIGINS": "http://localhost:8088,http://127.0.0.1:8088",
+        "DATABASE_URL": f"postgresql://{user}:{password}@db:5432/{database}",
+        "REDIS_URL": f"redis://{redis_auth}redis:6379/0",
+        "CELERY_BROKER_URL": f"redis://{redis_auth}redis:6379/1",
+        "CELERY_RESULT_BACKEND": f"redis://{redis_auth}redis:6379/2",
+        "EMAIL_HOST": "mailpit",
+        "EMAIL_PORT": "1025",
+        "EMAIL_USE_TLS": "False",
+        "EMAIL_USE_SSL": "False",
+        "SECURE_SSL_REDIRECT": "False",
+        "SECURE_HSTS_SECONDS": "0",
+        "NGINX_TLS_ENABLED": "False",
+        "NGINX_SERVER_NAME": "_",
+        "NGINX_FORWARDED_PROTO": "http",
+        "VINOVA_HTTP_PORT": "8088",
+        "VINOVA_MAILPIT_PORT": "8026",
+    }
+    lines = source.read_text(encoding="utf-8-sig").splitlines()
+    rendered: list[str] = []
+    seen: set[str] = set()
+    for raw in lines:
+        if "=" in raw and not raw.lstrip().startswith("#"):
+            key = raw.split("=", 1)[0].strip()
+            if key in overrides:
+                rendered.append(f"{key}={overrides[key]}")
+                seen.add(key)
+                continue
+        rendered.append(raw)
+    for key, value in overrides.items():
+        if key not in seen:
+            rendered.append(f"{key}={value}")
+    destination.write_text("\n".join(rendered).rstrip() + "\n", encoding="utf-8")
+
+
+def link_or_copy(source: Path, destination: Path) -> None:
+    """ES: Usa enlaces físicos para evitar duplicar 13 GiB. EN: Uses hard links to avoid duplicating 13 GiB."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.link(source, destination)
+    except OSError:
+        shutil.copy2(source, destination)
+
+
+def copy_tree(source: Path, destination: Path, *, hardlink: bool = False) -> None:
+    """ES: Copia un árbol preservando metadatos básicos. EN: Copies a tree preserving basic metadata."""
+    if not source.exists():
+        destination.mkdir(parents=True, exist_ok=True)
+        return
+    for path in source.rglob("*"):
+        relative = path.relative_to(source)
+        target = destination / relative
+        if path.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+        elif path.is_file():
+            link_or_copy(path, target) if hardlink else (target.parent.mkdir(parents=True, exist_ok=True), shutil.copy2(path, target))
+
+
+def build_images() -> None:
+    """ES: Construye secuencialmente para evitar cancelaciones y picos. EN: Builds sequentially to avoid cancellations and spikes."""
+    build_date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    run(["docker", "build", "--no-cache", "--progress", "plain", "--build-arg", "REQUIREMENTS_FILE=production.lock", "-t", IMAGE_TAGS[0], "."])
+    for tag, context in ((IMAGE_TAGS[1], "docker/postgres"), (IMAGE_TAGS[2], "docker/redis"), (IMAGE_TAGS[3], "docker/nginx")):
+        run(["docker", "build", "--no-cache", "--progress", "plain", "--build-arg", f"VCS_REF={STABLE_SHA}", "--build-arg", f"BUILD_DATE={build_date}", "-t", tag, context])
+    run(["docker", "tag", "axllent/mailpit:latest@sha256:956d688cbd13dca36c72d8e94c34d6d1cdf4a005aa6aa4ff6edaaac56c34d8df", IMAGE_TAGS[4]])
+
+
+def export_database(output: Path) -> None:
+    """ES: Exporta roles, esquema/datos y conteos sin tocar la base. EN: Exports roles, schema/data, and counts read-only."""
+    output.mkdir(parents=True, exist_ok=True)
+    env = parse_env(ROOT / ".env")
+    container = run(["docker", "compose", "ps", "-q", "db"], capture=True).stdout.strip()
+    if not container:
+        raise RuntimeError("El PostgreSQL original no está iniciado.")
+    user, database = env["POSTGRES_USER"], env["POSTGRES_DB"]
+    with (output / "roles.sql").open("wb") as stream:
+        subprocess.run(["docker", "exec", container, "pg_dumpall", "-U", user, "--globals-only"], check=True, stdout=stream)
+    with (output / "vinova.dump").open("wb") as stream:
+        subprocess.run([
+            "docker", "exec", container, "pg_dump", "-U", user, "-d", database,
+            "--format=custom", "--compress=9", "--no-owner", "--no-acl",
+        ], check=True, stdout=stream)
+    query = "select schemaname||'.'||relname||'='||n_live_tup from pg_stat_user_tables order by 1"
+    counts = run(["docker", "exec", container, "psql", "-U", user, "-d", database, "-Atc", query], capture=True).stdout
+    (output / "source-counts.txt").write_text(counts, encoding="utf-8")
+
+
+def export_redis(destination: Path) -> None:
+    """ES: Copia el AOF/RDB actual sin modificarlo. EN: Copies current AOF/RDB data without changing it."""
+    destination.mkdir(parents=True, exist_ok=True)
+    run([
+        "docker", "run", "--rm", "--pull", "never", "--user", "0:0", "--entrypoint", "sh",
+        "--mount", "type=volume,source=vinova-cns_redis_data,target=/source,readonly",
+        "--mount", f"type=bind,source={destination.resolve()},target=/target",
+        IMAGE_TAGS[0], "-c", "cp -a /source/. /target/",
+    ])
+
+
+def source_archive(destination: Path) -> None:
+    """ES: Conserva el código estable como recuperación, no como requisito. EN: Keeps stable source for recovery, not deployment."""
+    tracked = run(["git", "ls-files", "-z"], capture=True).stdout.split("\0")
+    with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for relative in tracked:
+            if relative and not relative.startswith("web_carros/"):
+                path = ROOT / relative
+                if path.is_file():
+                    archive.write(path, relative)
+
+
+def image_inventory() -> list[dict[str, object]]:
+    """ES: Registra ID, tamaño, plataforma y paquetes. EN: Records ID, size, platform, and packages."""
+    inventory: list[dict[str, object]] = []
+    for tag in IMAGE_TAGS:
+        data = json.loads(run(["docker", "image", "inspect", tag], capture=True).stdout)[0]
+        inventory.append({
+            "tag": tag,
+            "id": data["Id"],
+            "size": data["Size"],
+            "os": data["Os"],
+            "architecture": data["Architecture"],
+            "created": data["Created"],
+        })
+    return inventory
+
+
+def sha256(path: Path) -> str:
+    """ES: Calcula SHA-256 por bloques. EN: Calculates SHA-256 in chunks."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def write_manifest(package: Path, images: list[dict[str, object]], release_sha: str) -> None:
+    """ES: Genera manifiesto y lista SHA-256 final. EN: Generates the final manifest and SHA-256 list."""
+    files: dict[str, str] = {}
+    for path in sorted(package.rglob("*")):
+        if path.is_file() and path.name not in {"manifest.json", "SHA256SUMS.txt"} and "logs" not in path.parts:
+            files[path.relative_to(package).as_posix()] = sha256(path)
+    manifest = {
+        "format": 1,
+        "product": "VINOVA Portable",
+        "version": "R14.3",
+        "stable_sha": STABLE_SHA,
+        "release_sha": release_sha,
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "minimum_free_bytes": 4 * 2**30,
+        "images": images,
+        "files": files,
+    }
+    (package / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    checks = [f"{digest}  {relative}" for relative, digest in files.items()]
+    checks.append(f"{sha256(package / 'manifest.json')}  manifest.json")
+    (package / "SHA256SUMS.txt").write_text("\n".join(checks) + "\n", encoding="utf-8")
+
+
+def parse_args() -> argparse.Namespace:
+    """ES: Define salida y reutilización segura de imágenes. EN: Defines output and safe image reuse."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, default=ROOT / "dist" / "VINOVA-PORTABLE-R14.3")
+    parser.add_argument("--skip-build", action="store_true")
+    return parser.parse_args()
+
+
+def main() -> int:
+    """ES: Construye exactamente la carpeta que se entregará. EN: Builds the exact folder to be delivered."""
+    args = parse_args()
+    branch = run(["git", "branch", "--show-current"], capture=True).stdout.strip()
+    head = run(["git", "rev-parse", "HEAD"], capture=True).stdout.strip()
+    ancestor = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", STABLE_SHA, head], cwd=ROOT, check=False
+    ).returncode == 0
+    if branch != "integration/lite-pro" or not ancestor:
+        raise RuntimeError(f"Se esperaba integration/lite-pro descendiente de {STABLE_SHA}; actual={branch}@{head}")
+    package = args.output.resolve()
+    if package.exists() and any(package.iterdir()):
+        raise RuntimeError(f"La salida ya contiene archivos: {package}")
+    package.mkdir(parents=True, exist_ok=True)
+    for name in ("INSTALAR-VINOVA.bat", "instalador.py", "docker-compose.yml", "README.md"):
+        shutil.copy2(ROOT / "portable" / name, package / name)
+    for directory in ("database", "storage/media", "storage/private", "storage/redis", "evidence/qa_reports", "source", "requisitos", "logs"):
+        (package / directory).mkdir(parents=True, exist_ok=True)
+    render_portable_env(ROOT / ".env", package / ".env")
+    if not args.skip_build:
+        build_images()
+    export_database(package / "database")
+    copy_tree(ROOT / "media", package / "storage" / "media")
+    for child in (ROOT / "private").iterdir():
+        if child.name == "qa_reports":
+            continue
+        if child.is_dir():
+            copy_tree(child, package / "storage" / "private" / child.name)
+        elif child.is_file():
+            link_or_copy(child, package / "storage" / "private" / child.name)
+    copy_tree(ROOT / "private" / "qa_reports", package / "evidence" / "qa_reports", hardlink=True)
+    export_redis(package / "storage" / "redis")
+    source_archive(package / "source" / f"vinova-r14.3-{SHORT_SHA}-source.zip")
+    images = image_inventory()
+    run(["docker", "image", "save", "-o", str(package / "vinova-images.tar"), *IMAGE_TAGS])
+    write_manifest(package, images, head)
+    print(f"[portable] PASS {package}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

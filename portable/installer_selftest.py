@@ -1,0 +1,57 @@
+# -*- coding: utf-8 -*-
+"""ES: Pruebas unitarias seguras del instalador portable.
+
+EN: Safe unit tests for the portable installer.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import instalador
+
+
+class InstallerSelfTest(unittest.TestCase):
+    """ES: Cubre fallos antes de invocar Docker. EN: Covers failures before invoking Docker."""
+
+    def test_choose_port_skips_reserved_and_occupied(self) -> None:
+        with patch.object(instalador, "port_available", side_effect=lambda value: value == 8090):
+            self.assertEqual(instalador.choose_port(8088, (8089,)), 8090)
+
+    def test_integrity_detects_corruption(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova portable ") as temp:
+            root = Path(temp)
+            payload = root / "payload.bin"
+            payload.write_bytes(b"correcto")
+            manifest = {"files": {"payload.bin": hashlib.sha256(b"otro").hexdigest()}}
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with patch.object(instalador, "ROOT", root), patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"):
+                with self.assertRaises(instalador.InstallError):
+                    instalador.verify_integrity()
+
+    def test_integrity_accepts_path_with_spaces(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova portable ") as temp:
+            root = Path(temp)
+            payload = root / "archivo con espacios.bin"
+            payload.write_bytes(b"vinova")
+            manifest = {"files": {payload.name: hashlib.sha256(b"vinova").hexdigest()}}
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with patch.object(instalador, "ROOT", root), patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"):
+                self.assertEqual(instalador.verify_integrity(), manifest)
+
+    def test_docker_missing_has_concrete_message(self) -> None:
+        with patch.object(instalador, "executable", return_value=None):
+            ready, detail = instalador.docker_ready()
+        self.assertFalse(ready)
+        self.assertIn("no está instalado", detail)
+
+    def test_volume_names_are_project_scoped(self) -> None:
+        self.assertEqual(instalador.volume_name("vinova-lab", "postgres_data"), "vinova-lab_postgres_data")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -38,6 +38,11 @@ deployment/runtime/
 staticfiles/
 /run/
 /evidence/
+/dist/
+
+# Distribuciones privadas generadas; los scripts y plantillas sí se versionan.
+# Generated private distributions; scripts and templates remain versioned.
+/VINOVA-PORTABLE/
 
 # Archivos del editor y sistema operativo
 .DS_Store
