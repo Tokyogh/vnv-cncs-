@@ -20,14 +20,14 @@ def assert_non_production_database() -> None:
     if environment in {"prod", "production"}:
         raise CommandError("Este comando está prohibido en producción.")
 
-    local_environments = {"local", "development", "dev", "demo", "test"}
+    local_environments = {"local", "local-qa", "development", "dev", "demo", "test", "portable"}
     allowed_environments = local_environments | {"staging"}
     host = (settings.DATABASES["default"].get("HOST") or "").strip().lower()
     local_host = host in {"", "localhost", "127.0.0.1", "::1", "db", "postgres", "qa_db"}
     environment_is_unset_local = not environment and settings.DEBUG and local_host
     if environment not in allowed_environments and not environment_is_unset_local:
         raise CommandError(
-            "Define VINOVA_ENVIRONMENT como local/development/staging/test antes de provisionar QA."
+            "Define VINOVA_ENVIRONMENT como local/development/portable/staging/test antes de provisionar QA."
         )
     if environment != "staging" and not local_host:
         raise CommandError("La base de datos no parece local; se cancela para proteger datos reales.")

@@ -9,6 +9,8 @@ x-app: &app
     DJANGO_SETTINGS_MODULE: config.settings.portable
     DEBUG: "False"
     VINOVA_ENVIRONMENT: portable
+    VINOVA_QA_PROFILE_LOGIN_ENABLED: "True"
+    VINOVA_QA_PROFILE_ACCOUNTS: ${VINOVA_QA_PROFILE_ACCOUNTS:-superadmin=qa-superadmin,admin_general=qa-admin-general,gerente_comercial=qa-gerente-comercial,vendedor=qa-vendedor,jefe_inventario=qa-jefe-inventario,facturacion=qa-facturacion,asesor_postventa=qa-asesor-postventa,cliente=qa-cliente}
     VINOVA_TRUST_PROXY_HEADERS: "True"
     VINOVA_BACKUP_SYNC_FALLBACK: "False"
     VINOVA_REQUIRE_CELERY_READY: "True"

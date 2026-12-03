@@ -5,10 +5,16 @@
 # EN: Compatible stable rebuild with fixed Alpine packages, validated by Trivy.
 FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine3.24@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a
 
+ARG VCS_REF=unknown
+ARG BUILD_DATE=unknown
+ARG VINOVA_BUILD_VERSION=R14.3.1
+ARG VINOVA_BUILD_REPOSITORY=https://github.com/Tokyogh/vnv-cncs-
 LABEL org.opencontainers.image.title="Vinova Pro NGINX" \
-      org.opencontainers.image.version="1.0.2" \
+      org.opencontainers.image.version="${VINOVA_BUILD_VERSION}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.description="Reverse proxy NGINX no privilegiado para Vinova Pro" \
-      org.opencontainers.image.source="https://github.com/nginx/docker-nginx-unprivileged"
+      org.opencontainers.image.source="${VINOVA_BUILD_REPOSITORY}"
 
 USER root
 

@@ -71,6 +71,8 @@ services:
       - .env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.local
+      VINOVA_QA_PROFILE_LOGIN_ENABLED: ${VINOVA_QA_PROFILE_LOGIN_ENABLED:-True}
+      VINOVA_QA_PROFILE_ACCOUNTS: ${VINOVA_QA_PROFILE_ACCOUNTS:-superadmin=qa-superadmin,admin_general=qa-admin-general,gerente_comercial=qa-gerente-comercial,vendedor=qa-vendedor,jefe_inventario=qa-jefe-inventario,facturacion=qa-facturacion,asesor_postventa=qa-asesor-postventa,cliente=qa-cliente}
     depends_on:
       db:
         condition: service_healthy

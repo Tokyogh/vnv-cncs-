@@ -13,6 +13,9 @@ from django.core.exceptions import ImproperlyConfigured
 from apps.accounts.models import Role, User
 from apps.customers.models import Customer
 
+LOCAL_QA_PROFILE_ENVS = frozenset({"local", "local-qa", "development", "dev", "demo", "test", "portable"})
+BLOCKED_QA_PROFILE_ENVS = frozenset({"staging", "stage", "production", "prod"})
+
 
 @dataclass(frozen=True)
 class QAProfile:
@@ -31,9 +34,11 @@ def qa_profile_login_enabled() -> bool:
     if not enabled:
         return False
     environment = str(getattr(settings, "VINOVA_ENVIRONMENT", "")).strip().lower()
-    if not settings.DEBUG or environment != "local-qa":
+    allowed_environments = set(getattr(settings, "VINOVA_QA_PROFILE_LOGIN_ENVIRONMENTS", LOCAL_QA_PROFILE_ENVS))
+    if environment in BLOCKED_QA_PROFILE_ENVS or environment not in allowed_environments:
         raise ImproperlyConfigured(
-            "El acceso por perfiles QA solo puede activarse con DEBUG=True y VINOVA_ENVIRONMENT=local-qa."
+            "El acceso por perfiles QA solo puede activarse en entornos locales autorizados "
+            "(local, local-qa, development, dev, demo, test, portable) y nunca en staging/producción."
         )
     if not getattr(settings, "VINOVA_QA_PROFILE_ACCOUNTS", {}):
         raise ImproperlyConfigured("No existen cuentas sintéticas configuradas para perfiles QA.")
@@ -78,10 +83,12 @@ def qa_profile_choices() -> tuple[QAProfile, ...]:
         try:
             role = Role.objects.get(code=role_code, is_active=True)
             user = User.objects.get(username=username)
-        except (Role.DoesNotExist, User.DoesNotExist) as exc:
-            raise ImproperlyConfigured(
-                f"El perfil QA {role_code} no corresponde a un rol y una cuenta existentes."
-            ) from exc
+        except (Role.DoesNotExist, User.DoesNotExist):
+            # ES: Una instalación aún no aprovisionada oculta el selector; una cuenta real
+            # configurada explícitamente sigue siendo rechazada por _validate_profile.
+            # EN: An unprovisioned install hides the selector; an explicitly mapped real
+            # account is still rejected by _validate_profile.
+            continue
         _validate_profile(role=role, user=user)
         profiles.append(QAProfile(code=role.code, label=role.name, user=user))
     return tuple(sorted(profiles, key=lambda profile: profile.label.casefold()))

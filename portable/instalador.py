@@ -266,6 +266,25 @@ def image_archive_parts() -> list[Path]:
     return sorted(ROOT.glob("vinova-images.tar.part*"))
 
 
+def verify_image_labels(image: dict[str, object]) -> None:
+    """ES: Contrasta etiquetas OCI y commit declarados en el manifiesto.
+
+    EN: Compares declared OCI labels and commit with the local image.
+    """
+
+    expected_labels = image.get("labels") or {}
+    if not expected_labels:
+        return
+    probe = run(["docker", "image", "inspect", str(image["tag"]), "--format", "{{json .Config.Labels}}"], capture=True)
+    try:
+        actual_labels = json.loads(probe.stdout.strip() or "{}")
+    except json.JSONDecodeError as exc:
+        raise InstallError(f"Etiquetas OCI ilegibles para {image['tag']}.") from exc
+    for key, value in expected_labels.items():
+        if actual_labels.get(key) != value:
+            raise InstallError(f"Etiqueta OCI {key} distinta en {image['tag']}.")
+
+
 def load_images(manifest: dict[str, object]) -> None:
     """ES: Importa imágenes mediante streaming y confirma IDs. EN: Streams images in and confirms IDs."""
     expected_images = manifest.get("images", [])
@@ -293,6 +312,7 @@ def load_images(manifest: dict[str, object]) -> None:
         probe = run(["docker", "image", "inspect", image["tag"], "--format", "{{.Id}}"], capture=True)
         if probe.stdout.strip() != image["id"]:
             raise InstallError(f"La imagen {image['tag']} no coincide con el manifiesto.")
+        verify_image_labels(image)
     logging.info("Imágenes verificadas: %s.", len(expected_images))
 
 
@@ -391,6 +411,12 @@ def configure_ports(state: dict[str, object], env: dict[str, str]) -> dict[str, 
     if not state.get("installed"):
         http = choose_port(http)
         mail = choose_port(mail, (http,))
+    if env.get("VINOVA_ENVIRONMENT") != "portable":
+        raise InstallError("El entorno sellado Portable no es válido.")
+    if env.get("DJANGO_SETTINGS_MODULE") != "config.settings.portable":
+        raise InstallError("El módulo de configuración sellado Portable no es válido.")
+    if env.get("VINOVA_QA_PROFILE_LOGIN_ENABLED") != "True" or not env.get("VINOVA_QA_PROFILE_ACCOUNTS"):
+        raise InstallError("El entorno sellado debe conservar el acceso rápido QA local autorizado.")
     env["VINOVA_HTTP_PORT"] = str(http)
     env["VINOVA_MAILPIT_PORT"] = str(mail)
     env["ALLOWED_HOSTS"] = "localhost,127.0.0.1,[::1]"

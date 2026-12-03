@@ -149,8 +149,8 @@ class TestAuthenticationAndNavigation(VinovaE2EBase):
             getattr(settings, "VINOVA_QA_PROFILE_ACCOUNTS", {}),
         )
         try:
-            settings.DEBUG = True
-            settings.VINOVA_ENVIRONMENT = "local-qa"
+            settings.DEBUG = False
+            settings.VINOVA_ENVIRONMENT = "portable"
             settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
             settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": user.username}
             self.page.set_viewport_size({"width": 390, "height": 844})

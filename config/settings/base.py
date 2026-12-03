@@ -387,15 +387,31 @@ VINOVA_QA_STALE_AFTER_MINUTES = env.int("VINOVA_QA_STALE_AFTER_MINUTES", default
 VINOVA_QA_RETENTION_DAYS = env.int("VINOVA_QA_RETENTION_DAYS", default=90)
 VINOVA_QA_ENVIRONMENT = env("VINOVA_QA_ENVIRONMENT", default="application")
 VINOVA_QA_REPORT_ROOT = Path(env("VINOVA_QA_REPORT_ROOT", default=str(PRIVATE_STORAGE_ROOT / "qa_reports")))
-VINOVA_QA_PROFILE_LOGIN_ENABLED = env.bool("VINOVA_QA_PROFILE_LOGIN_ENABLED", default=False)
-VINOVA_QA_PROFILE_ACCOUNTS = env.dict("VINOVA_QA_PROFILE_ACCOUNTS", default={})
+VINOVA_QA_PROFILE_LOGIN_DEFAULT_ACCOUNTS = {
+    "superadmin": "qa-superadmin",
+    "admin_general": "qa-admin-general",
+    "gerente_comercial": "qa-gerente-comercial",
+    "vendedor": "qa-vendedor",
+    "jefe_inventario": "qa-jefe-inventario",
+    "facturacion": "qa-facturacion",
+    "asesor_postventa": "qa-asesor-postventa",
+    "cliente": "qa-cliente",
+}
+VINOVA_QA_PROFILE_LOGIN_ENVIRONMENTS = frozenset(
+    {"local", "local-qa", "development", "dev", "demo", "test", "portable"}
+)
+VINOVA_QA_PROFILE_LOGIN_ENABLED = env.bool("VINOVA_QA_PROFILE_LOGIN_ENABLED", default=True)
+VINOVA_QA_PROFILE_ACCOUNTS = env.dict(
+    "VINOVA_QA_PROFILE_ACCOUNTS", default=VINOVA_QA_PROFILE_LOGIN_DEFAULT_ACCOUNTS
+)
 VINOVA_QA_PROFILE_LOGIN_MAX_ATTEMPTS = env.int("VINOVA_QA_PROFILE_LOGIN_MAX_ATTEMPTS", default=12)
 VINOVA_QA_PROFILE_LOGIN_TOTAL_MAX_ATTEMPTS = env.int("VINOVA_QA_PROFILE_LOGIN_TOTAL_MAX_ATTEMPTS", default=64)
 VINOVA_QA_PROFILE_LOGIN_WINDOW_SECONDS = env.int("VINOVA_QA_PROFILE_LOGIN_WINDOW_SECONDS", default=300)
 if VINOVA_QA_PROFILE_LOGIN_ENABLED:
-    if not DEBUG or VINOVA_ENVIRONMENT != "local-qa":
+    if VINOVA_ENVIRONMENT not in VINOVA_QA_PROFILE_LOGIN_ENVIRONMENTS:
         raise ImproperlyConfigured(
-            "VINOVA_QA_PROFILE_LOGIN_ENABLED exige DEBUG=True y VINOVA_ENVIRONMENT=local-qa."
+            "VINOVA_QA_PROFILE_LOGIN_ENABLED solo es válido en entornos locales autorizados; "
+            "staging y producción deben mantenerlo desactivado."
         )
     if not VINOVA_QA_PROFILE_ACCOUNTS:
         raise ImproperlyConfigured(

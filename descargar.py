@@ -256,6 +256,7 @@ def initialize_application(*, create_admin: bool) -> None:
         ["python", "manage.py", "seed_roles"],
         ["python", "manage.py", "seed_api_scopes"],
         ["python", "manage.py", "seed_help_center"],
+        ["python", "manage.py", "provision_qa_profiles", "--apply"],
         ["python", "manage.py", "check"],
     )
     for management_command in management_commands:

@@ -25,6 +25,14 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 STABLE_SHA = "98c1c026337b90f14a33d4369b9f5c1edeaccc3e"
 SHORT_SHA = STABLE_SHA[:8]
+RELEASE_VERSION = "R14.3.1"
+REPOSITORY_URL = "https://github.com/Tokyogh/vnv-cncs-"
+QA_PROFILE_ACCOUNTS = (
+    "superadmin=qa-superadmin,admin_general=qa-admin-general,"
+    "gerente_comercial=qa-gerente-comercial,vendedor=qa-vendedor,"
+    "jefe_inventario=qa-jefe-inventario,facturacion=qa-facturacion,"
+    "asesor_postventa=qa-asesor-postventa,cliente=qa-cliente"
+)
 IMAGE_TAGS = (
     f"vinova-portable-web:r14.3-{SHORT_SHA}",
     f"vinova-portable-postgres:r14.3-{SHORT_SHA}",
@@ -75,7 +83,8 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "DJANGO_SETTINGS_MODULE": "config.settings.portable",
         "DEBUG": "False",
         "VINOVA_ENVIRONMENT": "portable",
-        "VINOVA_QA_PROFILE_LOGIN_ENABLED": "False",
+        "VINOVA_QA_PROFILE_LOGIN_ENABLED": "True",
+        "VINOVA_QA_PROFILE_ACCOUNTS": QA_PROFILE_ACCOUNTS,
         "ALLOWED_HOSTS": "localhost,127.0.0.1,[::1]",
         "CSRF_TRUSTED_ORIGINS": "http://localhost:8088,http://127.0.0.1:8088",
         "DATABASE_URL": f"postgresql://{user}:{password}@db:5432/{database}",
@@ -137,17 +146,32 @@ def copy_tree(source: Path, destination: Path, *, hardlink: bool = False) -> Non
             link_or_copy(path, target) if hardlink else (target.parent.mkdir(parents=True, exist_ok=True), shutil.copy2(path, target))
 
 
-def build_images() -> None:
-    """ES: Construye secuencialmente para evitar cancelaciones y picos. EN: Builds sequentially to avoid cancellations and spikes."""
+def build_images(*, source_commit: str) -> None:
+    """ES: Construye secuencialmente y sella la identidad OCI de cada imagen.
+
+    EN: Builds sequentially and seals the OCI identity of every image.
+    """
+
     build_date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    run(["docker", "build", "--no-cache", "--progress", "plain", "--build-arg", "REQUIREMENTS_FILE=production.lock", "-t", IMAGE_TAGS[0], "."])
+    common_args = [
+        "--build-arg", f"VCS_REF={source_commit}",
+        "--build-arg", f"BUILD_DATE={build_date}",
+        "--build-arg", f"VINOVA_BUILD_VERSION={RELEASE_VERSION}",
+        "--build-arg", f"VINOVA_BUILD_REPOSITORY={REPOSITORY_URL}",
+    ]
+    run([
+        "docker", "build", "--progress", "plain", "--build-arg", "REQUIREMENTS_FILE=production.lock",
+        *common_args, "-t", IMAGE_TAGS[0], ".",
+    ])
     for tag, context in (
         (IMAGE_TAGS[1], "docker/postgres"),
         (IMAGE_TAGS[2], "docker/redis"),
         (IMAGE_TAGS[3], "docker/nginx"),
         (IMAGE_TAGS[4], "docker/mailpit"),
     ):
-        run(["docker", "build", "--no-cache", "--progress", "plain", "--build-arg", f"VCS_REF={STABLE_SHA}", "--build-arg", f"BUILD_DATE={build_date}", "-t", tag, context])
+        run([
+            "docker", "build", "--progress", "plain", *common_args, "-t", tag, context,
+        ])
 
 
 def export_database(output: Path) -> None:
@@ -218,17 +242,23 @@ def source_archive(destination: Path) -> None:
 
 
 def image_inventory() -> list[dict[str, object]]:
-    """ES: Registra ID, tamaño, plataforma y paquetes. EN: Records ID, size, platform, and packages."""
+    """ES: Registra ID, tamaño, plataforma, digest y etiquetas OCI.
+
+    EN: Records ID, size, platform, digest, and OCI labels.
+    """
+
     inventory: list[dict[str, object]] = []
     for tag in IMAGE_TAGS:
         data = json.loads(run(["docker", "image", "inspect", tag], capture=True).stdout)[0]
         inventory.append({
             "tag": tag,
             "id": data["Id"],
+            "repo_digests": data.get("RepoDigests") or [],
             "size": data["Size"],
             "os": data["Os"],
             "architecture": data["Architecture"],
             "created": data["Created"],
+            "labels": (data.get("Config") or {}).get("Labels") or {},
         })
     return inventory
 
@@ -245,17 +275,20 @@ def sha256(path: Path) -> str:
 def write_manifest(package: Path, images: list[dict[str, object]], release_sha: str) -> None:
     """ES: Genera manifiesto y lista SHA-256 final. EN: Generates the final manifest and SHA-256 list."""
     files: dict[str, str] = {}
+    excluded_names = {"manifest.json", "SHA256SUMS.txt", ".env.runtime", ".vinova-portable-state.json"}
     for path in sorted(package.rglob("*")):
-        if path.is_file() and path.name not in {"manifest.json", "SHA256SUMS.txt"} and "logs" not in path.parts:
+        if path.is_file() and path.name not in excluded_names and "logs" not in path.parts:
             files[path.relative_to(package).as_posix()] = sha256(path)
     manifest = {
-        "format": 1,
+        "format": 2,
         "product": "VINOVA Portable",
-        "version": "R14.3",
+        "version": RELEASE_VERSION,
+        "repository": REPOSITORY_URL,
         "stable_sha": STABLE_SHA,
-        "release_sha": release_sha,
+        "source_commit": release_sha,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "minimum_free_bytes": 4 * 2**30,
+        "offline": True,
         "images": images,
         "files": files,
     }
@@ -270,12 +303,20 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=ROOT / "dist" / "VINOVA-PORTABLE-R14.3")
     parser.add_argument("--skip-build", action="store_true")
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Actualiza archivos, env, imágenes y manifiesto de un paquete existente sin exportar datos.",
+    )
     return parser.parse_args()
 
 
-def main() -> int:
-    """ES: Construye exactamente la carpeta que se entregará. EN: Builds the exact folder to be delivered."""
-    args = parse_args()
+def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = False) -> int:
+    """ES: Actualiza la entrega portable preservando datos pesados del paquete.
+
+    EN: Updates the portable delivery while preserving heavy package data.
+    """
+
     branch = run(["git", "branch", "--show-current"], capture=True).stdout.strip()
     head = run(["git", "rev-parse", "HEAD"], capture=True).stdout.strip()
     ancestor = subprocess.run(
@@ -283,34 +324,53 @@ def main() -> int:
     ).returncode == 0
     if branch != "integration/lite-pro" or not ancestor:
         raise RuntimeError(f"Se esperaba integration/lite-pro descendiente de {STABLE_SHA}; actual={branch}@{head}")
-    package = args.output.resolve()
-    if package.exists() and any(package.iterdir()):
-        raise RuntimeError(f"La salida ya contiene archivos: {package}")
+
+    package = package.resolve()
+    if package.exists() and any(package.iterdir()) and not refresh:
+        raise RuntimeError(f"La salida ya contiene archivos y no fue solicitada una actualización: {package}")
+
     package.mkdir(parents=True, exist_ok=True)
     for name in ("INSTALAR-VINOVA.bat", "instalador.py", "docker-compose.yml", "README.md"):
         shutil.copy2(ROOT / "portable" / name, package / name)
     for directory in ("database", "storage/media", "storage/private", "storage/redis", "evidence/qa_reports", "source", "requisitos", "logs"):
         (package / directory).mkdir(parents=True, exist_ok=True)
-    render_portable_env(ROOT / ".env", package / ".env")
-    if not args.skip_build:
-        build_images()
-    export_database(package / "database")
-    copy_tree(ROOT / "media", package / "storage" / "media")
-    for child in (ROOT / "private").iterdir():
-        if child.name == "qa_reports":
-            continue
-        if child.is_dir():
-            copy_tree(child, package / "storage" / "private" / child.name)
-        elif child.is_file():
-            link_or_copy(child, package / "storage" / "private" / child.name)
-    copy_tree(ROOT / "private" / "qa_reports", package / "evidence" / "qa_reports", hardlink=True)
-    export_redis(package / "storage" / "redis")
+
+    env_source = package / ".env" if (package / ".env").is_file() else ROOT / ".env"
+    render_portable_env(env_source, package / ".env")
+
+    if not skip_build:
+        build_images(source_commit=head)
+
+    needs_full_build = not (package / "database" / "vinova.dump").is_file()
+    if needs_full_build:
+        export_database(package / "database")
+        copy_tree(ROOT / "media", package / "storage" / "media")
+        for child in (ROOT / "private").iterdir():
+            if child.name == "qa_reports":
+                continue
+            if child.is_dir():
+                copy_tree(child, package / "storage" / "private" / child.name)
+            elif child.is_file():
+                link_or_copy(child, package / "storage" / "private" / child.name)
+        copy_tree(ROOT / "private" / "qa_reports", package / "evidence" / "qa_reports", hardlink=True)
+        export_redis(package / "storage" / "redis")
+
     source_archive(package / "source" / f"vinova-r14.3-{SHORT_SHA}-source.zip")
-    images = image_inventory()
     run(["docker", "image", "save", "-o", str(package / "vinova-images.tar"), *IMAGE_TAGS])
+    images = image_inventory()
     write_manifest(package, images, head)
     print(f"[portable] PASS {package}")
     return 0
+
+
+def main() -> int:
+    """ES: Construye exactamente la carpeta que se entregará. EN: Builds the exact folder to be delivered."""
+
+    args = parse_args()
+    package = args.output.resolve()
+    if package.exists() and any(package.iterdir()) and not args.refresh:
+        raise RuntimeError(f"La salida ya contiene archivos: {package}")
+    return update_portable_package(package, refresh=args.refresh, skip_build=args.skip_build)
 
 
 if __name__ == "__main__":

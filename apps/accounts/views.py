@@ -202,7 +202,10 @@ class QAProfileLoginView(View):
             user=profile.user,
             action="qa.profile_login",
             target=profile.user,
-            after={"role": profile.code, "environment": "local-qa"},
+            after={
+                "role": profile.code,
+                "environment": str(getattr(settings, "VINOVA_ENVIRONMENT", "local")).strip().lower(),
+            },
             category=AuditLog.Category.AUTHENTICATION,
             severity=AuditLog.Severity.MEDIUM,
         )

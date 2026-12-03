@@ -15,6 +15,10 @@ from apps.accounts.qa_client_services import prepare_qa_client_account
 from apps.accounts.qa_profile_login import qa_profile_login_enabled
 from apps.audit.services import audit_log
 from apps.branches.models import Branch
+from apps.companies.models import Company
+
+QA_COMPANY_RUC = "1799999999001"
+QA_BRANCH_CODE = "qa-local"
 
 
 class Command(BaseCommand):
@@ -62,11 +66,15 @@ class Command(BaseCommand):
         branch = None
         scoped_codes = set(configured) & BRANCH_REQUIRED_ROLE_CODES
         if scoped_codes:
-            if not options.get("branch_id"):
-                raise CommandError("--branch-id es obligatorio para los roles con alcance territorial.")
-            branch = Branch.objects.filter(pk=options["branch_id"], is_active=True).first()
-            if branch is None:
-                raise CommandError("La sucursal QA indicada no existe o está inactiva.")
+            if options.get("branch_id"):
+                branch = Branch.objects.filter(pk=options["branch_id"], is_active=True).first()
+                if branch is None:
+                    raise CommandError("La sucursal QA indicada no existe o está inactiva.")
+            else:
+                branch = self._local_qa_branch()
+                self.stdout.write(
+                    f"Sucursal sintética local disponible: {branch.name} ({branch.code})."
+                )
 
         self._validate_usernames(configured)
         if not options["apply"]:
@@ -96,6 +104,35 @@ class Command(BaseCommand):
                 raise CommandError("; ".join(exc.messages)) from exc
 
         self.stdout.write(self.style.SUCCESS(f"Perfiles QA listos: {len(users)} cuentas sintéticas."))
+
+    @staticmethod
+    def _local_qa_branch() -> Branch:
+        company = Company.objects.filter(is_active=True).order_by("id").first()
+        if company is None:
+            company = Company.objects.create(
+                legal_name="VINOVA QA Local",
+                commercial_name="VINOVA QA Local",
+                ruc=QA_COMPANY_RUC,
+                is_active=True,
+            )
+        branch = Branch.objects.filter(company=company, code=QA_BRANCH_CODE).first()
+        if branch is not None:
+            if not branch.is_active:
+                branch.is_active = True
+                branch.save(update_fields=["is_active", "updated_at"])
+            return branch
+        branch = Branch.objects.filter(code=QA_BRANCH_CODE, is_active=True).first()
+        if branch is not None:
+            return branch
+        return Branch.objects.create(
+            company=company,
+            name="Sede QA Local",
+            code=QA_BRANCH_CODE,
+            city="Quito",
+            address="Sucursal sintética local para perfiles QA.",
+            is_public=False,
+            is_active=True,
+        )
 
     @staticmethod
     def _validate_usernames(configured: dict[str, str]) -> None:

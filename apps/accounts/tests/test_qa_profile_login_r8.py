@@ -21,7 +21,7 @@ from apps.customers.models import Customer
 
 @pytest.fixture
 def qa_profile_context(db, settings, django_user_model):
-    settings.DEBUG = True
+    settings.DEBUG = False
     settings.VINOVA_ENVIRONMENT = "local-qa"
     settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
     settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor"}
@@ -79,6 +79,7 @@ def test_profile_login_preserves_rbac_and_records_audit(client, qa_profile_conte
         action="qa.profile_login",
         user=user,
         after__role="vendedor",
+        after__environment="local-qa",
     ).exists()
 
 
@@ -163,18 +164,35 @@ def test_profile_login_keeps_csrf_protection(qa_profile_context):
     assert accepted.status_code == 302
 
 
-@pytest.mark.parametrize(
-    ("debug", "environment"),
-    ((False, "local-qa"), (True, "staging"), (True, "production")),
-)
-def test_profile_login_rejects_non_local_qa_activation(settings, debug, environment):
-    settings.DEBUG = debug
+@pytest.mark.parametrize("environment", ("staging", "production", "public"))
+def test_profile_login_rejects_non_local_environments(settings, environment):
+    settings.DEBUG = False
     settings.VINOVA_ENVIRONMENT = environment
     settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
     settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor"}
 
-    with pytest.raises(ImproperlyConfigured, match="local-qa"):
+    with pytest.raises(ImproperlyConfigured, match="entornos locales autorizados"):
         qa_profile_choices()
+
+
+def test_profile_login_allows_portable_environment_without_debug(client, qa_profile_context, settings):
+    settings.VINOVA_ENVIRONMENT = "portable"
+    settings.DEBUG = False
+
+    body = client.get(reverse("accounts:login")).content.decode()
+
+    assert '<option value="vendedor">Vendedor</option>' in body
+    assert client.post(reverse("accounts:qa_profile_login"), {"profile": "vendedor"}).status_code == 302
+
+
+def test_profile_login_hides_selector_while_accounts_are_unprovisioned(client, qa_profile_context, settings):
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor", "gerente_comercial": "qa-no-aprovisionado"}
+
+    body = client.get(reverse("accounts:login")).content.decode()
+
+    assert '<option value="vendedor">Vendedor</option>' in body
+    assert "qa-no-aprovisionado" not in body
+    assert '<option value="gerente_comercial">' not in body
 
 
 @pytest.mark.django_db
@@ -367,3 +385,24 @@ def test_provision_command_rejects_existing_account_with_wrong_branch(
     existing.refresh_from_db()
     assert existing.branch_id == other_branch.pk
     assert existing.active_role_assignments().get().branch_id == other_branch.pk
+
+
+@pytest.mark.django_db
+def test_provision_command_creates_isolated_qa_branch_for_scoped_roles(settings, django_user_model):
+    from apps.branches.models import Branch
+
+    settings.DEBUG = False
+    settings.VINOVA_ENVIRONMENT = "portable"
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor"}
+    permission = PermissionCode.objects.create(code="dashboard.view", module="dashboard", name="Ver dashboard")
+    role = Role.objects.create(code="vendedor", name="Vendedor", level=30)
+    role.permissions.add(permission)
+
+    call_command("provision_qa_profiles", apply=True, verbosity=0)
+
+    user = django_user_model.objects.get(username="qa-vendedor")
+    branch = Branch.objects.get(code="qa-local")
+    assert branch.is_active is True
+    assert user.branch_id == branch.pk
+    assert user.active_role_assignments().get().branch_id == branch.pk

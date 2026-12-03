@@ -11,6 +11,7 @@ x-app: &app
   environment: &app-environment
     DJANGO_SETTINGS_MODULE: config.settings.production
     DEBUG: "False"
+    VINOVA_QA_PROFILE_LOGIN_ENABLED: "False"
     VINOVA_TRUST_PROXY_HEADERS: "True"
     VINOVA_BACKUP_SYNC_FALLBACK: "False"
     VINOVA_REQUIRE_CELERY_READY: "True"

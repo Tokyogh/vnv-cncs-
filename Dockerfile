@@ -22,6 +22,16 @@ FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6
 
 ARG APP_UID=10001
 ARG APP_GID=10001
+ARG VCS_REF=unknown
+ARG BUILD_DATE=unknown
+ARG VINOVA_BUILD_VERSION=2.0.0
+ARG VINOVA_BUILD_REPOSITORY=https://github.com/Tokyogh/vnv-cncs-
+LABEL org.opencontainers.image.title="VINOVA PRO Web" \
+      org.opencontainers.image.description="Aplicación Django de VINOVA PRO para despliegue local y productivo" \
+      org.opencontainers.image.version="${VINOVA_BUILD_VERSION}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.source="${VINOVA_BUILD_REPOSITORY}"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
