@@ -141,9 +141,13 @@ def build_images() -> None:
     """ES: Construye secuencialmente para evitar cancelaciones y picos. EN: Builds sequentially to avoid cancellations and spikes."""
     build_date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     run(["docker", "build", "--no-cache", "--progress", "plain", "--build-arg", "REQUIREMENTS_FILE=production.lock", "-t", IMAGE_TAGS[0], "."])
-    for tag, context in ((IMAGE_TAGS[1], "docker/postgres"), (IMAGE_TAGS[2], "docker/redis"), (IMAGE_TAGS[3], "docker/nginx")):
+    for tag, context in (
+        (IMAGE_TAGS[1], "docker/postgres"),
+        (IMAGE_TAGS[2], "docker/redis"),
+        (IMAGE_TAGS[3], "docker/nginx"),
+        (IMAGE_TAGS[4], "docker/mailpit"),
+    ):
         run(["docker", "build", "--no-cache", "--progress", "plain", "--build-arg", f"VCS_REF={STABLE_SHA}", "--build-arg", f"BUILD_DATE={build_date}", "-t", tag, context])
-    run(["docker", "tag", "axllent/mailpit:latest@sha256:956d688cbd13dca36c72d8e94c34d6d1cdf4a005aa6aa4ff6edaaac56c34d8df", IMAGE_TAGS[4]])
 
 
 def export_database(output: Path) -> None:
