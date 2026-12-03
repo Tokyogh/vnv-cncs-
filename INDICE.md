@@ -309,6 +309,9 @@ regresiones. Las interfaces compartidas se encuentran en [`templates/`](template
   - 🌐 [`nginx/`](docker/nginx/) — Imagen y plantillas HTTP/HTTPS con estáticos,
     caché, compresión y proxy.
   - 🧪 [`qa/`](docker/qa/) — Imagen del runner de pruebas.
+- 📁 [`portable/`](portable/) y [`scripts/portable/`](scripts/portable/) —
+  distribución offline, instalador Python, Compose sin builds/descargas y
+  generador verificable del paquete privado.
 - 📁 [`deployment/`](deployment/) — Contratos auxiliares de despliegue; el
   archivo `role-credentials.example.json` contiene solo estructura de ejemplo.
 - 📁 [`installer/windows_demo/`](installer/windows_demo/) — Instalador
@@ -414,6 +417,9 @@ regresiones. Las interfaces compartidas se encuentran en [`templates/`](template
   opcional; no declara emisión productiva.
 - 📌 [`docs/ESTADO_ACTUAL.md`](docs/ESTADO_ACTUAL.md) y
   [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — Resumen funcional y evolución.
+- 📦 [`docs/portable/CONTINUIDAD_PORTABLE.md`](docs/portable/CONTINUIDAD_PORTABLE.md)
+  — checkpoint de estabilización, artefacto offline, certificación local y
+  riesgos residuales de la versión de sustentación.
 
 ### Manuales y beta
 
