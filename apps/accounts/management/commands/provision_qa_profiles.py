@@ -71,7 +71,7 @@ class Command(BaseCommand):
                 if branch is None:
                     raise CommandError("La sucursal QA indicada no existe o está inactiva.")
             elif options["apply"]:
-                branch = self._local_qa_branch()
+                branch = self._local_qa_branch(configured=configured, scoped_codes=scoped_codes)
                 self.stdout.write(
                     f"Sucursal sintética local disponible: {branch.name} ({branch.code})."
                 )
@@ -110,7 +110,26 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"Perfiles QA listos: {len(users)} cuentas sintéticas."))
 
     @staticmethod
-    def _local_qa_branch() -> Branch:
+    def _local_qa_branch(*, configured: dict[str, str], scoped_codes: set[str]) -> Branch:
+        # ES: Una actualización Portable debe conservar el alcance sintético ya
+        # validado, sin trasladar cuentas existentes ni crear una sede paralela.
+        # EN: A Portable update must preserve the already validated synthetic
+        # scope, without moving existing accounts or creating a parallel branch.
+        existing_branch_ids = {
+            branch_id
+            for branch_id in User.objects.filter(
+                username__in=[configured[code] for code in scoped_codes],
+                branch_id__isnull=False,
+            ).values_list("branch_id", flat=True)
+        }
+        if len(existing_branch_ids) > 1:
+            raise CommandError("Las cuentas QA territoriales existentes no comparten una sola sucursal sintética.")
+        if existing_branch_ids:
+            branch = Branch.objects.filter(pk=next(iter(existing_branch_ids)), is_active=True).first()
+            if branch is None or not branch.code.startswith("qa-") or branch.is_public:
+                raise CommandError("La sucursal existente de las cuentas QA no cumple el aislamiento sintético.")
+            return branch
+
         company = Company.objects.filter(is_active=True).order_by("id").first()
         if company is None:
             company = Company.objects.create(

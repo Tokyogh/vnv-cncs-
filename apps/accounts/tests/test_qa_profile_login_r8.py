@@ -430,3 +430,48 @@ def test_provision_command_dry_run_does_not_create_qa_scope(settings, django_use
     assert not django_user_model.objects.filter(username="qa-vendedor").exists()
     assert not Company.objects.exists()
     assert not Branch.objects.exists()
+
+
+@pytest.mark.django_db
+def test_provision_command_reuses_existing_synthetic_scope(settings, django_user_model):
+    from apps.branches.models import Branch
+    from apps.companies.models import Company
+
+    settings.DEBUG = False
+    settings.VINOVA_ENVIRONMENT = "portable"
+    settings.VINOVA_QA_PROFILE_LOGIN_ENABLED = True
+    settings.VINOVA_QA_PROFILE_ACCOUNTS = {"vendedor": "qa-vendedor"}
+    permission = PermissionCode.objects.create(
+        code="dashboard.view",
+        module="dashboard",
+        name="Ver dashboard",
+    )
+    role = Role.objects.create(code="vendedor", name="Vendedor", level=30)
+    role.permissions.add(permission)
+    company = Company.objects.create(
+        legal_name="VINOVA QA previa",
+        commercial_name="VINOVA QA previa",
+        ruc="1799999999007",
+    )
+    branch = Branch.objects.create(
+        company=company,
+        name="Alcance QA previo",
+        code="qa-role-scope",
+        city="Quito",
+        is_public=False,
+    )
+    user = django_user_model.objects.create_user(
+        username="qa-vendedor",
+        email="qa-vendedor@example.invalid",
+        password=None,
+        branch=branch,
+    )
+    UserRole.objects.create(user=user, role=role, branch=branch)
+
+    call_command("provision_qa_profiles", apply=True, verbosity=0)
+
+    assert Branch.objects.filter(code="qa-role-scope").count() == 1
+    assert not Branch.objects.filter(code="qa-local").exists()
+    user.refresh_from_db()
+    assert user.branch_id == branch.pk
+    assert user.active_role_assignments().get().branch_id == branch.pk
