@@ -106,6 +106,7 @@ services:
       sh -c "python scripts/wait_for_dependencies.py &&
       python manage.py check --deploy --settings=config.settings.portable &&
       python manage.py migrate --noinput &&
+      python manage.py provision_qa_profiles --apply &&
       python manage.py collectstatic --noinput &&
       python scripts/normalize_shared_assets.py"
     depends_on:
