@@ -312,15 +312,15 @@ def volume_name(project: str, logical: str) -> str:
     return f"{project}_{logical}"
 
 
-def copy_tree_to_volume(source: Path, volume: str) -> None:
+def copy_tree_to_volume(source: Path, volume: str, owner: str) -> None:
     """ES: Restaura archivos sin depender de utilidades del host. EN: Restores files without host utilities."""
     if not source.is_dir() or not any(source.iterdir()):
         return
     run([
-        "docker", "run", "--rm", "--pull", "never", "--entrypoint", "sh",
+        "docker", "run", "--rm", "--pull", "never", "--user", "0:0", "--entrypoint", "sh",
         "--mount", f"type=volume,source={volume},target=/target",
         "--mount", f"type=bind,source={source.resolve()},target=/source,readonly",
-        APP_IMAGE, "-c", "cp -a /source/. /target/",
+        APP_IMAGE, "-c", f"cp -a /source/. /target/ && chown -R {owner} /target",
     ])
 
 
@@ -330,9 +330,9 @@ def prepare_storage(project: str, state: dict[str, object]) -> None:
         run(["docker", "volume", "create", volume_name(project, logical)], capture=True)
     if state.get("storage_restored"):
         return
-    copy_tree_to_volume(ROOT / "storage" / "media", volume_name(project, "media"))
-    copy_tree_to_volume(ROOT / "storage" / "private", volume_name(project, "private"))
-    copy_tree_to_volume(ROOT / "storage" / "redis", volume_name(project, "redis_data"))
+    copy_tree_to_volume(ROOT / "storage" / "media", volume_name(project, "media"), "10001:101")
+    copy_tree_to_volume(ROOT / "storage" / "private", volume_name(project, "private"), "10001:10001")
+    copy_tree_to_volume(ROOT / "storage" / "redis", volume_name(project, "redis_data"), "999:1000")
     state["storage_restored"] = True
     save_state(state)
 
