@@ -70,4 +70,4 @@ Propósito: conservar evidencia reproducible del cierre de estabilización y de 
 
 ## Próxima acción exacta
 
-Publicar por fast-forward el commit documental de cierre en `origin/integration/lite-pro`. Después, transferir únicamente `VINOVA-PORTABLE-ENTREGA-SEGURA`, abrir `INSTALAR-VINOVA.bat`, elegir **1. Instalar VINOVA** y ejecutar la prueba física en una computadora del laboratorio. Si falla un requisito institucional, conservar `logs/` y entregar el diagnóstico al administrador sin eludir sus políticas.
+La misión quedó publicada por fast-forward en `origin/integration/lite-pro`. Transferir únicamente `VINOVA-PORTABLE-ENTREGA-SEGURA`, abrir `INSTALAR-VINOVA.bat`, elegir **1. Instalar VINOVA** y ejecutar la prueba física en una computadora del laboratorio. Si falla un requisito institucional, conservar `logs/` y entregar el diagnóstico al administrador sin eludir sus políticas.
