@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import instalador
 
@@ -72,6 +72,97 @@ class InstallerSelfTest(unittest.TestCase):
                 instalador.save_runtime_env(values)
             self.assertEqual(sealed.read_bytes(), original)
             self.assertIn("VINOVA_HTTP_PORT=8089", runtime.read_text(encoding="utf-8"))
+
+    def test_mode_detects_complete_portable_before_repository(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova mode ") as temp:
+            root = Path(temp)
+            manifest = root / "manifest.json"
+            manifest.write_text("{}", encoding="utf-8")
+            with patch.object(instalador, "ROOT", root), patch.object(instalador, "MANIFEST_FILE", manifest):
+                self.assertEqual(instalador.installation_mode(), "portable")
+
+    def test_mode_detects_repository_zip_without_manifest(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova repo ") as temp:
+            repository = Path(temp)
+            portable = repository / "portable"
+            portable.mkdir()
+            for relative in ("manage.py", "docker-compose.yml", "descargar.py", "iniciar.py"):
+                (repository / relative).touch()
+            with (
+                patch.object(instalador, "ROOT", portable),
+                patch.object(instalador, "REPOSITORY_ROOT", repository),
+                patch.object(instalador, "MANIFEST_FILE", portable / "manifest.json"),
+            ):
+                self.assertEqual(instalador.installation_mode(), "repository")
+
+    def test_mode_rejects_incomplete_copy(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova incomplete ") as temp:
+            root = Path(temp)
+            with (
+                patch.object(instalador, "ROOT", root),
+                patch.object(instalador, "REPOSITORY_ROOT", root.parent),
+                patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"),
+            ):
+                self.assertEqual(instalador.installation_mode(), "incomplete")
+
+    def test_restore_empty_database_is_transactional(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova restore ") as temp:
+            root = Path(temp)
+            database_dir = root / "database"
+            database_dir.mkdir()
+            (database_dir / "vinova.dump").write_bytes(b"dump")
+            state: dict[str, object] = {}
+            runner = Mock()
+            with (
+                patch.object(instalador, "ROOT", root),
+                patch.object(instalador, "database_snapshot", side_effect=[(0, 0), (120, 4)]),
+                patch.object(instalador, "database_scalar", return_value="1"),
+                patch.object(instalador, "compose"),
+                patch.object(instalador, "run", runner),
+                patch.object(instalador, "save_state"),
+            ):
+                instalador.restore_database("vinova-test", state, {"POSTGRES_USER": "vinova", "POSTGRES_DB": "vinova"})
+            restore_command = runner.call_args.args[0]
+            self.assertIn("--single-transaction", restore_command)
+            self.assertEqual(state["database_restore_action"], "restored")
+
+    def test_restore_preserves_database_with_operational_data(self) -> None:
+        state: dict[str, object] = {}
+        with (
+            patch.object(instalador, "database_snapshot", return_value=(120, 8)),
+            patch.object(instalador, "save_state") as save_state,
+            patch.object(instalador, "run") as runner,
+        ):
+            with tempfile.TemporaryDirectory(prefix="vinova preserve ") as temp:
+                root = Path(temp)
+                (root / "database").mkdir()
+                (root / "database" / "vinova.dump").touch()
+                with patch.object(instalador, "ROOT", root):
+                    instalador.restore_database(
+                        "vinova-test", state, {"POSTGRES_USER": "vinova", "POSTGRES_DB": "vinova"}
+                    )
+        runner.assert_not_called()
+        save_state.assert_called_once()
+        self.assertEqual(state["database_restore_action"], "preserved_existing")
+
+    def test_interrupted_restore_does_not_mark_database_complete(self) -> None:
+        state: dict[str, object] = {}
+        with tempfile.TemporaryDirectory(prefix="vinova interrupted ") as temp:
+            root = Path(temp)
+            (root / "database").mkdir()
+            (root / "database" / "vinova.dump").touch()
+            with (
+                patch.object(instalador, "ROOT", root),
+                patch.object(instalador, "database_snapshot", return_value=(0, 0)),
+                patch.object(instalador, "database_scalar", return_value="1"),
+                patch.object(instalador, "compose"),
+                patch.object(instalador, "run", side_effect=instalador.InstallError("interrumpido")),
+            ):
+                with self.assertRaises(instalador.InstallError):
+                    instalador.restore_database(
+                        "vinova-test", state, {"POSTGRES_USER": "vinova", "POSTGRES_DB": "vinova"}
+                    )
+        self.assertNotIn("database_restored", state)
 
 
 if __name__ == "__main__":

@@ -272,13 +272,27 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def write_manifest(package: Path, images: list[dict[str, object]], release_sha: str) -> None:
+def write_manifest(
+    package: Path,
+    images: list[dict[str, object]],
+    release_sha: str,
+    *,
+    reusable_hashes: dict[str, str] | None = None,
+    refreshed_paths: set[str] | None = None,
+) -> None:
     """ES: Genera manifiesto y lista SHA-256 final. EN: Generates the final manifest and SHA-256 list."""
     files: dict[str, str] = {}
+    reusable_hashes = reusable_hashes or {}
+    refreshed_paths = refreshed_paths or set()
     excluded_names = {"manifest.json", "SHA256SUMS.txt", ".env.runtime", ".vinova-portable-state.json"}
     for path in sorted(package.rglob("*")):
         if path.is_file() and path.name not in excluded_names and "logs" not in path.parts:
-            files[path.relative_to(package).as_posix()] = sha256(path)
+            relative = path.relative_to(package).as_posix()
+            files[relative] = (
+                reusable_hashes[relative]
+                if relative in reusable_hashes and relative not in refreshed_paths
+                else sha256(path)
+            )
     manifest = {
         "format": 2,
         "product": "VINOVA Portable",
@@ -329,6 +343,14 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
     if package.exists() and any(package.iterdir()) and not refresh:
         raise RuntimeError(f"La salida ya contiene archivos y no fue solicitada una actualización: {package}")
 
+    previous_hashes: dict[str, str] = {}
+    previous_manifest = package / "manifest.json"
+    if refresh and previous_manifest.is_file():
+        try:
+            previous_hashes = json.loads(previous_manifest.read_text(encoding="utf-8")).get("files", {})
+        except (OSError, json.JSONDecodeError):
+            previous_hashes = {}
+
     package.mkdir(parents=True, exist_ok=True)
     for name in ("INSTALAR-VINOVA.bat", "instalador.py", "docker-compose.yml", "README.md"):
         shutil.copy2(ROOT / "portable" / name, package / name)
@@ -355,10 +377,32 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
         copy_tree(ROOT / "private" / "qa_reports", package / "evidence" / "qa_reports", hardlink=True)
         export_redis(package / "storage" / "redis")
 
-    source_archive(package / "source" / f"vinova-r14.3-{SHORT_SHA}-source.zip")
-    run(["docker", "image", "save", "-o", str(package / "vinova-images.tar"), *IMAGE_TAGS])
+    source_relative = f"source/vinova-r14.3-{SHORT_SHA}-source.zip"
+    source_archive(package / source_relative)
+    image_archive = package / "vinova-images.tar"
+    reused_image_archive = skip_build and image_archive.is_file()
+    if reused_image_archive:
+        print("[portable] Reutilizando vinova-images.tar sin reexportar 13+ GiB.")
+    else:
+        run(["docker", "image", "save", "-o", str(image_archive), *IMAGE_TAGS])
     images = image_inventory()
-    write_manifest(package, images, head)
+    refreshed_paths = {
+        ".env",
+        "INSTALAR-VINOVA.bat",
+        "README.md",
+        "docker-compose.yml",
+        "instalador.py",
+        source_relative,
+    }
+    if not reused_image_archive:
+        refreshed_paths.add("vinova-images.tar")
+    write_manifest(
+        package,
+        images,
+        head,
+        reusable_hashes=previous_hashes,
+        refreshed_paths=refreshed_paths,
+    )
     print(f"[portable] PASS {package}")
     return 0
 

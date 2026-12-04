@@ -1,6 +1,13 @@
 # VINOVA Portable R14.3
 
-Propósito: instalar la versión de sustentación de VINOVA sin Git, compilaciones ni descargas. Alcance: Windows 10/11 x64 con WSL2 y Docker Desktop en modo Linux. Audiencia: propietario, docentes y personal del laboratorio.
+Propósito: instalar la versión de sustentación de VINOVA tanto desde la entrega portable completa como desde un clon o ZIP del repositorio. Alcance: Windows 10/11 x64 con WSL2 y Docker Desktop en modo Linux. Audiencia: propietario, docentes y personal del laboratorio.
+
+## Dos modalidades compatibles
+
+- **Entrega portable completa:** contiene `manifest.json`, `vinova-images.tar` y sus SHA-256. Se valida estrictamente, funciona offline y nunca construye ni descarga imágenes.
+- **Repositorio o ZIP de GitHub:** no contiene esos artefactos privados. El mismo BAT lo detecta y delega en `descargar.py` e `iniciar.py`; reutiliza imágenes y capas compatibles, recupera etiquetas por identidad OCI y construye únicamente un servicio realmente ausente.
+
+La ausencia del manifiesto solo es válida cuando se detecta la estructura completa del repositorio. Una copia portable incompleta sigue rechazándose; no se simula ni se omite su integridad.
 
 ## Instalación rápida
 
@@ -41,6 +48,8 @@ Si una política institucional bloquea WSL, virtualización o Docker Desktop, en
 ## Recuperación
 
 - Una interrupción no repite una restauración completada; el checkpoint está en `.vinova-portable-state.json`.
+- La restauración usa una sola transacción. Una base vacía se restaura directamente; una inicialización parcial sin datos operativos se conserva con nombre `*_pre_restore_*` antes de crear el destino limpio.
+- Si ya existen usuarios, vehículos u otros datos operativos, el instalador los conserva y continúa sin restaurar encima.
 - `.env` permanece sellado por SHA-256; los puertos elegidos se escriben en `.env.runtime` sin alterar el paquete original.
 - **Reparar** no borra volúmenes ni restaura de nuevo la base.
 - Para una restauración deliberada desde cero se requiere conservar la instalación actual y usar otro `--project-name`; no elimine volúmenes manualmente.

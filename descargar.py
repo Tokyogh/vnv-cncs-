@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Prepara una PC nueva para ejecutar VINOVA PRO con Docker Compose.
+"""ES: Prepara una PC nueva para ejecutar VINOVA PRO con Docker Compose.
 
-Prepare a new computer to run VINOVA PRO with Docker Compose.
+EN: Prepare a new computer to run VINOVA PRO with Docker Compose.
 
 El flujo crea una configuracion local segura, obtiene las imagenes, construye
 el runtime y deja la base de datos con migraciones y catalogos indispensables.
@@ -11,7 +11,10 @@ No crea datos demostrativos ni activa integraciones opcionales.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
+import re
 import secrets
 import shutil
 import string
@@ -26,7 +29,23 @@ ENV_EXAMPLE = PROJECT_ROOT / ".env.example"
 ENV_FILE = PROJECT_ROOT / ".env"
 COMPOSE_FILE = PROJECT_ROOT / "docker-compose.yml"
 RUNTIME_REQUIREMENTS = "production.lock"
+INSTALL_STATE_FILE = PROJECT_ROOT / ".vinova-install-state.json"
+BACKUP_FILE = PROJECT_ROOT / "backups" / "vinova.dump"
 WINDOWS_DOCKER_DESKTOP = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Docker" / "Docker" / "Docker Desktop.exe"
+
+# ES: Estas tablas distinguen datos reales de una inicializacion incompleta.
+# EN: These tables distinguish real data from an incomplete initialization.
+SUBSTANTIVE_TABLES = (
+    "accounts_user",
+    "customers_customer",
+    "vehicles_vehicle",
+    "sales_salerecord",
+    "inventory_inventoryitem",
+    "leads_lead",
+    "invoices_invoicerecord",
+    "appointments_appointmentrequest",
+    "post_sales_serviceorder",
+)
 
 
 class PreparationError(RuntimeError):
@@ -224,25 +243,362 @@ def running_container_ids() -> set[str]:
     return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
 
-def download_and_build() -> None:
-    """Descarga imagenes fijadas y construye todos los servicios necesarios.
+def load_install_state() -> dict[str, object]:
+    """Lee el checkpoint local sin convertirlo en fuente de verdad unica.
 
-    Download pinned images and build all required services.
+    Read the local checkpoint without making it the sole source of truth.
     """
 
-    run(["docker", "compose", "pull", "mailpit"])
-    # ES: El Dockerfile exige hashes; el lock productivo es el runtime reproducible.
-    # EN: The Dockerfile requires hashes; the production lock is the reproducible runtime.
-    run(
-        [
-            "docker",
-            "compose",
-            "build",
-            "--pull",
-            "--build-arg",
-            f"REQUIREMENTS_FILE={RUNTIME_REQUIREMENTS}",
-        ]
+    if not INSTALL_STATE_FILE.is_file():
+        return {}
+    try:
+        return json.loads(INSTALL_STATE_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_install_state(state: dict[str, object]) -> None:
+    """Guarda el checkpoint de forma atomica y sin credenciales.
+
+    Save the checkpoint atomically and without credentials.
+    """
+
+    temporary = INSTALL_STATE_FILE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary.replace(INSTALL_STATE_FILE)
+
+
+def file_sha256(path: Path) -> str:
+    """Calcula la identidad del respaldo por bloques.
+
+    Calculate the backup identity in chunks.
+    """
+
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def compose_model() -> dict[str, object]:
+    """Obtiene el modelo resuelto de Compose sin interpretar YAML.
+
+    Return the resolved Compose model without parsing YAML ourselves.
+    """
+
+    result = run(["docker", "compose", "config", "--format", "json"], capture=True)
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        raise PreparationError("Docker Compose devolvio una configuracion ilegible.") from exc
+
+
+def image_id(reference: str) -> str | None:
+    """Devuelve el ID local de una imagen sin descargarla.
+
+    Return the local image ID without downloading it.
+    """
+
+    probe = run(["docker", "image", "inspect", reference, "--format", "{{.Id}}"], check=False, capture=True)
+    return probe.stdout.strip() if probe.returncode == 0 and probe.stdout.strip() else None
+
+
+def local_images() -> list[dict[str, object]]:
+    """Inventaria imagenes y etiquetas OCI para reutilizacion verificable.
+
+    Inventory images and OCI labels for verifiable reuse.
+    """
+
+    result = run(["docker", "image", "ls", "--no-trunc", "--format", "{{.ID}}"], capture=True)
+    identifiers = list(dict.fromkeys(line.strip() for line in result.stdout.splitlines() if line.strip()))
+    if not identifiers:
+        return []
+    inspected = run(["docker", "image", "inspect", *identifiers], capture=True)
+    try:
+        return json.loads(inspected.stdout)
+    except json.JSONDecodeError as exc:
+        raise PreparationError("Docker devolvio un inventario de imagenes ilegible.") from exc
+
+
+def dockerfile_identity(build: dict[str, object], service: str) -> tuple[set[str], dict[str, str]]:
+    """Deriva tokens y etiquetas estables desde el Dockerfile real.
+
+    Derive stable tokens and labels from the actual Dockerfile.
+    """
+
+    context = Path(str(build.get("context") or PROJECT_ROOT))
+    dockerfile = context / str(build.get("dockerfile") or "Dockerfile")
+    contents = dockerfile.read_text(encoding="utf-8-sig") if dockerfile.is_file() else ""
+    substitutions: dict[str, str] = {}
+    for name, quoted, plain in re.findall(
+        r"(?m)^ARG\s+([A-Za-z_][A-Za-z0-9_]*)=(?:\"([^\"]*)\"|([^\s]+))",
+        contents,
+    ):
+        substitutions[name] = quoted or plain
+    labels: dict[str, str] = {}
+    for key, quoted, plain in re.findall(
+        r"(org\.opencontainers\.image\.[A-Za-z0-9_.-]+)=(?:\"([^\"]*)\"|([^\\\s]+))",
+        contents.replace("\\\n", " "),
+    ):
+        value = quoted or plain
+        templated = "${" in value
+        for variable, default in substitutions.items():
+            value = value.replace(f"${{{variable}}}", default)
+        if key == "org.opencontainers.image.version" and templated:
+            continue
+        if key == "org.opencontainers.image.revision" and "${" in value:
+            labels[key] = "*"
+        elif "${" not in value and key != "org.opencontainers.image.created":
+            labels[key] = value
+    tokens = {service.lower(), context.name.lower()}
+    base = re.search(r"(?m)^FROM\s+([^\s:@]+)", contents)
+    if base:
+        tokens.add(base.group(1).rsplit("/", 1)[-1].lower())
+    if service == "db":
+        tokens.update(("postgres", "postgresql"))
+    return {token for token in tokens if token and token != "."}, labels
+
+
+def candidate_score(image: dict[str, object], tokens: set[str], labels: dict[str, str]) -> int:
+    """Puntua identidad verificable; no usa IDs ni tags historicos fijos.
+
+    Score verifiable identity without fixed historical IDs or tags.
+    """
+
+    config = image.get("Config") or {}
+    actual_labels = config.get("Labels") or {}
+    stable_labels = {
+        key: value
+        for key, value in labels.items()
+        if key in {"org.opencontainers.image.title", "org.opencontainers.image.source", "org.opencontainers.image.version"}
+    }
+    if stable_labels and any(actual_labels.get(key) != value for key, value in stable_labels.items()):
+        return -1
+    haystack = " ".join(
+        str(value).lower()
+        for value in (
+            actual_labels.get("org.opencontainers.image.title", ""),
+            actual_labels.get("org.opencontainers.image.source", ""),
+            *(image.get("RepoTags") or []),
+        )
     )
+    token_hits = sum(1 for token in tokens if token in haystack)
+    label_hits = sum(2 for key, value in stable_labels.items() if actual_labels.get(key) == value)
+    marker_hits = sum(
+        1
+        for key, value in labels.items()
+        if (value == "*" or key == "org.opencontainers.image.revision") and actual_labels.get(key)
+    )
+    platform_ok = image.get("Os") == "linux" and image.get("Architecture") in {"amd64", "x86_64"}
+    return token_hits + label_hits + marker_hits + (1 if platform_ok else -10)
+
+
+def reuse_compatible_image(service: str, target: str, build: dict[str, object], inventory: list[dict[str, object]]) -> bool:
+    """Recupera una etiqueta faltante solo si hay un candidato unico y compatible.
+
+    Recover a missing tag only when one unique compatible candidate exists.
+    """
+
+    tokens, labels = dockerfile_identity(build, service)
+    ranked = sorted(
+        ((candidate_score(image, tokens, labels), image) for image in inventory),
+        key=lambda item: item[0],
+        reverse=True,
+    )
+    if not ranked or ranked[0][0] < 3:
+        return False
+    best_score = ranked[0][0]
+    best_ids = {str(image.get("Id")) for score, image in ranked if score == best_score}
+    if len(best_ids) != 1:
+        return False
+    candidate = ranked[0][1]
+    candidate_id = str(candidate.get("Id"))
+    run(["docker", "tag", candidate_id, target])
+    if image_id(target) != candidate_id:
+        raise PreparationError(f"Docker no pudo verificar la etiqueta recuperada {target}.")
+    print(f"[OK] {service}: etiqueta {target} recuperada desde una imagen OCI compatible.")
+    return True
+
+
+def ensure_required_images(*, allow_build: bool = True, allow_retag: bool = True) -> None:
+    """Reutiliza capas e imagenes y construye unicamente servicios faltantes.
+
+    Reuse layers and images, building only missing services.
+    """
+
+    model = compose_model()
+    services = model.get("services") or {}
+    missing: list[tuple[str, str, dict[str, object]]] = []
+    for service, definition in services.items():
+        if not isinstance(definition, dict) or not definition.get("build"):
+            continue
+        target = str(definition.get("image") or f"{model.get('name', PROJECT_ROOT.name)}-{service}")
+        if image_id(target) is None:
+            missing.append((str(service), target, definition["build"]))
+    if not missing:
+        print("[OK] Todas las imagenes requeridas ya estan disponibles.")
+        return
+
+    inventory = local_images() if allow_retag else []
+    unresolved = [item for item in missing if not allow_retag or not reuse_compatible_image(*item, inventory)]
+    if not unresolved:
+        return
+    if not allow_build:
+        names = ", ".join(service for service, _, _ in unresolved)
+        raise PreparationError(f"Faltan imagenes para: {names}. Ejecute 'python descargar.py'.")
+
+    names = [service for service, _, _ in unresolved]
+    print("Construyendo solo los servicios que no pudieron recuperarse: " + ", ".join(names))
+    run([
+        "docker", "compose", "build", "--build-arg", f"REQUIREMENTS_FILE={RUNTIME_REQUIREMENTS}", *names,
+    ])
+    remaining = [target for _, target, _ in unresolved if image_id(target) is None]
+    if remaining:
+        raise PreparationError("No se generaron las imagenes requeridas: " + ", ".join(remaining))
+
+
+def environment_value(key: str, default: str) -> str:
+    """Lee una clave local sin registrarla en consola.
+
+    Read a local key without logging it to the console.
+    """
+
+    if ENV_FILE.is_file():
+        prefix = f"{key}="
+        for raw in ENV_FILE.read_text(encoding="utf-8-sig").splitlines():
+            if raw.startswith(prefix):
+                return raw.split("=", 1)[1].strip() or default
+    return default
+
+
+def sql_scalar(database: str, sql: str, *, check: bool = True) -> str:
+    """Ejecuta una consulta escalar dentro del PostgreSQL local.
+
+    Execute a scalar query inside local PostgreSQL.
+    """
+
+    user = environment_value("POSTGRES_USER", "vinova")
+    result = run(
+        ["docker", "compose", "exec", "-T", "db", "psql", "-U", user, "-d", database, "-Atc", sql],
+        check=check,
+        capture=True,
+    )
+    return result.stdout.strip()
+
+
+def wait_for_database(timeout_seconds: int = 180) -> None:
+    """Espera a que PostgreSQL acepte consultas reales.
+
+    Wait until PostgreSQL accepts real queries.
+    """
+
+    database = environment_value("POSTGRES_DB", "vinova_pro")
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if sql_scalar(database, "select 1", check=False) == "1":
+            return
+        time.sleep(2)
+    raise PreparationError("PostgreSQL no quedo disponible para restaurar el respaldo.")
+
+
+def database_snapshot() -> tuple[int, int]:
+    """Clasifica esquema y datos sin alterar la base.
+
+    Classify schema and data without changing the database.
+    """
+
+    database = environment_value("POSTGRES_DB", "vinova_pro")
+    tables = int(sql_scalar(database, "select count(*) from pg_tables where schemaname='public'") or "0")
+    substantive = 0
+    for table in SUBSTANTIVE_TABLES:
+        exists = sql_scalar(database, f"select to_regclass('public.{table}') is not null")
+        if exists == "t":
+            substantive += int(sql_scalar(database, f'SELECT count(*) FROM "{table}"') or "0")
+    return tables, substantive
+
+
+def archive_initialized_database() -> str:
+    """Conserva una base inicializada antes de crear el destino limpio.
+
+    Preserve an initialized database before creating a clean destination.
+    """
+
+    database = environment_value("POSTGRES_DB", "vinova_pro")
+    user = environment_value("POSTGRES_USER", "vinova")
+    safe_database = database.replace('"', '""')
+    safe_user = user.replace('"', '""')
+    literal_database = database.replace("'", "''")
+    suffix = time.strftime("%Y%m%d%H%M%S")
+    archive = re.sub(r"[^a-zA-Z0-9_]", "_", f"{database}_pre_restore_{suffix}")[:63]
+    safe_archive = archive.replace('"', '""')
+    run(["docker", "compose", "stop", "web", "celery_worker", "celery_beat"], check=False)
+    sql = (
+        f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='{literal_database}' AND pid<>pg_backend_pid(); "
+        f'ALTER DATABASE "{safe_database}" RENAME TO "{safe_archive}"; '
+        f'CREATE DATABASE "{safe_database}" OWNER "{safe_user}" TEMPLATE template0;'
+    )
+    sql_scalar("postgres", sql)
+    print(f"[OK] Base inicial incompleta conservada como {archive}; el destino limpio fue recreado.")
+    return archive
+
+
+def restore_backup_if_safe() -> str:
+    """Restaura el respaldo de forma transaccional sin sobreescribir datos.
+
+    Restore the backup transactionally without overwriting data.
+    """
+
+    if not BACKUP_FILE.is_file():
+        print("[INFO] No existe backups/vinova.dump; se inicializara una base nueva.")
+        return "absent"
+    state = load_install_state()
+    tables, substantive = database_snapshot()
+    backup_hash = file_sha256(BACKUP_FILE)
+    if tables > 0 and substantive > 0:
+        print(f"[PRESERVADO] La base contiene {substantive} registros operativos clave; no se restaura ni sobrescribe.")
+        return "preserved"
+    archived = None
+    if tables > 0:
+        archived = archive_initialized_database()
+    else:
+        run(["docker", "compose", "stop", "web", "celery_worker", "celery_beat"], check=False)
+    database = environment_value("POSTGRES_DB", "vinova_pro")
+    user = environment_value("POSTGRES_USER", "vinova")
+    with BACKUP_FILE.open("rb") as stream:
+        printable = [
+            "docker", "compose", "exec", "-T", "db", "pg_restore", "-U", user, "-d", database,
+            "--no-owner", "--no-acl", "--exit-on-error", "--single-transaction",
+        ]
+        print(f"\n> {subprocess.list2cmdline(printable)}", flush=True)
+        result = subprocess.run(printable, cwd=PROJECT_ROOT, stdin=stream, check=False)
+        if result.returncode:
+            raise PreparationError(
+                "La restauracion fallo y la transaccion fue revertida; los datos anteriores permanecen conservados."
+            )
+    restored_tables, _ = database_snapshot()
+    if restored_tables == 0:
+        raise PreparationError("El respaldo no produjo un esquema verificable.")
+    state.update(
+        {
+            "database_restored": True,
+            "backup_sha256": backup_hash,
+            "restored_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "archived_database": archived,
+        }
+    )
+    save_install_state(state)
+    print(f"[OK] Respaldo restaurado de forma transaccional ({restored_tables} tablas).")
+    return "restored"
+
+
+def download_and_build() -> None:
+    """Compatibilidad: prepara solo las imagenes realmente ausentes.
+
+    Compatibility wrapper: prepare only images that are actually missing.
+    """
+
+    ensure_required_images(allow_build=True)
 
 
 def initialize_application(*, create_admin: bool) -> None:
@@ -286,6 +642,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="No intentar instalar Docker Desktop con winget cuando falte.",
     )
+    parser.add_argument(
+        "--verificar",
+        action="store_true",
+        help="Comprobar requisitos e imagenes sin construir, descargar ni iniciar servicios.",
+    )
     return parser.parse_args()
 
 
@@ -309,8 +670,15 @@ def main() -> int:
 
         wait_for_docker()
         require_compose()
+        if args.verificar:
+            ensure_required_images(allow_build=False, allow_retag=False)
+            print("\n[OK] El modo repositorio/ZIP y sus imagenes requeridas son validos.")
+            return 0
         initially_running = running_container_ids()
         download_and_build()
+        run(["docker", "compose", "up", "--detach", "--no-build", "--pull", "never", "db", "redis", "mailpit"])
+        wait_for_database()
+        restore_backup_if_safe()
         initialize_application(create_admin=args.crear_admin)
         if not initially_running:
             run(["docker", "compose", "stop"])

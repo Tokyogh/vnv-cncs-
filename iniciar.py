@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Inicia el entorno local de VINOVA PRO ya preparado.
+"""ES: Inicia el entorno local de VINOVA PRO ya preparado.
 
-Start an already prepared VINOVA PRO local environment.
+EN: Start an already prepared VINOVA PRO local environment.
 
 El script no descarga ni reconstruye imagenes: arranca el stack existente,
 comprueba su endpoint de salud y abre la aplicacion en el navegador.
@@ -18,6 +18,8 @@ import urllib.error
 import urllib.request
 import webbrowser
 from pathlib import Path
+
+from descargar import PreparationError, ensure_required_images
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -115,6 +117,10 @@ def start_application(timeout_seconds: int, open_browser: bool) -> None:
     Start only prepared images and verify the application.
     """
 
+    try:
+        ensure_required_images(allow_build=False)
+    except PreparationError as exc:
+        raise StartupError(str(exc)) from exc
     run(
         [
             "docker",

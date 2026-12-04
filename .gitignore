@@ -33,6 +33,7 @@ nd.txt
 *.pid
 celerybeat-schedule*
 deployment/runtime/
+.vinova-install-state.json
 
 # Archivos regenerables
 staticfiles/

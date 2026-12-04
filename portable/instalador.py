@@ -16,6 +16,7 @@ import logging
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -28,6 +29,7 @@ import webbrowser
 
 
 ROOT = Path(__file__).resolve().parent
+REPOSITORY_ROOT = ROOT.parent
 COMPOSE_FILE = ROOT / "docker-compose.yml"
 ENV_FILE = ROOT / ".env"
 RUNTIME_ENV_FILE = ROOT / ".env.runtime"
@@ -39,10 +41,70 @@ DEFAULT_HTTP_PORT = 8088
 DEFAULT_MAILPIT_PORT = 8026
 REQUIRED_SERVICES = ("db", "redis", "mailpit", "web", "celery_worker", "celery_beat", "nginx")
 APP_IMAGE = "vinova-portable-web:r14.3-98c1c026"
+SUBSTANTIVE_TABLES = (
+    "accounts_user",
+    "customers_customer",
+    "vehicles_vehicle",
+    "sales_salerecord",
+    "inventory_inventoryitem",
+    "leads_lead",
+    "invoices_invoicerecord",
+    "appointments_appointmentrequest",
+    "post_sales_serviceorder",
+)
 
 
 class InstallError(RuntimeError):
     """ES: Error operativo comprensible para el usuario. EN: User-facing operational error."""
+
+
+def installation_mode() -> str:
+    """ES: Distingue un paquete completo de un ZIP del repositorio.
+
+    EN: Distinguishes a complete package from a repository ZIP.
+    """
+
+    if MANIFEST_FILE.is_file():
+        return "portable"
+    repository_files = (
+        REPOSITORY_ROOT / "manage.py",
+        REPOSITORY_ROOT / "docker-compose.yml",
+        REPOSITORY_ROOT / "descargar.py",
+        REPOSITORY_ROOT / "iniciar.py",
+    )
+    if all(path.is_file() for path in repository_files):
+        return "repository"
+    return "incomplete"
+
+
+def delegate_repository(command: str, *, open_browser: bool) -> None:
+    """ES: Reutiliza los scripts convencionales en un clon o ZIP del repositorio.
+
+    EN: Reuse the conventional scripts in a repository clone or ZIP.
+    """
+
+    logging.info("Modo repositorio/ZIP detectado; manifest.json y el TAR portable no son obligatorios.")
+    python = sys.executable
+    prepare = [python, str(REPOSITORY_ROOT / "descargar.py")]
+    launcher = [python, str(REPOSITORY_ROOT / "iniciar.py")]
+    if not open_browser:
+        launcher.append("--no-abrir")
+    if command in {"install", "repair"}:
+        run(prepare)
+        run([*launcher, "--espera", "300"])
+    elif command == "start":
+        run([*launcher, "--espera", "300"])
+    elif command == "restart":
+        run([python, str(REPOSITORY_ROOT / "iniciar.py"), "--detener"])
+        run([*launcher, "--espera", "300"])
+    elif command == "stop":
+        run([python, str(REPOSITORY_ROOT / "iniciar.py"), "--detener"])
+    elif command == "status":
+        run([python, str(REPOSITORY_ROOT / "iniciar.py"), "--estado"])
+    elif command in {"diagnose", "verify"}:
+        run([*prepare, "--verificar"])
+    else:
+        raise InstallError(f"Operacion no compatible con el modo repositorio: {command}")
 
 
 def setup_logging() -> Path:
@@ -372,35 +434,115 @@ def wait_service(project: str, service: str, *, timeout: int = 180, allow_exited
     raise InstallError(f"Tiempo agotado esperando {service}.")
 
 
+def database_scalar(project: str, env: dict[str, str], database: str, sql: str) -> str:
+    """ES: Ejecuta una consulta escalar en el PostgreSQL portable.
+
+    EN: Execute a scalar query in portable PostgreSQL.
+    """
+
+    return compose(
+        project,
+        "exec",
+        "-T",
+        "db",
+        "psql",
+        "-U",
+        env["POSTGRES_USER"],
+        "-d",
+        database,
+        "-Atc",
+        sql,
+        capture=True,
+    ).stdout.strip()
+
+
+def database_snapshot(project: str, env: dict[str, str]) -> tuple[int, int]:
+    """ES: Clasifica esquema y datos antes de restaurar.
+
+    EN: Classify schema and data before restoring.
+    """
+
+    database = env["POSTGRES_DB"]
+    tables = int(
+        database_scalar(project, env, database, "select count(*) from pg_tables where schemaname='public'") or "0"
+    )
+    substantive = 0
+    for table in SUBSTANTIVE_TABLES:
+        exists = database_scalar(project, env, database, f"select to_regclass('public.{table}') is not null")
+        if exists == "t":
+            substantive += int(database_scalar(project, env, database, f'SELECT count(*) FROM "{table}"') or "0")
+    return tables, substantive
+
+
+def archive_initialized_database(project: str, env: dict[str, str]) -> str:
+    """ES: Conserva una inicialización parcial antes de recuperar el dump.
+
+    EN: Preserve a partial initialization before recovering the dump.
+    """
+
+    database = env["POSTGRES_DB"]
+    user = env["POSTGRES_USER"]
+    archive = re.sub(r"[^a-zA-Z0-9_]", "_", f"{database}_pre_restore_{time.strftime('%Y%m%d%H%M%S')}")[:63]
+    quoted_database = database.replace('"', '""')
+    quoted_archive = archive.replace('"', '""')
+    quoted_user = user.replace('"', '""')
+    literal_database = database.replace("'", "''")
+    compose(project, "stop", "app_init", "web", "celery_worker", "celery_beat", "nginx", check=False)
+    sql = (
+        f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='{literal_database}' AND pid<>pg_backend_pid(); "
+        f'ALTER DATABASE "{quoted_database}" RENAME TO "{quoted_archive}"; '
+        f'CREATE DATABASE "{quoted_database}" OWNER "{quoted_user}" TEMPLATE template0;'
+    )
+    database_scalar(project, env, "postgres", sql)
+    logging.warning("Base parcial conservada como %s; no se eliminó ningún dato.", archive)
+    return archive
+
+
 def restore_database(project: str, state: dict[str, object], env: dict[str, str]) -> None:
-    """ES: Restaura el dump lógico solo en una base vacía. EN: Restores the logical dump only into an empty database."""
-    if state.get("database_restored"):
-        return
+    """ES: Restaura de forma transaccional y preserva cualquier dato existente.
+
+    EN: Restore transactionally while preserving any existing data.
+    """
+
     dump = ROOT / "database" / "vinova.dump"
     if not dump.is_file():
         raise InstallError("Falta database/vinova.dump.")
     user = env["POSTGRES_USER"]
     database = env["POSTGRES_DB"]
-    tables = compose(
-        project, "exec", "-T", "db", "psql", "-U", user, "-d", database,
-        "-Atc", "select count(*) from pg_tables where schemaname='public'", capture=True,
-    ).stdout.strip()
-    if tables and int(tables) > 0:
-        raise InstallError("La base destino contiene tablas y no se sobrescribirá automáticamente.")
-    role_exists = compose(
-        project, "exec", "-T", "db", "psql", "-U", user, "-d", "postgres",
-        "-Atc", "select 1 from pg_roles where rolname=current_user", capture=True,
-    ).stdout.strip()
+    tables, substantive = database_snapshot(project, env)
+    if tables > 0 and substantive > 0:
+        logging.warning(
+            "La base contiene %s registros operativos clave; se conserva sin restaurar ni sobrescribir.", substantive
+        )
+        state.update({"database_restored": True, "database_restore_action": "preserved_existing"})
+        save_state(state)
+        return
+    if state.get("database_restored") and tables > 0:
+        return
+    archived = archive_initialized_database(project, env) if tables > 0 else None
+    if tables == 0:
+        compose(project, "stop", "app_init", "web", "celery_worker", "celery_beat", "nginx", check=False)
+    role_exists = database_scalar(project, env, "postgres", "select 1 from pg_roles where rolname=current_user")
     if role_exists != "1":
         raise InstallError("PostgreSQL no creó el rol de aplicación esperado.")
     with dump.open("rb") as stream:
         run([
             "docker", "compose", "--ansi", "never", "--project-name", project,
-                "--env-file", str(RUNTIME_ENV_FILE), "-f", str(COMPOSE_FILE),
+            "--env-file", str(RUNTIME_ENV_FILE), "-f", str(COMPOSE_FILE),
             "exec", "-T", "db", "pg_restore", "-U", user, "-d", database,
-            "--no-owner", "--no-acl", "--exit-on-error",
+            "--no-owner", "--no-acl", "--exit-on-error", "--single-transaction",
         ], stdin=stream)
-    state["database_restored"] = True
+    restored_tables, _ = database_snapshot(project, env)
+    if restored_tables == 0:
+        raise InstallError("El respaldo no produjo un esquema verificable.")
+    state.update(
+        {
+            "database_restored": True,
+            "database_restore_action": "restored",
+            "database_dump_sha256": sha256(dump),
+            "archived_database": archived,
+        }
+    )
     save_state(state)
 
 
@@ -588,6 +730,14 @@ def main() -> int:
     log_path = setup_logging()
     logging.info("Registro: %s", log_path)
     try:
+        mode = installation_mode()
+        if mode == "repository":
+            delegate_repository(args.command or "install", open_browser=not args.no_browser)
+            return 0
+        if mode == "incomplete":
+            raise InstallError(
+                "La carpeta no es un paquete portable completo ni un repositorio VINOVA válido: falta manifest.json."
+            )
         if args.command:
             execute(args.command, args)
         else:
