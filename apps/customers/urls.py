@@ -16,6 +16,7 @@ from apps.customers.views import (
     InternalCustomerInviteAccountView,
     InternalCustomerIdentityReviewView,
     InternalCustomerIdentityRevokeView,
+    CustomerIdentityLookupView,
     InternalCustomerLinkAccountView,
     InternalCustomerListView,
     InternalCustomerStatusView,
@@ -26,6 +27,7 @@ app_name = "customers_internal"
 
 urlpatterns = [
     path("", InternalCustomerListView.as_view(), name="list"),
+    path("identity-lookup/", CustomerIdentityLookupView.as_view(), name="identity_lookup"),
     path("new/", InternalCustomerCreateView.as_view(), name="create"),
     path("<int:pk>/", InternalCustomerDetailView.as_view(), name="detail"),
     path("<int:pk>/edit/", InternalCustomerUpdateView.as_view(), name="update"),

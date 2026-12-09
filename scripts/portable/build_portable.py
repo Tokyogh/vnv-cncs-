@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""ES: Construye el paquete privado VINOVA Portable desde R14.3.
+"""ES: Construye el paquete privado VINOVA Portable desde integration/lite-pro.
 
-EN: Builds the private VINOVA Portable package from R14.3.
+EN: Builds the private VINOVA Portable package from integration/lite-pro.
 
 El script preserva secretos sin mostrarlos, exporta respaldos lógicos y fija
-las imágenes por ID y SHA-256. Debe ejecutarse desde el repositorio estable.
+las imágenes por ID y SHA-256. Debe ejecutarse desde un checkout limpio.
 The script preserves secrets without printing them, exports logical backups,
-and pins images by ID and SHA-256. Run it from the stable repository.
+and pins images by ID and SHA-256. Run it from a clean release checkout.
 """
 from __future__ import annotations
 
@@ -24,8 +24,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 STABLE_SHA = "98c1c026337b90f14a33d4369b9f5c1edeaccc3e"
-SHORT_SHA = STABLE_SHA[:8]
-RELEASE_VERSION = "R14.3.1"
+RELEASE_VERSION = "2.0.0-lite-pro"
 REPOSITORY_URL = "https://github.com/Tokyogh/vnv-cncs-"
 QA_PROFILE_ACCOUNTS = (
     "superadmin=qa-superadmin,admin_general=qa-admin-general,"
@@ -34,11 +33,11 @@ QA_PROFILE_ACCOUNTS = (
     "asesor_postventa=qa-asesor-postventa,cliente=qa-cliente"
 )
 IMAGE_TAGS = (
-    f"vinova-portable-web:r14.3-{SHORT_SHA}",
-    f"vinova-portable-postgres:r14.3-{SHORT_SHA}",
-    f"vinova-portable-redis:r14.3-{SHORT_SHA}",
-    f"vinova-portable-nginx:r14.3-{SHORT_SHA}",
-    f"vinova-portable-mailpit:r14.3-{SHORT_SHA}",
+    "vinova-portable-web:lite-pro-current",
+    "vinova-portable-postgres:lite-pro-current",
+    "vinova-portable-redis:lite-pro-current",
+    "vinova-portable-nginx:lite-pro-current",
+    "vinova-portable-mailpit:lite-pro-current",
 )
 
 
@@ -92,6 +91,7 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "CELERY_BROKER_URL": f"redis://{redis_auth}redis:6379/1",
         "CELERY_RESULT_BACKEND": f"redis://{redis_auth}redis:6379/2",
         "EMAIL_HOST": "mailpit",
+        "VINOVA_EMAIL_TRANSPORT": "mailpit",
         "EMAIL_PORT": "1025",
         "EMAIL_USE_TLS": "False",
         "EMAIL_USE_SSL": "False",
@@ -263,6 +263,21 @@ def image_inventory() -> list[dict[str, object]]:
     return inventory
 
 
+def validate_image_revisions(images: list[dict[str, object]], release_sha: str) -> None:
+    """ES: Impide publicar imágenes construidas desde otro commit.
+
+    EN: Prevents publishing images built from a different commit.
+    """
+
+    stale = [
+        str(image.get("tag", ""))
+        for image in images
+        if (image.get("labels") or {}).get("org.opencontainers.image.revision") != release_sha
+    ]
+    if stale:
+        raise RuntimeError(f"Imágenes obsoletas para {release_sha[:8]}: {', '.join(stale)}")
+
+
 def sha256(path: Path) -> str:
     """ES: Calcula SHA-256 por bloques. EN: Calculates SHA-256 in chunks."""
     digest = hashlib.sha256()
@@ -315,7 +330,7 @@ def write_manifest(
 def parse_args() -> argparse.Namespace:
     """ES: Define salida y reutilización segura de imágenes. EN: Defines output and safe image reuse."""
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=ROOT / "dist" / "VINOVA-PORTABLE-R14.3")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist" / "VINOVA-PORTABLE-LITE-PRO")
     parser.add_argument("--skip-build", action="store_true")
     parser.add_argument(
         "--refresh",
@@ -333,11 +348,14 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
 
     branch = run(["git", "branch", "--show-current"], capture=True).stdout.strip()
     head = run(["git", "rev-parse", "HEAD"], capture=True).stdout.strip()
+    dirty = run(["git", "status", "--porcelain"], capture=True).stdout.strip()
     ancestor = subprocess.run(
         ["git", "merge-base", "--is-ancestor", STABLE_SHA, head], cwd=ROOT, check=False
     ).returncode == 0
     if branch != "integration/lite-pro" or not ancestor:
         raise RuntimeError(f"Se esperaba integration/lite-pro descendiente de {STABLE_SHA}; actual={branch}@{head}")
+    if dirty:
+        raise RuntimeError("El paquete portable exige un checkout limpio para vincular código, commit e imágenes.")
 
     package = package.resolve()
     if package.exists() and any(package.iterdir()) and not refresh:
@@ -377,7 +395,7 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
         copy_tree(ROOT / "private" / "qa_reports", package / "evidence" / "qa_reports", hardlink=True)
         export_redis(package / "storage" / "redis")
 
-    source_relative = f"source/vinova-r14.3-{SHORT_SHA}-source.zip"
+    source_relative = f"source/vinova-lite-pro-{head[:8]}-source.zip"
     source_archive(package / source_relative)
     image_archive = package / "vinova-images.tar"
     reused_image_archive = skip_build and image_archive.is_file()
@@ -386,6 +404,7 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
     else:
         run(["docker", "image", "save", "-o", str(image_archive), *IMAGE_TAGS])
     images = image_inventory()
+    validate_image_revisions(images, head)
     refreshed_paths = {
         ".env",
         "INSTALAR-VINOVA.bat",

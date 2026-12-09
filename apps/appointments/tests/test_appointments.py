@@ -512,6 +512,44 @@ def test_public_discovery_preserves_only_allowlisted_context(client, appointment
     assert "vehicle%3Dmodelo-seguro-agenda" in response.context["login_url"]
 
 
+def test_active_service_remains_selectable_without_published_schedule(client, appointment_context):
+    unscheduled = AppointmentType.objects.create(
+        code="unscheduled-service",
+        name="Servicio por coordinar",
+        duration_minutes=30,
+    )
+    AppointmentAvailability.objects.filter(appointment_type=appointment_context["type"]).update(is_active=False)
+    client.force_login(appointment_context["client"])
+
+    response = client.get(reverse("appointments_portal:create"))
+
+    assert response.status_code == 200
+    assert unscheduled in response.context["form"].fields["appointment_type"].queryset
+    assert response.context["has_published_availability"] is False
+    assert "No hay horarios publicados" in response.content.decode()
+
+
+def test_no_active_services_exposes_explicit_empty_state(client, appointment_context):
+    AppointmentType.objects.update(is_active=False)
+    client.force_login(appointment_context["client"])
+
+    response = client.get(reverse("appointments_portal:create"))
+
+    assert response.status_code == 200
+    assert response.context["has_appointment_types"] is False
+    assert "No hay servicios de citas activos" in response.content.decode()
+    assert "disabled" in response.content.decode()
+
+
+def test_staff_is_redirected_away_from_public_appointment_discovery(client, appointment_context):
+    client.force_login(appointment_context["staff"])
+
+    response = client.get(reverse("appointments_public:discover"))
+
+    assert response.status_code == 302
+    assert response.url == reverse("appointments_internal:list")
+
+
 def test_public_discovery_never_offers_disabled_registration(client, appointment_context):
     public_settings, _ = CompanyPublicSettings.objects.get_or_create(
         company=appointment_context["branch"].company,

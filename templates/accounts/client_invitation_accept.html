@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/accounts/client_invitation_accept; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/accounts/client_invitation_accept interface; permissions and data are resolved server-side. #}
 {% extends 'base/public.html' %}
+{% load static %}
 {% block title %}Activar acceso | VINOVA{% endblock %}
 {% block main_class %}auth-public-page{% endblock %}
 {% block content %}
@@ -17,7 +18,9 @@
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </label>
     {% endfor %}
+    {% if invitation.kind == 'staff_invitation' %}{% include 'accounts/_password_requirements.html' with password_field_id='id_password1' %}{% endif %}
     <button class="btn btn-primary full">{% if invitation.kind == 'staff_invitation' %}Crear acceso{% else %}Activar cuenta{% endif %}</button>
   </form>
 </section>
 {% endblock %}
+{% block extra_scripts %}<script defer src="{% static 'js/password_requirements.js' %}?v={{ vinova_product_version }}"></script>{% endblock %}

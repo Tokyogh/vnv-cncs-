@@ -40,6 +40,9 @@
       {% if request.user.can_confirm_sales and sale.can_be_confirmed %}
         <form method="post" action="{% url 'sales_internal:action' sale.pk 'confirm' %}" class="mini-action-form">{% csrf_token %}{{ action_form.note }}<button class="btn btn-primary">Confirmar venta</button></form>
       {% endif %}
+      {% if can_issue_documents and sale.status == 'sold' %}
+        <a class="btn btn-secondary" href="{% url 'invoices_internal:create_from_sale' %}?sale={{ sale.pk }}">Generar documento comercial</a>
+      {% endif %}
       {% if not sale.is_closed %}
         <form method="post" action="{% url 'sales_internal:action' sale.pk 'cancel' %}" class="mini-action-form">{% csrf_token %}{{ action_form.note }}<button class="btn btn-danger">Cancelar</button></form>
       {% endif %}
@@ -61,6 +64,13 @@
     </dl>
   </article>
 </section>
+
+{% if commercial_documents %}
+<section class="panel-card">
+  <div class="panel-header no-pad"><div><h2>Documentos comerciales</h2><p>Documentos generados desde esta única operación económica.</p></div></div>
+  <div class="action-row wrap">{% for invoice in commercial_documents %}<a class="btn btn-light" href="{% url 'invoices_internal:detail' invoice.pk %}">{{ invoice.number }} · {{ invoice.get_status_display }}</a>{% endfor %}</div>
+</section>
+{% endif %}
 
 <section class="detail-grid two-columns sales-lines-grid">
   <article class="panel-card table-panel">

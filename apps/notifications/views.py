@@ -128,8 +128,8 @@ class InternalNotificationComposeView(PermissionCodeRequiredMixin, CreateView):
             context["preview_data"] = {
                 "title": form.cleaned_data["title"],
                 "body": form.cleaned_data["body"],
-                "user_count": form.cleaned_data["recipient_users"].count(),
-                "customer_count": form.cleaned_data["recipient_customers"].count(),
+                "user_count": form.recipient_user_count,
+                "customer_count": form.recipient_customer_count,
                 "channels": [dict(form.fields["external_channels"].choices).get(value, value) for value in form.cleaned_data["external_channels"]],
                 "purpose": dict(form.fields["communication_purpose"].choices).get(form.cleaned_data["communication_purpose"]),
             }

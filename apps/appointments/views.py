@@ -84,6 +84,11 @@ class PublicAppointmentDiscoveryView(TemplateView):
 
     def dispatch(self, request, *args, **kwargs):
         self.appointment_context = _context_query(request)
+        if request.user.is_authenticated and any(
+            request.user.has_perm_code(code)
+            for code in ("appointments.view", "appointments.manage", "appointments.approve")
+        ):
+            return redirect("appointments_internal:list")
         if request.user.is_authenticated and request.user.has_perm_code("portal.access"):
             return redirect(_portal_create_url(self.appointment_context))
         return super().dispatch(request, *args, **kwargs)
@@ -139,6 +144,18 @@ class PortalAppointmentCreateView(PortalCustomerRequiredMixin, FormView):
         kwargs = super().get_form_kwargs()
         kwargs["initial_context"] = self._initial_context()
         return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["has_appointment_types"] = AppointmentType.objects.filter(is_active=True).exists()
+        context["has_appointment_branches"] = Branch.objects.filter(is_active=True, is_public=True).exists()
+        context["has_published_availability"] = AppointmentAvailability.objects.filter(
+            is_active=True,
+            branch__is_active=True,
+            branch__is_public=True,
+            appointment_type__is_active=True,
+        ).exists()
+        return context
 
     def form_valid(self, form):
         try:

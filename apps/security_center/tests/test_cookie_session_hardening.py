@@ -130,6 +130,17 @@ def test_idle_timeout_invalidates_and_marks_the_tracked_session(client, django_u
     assert ActiveSession.objects.filter(session_key=tracked_key, revoked_at__isnull=False).exists()
 
 
+def test_recent_activity_does_not_rewrite_session_on_every_request(client, django_user_model):
+    user = _user(django_user_model, "activity-throttle-user")
+    _track(client, user)
+    recorded_activity = client.session["vinova_last_activity"]
+
+    response = client.get(reverse("accounts:profile"))
+
+    assert response.status_code == 200
+    assert client.session["vinova_last_activity"] == recorded_activity
+
+
 def test_absolute_timeout_invalidates_an_active_session(client, django_user_model, settings):
     settings.VINOVA_SESSION_ABSOLUTE_MINUTES = 60
     user = _user(django_user_model, "absolute-timeout-user")

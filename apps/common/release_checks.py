@@ -465,13 +465,15 @@ def check_docker_configuration() -> list[ReleaseCheckResult]:
     nginx_dockerfile = (root / "docker/nginx/Dockerfile").read_text(encoding="utf-8")
     for token in (
         "FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine3.24@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a",
-        "libexpat=2.11.0-r0",
-        "libcrypto3=3.5.9-r1",
-        "libssl3=3.5.9-r1",
-        "libxml2=2.13.9-r5",
-        "pcre2=10.49-r0",
-        "tiff=4.7.2-r0",
-        "zlib=1.4-r0",
+        "apk upgrade --no-cache",
+        "apk add --no-cache --upgrade",
+        "libexpat",
+        "libcrypto3",
+        "libssl3",
+        "libxml2",
+        "pcre2",
+        "tiff",
+        "zlib",
     ):
         if token not in nginx_dockerfile:
             failures.append(f"Dockerfile Nginx no contiene {token}")

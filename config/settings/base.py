@@ -133,6 +133,7 @@ VINOVA_SRI_SCHEMA_VERSION = env("VINOVA_SRI_SCHEMA_VERSION", default="2.1.0")
 VINOVA_SRI_XSD_PATH = env("VINOVA_SRI_XSD_PATH", default="")
 VINOVA_SRI_SIGNING_PROVIDER = env("VINOVA_SRI_SIGNING_PROVIDER", default="disabled")
 VINOVA_SRI_TRANSPORT_PROVIDER = env("VINOVA_SRI_TRANSPORT_PROVIDER", default="disabled")
+VINOVA_IDENTITY_LOOKUP_PROVIDER = env("VINOVA_IDENTITY_LOOKUP_PROVIDER", default="")
 # ES: La firma permanece deshabilitada salvo configuración explícita. La clave
 # del certificado se lee de entorno y nunca se persiste ni se registra.
 # EN: Signing stays disabled unless explicitly configured. The certificate
@@ -234,20 +235,39 @@ VINOVA_AVATAR_MIN_DIMENSION = env.int("VINOVA_AVATAR_MIN_DIMENSION", default=64)
 VINOVA_AVATAR_MAX_DIMENSION = env.int("VINOVA_AVATAR_MAX_DIMENSION", default=4096)
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = env("EMAIL_HOST", default="mailpit")
-EMAIL_PORT = env("EMAIL_PORT")
-EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
-EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+VINOVA_EMAIL_TRANSPORT = env("VINOVA_EMAIL_TRANSPORT", default="mailpit").strip().lower()
+if VINOVA_EMAIL_TRANSPORT == "brevo":
+    # ES: El perfil fija los parámetros públicos; la clave permanece solo en entorno.
+    # EN: The profile pins public parameters; the key remains environment-only.
+    EMAIL_HOST = "smtp-relay.brevo.com"
+    EMAIL_PORT = 587
+    EMAIL_HOST_USER = "c77be1001@smtp-brevo.com"
+    EMAIL_HOST_PASSWORD = env("BREVO_SMTP_KEY", default=env("EMAIL_HOST_PASSWORD", default=""))
+    EMAIL_USE_TLS = True
+    EMAIL_USE_SSL = False
+    DEFAULT_FROM_EMAIL = "VINOVA | Servicios Digitales <eliasvillacis18@gmail.com>"
+else:
+    EMAIL_HOST = env("EMAIL_HOST", default="mailpit")
+    EMAIL_PORT = env("EMAIL_PORT")
+    EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+    EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
+    EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+    DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VINOVA <no-reply@localhost>")
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VINOVA <no-reply@localhost>")
 SERVER_EMAIL = env("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
-VINOVA_EMAIL_MESSAGE_ID_DOMAIN = env("VINOVA_EMAIL_MESSAGE_ID_DOMAIN", default="localhost")
+VINOVA_EMAIL_MESSAGE_ID_DOMAIN = env(
+    "VINOVA_EMAIL_MESSAGE_ID_DOMAIN",
+    default="gmail.com" if VINOVA_EMAIL_TRANSPORT == "brevo" else "localhost",
+)
 
 # ES: Canales externos cerrados por defecto; "memory" es exclusivo de QA autorizado.
 # EN: External channels are disabled by default; "memory" is restricted to authorized QA.
-VINOVA_NOTIFICATION_EMAIL_PROVIDER = env("VINOVA_NOTIFICATION_EMAIL_PROVIDER", default="disabled")
+VINOVA_NOTIFICATION_EMAIL_PROVIDER = env(
+    "VINOVA_NOTIFICATION_EMAIL_PROVIDER",
+    default="django" if VINOVA_EMAIL_TRANSPORT == "brevo" else "disabled",
+)
+VINOVA_NOTIFICATION_MASS_CONFIRM_THRESHOLD = env.int("VINOVA_NOTIFICATION_MASS_CONFIRM_THRESHOLD", default=25)
 VINOVA_NOTIFICATION_WHATSAPP_PROVIDER = env("VINOVA_NOTIFICATION_WHATSAPP_PROVIDER", default="disabled")
 VINOVA_NOTIFICATION_ALLOW_SIMULATED_PROVIDER = env.bool(
     "VINOVA_NOTIFICATION_ALLOW_SIMULATED_PROVIDER",

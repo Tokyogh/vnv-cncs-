@@ -9,6 +9,8 @@ Server-side forms and input validation for the notifications domain.
 from __future__ import annotations
 
 from django import forms
+from django.conf import settings
+from django.db.models import Count, Q
 
 from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
@@ -31,6 +33,16 @@ def _searchable(widget, placeholder="Escribe para buscar en la lista..."):
     widget.attrs["data-searchable-select"] = "true"
     widget.attrs["data-search-placeholder"] = placeholder
     return widget
+
+
+def _customer_recipient_label(customer):
+    vehicle_count = getattr(customer, "linked_vehicle_count", None)
+    if vehicle_count is None:
+        vehicle_count = customer.garage_vehicles.filter(is_active=True).count()
+    return (
+        f"{customer.display_name} · {customer.identification_number or 'Sin identificación'}"
+        f" · {vehicle_count} vehículo(s)"
+    )
 
 
 class NotificationSearchForm(forms.Form):
@@ -79,6 +91,24 @@ class NotificationMessageForm(forms.ModelForm):
         widget=forms.SelectMultiple(attrs={"size": 8}),
         help_text="Busca por nombre, cédula/RUC, teléfono o correo. Puedes seleccionar varios.",
     )
+    customer_query = forms.CharField(
+        label="Buscar clientes elegibles",
+        required=False,
+        help_text="Filtra por nombres, apellidos, cédula, RUC o correo.",
+    )
+    customer_vehicle_filter = forms.ChoiceField(
+        label="Vehículos vinculados",
+        required=False,
+        choices=[("", "Con o sin vehículos"), ("with", "Con vehículos"), ("without", "Sin vehículos")],
+    )
+    select_all_eligible_customers = forms.BooleanField(
+        label="Seleccionar todos los clientes elegibles del filtro, incluso fuera de esta lista",
+        required=False,
+    )
+    confirm_mass_send = forms.BooleanField(
+        label="Confirmo el envío masivo a la cantidad indicada",
+        required=False,
+    )
     external_channels = forms.MultipleChoiceField(
         label="Canales externos opcionales",
         required=False,
@@ -105,6 +135,10 @@ class NotificationMessageForm(forms.ModelForm):
             "branch",
             "recipient_users",
             "recipient_customers",
+            "customer_query",
+            "customer_vehicle_filter",
+            "select_all_eligible_customers",
+            "confirm_mass_send",
             "external_channels",
             "communication_purpose",
             "related_customer",
@@ -134,8 +168,25 @@ class NotificationMessageForm(forms.ModelForm):
         branches = accessible_branches_queryset(user, permission_codes=permission_codes)
         self.fields["branch"].queryset = branches
         self.fields["recipient_users"].queryset = accessible_users_queryset(user, permission_codes=permission_codes)
-        customers = scope_queryset_to_user_branches(Customer.objects.filter(is_deleted=False), user=user, permission_codes=permission_codes, branch_lookup="assigned_branch").order_by("business_name", "first_name", "last_name")
+        customers = (
+            scope_queryset_to_user_branches(
+                Customer.objects.filter(is_deleted=False),
+                user=user,
+                permission_codes=permission_codes,
+                branch_lookup="assigned_branch",
+            )
+            .annotate(
+                linked_vehicle_count=Count(
+                    "garage_vehicles",
+                    filter=Q(garage_vehicles__is_active=True),
+                    distinct=True,
+                )
+            )
+            .order_by("business_name", "first_name", "last_name")
+        )
+        self._eligible_customers = customers
         self.fields["recipient_customers"].queryset = customers
+        self.fields["recipient_customers"].label_from_instance = _customer_recipient_label
         self.fields["related_customer"].queryset = customers
         self.fields["related_vehicle"].queryset = scope_queryset_to_user_branches(Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "model__brand"), user=user, permission_codes=permission_codes).order_by("brand__name", "model__name", "-year")
         self.fields["related_sale"].queryset = scope_queryset_to_user_branches(SaleRecord.objects.filter(is_deleted=False).select_related("customer"), user=user, permission_codes=permission_codes).order_by("-created_at")
@@ -176,9 +227,10 @@ class NotificationMessageForm(forms.ModelForm):
         cleaned = super().clean()
         users = cleaned.get("recipient_users")
         customers = cleaned.get("recipient_customers")
-        if not users and not customers:
+        all_customers = cleaned.get("select_all_eligible_customers")
+        if not users and not customers and not all_customers:
             raise forms.ValidationError("Selecciona al menos un destinatario interno o cliente.")
-        if cleaned.get("external_channels") and not customers:
+        if cleaned.get("external_channels") and not customers and not all_customers:
             self.add_error("recipient_customers", "Selecciona al menos un cliente para usar canales externos.")
         if cleaned.get("external_channels") and not cleaned.get("communication_purpose"):
             cleaned["communication_purpose"] = NotificationDelivery.Purpose.TRANSACTIONAL
@@ -190,7 +242,47 @@ class NotificationMessageForm(forms.ModelForm):
                     self.add_error(field_name, "El registro relacionado debe pertenecer a la sucursal seleccionada.")
             if customers and customers.exclude(assigned_branch_id=branch.pk).exists():
                 self.add_error("recipient_customers", "Todos los clientes deben pertenecer a la sucursal seleccionada.")
+        resolved_customers = self.resolved_recipient_customers(cleaned)
+        cleaned["resolved_recipient_customers"] = resolved_customers
+        self.recipient_customer_count = resolved_customers.count()
+        self.recipient_user_count = users.count() if users is not None else 0
+        self.recipient_total_count = self.recipient_customer_count + self.recipient_user_count
+        threshold = getattr(settings, "VINOVA_NOTIFICATION_MASS_CONFIRM_THRESHOLD", 25)
+        if (
+            self.recipient_total_count >= threshold
+            and self.data.get("action") != "preview"
+            and not cleaned.get("confirm_mass_send")
+        ):
+            self.add_error(
+                "confirm_mass_send",
+                f"Confirma explícitamente el envío a {self.recipient_total_count} destinatarios.",
+            )
         return cleaned
+
+    def resolved_recipient_customers(self, cleaned_data=None):
+        cleaned = cleaned_data or self.cleaned_data
+        selected = cleaned.get("recipient_customers")
+        if not cleaned.get("select_all_eligible_customers"):
+            return selected if selected is not None else Customer.objects.none()
+        customers = self._eligible_customers
+        branch = cleaned.get("branch")
+        if branch:
+            customers = customers.filter(assigned_branch=branch)
+        query = (cleaned.get("customer_query") or "").strip()
+        if query:
+            customers = customers.filter(
+                Q(first_name__icontains=query)
+                | Q(last_name__icontains=query)
+                | Q(business_name__icontains=query)
+                | Q(identification_number__icontains=query)
+                | Q(email__icontains=query)
+            )
+        vehicle_filter = cleaned.get("customer_vehicle_filter")
+        if vehicle_filter == "with":
+            customers = customers.filter(linked_vehicle_count__gt=0)
+        elif vehicle_filter == "without":
+            customers = customers.filter(linked_vehicle_count=0)
+        return customers.distinct()
 
 
 class NotificationTemplateSearchForm(forms.Form):

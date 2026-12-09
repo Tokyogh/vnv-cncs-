@@ -40,7 +40,7 @@ DEFAULT_PROJECT = "vinova-portable"
 DEFAULT_HTTP_PORT = 8088
 DEFAULT_MAILPIT_PORT = 8026
 REQUIRED_SERVICES = ("db", "redis", "mailpit", "web", "celery_worker", "celery_beat", "nginx")
-APP_IMAGE = "vinova-portable-web:r14.3-98c1c026"
+APP_IMAGE = "vinova-portable-web:lite-pro-current"
 SUBSTANTIVE_TABLES = (
     "accounts_user",
     "customers_customer",

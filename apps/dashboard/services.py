@@ -166,7 +166,7 @@ DASHBOARD_WIDGETS = (
     DashboardWidget(
         "sales",
         "Rendimiento comercial",
-        "Cotizaciones, reservas, ventas e ingresos dentro de tu alcance.",
+        "Cotizaciones, reservas y ventas dentro de tu alcance; los cobros se informan por separado.",
         ("sales.quote", "sales.reserve", "sales.sell"),
     ),
     DashboardWidget(
@@ -321,6 +321,13 @@ def dashboard_manifest_for_user(user, preferences: Mapping | None = None) -> Das
         for item in DASHBOARD_ACTIONS
         if _has_any(user, permissions, item.permissions) and _module_available(item.module, user, permissions)
     )
+    if profile.code == "billing":
+        # ES: Facturación no hereda indicadores comerciales generales aunque un
+        # rol técnico conserve sales.sell para operaciones puntuales.
+        # EN: Billing does not inherit general commercial KPIs even when a
+        # technical role retains sales.sell for specific operations.
+        widgets = tuple(item for item in widgets if item.key in {"invoices", "tasks", "activity"})
+        actions = tuple(item for item in actions if item.key in {"new_invoice", "upload_document"})
     widgets = _safe_order(widgets, preferences.get("widget_order"))
     actions = _safe_order(actions, preferences.get("action_order"))
     resolved_actions = tuple(

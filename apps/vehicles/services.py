@@ -591,10 +591,53 @@ def _customer_vehicle_snapshot(link: CustomerVehicle, *, active: bool) -> dict:
     }
 
 
+def _confirmed_sale_for_vehicle(vehicle: Vehicle):
+    # ES: Importación local para evitar acoplar los módulos de ventas y vehículos.
+    # EN: Local import avoids coupling the sales and vehicle modules at import time.
+    from apps.sales.models import SaleRecord
+
+    return (
+        SaleRecord.objects.select_for_update()
+        .filter(vehicle=vehicle, is_deleted=False, status=SaleRecord.Status.SOLD)
+        .select_related("customer")
+        .first()
+    )
+
+
 @transaction.atomic
-def generate_vehicle_link_code(*, actor, vehicle: Vehicle, expires_after_days: int | None = None) -> VehicleLinkCode:
+def generate_vehicle_link_code(
+    *,
+    actor,
+    vehicle: Vehicle,
+    intended_customer: Customer | None = None,
+    exception_reason: str = "",
+    expires_after_days: int | None = None,
+) -> VehicleLinkCode:
     vehicle = _locked_vehicle(vehicle)
     _require_link_code_permission(actor=actor, branch=vehicle.branch)
+    if CustomerVehicle.objects.select_for_update().filter(
+        vehicle=vehicle,
+        is_active=True,
+        role_type=CustomerVehicle.RoleType.OWNER,
+    ).exists():
+        raise ValidationError("La unidad ya tiene un titular activo. Usa el flujo autorizado de transferencia.")
+
+    sale = _confirmed_sale_for_vehicle(vehicle)
+    reason = (exception_reason or "").strip()
+    if sale is not None:
+        intended_customer = intended_customer or sale.customer
+        if intended_customer.pk != sale.customer_id and len(reason) < 10:
+            raise ValidationError(
+                "Justifica por qué el destinatario autorizado es distinto del comprador de la venta."
+            )
+    else:
+        if intended_customer is None:
+            raise ValidationError("Selecciona el destinatario autorizado para emitir el código sin venta.")
+        if len(reason) < 10:
+            raise ValidationError(
+                "No existe una venta confirmada. Registra la venta o escribe una excepción justificada."
+            )
+
     for active in VehicleLinkCode.objects.select_for_update().filter(vehicle=vehicle, status=VehicleLinkCode.Status.ACTIVE):
         before = {"code_mask": active.masked, "status": VehicleLinkCode.Status.ACTIVE}
         active.status = VehicleLinkCode.Status.REVOKED
@@ -615,6 +658,9 @@ def generate_vehicle_link_code(*, actor, vehicle: Vehicle, expires_after_days: i
         expires_at = timezone.now() + timedelta(days=expires_after_days)
     code_obj = VehicleLinkCode.objects.create(
         vehicle=vehicle,
+        sale=sale,
+        intended_customer=intended_customer,
+        exception_reason=reason,
         code=VehicleLinkCode.generate_new_code(),
         expires_at=expires_at,
         created_by=actor if getattr(actor, "is_authenticated", False) else None,
@@ -624,7 +670,13 @@ def generate_vehicle_link_code(*, actor, vehicle: Vehicle, expires_after_days: i
         action="vehicles.link_code.generate",
         target=vehicle,
         branch=vehicle.branch,
-        after={"code_mask": code_obj.masked, "expires_at": expires_at.isoformat() if expires_at else None},
+        after={
+            "code_mask": code_obj.masked,
+            "expires_at": expires_at.isoformat() if expires_at else None,
+            "sale": sale.pk if sale else None,
+            "intended_customer": intended_customer.pk,
+            "exception": bool(reason),
+        },
         is_sensitive=True,
     )
     return code_obj
@@ -669,8 +721,8 @@ def redeem_link_code(*, actor=None, customer, code: str) -> CustomerVehicle:
         raise ValidationError("El código de vinculación no tiene un formato válido.")
     acquire_transaction_advisory_lock(namespace="vehicle-link-codes", value=_compact_link_code(code))
     code_obj = (
-        VehicleLinkCode.objects.select_for_update()
-        .select_related("vehicle")
+        VehicleLinkCode.objects.select_for_update(of=("self",))
+        .select_related("vehicle", "sale", "intended_customer")
         .filter(code__iregex=pattern)
         .first()
     )
@@ -680,7 +732,16 @@ def redeem_link_code(*, actor=None, customer, code: str) -> CustomerVehicle:
         raise ValidationError("El código de vinculación ya fue utilizado o revocado.")
     if code_obj.is_expired:
         raise ValidationError("El código de vinculación caducó. Solicita uno nuevo a la concesionaria.")
+    if code_obj.intended_customer_id is None:
+        raise ValidationError("Este código histórico no tiene un destinatario autorizado. Solicita uno nuevo.")
+    if code_obj.intended_customer_id != customer.pk:
+        raise ValidationError("El código fue emitido para otro destinatario autorizado.")
     vehicle = Vehicle.objects.select_for_update().get(pk=code_obj.vehicle_id, is_deleted=False)
+    current_sale = _confirmed_sale_for_vehicle(vehicle)
+    if code_obj.sale_id and (current_sale is None or current_sale.pk != code_obj.sale_id):
+        raise ValidationError("La venta asociada ya no conserva el estado confirmado esperado.")
+    if current_sale is not None and current_sale.customer_id != customer.pk and not code_obj.exception_reason:
+        raise ValidationError("El destinatario no coincide con el comprador de la venta confirmada.")
     existing_active = CustomerVehicle.objects.select_for_update().filter(vehicle=vehicle, is_active=True).first()
     if existing_active is not None:
         if existing_active.customer_id == customer.pk:

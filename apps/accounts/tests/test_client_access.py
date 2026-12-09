@@ -23,6 +23,7 @@ from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.enterprise.models import CompanyPublicSettings
+from apps.security_center.models import SecurityPolicy
 
 User = get_user_model()
 STRONG_PASSWORD = "VinovaCliente2026!"
@@ -71,6 +72,37 @@ def test_public_client_registration_is_enabled_by_default(client, client_access_
     response = client.get(reverse("accounts:client_registration"))
     assert response.status_code == 200
     assert "Crear una cuenta" in response.content.decode()
+    assert reverse("accounts:password_requirements") in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_live_password_requirements_use_current_security_policy(client):
+    policy = SecurityPolicy.current()
+    policy.min_password_length = 14
+    policy.require_uppercase = True
+    policy.require_lowercase = True
+    policy.require_digit = True
+    policy.require_symbol = True
+    policy.save()
+
+    weak = client.post(
+        reverse("accounts:password_requirements"),
+        {"password": "ana", "first_name": "Ana"},
+    )
+    strong = client.post(
+        reverse("accounts:password_requirements"),
+        {"password": "FraseUnica2026!", "first_name": "Ana"},
+    )
+
+    assert weak.status_code == strong.status_code == 200
+    weak_requirements = {item["code"]: item for item in weak.json()["requirements"]}
+    strong_requirements = {item["code"]: item for item in strong.json()["requirements"]}
+    assert weak_requirements["length"]["label"] == "Al menos 14 caracteres"
+    assert weak_requirements["length"]["valid"] is False
+    assert weak_requirements["similarity"]["valid"] is False
+    assert all(strong_requirements[code]["valid"] for code in (
+        "length", "uppercase", "lowercase", "digit", "symbol", "similarity", "common", "numeric"
+    ))
 
 
 @pytest.mark.django_db

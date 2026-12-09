@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
@@ -28,6 +29,7 @@ from apps.customers.forms import (
     CustomerVehicleInterestForm,
 )
 from apps.customers.models import Customer
+from apps.customers.identity_lookup import IdentityLookupUnavailable, identity_lookup_configured, lookup_identity
 from apps.customers.selectors import customer_detail_queryset, customer_garage_queryset, customer_interests_queryset, customer_list_queryset, customer_metrics, customer_notes_queryset
 from apps.customers.services import (
     activate_customer,
@@ -50,6 +52,38 @@ class CustomerPermissionFallbackMixin(PermissionCodeRequiredMixin):
         if request.user.is_authenticated and not request.user.has_perm_code("customers.view") and request.user.has_perm_code("customers.manage"):
             self.permission_code = "customers.manage"
         return super().dispatch(request, *args, **kwargs)
+
+
+class CustomerIdentityLookupView(View):
+    """Optional Staff-only lookup; manual entry remains fully functional."""
+
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return JsonResponse({"detail": "Autenticación requerida."}, status=401)
+        if not (
+            request.user.has_perm_code("customers.manage")
+            or request.user.has_perm_code("sales.quote")
+        ):
+            return JsonResponse({"detail": "No tienes permiso para consultar identidad."}, status=403)
+        if not identity_lookup_configured():
+            return JsonResponse(
+                {
+                    "configured": False,
+                    "found": False,
+                    "detail": "No hay proveedor configurado; continúa con el ingreso manual.",
+                }
+            )
+        try:
+            result = lookup_identity(
+                actor=request.user,
+                identification_type=request.POST.get("identification_type", ""),
+                identification_number=request.POST.get("identification_number", ""),
+            )
+        except ValidationError as exc:
+            return JsonResponse({"configured": True, "detail": exc.messages[0]}, status=400)
+        except IdentityLookupUnavailable as exc:
+            return JsonResponse({"configured": True, "detail": str(exc)}, status=502)
+        return JsonResponse({"configured": True, **result.as_dict()})
 
 
 def _warn_fuzzy_identification(request, form) -> None:
@@ -239,7 +273,7 @@ class InternalCustomerInviteAccountView(PermissionCodeRequiredMixin, View):
                 accept_url=accept_url,
             )
             if delivered:
-                messages.success(request, "Invitación enviada al correo del cliente.")
+                messages.success(request, "El proveedor de correo aceptó la invitación para envío.")
             else:
                 messages.warning(
                     request,

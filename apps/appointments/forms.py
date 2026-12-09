@@ -23,6 +23,7 @@ from apps.appointments.selectors import (
     public_appointment_types_queryset,
 )
 from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
+from apps.common.form_widgets import make_searchable_select
 from apps.common.validators import validate_human_name
 from apps.customers.models import Customer
 from apps.vehicles.models import Vehicle
@@ -96,6 +97,12 @@ class CustomerAppointmentRequestForm(forms.Form):
                 self.fields[field].initial = value
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+        make_searchable_select(self.fields["appointment_type"], "Buscar servicio...")
+        make_searchable_select(self.fields["branch"], "Buscar sucursal...")
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo...")
+        self.fields["vehicle"].label_from_instance = (
+            lambda vehicle: f"{vehicle} · {vehicle.branch.name}" if vehicle.branch_id else str(vehicle)
+        )
 
     def clean(self):
         """ES: Valida coherencia entre tipo, sede, vehículo y ventana seleccionada.

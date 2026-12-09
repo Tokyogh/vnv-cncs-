@@ -458,7 +458,12 @@ def test_portal_redeem_uses_existing_atomic_service(
     brand = VehicleBrand.objects.create(name="Canje Portal")
     model = VehicleModel.objects.create(brand=brand, name="VNV")
     vehicle = Vehicle.objects.create(brand=brand, model=model, year=2026, public_slug="canje-portal")
-    code = generate_vehicle_link_code(actor=None, vehicle=vehicle)
+    code = generate_vehicle_link_code(
+        actor=None,
+        vehicle=vehicle,
+        intended_customer=customer,
+        exception_reason="Entrega autorizada desde portal sin venta",
+    )
     client.force_login(user)
 
     with django_capture_on_commit_callbacks(execute=True):

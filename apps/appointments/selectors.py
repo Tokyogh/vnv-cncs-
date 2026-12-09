@@ -99,7 +99,11 @@ def appointment_metrics(user):
 
 
 def public_appointment_types_queryset():
-    return AppointmentType.objects.filter(is_active=True, availabilities__is_active=True).distinct().order_by("name")
+    # ES: Un servicio activo sigue seleccionable aunque sus horarios aún no
+    # estén publicados; la disponibilidad se comunica como un estado aparte.
+    # EN: An active service remains selectable while schedules are unpublished;
+    # availability is exposed as a separate state.
+    return AppointmentType.objects.filter(is_active=True).order_by("name")
 
 
 def public_appointment_branches_queryset():

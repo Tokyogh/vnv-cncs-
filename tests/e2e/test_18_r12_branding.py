@@ -160,7 +160,7 @@ class TestOfficialBrandR121(VinovaE2EBase):
                 _assert_close(_box(self.page, ".portal-sidebar")["width"], 260)
                 _assert_close(_box(self.page, ".portal-sidebar-brand > a")["width"], 133.03)
                 _assert_logo(self.page, ".portal-sidebar-brand img")
-                assert self.page.locator(".portal-sidebar-brand > a").get_attribute("href") == "/"
+                assert self.page.locator(".portal-sidebar-brand > a").get_attribute("href") == "/mi-cuenta/"
 
             if (width, height) in ((390, 844), (1440, 900)):
                 surface_dir = evidence_root / f"{width}x{height}"

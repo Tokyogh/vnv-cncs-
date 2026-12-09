@@ -365,6 +365,43 @@ def test_custom_role_profile_and_widgets_come_from_real_permissions(django_user_
 
 
 @pytest.mark.django_db
+def test_billing_profile_excludes_general_sales_and_prioritizes_own_documents(client, django_user_model):
+    user = django_user_model.objects.create_user(
+        username="billing-safe",
+        email="billing-safe@example.com",
+        password="x",
+    )
+    assign_role(
+        user,
+        code="facturacion",
+        permission_codes=(
+            "dashboard.view",
+            "invoices.view",
+            "invoices.issue",
+            "sales.sell",
+        ),
+    )
+    client.force_login(user)
+
+    response = client.get("/dashboard/billing/")
+
+    assert response.status_code == 200
+    manifest = response.context["dashboard_manifest"]
+    assert manifest.profile.code == "billing"
+    assert [widget.key for widget in manifest.widgets] == ["invoices", "tasks", "activity"]
+    invoice_widget = next(widget for widget in response.context["dashboard_widgets"] if widget["key"] == "invoices")
+    assert [item["label"] for item in invoice_widget["items"]] == [
+        "Mis documentos emitidos",
+        "Operaciones pendientes de facturación",
+        "Mis borradores",
+        "Documentos que requieren revisión",
+    ]
+    body = response.content.decode()
+    assert "Valor vendido del mes" not in body
+    assert ">Reservas<" not in body
+
+
+@pytest.mark.django_db
 def test_dashboard_preferences_cannot_restore_unauthorized_content(django_user_model):
     user = django_user_model.objects.create_user(username="seller-safe", email="seller-safe@example.com", password="x")
     assign_role(

@@ -327,6 +327,27 @@ class VehicleLinkCode(TimeStampedModel):
     )
 
     vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="link_codes")
+    sale = models.ForeignKey(
+        "sales.SaleRecord",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="vehicle_link_codes",
+        help_text="Venta confirmada que autoriza la entrega digital, cuando existe.",
+    )
+    intended_customer = models.ForeignKey(
+        "customers.Customer",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="authorized_vehicle_link_codes",
+        help_text="Comprador o destinatario autorizado que puede canjear el código.",
+    )
+    exception_reason = models.CharField(
+        max_length=220,
+        blank=True,
+        help_text="Justificación obligatoria si no existe venta confirmada o el destinatario no es el comprador.",
+    )
     code = models.CharField(max_length=23, unique=True, editable=False, db_index=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE, db_index=True)
     expires_at = models.DateTimeField(null=True, blank=True)

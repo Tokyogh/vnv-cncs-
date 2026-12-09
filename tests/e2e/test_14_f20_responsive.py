@@ -57,7 +57,6 @@ class TestF20ResponsiveMatrix(VinovaE2EBase):
             assigned_branch=self.branch,
             status=Customer.Status.ACTIVE,
         )
-        CustomerVehicle.objects.create(customer=self.portal_customer, vehicle=self.vehicle)
         self.capture_root = Path(
             os.getenv("VINOVA_F20_RESPONSIVE_ROOT", str(self.artifact_root / "responsive-f20"))
         )
@@ -141,6 +140,7 @@ class TestF20ResponsiveMatrix(VinovaE2EBase):
             capture={"/", f"/vehicles/{self.vehicle.public_slug}/", "/leads/request/", "/citas/"},
         )
 
+        CustomerVehicle.objects.create(customer=self.portal_customer, vehicle=self.vehicle)
         self._login_portal()
         portal_routes = (
             "/mi-cuenta/",

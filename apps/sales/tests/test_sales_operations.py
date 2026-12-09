@@ -12,6 +12,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
@@ -22,7 +23,7 @@ from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem,
 from apps.inventory.services import record_stock_movement
 from apps.sales.models import SaleLine, SaleRecord
 from apps.sales.services import confirm_sale, create_status_history, recalculate_sale_totals, reserve_sale
-from apps.vehicles.models import Vehicle, VehicleBrand, VehicleModel
+from apps.vehicles.models import CustomerVehicle, Vehicle, VehicleBrand, VehicleModel
 
 
 @pytest.fixture
@@ -155,6 +156,87 @@ def test_sales_manager_can_create_quote_from_view(client, sales_manager, branch,
 
 
 @pytest.mark.django_db
+def test_quick_sale_creates_customer_dossier_without_web_account(client, sales_manager, branch):
+    client.force_login(sales_manager)
+
+    response = client.post(
+        "/dashboard/sales/new/",
+        {
+            "kind": SaleRecord.Kind.SALE,
+            "customer": "",
+            "branch": branch.pk,
+            "advisor": sales_manager.pk,
+            "vehicle": "",
+            "source": SaleRecord.Source.SHOWROOM,
+            "vehicle_price": "0.00",
+            "vehicle_discount": "0.00",
+            "tax_rate": "15.00",
+            "quick_customer_type": Customer.CustomerType.NATURAL,
+            "quick_identification_type": Customer.IdentificationType.CEDULA,
+            "quick_identification_number": "1710034065",
+            "quick_first_name": "María Elena",
+            "quick_last_name": "Villacís Torres",
+            "quick_email": "maria.quick@example.com",
+            "quick_phone": "0991112233",
+        },
+    )
+
+    created_customer = Customer.objects.get(identification_number="1710034065")
+    sale = SaleRecord.objects.get(customer=created_customer)
+    assert response.status_code == 302
+    assert created_customer.account_id is None
+    assert created_customer.assigned_branch == branch
+    assert sale.vehicle_id is None
+
+
+@pytest.mark.django_db
+def test_quick_sale_recovers_existing_customer_by_identification(client, sales_manager, branch):
+    existing = Customer.objects.create(
+        first_name="Cliente",
+        last_name="Existente",
+        identification_type=Customer.IdentificationType.CEDULA,
+        identification_number="0912345675",
+        assigned_branch=branch,
+    )
+    client.force_login(sales_manager)
+
+    response = client.post(
+        "/dashboard/sales/new/",
+        {
+            "kind": SaleRecord.Kind.QUOTE,
+            "customer": "",
+            "branch": branch.pk,
+            "advisor": sales_manager.pk,
+            "vehicle": "",
+            "source": SaleRecord.Source.SHOWROOM,
+            "vehicle_price": "0.00",
+            "vehicle_discount": "0.00",
+            "tax_rate": "15.00",
+            "quick_customer_type": Customer.CustomerType.NATURAL,
+            "quick_identification_type": Customer.IdentificationType.CEDULA,
+            "quick_identification_number": "0912345675",
+        },
+    )
+
+    assert response.status_code == 302
+    assert Customer.objects.filter(identification_number="0912345675").count() == 1
+    assert SaleRecord.objects.filter(customer=existing).count() == 1
+
+
+@pytest.mark.django_db
+def test_identity_lookup_endpoint_keeps_manual_fallback_when_unconfigured(client, sales_manager):
+    client.force_login(sales_manager)
+
+    response = client.post(
+        "/dashboard/customers/identity-lookup/",
+        {"identification_type": "cedula", "identification_number": "1710034065"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["configured"] is False
+
+
+@pytest.mark.django_db
 def test_reserve_sale_updates_vehicle_and_reserved_stock(sales_manager, branch, customer, vehicle, inventory_item):
     sale = SaleRecord.objects.create(
         number="COT-TEST-0001",
@@ -227,6 +309,29 @@ def test_confirm_sale_marks_vehicle_sold_and_deducts_stock(sales_manager, branch
     assert stock.quantity == Decimal("3.00")
     assert stock.reserved_quantity == Decimal("0.00")
     assert line.fulfilled_quantity == Decimal("2.00")
+
+
+@pytest.mark.django_db
+def test_confirm_sale_rejects_vehicle_with_active_owner(sales_manager, branch, customer, vehicle):
+    other_customer = Customer.objects.create(first_name="Titular", assigned_branch=branch)
+    CustomerVehicle.objects.create(customer=other_customer, vehicle=vehicle)
+    sale = SaleRecord.objects.create(
+        number="COT-OWNER-0001",
+        kind=SaleRecord.Kind.QUOTE,
+        status=SaleRecord.Status.QUOTED,
+        customer=customer,
+        branch=branch,
+        vehicle=vehicle,
+        vehicle_price=vehicle.price,
+    )
+
+    with pytest.raises(ValidationError, match="titular activo"):
+        confirm_sale(actor=sales_manager, sale=sale)
+
+    vehicle.refresh_from_db()
+    sale.refresh_from_db()
+    assert vehicle.status == Vehicle.Status.AVAILABLE
+    assert sale.status == SaleRecord.Status.QUOTED
 
 
 @pytest.mark.django_db

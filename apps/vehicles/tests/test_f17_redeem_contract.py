@@ -42,7 +42,11 @@ def test_redeem_uses_authorized_vehicle_mileage_or_keeps_it_unknown():
         mileage=None,
     )
     customer = Customer.objects.create(first_name="Cliente", last_name="Pruebas")
-    code = VehicleLinkCode.objects.create(vehicle=vehicle, code=VehicleLinkCode.generate_new_code())
+    code = VehicleLinkCode.objects.create(
+        vehicle=vehicle,
+        code=VehicleLinkCode.generate_new_code(),
+        intended_customer=customer,
+    )
 
     link = redeem_link_code(customer=customer, code=code.code)
 

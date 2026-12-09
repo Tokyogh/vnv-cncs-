@@ -113,6 +113,9 @@ def public_vehicle_queryset():
     return vehicle_catalog_queryset().filter(
         status=Vehicle.Status.AVAILABLE,
         published_at__isnull=False,
+    ).exclude(
+        customer_links__is_active=True,
+        customer_links__role_type=CustomerVehicle.RoleType.OWNER,
     )
 
 
@@ -227,7 +230,7 @@ def vehicle_links_queryset(vehicle):
 def vehicle_link_codes_queryset(vehicle):
     return (
         VehicleLinkCode.objects.filter(vehicle=vehicle)
-        .select_related("created_by", "used_by", "revoked_by")
+        .select_related("created_by", "used_by", "revoked_by", "sale", "sale__customer", "intended_customer")
         .order_by("-created_at", "-id")
     )
 

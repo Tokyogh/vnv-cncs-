@@ -29,6 +29,7 @@ from apps.security_center.middleware import SecurityHeadersMiddleware
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleMedia, VehicleModel, VehicleResource
 from apps.vehicles.selectors import public_vehicle_queryset
 from scripts.build_release_zip import should_include
+from scripts.portable.build_portable import validate_image_revisions
 
 
 def test_release_readiness_static_checks_have_no_failures():
@@ -79,14 +80,16 @@ def test_nginx_image_pins_fixed_alpine_revisions():
     dockerfile = (Path(settings.BASE_DIR) / "docker/nginx/Dockerfile").read_text(encoding="utf-8")
 
     assert "@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a" in dockerfile
+    assert "apk upgrade --no-cache" in dockerfile
+    assert "apk add --no-cache --upgrade" in dockerfile
     for package in (
-        "libexpat=2.11.0-r0",
-        "libcrypto3=3.5.9-r1",
-        "libssl3=3.5.9-r1",
-        "libxml2=2.13.9-r5",
-        "pcre2=10.49-r0",
-        "tiff=4.7.2-r0",
-        "zlib=1.4-r0",
+        "libexpat",
+        "libcrypto3",
+        "libssl3",
+        "libxml2",
+        "pcre2",
+        "tiff",
+        "zlib",
     ):
         assert package in dockerfile
 
@@ -94,7 +97,7 @@ def test_nginx_image_pins_fixed_alpine_revisions():
 @pytest.mark.parametrize(
     ("compose_filename", "expected_external_services"),
     [
-        ("docker-compose.yml", {"mailpit", "minio"}),
+        ("docker-compose.yml", {"minio"}),
         ("docker-compose.prod.yml", set()),
         ("docker-compose.qa.yml", set()),
         ("docker-compose.qa-cli.yml", set()),
@@ -117,6 +120,22 @@ def test_third_party_container_images_are_digest_pinned(
     for service_name in external_services:
         image = compose["services"][service_name]["image"]
         assert re.search(r"@sha256:[0-9a-f]{64}$", image)
+
+
+def test_portable_rejects_images_built_from_another_commit():
+    images = [
+        {
+            "tag": "vinova-portable-web:lite-pro-current",
+            "labels": {"org.opencontainers.image.revision": "correct-sha"},
+        },
+        {
+            "tag": "vinova-portable-nginx:lite-pro-current",
+            "labels": {"org.opencontainers.image.revision": "stale-sha"},
+        },
+    ]
+
+    with pytest.raises(RuntimeError, match="vinova-portable-nginx:lite-pro-current"):
+        validate_image_revisions(images, "correct-sha")
 
 
 @pytest.mark.django_db

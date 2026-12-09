@@ -31,7 +31,7 @@ from apps.documents.selectors import private_documents_queryset
 from apps.inventory.models import BranchStock, InventoryItem, StockMovement
 from apps.inventory.selectors import stock_movements_queryset
 from apps.invoices.models import InvoiceRecord
-from apps.invoices.selectors import accessible_invoices_queryset
+from apps.invoices.selectors import accessible_invoices_queryset, ready_sales_for_invoicing_queryset
 from apps.notifications.models import NotificationMessage, NotificationRecipient, NotificationTemplate
 from apps.leads.models import Lead
 from apps.leads.selectors import scoped_lead_queryset
@@ -506,7 +506,7 @@ ADAPTIVE_WIDGET_URLS = {
 }
 
 
-def _adaptive_metric_widget(key, user):
+def _adaptive_metric_widget(key, user, *, profile_code=""):
     """Build one authorized KPI block from canonical scoped selectors."""
 
     if key == "sales":
@@ -537,10 +537,10 @@ def _adaptive_metric_widget(key, user):
             _metric("Reservas", values["reserved"], tone="warning", hint="Dentro de tu alcance"),
             _metric("Ventas del mes", values["sold_month"], tone="success"),
             _metric(
-                "Ingresos del mes",
+                "Valor vendido del mes",
                 values["revenue_month"],
                 tone="success",
-                hint="Ventas confirmadas",
+                hint="Ventas confirmadas; no equivale a dinero cobrado",
                 is_currency=True,
             ),
         ], values
@@ -589,6 +589,32 @@ def _adaptive_metric_widget(key, user):
             _metric("Sucursales con stock", values["branches_with_stock"]),
         ], values
     if key == "invoices":
+        if profile_code == "billing":
+            scoped = accessible_invoices_queryset(user)
+            values = {
+                "issued_by_me": scoped.filter(
+                    issued_by=user,
+                    status__in=[
+                        InvoiceRecord.Status.ISSUED,
+                        InvoiceRecord.Status.PARTIAL,
+                        InvoiceRecord.Status.PAID,
+                    ],
+                ).count(),
+                "ready_sales": ready_sales_for_invoicing_queryset(user).count(),
+                "my_drafts": scoped.filter(
+                    created_by=user,
+                    status=InvoiceRecord.Status.DRAFT,
+                ).count(),
+                "needs_review": scoped.filter(
+                    status=InvoiceRecord.Status.DRAFT,
+                ).filter(Q(lines__isnull=True) | Q(total__lte=0)).distinct().count(),
+            }
+            return [
+                _metric("Mis documentos emitidos", values["issued_by_me"], tone="success"),
+                _metric("Operaciones pendientes de facturación", values["ready_sales"], tone="info"),
+                _metric("Mis borradores", values["my_drafts"], tone="warning"),
+                _metric("Documentos que requieren revisión", values["needs_review"], tone="warning"),
+            ], values
         month_start = timezone.localdate().replace(day=1)
         values = accessible_invoices_queryset(user).aggregate(
             draft=Count("id", filter=Q(status=InvoiceRecord.Status.DRAFT)),
@@ -735,7 +761,11 @@ def adaptive_dashboard_context(user, manifest):
     metric_items = {}
     for definition in manifest.widgets:
         if definition.key in {"sales", "leads", "inventory", "invoices", "customers"}:
-            items, values = _adaptive_metric_widget(definition.key, user)
+            items, values = _adaptive_metric_widget(
+                definition.key,
+                user,
+                profile_code=manifest.profile.code,
+            )
             metric_items[definition.key] = items
             metric_values[definition.key] = values
     for definition in manifest.widgets:

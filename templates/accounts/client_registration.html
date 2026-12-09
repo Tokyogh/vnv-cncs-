@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/accounts/client_registration; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/accounts/client_registration interface; permissions and data are resolved server-side. #}
 {% extends 'base/public.html' %}
+{% load static %}
 {% block title %}Crear cuenta | VINOVA{% endblock %}
 {% block main_class %}auth-public-page{% endblock %}
 {% block content %}
@@ -23,8 +24,10 @@
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </label>
     {% endfor %}
+    {% include 'accounts/_password_requirements.html' with password_field_id='id_password1' %}
     <button class="btn btn-primary full">Crear cuenta y enviar activación</button>
   </form>
   <p>¿Ya tienes cuenta? <a href="{% url 'accounts:login' %}{% if registration_next %}?next={{ registration_next|urlencode }}{% endif %}">Inicia sesión.</a></p>
 </section>
 {% endblock %}
+{% block extra_scripts %}<script defer src="{% static 'js/password_requirements.js' %}?v={{ vinova_product_version }}"></script>{% endblock %}

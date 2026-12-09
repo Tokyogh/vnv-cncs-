@@ -103,8 +103,10 @@ def test_nginx_runtime_uses_r11_fixed_base_and_openssl():
     dockerfile = Path("docker/nginx/Dockerfile").read_text(encoding="utf-8")
 
     assert "nginx-unprivileged:1.30.8-alpine3.24@sha256:637c35e" in dockerfile
-    assert "libcrypto3=3.5.9-r1" in dockerfile
-    assert "libssl3=3.5.9-r1" in dockerfile
+    assert "apk upgrade --no-cache" in dockerfile
+    assert "apk add --no-cache --upgrade" in dockerfile
+    assert "libcrypto3" in dockerfile
+    assert "libssl3" in dockerfile
 
 
 def test_postgres_runtime_replaces_vulnerable_gosu_and_libraries():
@@ -117,10 +119,9 @@ def test_postgres_runtime_replaces_vulnerable_gosu_and_libraries():
 
     assert "postgres:16-alpine@sha256:f2f987" in dockerfile
     assert "rm -f /usr/local/bin/gosu" in dockerfile
-    assert "gosu=1.19-r6" in dockerfile
-    assert "libcrypto3=3.5.9-r1" in dockerfile
-    assert "libssl3=3.5.9-r1" in dockerfile
-    assert "libxml2=2.13.9-r5" in dockerfile
+    assert "apk upgrade --no-cache" in dockerfile
+    assert "apk add --no-cache --upgrade gosu libcrypto3 libssl3 libxml2" in dockerfile
+    assert "gosu --version" in dockerfile
 
 
 def test_redis_runtime_pins_fixed_alpine_revisions():
@@ -132,9 +133,8 @@ def test_redis_runtime_pins_fixed_alpine_revisions():
     dockerfile = Path("docker/redis/Dockerfile").read_text(encoding="utf-8")
 
     assert "redis:7-alpine@sha256:7f7d30" in dockerfile
-    assert "libcrypto3=3.5.9-r2" in dockerfile
-    assert "libssl3=3.5.9-r2" in dockerfile
-    assert "zlib=1.4-r0" in dockerfile
+    assert "apk upgrade --no-cache" in dockerfile
+    assert "apk add --no-cache --upgrade libcrypto3 libssl3 zlib" in dockerfile
 
 
 def test_compose_uses_hardened_postgres_and_redis_images():

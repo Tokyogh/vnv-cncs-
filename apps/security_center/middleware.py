@@ -116,6 +116,7 @@ class SecurityEnforcementMiddleware:
         policy = SecurityPolicy.current()
         now = timezone.now()
         last_activity = request.session.get("vinova_last_activity")
+        refresh_activity = True
         if last_activity:
             try:
                 previous = timezone.datetime.fromisoformat(last_activity)
@@ -125,9 +126,16 @@ class SecurityEnforcementMiddleware:
                     logout(request)
                     messages.warning(request, "Tu sesión terminó por inactividad.")
                     return redirect("accounts:login")
+                # ES: Evita escribir la sesion en cada GET sin perder el
+                # control de inactividad; el intervalo nunca supera un cuarto
+                # del tiempo permitido. EN: Avoid writing the session on every
+                # GET while keeping idle-timeout precision within one quarter.
+                refresh_seconds = min(60, max(5, policy.session_idle_minutes * 15))
+                refresh_activity = previous <= now - timezone.timedelta(seconds=refresh_seconds)
             except (TypeError, ValueError):
                 pass
-        request.session["vinova_last_activity"] = now.isoformat()
+        if refresh_activity:
+            request.session["vinova_last_activity"] = now.isoformat()
 
         tracked = register_session(request=request, user=request.user)
         if tracked.revoked_at:

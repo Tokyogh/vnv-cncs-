@@ -187,7 +187,7 @@ class BillingDashboardView(InternalDashboardAccessMixin, TemplateView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
-        if not (request.user.can_issue_invoices or request.user.can_manage_documents or request.user.can_confirm_sales):
+        if not (request.user.can_issue_invoices or request.user.can_manage_documents or request.user.can_view_invoices):
             raise PermissionDenied("Este dashboard es solo para facturación/documentación.")
         return super().dispatch(request, *args, **kwargs)
 

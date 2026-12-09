@@ -26,7 +26,7 @@ from django.contrib.auth.views import (
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -57,6 +57,7 @@ from apps.accounts.forms import (
     VinovaLoginForm,
 )
 from apps.accounts.models import ClientInvitation, User, UserRole
+from apps.accounts.password_requirements import evaluate_password_requirements
 from apps.accounts.qa_profile_login import qa_profile_choices, qa_profile_login_enabled, resolve_qa_profile
 from apps.accounts.scopes import has_global_permission
 from apps.accounts.selectors import (
@@ -87,6 +88,36 @@ from apps.customers.models import Customer
 from apps.enterprise.selectors import get_primary_company, get_public_settings
 
 logger = logging.getLogger(__name__)
+
+
+class PasswordRequirementsView(View):
+    """ES: Evalúa ayudas en vivo sin sustituir la validación al guardar.
+
+    EN: Evaluates live hints without replacing validation on submit.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        if public_rate_limit_exceeded(
+            request,
+            scope="password-requirements",
+            limit=120,
+            window=60,
+        ):
+            return JsonResponse({"detail": "Demasiadas consultas."}, status=429)
+        requirements = evaluate_password_requirements(
+            request.POST.get("password", ""),
+            attributes={
+                "username": request.POST.get("username", ""),
+                "email": request.POST.get("email", ""),
+                "first_name": request.POST.get("first_name", ""),
+                "last_name": request.POST.get("last_name", ""),
+            },
+        )
+        response = JsonResponse({"requirements": requirements})
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 def _delete_avatar_file(storage, name: str, *, context: str) -> None:

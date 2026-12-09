@@ -95,6 +95,12 @@ input.is-valid:focus-visible, select.is-valid:focus-visible, textarea.is-valid:f
 
 .field-error, .form-error { color: var(--danger); font-weight: var(--fw-semibold); font-size: var(--fs-13); }
 .form-help, .help-text { color: var(--text-muted); font-size: var(--fs-13); }
+.password-requirements { color: var(--text-muted); font-size: var(--fs-13); }
+.password-requirements strong { color: var(--text-2); }
+.password-requirements ul { display: grid; gap: var(--space-6); margin: var(--space-8) 0 0; padding: 0; list-style: none; }
+.password-requirements li::before { content: "○"; display: inline-block; width: 1.25rem; color: var(--text-muted); }
+.password-requirements li.is-met { color: var(--success, #18794e); }
+.password-requirements li.is-met::before { content: "✓"; color: currentColor; font-weight: var(--fw-bold); }
 
 /* --- Etiquetas y estructura --- */
 label { font-weight: var(--fw-semibold); color: var(--text); font-size: var(--fs-14); }

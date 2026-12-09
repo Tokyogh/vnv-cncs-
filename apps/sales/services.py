@@ -17,9 +17,10 @@ from django.utils import timezone
 
 from apps.audit.services import audit_log
 from apps.common.db_locks import acquire_transaction_advisory_lock
+from apps.customers.models import Customer
 from apps.inventory.models import BranchStock, StockMovement
 from apps.sales.models import SaleLine, SalePayment, SaleRecord, SaleStatusHistory
-from apps.vehicles.models import Vehicle
+from apps.vehicles.models import CustomerVehicle, Vehicle, VehicleLinkCode
 
 
 def _money(value) -> Decimal:
@@ -78,6 +79,59 @@ def _initial_status_for_kind(kind: str) -> str:
     return SaleRecord.Status.QUOTED
 
 
+def _resolve_or_create_quick_customer(*, actor, branch, form) -> Customer:
+    """Create a commercial dossier without requiring a portal account.
+
+    The identification advisory lock and database uniqueness protect concurrent
+    counter sales from creating duplicate customer records.
+    """
+
+    from apps.customers.identification import normalize_for_storage
+
+    identification_type = form.cleaned_data.get("quick_identification_type") or ""
+    identification = normalize_for_storage(
+        identification_type,
+        form.cleaned_data.get("quick_identification_number"),
+    )
+    if not identification:
+        raise ValidationError("La venta requiere un cliente existente o una identificación para crear el expediente.")
+    acquire_transaction_advisory_lock(namespace="quick-sale-customer", value=identification)
+    existing = Customer.objects.select_for_update().filter(identification_number=identification).first()
+    if existing is not None:
+        if existing.is_deleted:
+            raise ValidationError(
+                "Existe un expediente archivado con esta identificación; debe revisarse antes de vender."
+            )
+        return existing
+
+    customer = Customer(
+        customer_type=form.cleaned_data.get("quick_customer_type") or Customer.CustomerType.NATURAL,
+        identification_type=identification_type,
+        identification_number=identification,
+        first_name=(form.cleaned_data.get("quick_first_name") or "").strip(),
+        last_name=(form.cleaned_data.get("quick_last_name") or "").strip(),
+        business_name=(form.cleaned_data.get("quick_business_name") or "").strip(),
+        email=(form.cleaned_data.get("quick_email") or "").strip(),
+        phone=(form.cleaned_data.get("quick_phone") or "").strip(),
+        source="Venta rápida",
+        status=Customer.Status.ACTIVE,
+        assigned_branch=branch,
+        assigned_advisor=actor if getattr(actor, "is_authenticated", False) else None,
+        created_by=actor if getattr(actor, "is_authenticated", False) else None,
+    )
+    customer.full_clean()
+    customer.save()
+    audit_log(
+        user=actor,
+        action="customers.create_from_sale",
+        target=customer,
+        branch=branch,
+        after={"customer": customer.pk, "assigned_branch": branch.pk, "has_portal_account": False},
+        is_sensitive=True,
+    )
+    return customer
+
+
 @transaction.atomic
 def create_sale_from_data(*, actor, validated_data: dict, history_note: str = "Operación creada") -> SaleRecord:
     """ES: Ejecuta la operación «create sale from data» dentro del dominio de ventas. Además, aplica autorización en backend, rechaza estados o entradas inválidas.
@@ -95,11 +149,13 @@ def create_sale_from_data(*, actor, validated_data: dict, history_note: str = "O
         raise ValidationError("No tienes permiso para crear operaciones en esta sucursal.")
     if sale.customer.assigned_branch_id not in (None, sale.branch_id):
         raise ValidationError("El cliente está asignado a otra sucursal.")
-    if sale.vehicle_id:
-        if sale.vehicle.branch_id != sale.branch_id or sale.vehicle.status != Vehicle.Status.AVAILABLE:
+    vehicle = _lock_sale_vehicle(sale)
+    if vehicle:
+        if vehicle.branch_id != sale.branch_id or vehicle.status != Vehicle.Status.AVAILABLE:
             raise ValidationError("El vehículo no está disponible en esta sucursal.")
+        _ensure_vehicle_has_no_active_owner(vehicle)
         if not sale.vehicle_price:
-            sale.vehicle_price = sale.vehicle.price or Decimal("0.00")
+            sale.vehicle_price = vehicle.price or Decimal("0.00")
     sale.full_clean()
     sale.save()
     create_status_history(sale=sale, new=sale.status, actor=actor, note=history_note)
@@ -145,6 +201,12 @@ def create_sale(*, actor, form) -> SaleRecord:
     sale = form.save(commit=False)
     if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
         raise ValidationError("No tienes permiso para crear operaciones en esta sucursal.")
+    if not sale.customer_id:
+        sale.customer = _resolve_or_create_quick_customer(
+            actor=actor,
+            branch=sale.branch,
+            form=form,
+        )
     if sale.customer.assigned_branch_id not in (None, sale.branch_id):
         raise ValidationError("El cliente está asignado a otra sucursal.")
     sale.number = generate_sale_number(sale.kind)
@@ -152,8 +214,11 @@ def create_sale(*, actor, form) -> SaleRecord:
     sale.created_by = actor if getattr(actor, "is_authenticated", False) else None
     if sale.advisor_id is None and getattr(actor, "is_authenticated", False):
         sale.advisor = actor
-    if sale.vehicle and not sale.vehicle_price:
-        sale.vehicle_price = sale.vehicle.price or Decimal("0.00")
+    vehicle = _lock_sale_vehicle(sale)
+    if vehicle and not sale.vehicle_price:
+        sale.vehicle_price = vehicle.price or Decimal("0.00")
+    if vehicle:
+        _ensure_vehicle_has_no_active_owner(vehicle)
     sale.full_clean()
     sale.save()
     create_status_history(sale=sale, new=sale.status, actor=actor, note="Operación creada")
@@ -173,8 +238,11 @@ def update_sale(*, actor, sale: SaleRecord, form) -> SaleRecord:
         raise ValidationError("No se puede editar una operación cerrada.")
     before = _sale_snapshot(sale)
     sale = form.save(commit=False)
-    if sale.vehicle and not sale.vehicle_price:
-        sale.vehicle_price = sale.vehicle.price or Decimal("0.00")
+    vehicle = _lock_sale_vehicle(sale)
+    if vehicle and not sale.vehicle_price:
+        sale.vehicle_price = vehicle.price or Decimal("0.00")
+    if vehicle:
+        _ensure_vehicle_has_no_active_owner(vehicle)
     sale.full_clean()
     sale.save()
     recalculate_sale_totals(sale)
@@ -297,6 +365,31 @@ def _vehicle_conflict(*, sale: SaleRecord, vehicle: Vehicle):
     ).exclude(pk=sale.pk).first()
 
 
+def _ensure_vehicle_has_no_active_owner(vehicle: Vehicle) -> None:
+    if CustomerVehicle.objects.select_for_update().filter(
+        vehicle=vehicle,
+        is_active=True,
+        role_type=CustomerVehicle.RoleType.OWNER,
+    ).exists():
+        raise ValidationError(
+            "La unidad tiene un titular activo y no puede venderse sin una transferencia autorizada."
+        )
+
+
+def _lock_sale_vehicle(sale: SaleRecord) -> Vehicle | None:
+    """Serialize sales against code redemption and ownership changes."""
+
+    if not sale.vehicle_id:
+        return None
+    vehicle = (
+        Vehicle.objects.select_for_update()
+        .select_related("branch", "brand", "model")
+        .get(pk=sale.vehicle_id, is_deleted=False)
+    )
+    sale.vehicle = vehicle
+    return vehicle
+
+
 @transaction.atomic
 def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = "") -> SaleRecord:
     """Reserve an eligible sale under a row lock and authorized branch scope."""
@@ -312,6 +405,7 @@ def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = ""
         raise ValidationError("La reserva debe vencer en una fecha futura.")
     if sale.vehicle:
         vehicle = Vehicle.objects.select_for_update().get(pk=sale.vehicle_id, is_deleted=False)
+        _ensure_vehicle_has_no_active_owner(vehicle)
         conflict = _vehicle_conflict(sale=sale, vehicle=vehicle)
         if conflict:
             raise ValidationError(f"La unidad ya está comprometida por la operación {conflict.number}.")
@@ -412,6 +506,7 @@ def confirm_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
         raise ValidationError("Esta operación no puede confirmarse como venta desde su estado actual.")
     if sale.vehicle:
         vehicle = Vehicle.objects.select_for_update().get(pk=sale.vehicle_id)
+        _ensure_vehicle_has_no_active_owner(vehicle)
         conflict = _vehicle_conflict(sale=sale, vehicle=vehicle)
         if conflict:
             raise ValidationError(f"La unidad ya está comprometida por la operación {conflict.number}.")
@@ -421,6 +516,47 @@ def confirm_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
             raise ValidationError("El vehículo no está disponible para venta.")
         vehicle.status = Vehicle.Status.SOLD
         vehicle.save(update_fields=["status", "updated_at"])
+        active_codes = VehicleLinkCode.objects.select_for_update().filter(
+            vehicle=vehicle,
+            status=VehicleLinkCode.Status.ACTIVE,
+        )
+        for link_code in active_codes:
+            before = {
+                "status": link_code.status,
+                "intended_customer": link_code.intended_customer_id,
+                "sale": link_code.sale_id,
+            }
+            if link_code.intended_customer_id == sale.customer_id:
+                link_code.sale = sale
+                link_code.exception_reason = ""
+                link_code.save(update_fields=["sale", "exception_reason", "updated_at"])
+                action = "vehicles.link_code.attach_sale"
+            else:
+                link_code.status = VehicleLinkCode.Status.REVOKED
+                link_code.revoked_by = actor if getattr(actor, "is_authenticated", False) else None
+                link_code.revocation_reason = "Revocado al confirmar una venta para otro comprador."
+                link_code.save(
+                    update_fields=[
+                        "status",
+                        "revoked_by",
+                        "revocation_reason",
+                        "updated_at",
+                    ]
+                )
+                action = "vehicles.link_code.revoke"
+            audit_log(
+                user=actor,
+                action=action,
+                target=vehicle,
+                branch=vehicle.branch,
+                before=before,
+                after={
+                    "status": link_code.status,
+                    "intended_customer": link_code.intended_customer_id,
+                    "sale": link_code.sale_id,
+                },
+                is_sensitive=True,
+            )
 
     for line in sale.lines.select_for_update():
         if not line.item or not line.item.track_stock:

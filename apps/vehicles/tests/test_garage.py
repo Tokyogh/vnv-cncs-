@@ -14,12 +14,15 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, connections, transaction
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.customers.services import link_customer_account
+from apps.sales.models import SaleRecord
+from apps.vehicles.selectors import public_vehicle_queryset
 from apps.vehicles.models import CustomerVehicle, Vehicle, VehicleBrand, VehicleLinkCode, VehicleModel
 from apps.vehicles.services import (
     generate_vehicle_link_code,
@@ -101,12 +104,18 @@ def garage_vehicle(garage_branch):
 
 
 @pytest.mark.django_db
-def test_generate_link_code_format_and_uniqueness(garage_user, garage_vehicle):
-    code1 = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+def test_generate_link_code_format_and_uniqueness(garage_user, garage_vehicle, customer_one):
+    kwargs = {
+        "actor": garage_user,
+        "vehicle": garage_vehicle,
+        "intended_customer": customer_one,
+        "exception_reason": "Entrega autorizada de prueba sin venta",
+    }
+    code1 = generate_vehicle_link_code(**kwargs)
     assert code1.code.startswith("VNV-")
     assert len(code1.code) == 23
     # generates second different code and revokes first
-    code2 = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+    code2 = generate_vehicle_link_code(**kwargs)
     code1.refresh_from_db()
     assert code1.status == VehicleLinkCode.Status.REVOKED
     assert code2.status == VehicleLinkCode.Status.ACTIVE
@@ -114,8 +123,66 @@ def test_generate_link_code_format_and_uniqueness(garage_user, garage_vehicle):
 
 
 @pytest.mark.django_db
+def test_link_code_without_sale_requires_recipient_and_justification(garage_user, garage_vehicle, customer_one):
+    with pytest.raises(ValidationError, match="venta confirmada"):
+        generate_vehicle_link_code(
+            actor=garage_user,
+            vehicle=garage_vehicle,
+            intended_customer=customer_one,
+        )
+
+
+@pytest.mark.django_db
+def test_confirmed_sale_authorizes_buyer_without_exception(garage_user, garage_vehicle, customer_one):
+    sale = SaleRecord.objects.create(
+        number="VEN-LINK-0001",
+        kind=SaleRecord.Kind.SALE,
+        status=SaleRecord.Status.SOLD,
+        customer=customer_one,
+        branch=garage_vehicle.branch,
+        vehicle=garage_vehicle,
+    )
+    garage_vehicle.status = Vehicle.Status.SOLD
+    garage_vehicle.save(update_fields=["status", "updated_at"])
+
+    code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+
+    assert code.sale == sale
+    assert code.intended_customer == customer_one
+    assert code.exception_reason == ""
+
+
+@pytest.mark.django_db
+def test_only_authorized_recipient_can_redeem(garage_user, garage_vehicle, customer_one, customer_two):
+    code = generate_vehicle_link_code(
+        actor=garage_user,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+    )
+
+    with pytest.raises(ValidationError, match="otro destinatario"):
+        redeem_link_code(customer=customer_two, code=code.code)
+
+
+@pytest.mark.django_db
+def test_active_owner_removes_available_vehicle_from_public_catalog(garage_vehicle, customer_one):
+    garage_vehicle.published_at = timezone.now()
+    garage_vehicle.save(update_fields=["published_at", "updated_at"])
+    CustomerVehicle.objects.create(customer=customer_one, vehicle=garage_vehicle)
+
+    assert not public_vehicle_queryset().filter(pk=garage_vehicle.pk).exists()
+
+
+@pytest.mark.django_db
 def test_link_code_expires_and_is_rejected(garage_user, garage_vehicle, customer_one):
-    code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle, expires_after_days=-1)
+    code = generate_vehicle_link_code(
+        actor=garage_user,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+        expires_after_days=-1,
+    )
     code.refresh_from_db()
     assert code.is_expired
     with pytest.raises(ValidationError):
@@ -123,15 +190,25 @@ def test_link_code_expires_and_is_rejected(garage_user, garage_vehicle, customer
 
 
 @pytest.mark.django_db
-def test_revoke_link_code(garage_user, garage_vehicle):
-    code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+def test_revoke_link_code(garage_user, garage_vehicle, customer_one):
+    code = generate_vehicle_link_code(
+        actor=garage_user,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+    )
     revoked = revoke_vehicle_link_code(actor=garage_user, link_code=code, reason="test")
     assert revoked.status == VehicleLinkCode.Status.REVOKED
 
 
 @pytest.mark.django_db
 def test_redeem_link_code_creates_garage_link(garage_user, garage_vehicle, customer_one):
-    code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+    code = generate_vehicle_link_code(
+        actor=garage_user,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+    )
     link = redeem_link_code(actor=garage_user, customer=customer_one, code=code.code)
     assert link.customer == customer_one
     assert link.vehicle == garage_vehicle
@@ -144,7 +221,12 @@ def test_redeem_link_code_creates_garage_link(garage_user, garage_vehicle, custo
 
 @pytest.mark.django_db
 def test_double_redeem_is_rejected(garage_user, garage_vehicle, customer_one, customer_two):
-    code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+    code = generate_vehicle_link_code(
+        actor=garage_user,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+    )
     redeem_link_code(customer=customer_one, code=code.code)
     with pytest.raises(ValidationError):
         redeem_link_code(customer=customer_two, code=code.code)
@@ -152,7 +234,12 @@ def test_double_redeem_is_rejected(garage_user, garage_vehicle, customer_one, cu
 
 @pytest.mark.django_db
 def test_unlink_preserves_history(garage_user, garage_vehicle, customer_one):
-    code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+    code = generate_vehicle_link_code(
+        actor=garage_user,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+    )
     link = redeem_link_code(customer=customer_one, code=code.code)
     unlink_customer_vehicle(actor=garage_user, link=link, reason="venta")
     link.refresh_from_db()
@@ -163,7 +250,12 @@ def test_unlink_preserves_history(garage_user, garage_vehicle, customer_one):
 
 @pytest.mark.django_db
 def test_transfer_changes_owner_preserves_history(garage_user, garage_vehicle, customer_one, customer_two):
-    code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+    code = generate_vehicle_link_code(
+        actor=garage_user,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+    )
     link = redeem_link_code(customer=customer_one, code=code.code)
     new_link = transfer_customer_vehicle(actor=garage_user, link=link, new_customer=customer_two, reason="venta")
     link.refresh_from_db()
@@ -216,7 +308,12 @@ def test_concurrent_redeem_creates_only_one_owner(
 ):
     if connection.vendor != "postgresql":
         pytest.skip("La carrera se valida con locks reales de PostgreSQL.")
-    code = generate_vehicle_link_code(actor=garage_user, vehicle=garage_vehicle)
+    code = generate_vehicle_link_code(
+        actor=garage_user,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+    )
     barrier = Barrier(2)
 
     def redeem(customer_id):
@@ -269,7 +366,12 @@ def test_redeem_endpoint_success(client, django_user_model, garage_permissions, 
     UserRole.objects.create(user=user, role=role)
     customer_one.account = user
     customer_one.save()
-    code = generate_vehicle_link_code(actor=None, vehicle=garage_vehicle)
+    code = generate_vehicle_link_code(
+        actor=None,
+        vehicle=garage_vehicle,
+        intended_customer=customer_one,
+        exception_reason="Entrega autorizada de prueba sin venta",
+    )
     client.force_login(user)
     resp = client.post(reverse("vehicles:redeem"), {"code": code.code})
     assert resp.status_code == 302

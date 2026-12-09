@@ -28,6 +28,7 @@ from apps.common.http import safe_next_url
 from apps.customers.models import Customer
 from apps.customers.selectors import linkable_customer_queryset
 from apps.enterprise.open_graph import vehicle_open_graph_context
+from apps.sales.models import SaleRecord
 from apps.vehicles.forms import (
     VehicleBrandForm,
     VehicleCommercialHighlightForm,
@@ -467,7 +468,25 @@ class InternalVehicleDetailView(PermissionCodeRequiredMixin, DetailView):
         ctx["media_upload_form"] = VehicleMediaUploadForm()
         ctx["link_codes"] = vehicle_link_codes_queryset(self.object)[:10]
         ctx["customer_links"] = vehicle_links_queryset(self.object)
-        ctx["can_manage_link_codes"] = self.request.user.has_perm_code("vehicles.link_codes")
+        ctx["active_owner"] = ctx["customer_links"].filter(
+            is_active=True,
+            role_type="owner",
+        ).first()
+        ctx["confirmed_sale"] = (
+            SaleRecord.objects.filter(
+                vehicle=self.object,
+                is_deleted=False,
+                status=SaleRecord.Status.SOLD,
+            )
+            .select_related("customer")
+            .first()
+        )
+        ctx["can_manage_link_codes"] = self.request.user.has_perm_code(
+            "vehicles.link_codes", branch=self.object.branch
+        )
+        ctx["can_create_sale"] = self.request.user.has_perm_code(
+            "sales.quote", branch=self.object.branch
+        )
         ctx["garage_customer_choices"] = linkable_customer_queryset(user=self.request.user)[:100]
         return ctx
 
@@ -693,8 +712,21 @@ class InternalVehicleLinkCodeGenerateView(PermissionCodeRequiredMixin, _VehicleL
             expires_days = None
         if expires_days and not (1 <= expires_days <= 90):
             expires_days = None
+        intended_customer = None
+        customer_id = request.POST.get("intended_customer", "").strip()
+        if customer_id:
+            intended_customer = get_object_or_404(
+                linkable_customer_queryset(user=request.user),
+                pk=customer_id,
+            )
         try:
-            code_obj = generate_vehicle_link_code(actor=request.user, vehicle=vehicle, expires_after_days=expires_days)
+            code_obj = generate_vehicle_link_code(
+                actor=request.user,
+                vehicle=vehicle,
+                intended_customer=intended_customer,
+                exception_reason=request.POST.get("exception_reason", "")[:220],
+                expires_after_days=expires_days,
+            )
         except ValidationError as exc:
             messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         else:

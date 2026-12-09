@@ -41,6 +41,9 @@
       <div><dt>Sucursal</dt><dd>{% if vehicle.branch %}{{ vehicle.branch.name }} · {{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}{% else %}Sin asignar{% endif %}</dd></div>
       <div><dt>Slug público</dt><dd>{{ vehicle.public_slug }}</dd></div>
       <div><dt>Publicado</dt><dd>{{ vehicle.published_at|date:'d/m/Y H:i'|default:'No publicado' }}</dd></div>
+      <div><dt>Titular activo</dt><dd>{% if active_owner %}{{ active_owner.customer.display_name }} · {{ active_owner.snapshot_identification|default:active_owner.customer.identification_number|default:'Sin identificación' }}{% else %}Sin titular activo{% endif %}</dd></div>
+      <div><dt>Venta confirmada</dt><dd>{% if confirmed_sale %}<a href="{% url 'sales_internal:detail' confirmed_sale.pk %}">{{ confirmed_sale.number }}</a> · {{ confirmed_sale.customer.display_name }}{% else %}No registrada{% endif %}</dd></div>
+      <div><dt>Entrega digital</dt><dd>{% if active_owner %}Canjeada{% elif link_codes.0.status == 'active' %}Código pendiente{% else %}No entregada{% endif %}</dd></div>
       <div><dt>Destacado</dt><dd>{% if vehicle.is_featured %}Sí{% else %}No{% endif %}</dd></div>
     </dl>
     {% if request.user.can_publish_vehicles %}
@@ -119,19 +122,30 @@
   <article class="panel-card">
     <div class="panel-header"><div><h2>Códigos de vinculación</h2><p>Códigos privados VNV-… para agregar este vehículo al garaje del cliente. Solo se muestra el sufijo del código.</p></div></div>
     {% if can_manage_link_codes %}
+      {% if not confirmed_sale %}
+        <div class="message message-warning">
+          <strong>No existe una venta confirmada para esta unidad.</strong>
+          {% if can_create_sale %}<a class="btn btn-primary btn-sm" href="{% url 'sales_internal:create' %}?vehicle={{ vehicle.pk }}">Registrar la venta</a>{% else %}<span>Solicita a un usuario con permiso comercial que registre la venta.</span>{% endif %}
+          <span>Solo usa la excepción cuando exista una entrega legítima que no corresponda a una venta registrada.</span>
+        </div>
+      {% endif %}
       <form method="post" action="{% url 'vehicles_internal:link_code_generate' vehicle.pk %}" class="stacked-form">
         {% csrf_token %}
+        <label class="form-field"><span>Comprador o destinatario autorizado</span><select name="intended_customer" {% if not confirmed_sale %}required{% endif %}><option value="">{% if confirmed_sale %}Usar comprador de la venta{% else %}Seleccionar…{% endif %}</option>{% for c in garage_customer_choices %}<option value="{{ c.pk }}" {% if confirmed_sale and c.pk == confirmed_sale.customer_id %}selected{% endif %}>{{ c.display_name }} · {{ c.identification_number|default:'Sin identificación' }}</option>{% endfor %}</select></label>
         <label class="form-field"><span>Vigencia</span><select name="expires_days"><option value="">Sin vencimiento</option><option value="30">30 días</option><option value="90">90 días</option></select></label>
+        <label class="form-field"><span>Justificación de excepción</span><textarea name="exception_reason" maxlength="220" rows="2" placeholder="Obligatoria si no existe venta o el destinatario no es el comprador"></textarea></label>
         <button class="btn btn-primary">Generar nuevo código</button>
       </form>
       <div class="responsive-table">
         <table class="data-table">
-          <thead><tr><th>Estado</th><th>Código</th><th>Generado</th><th>Vence</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Estado</th><th>Código</th><th>Destinatario</th><th>Respaldo</th><th>Generado</th><th>Vence</th><th>Acciones</th></tr></thead>
           <tbody>
             {% for code_obj in link_codes %}
               <tr>
                 <td><span class="state state-vehicle-{{ code_obj.status }}">{{ code_obj.get_status_display }}</span></td>
                 <td><code>{{ code_obj.code }}</code></td>
+                <td>{{ code_obj.intended_customer.display_name|default:'Código histórico' }}</td>
+                <td>{% if code_obj.sale %}<a href="{% url 'sales_internal:detail' code_obj.sale_id %}">{{ code_obj.sale.number }}</a>{% elif code_obj.exception_reason %}Excepción: {{ code_obj.exception_reason|truncatechars:60 }}{% else %}Sin contexto histórico{% endif %}</td>
                 <td>{{ code_obj.created_at|date:'d/m/Y H:i' }}</td>
                 <td>{% if code_obj.expires_at %}{{ code_obj.expires_at|date:'d/m/Y H:i' }}{% else %}—{% endif %}</td>
                 <td>
@@ -145,7 +159,7 @@
                 </td>
               </tr>
             {% empty %}
-              <tr><td colspan="5" class="empty-inline">Sin códigos generados.</td></tr>
+              <tr><td colspan="7" class="empty-inline">Sin códigos generados.</td></tr>
             {% endfor %}
           </tbody>
         </table>

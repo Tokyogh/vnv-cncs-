@@ -11,12 +11,14 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django import forms
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branches_queryset
 from apps.branches.models import Branch
 from apps.customers.models import Customer
+from apps.customers.identification import find_exact_duplicate, normalize_for_storage, validate_identification_value
 from apps.inventory.models import InventoryItem
 from apps.sales.models import SaleLine, SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
@@ -50,6 +52,28 @@ class SaleRecordForm(forms.ModelForm):
 
     EN: Groups the «sale record form» component and its related rules in the sales domain.
     """
+
+    quick_customer_type = forms.ChoiceField(
+        required=False,
+        choices=Customer.CustomerType.choices,
+        label="Tipo de cliente nuevo",
+        initial=Customer.CustomerType.NATURAL,
+    )
+    quick_identification_type = forms.ChoiceField(
+        required=False,
+        choices=[("", "Seleccionar…")] + list(Customer.IdentificationType.choices),
+        label="Tipo de identificación nuevo",
+    )
+    quick_identification_number = forms.CharField(
+        required=False,
+        max_length=30,
+        label="Cédula / RUC / identificación nueva",
+    )
+    quick_first_name = forms.CharField(required=False, max_length=100, label="Nombres completos")
+    quick_last_name = forms.CharField(required=False, max_length=120, label="Apellidos completos")
+    quick_business_name = forms.CharField(required=False, max_length=180, label="Razón social")
+    quick_email = forms.EmailField(required=False, label="Correo del cliente nuevo")
+    quick_phone = forms.CharField(required=False, max_length=30, label="Teléfono del cliente nuevo")
 
     class Meta:
         model = SaleRecord
@@ -91,15 +115,27 @@ class SaleRecordForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         self.fields["customer"].queryset = Customer.objects.filter(is_deleted=False).order_by("business_name", "first_name", "last_name")
         self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
         self.fields["advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
         self.fields["advisor"].required = False
         self.fields["advisor"].empty_label = "Sin asesor específico"
-        self.fields["vehicle"].queryset = Vehicle.objects.filter(is_deleted=False).exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED]).select_related("brand", "model", "model__brand", "branch").order_by("brand__name", "model__name", "year")
+        self.fields["vehicle"].queryset = (
+            Vehicle.objects.filter(is_deleted=False)
+            .exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED])
+            .exclude(customer_links__is_active=True, customer_links__role_type="owner")
+            .select_related("brand", "model", "model__brand", "branch")
+            .order_by("brand__name", "model__name", "year")
+        )
         self.fields["vehicle"].required = False
         self.fields["vehicle"].empty_label = "Sin vehículo asociado todavía"
+        self.fields["customer"].required = False
+        self.fields["customer"].empty_label = "Crear expediente desde esta venta"
+        self.fields["customer"].label_from_instance = lambda customer: (
+            f"{customer.display_name} · {customer.identification_number or 'Sin identificación'}"
+        )
         make_searchable_select(self.fields["customer"], "Buscar cliente por nombre, cédula/RUC o correo...")
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
         make_searchable_select(self.fields["advisor"], "Buscar asesor...")
@@ -111,8 +147,44 @@ class SaleRecordForm(forms.ModelForm):
         cleaned = super().clean()
         vehicle = cleaned.get("vehicle")
         branch = cleaned.get("branch")
+        customer = cleaned.get("customer")
+        quick_identification = (cleaned.get("quick_identification_number") or "").strip()
+        quick_first_name = (cleaned.get("quick_first_name") or "").strip()
+        quick_last_name = (cleaned.get("quick_last_name") or "").strip()
+        quick_business_name = (cleaned.get("quick_business_name") or "").strip()
+        quick_customer_type = cleaned.get("quick_customer_type") or Customer.CustomerType.NATURAL
+        if customer and any((quick_identification, quick_first_name, quick_last_name, quick_business_name)):
+            self.add_error("customer", "Selecciona un cliente existente o crea uno nuevo, no ambos.")
+        if not customer:
+            identification_type = cleaned.get("quick_identification_type") or ""
+            if not quick_identification:
+                self.add_error("quick_identification_number", "La identificación es obligatoria para el expediente comercial.")
+            else:
+                normalized = normalize_for_storage(identification_type, quick_identification)
+                try:
+                    validate_identification_value(identification_type, normalized)
+                except DjangoValidationError as exc:
+                    self.add_error("quick_identification_number", exc)
+                else:
+                    cleaned["quick_identification_number"] = normalized
+                    existing = find_exact_duplicate(normalized)
+                    if existing and not existing.is_deleted:
+                        cleaned["customer"] = existing
+                    elif existing:
+                        self.add_error(
+                            "quick_identification_number",
+                            "Existe un expediente archivado con esta identificación; debe revisarse antes de vender.",
+                        )
+            if not cleaned.get("customer"):
+                if quick_customer_type == Customer.CustomerType.COMPANY:
+                    if not quick_business_name:
+                        self.add_error("quick_business_name", "La razón social es obligatoria para una empresa.")
+                elif not quick_first_name or not quick_last_name:
+                    self.add_error("quick_first_name", "Registra nombres y apellidos completos para la persona.")
         if vehicle and branch and vehicle.branch_id and vehicle.branch_id != branch.id:
             self.add_error("vehicle", "El vehículo seleccionado pertenece a otra sucursal.")
+        if vehicle and vehicle.customer_links.filter(is_active=True, role_type="owner").exists():
+            self.add_error("vehicle", "El vehículo tiene un titular activo y no está disponible para venta.")
         if vehicle and not cleaned.get("vehicle_price"):
             cleaned["vehicle_price"] = vehicle.price or Decimal("0.00")
         if cleaned.get("reserved_until") and cleaned["reserved_until"] <= timezone.now():

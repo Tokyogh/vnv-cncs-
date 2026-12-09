@@ -15,6 +15,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.customers.models import Customer
 from apps.sales.forms import SaleActionForm, SaleLineForm, SalePaymentForm, SaleRecordForm, SaleSearchForm
 from apps.sales.models import SaleRecord
 from apps.sales.selectors import (
@@ -37,6 +38,7 @@ from apps.sales.services import (
     update_sale,
     void_sale_payment,
 )
+from apps.vehicles.models import Vehicle
 
 
 class SalesPermissionFallbackMixin(PermissionCodeRequiredMixin):
@@ -82,6 +84,34 @@ class InternalSaleCreateView(PermissionCodeRequiredMixin, CreateView):
     form_class = SaleRecordForm
     template_name = "sales/internal/sale_form.html"
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+    def get_initial(self):
+        initial = super().get_initial()
+        vehicle_id = self.request.GET.get("vehicle", "").strip()
+        customer_id = self.request.GET.get("customer", "").strip()
+        if vehicle_id.isdigit():
+            vehicle = (
+                Vehicle.objects.filter(pk=vehicle_id, is_deleted=False)
+                .exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED])
+                .first()
+            )
+            if vehicle and self.request.user.has_perm_code("sales.quote", branch=vehicle.branch):
+                initial.update(
+                    {
+                        "vehicle": vehicle,
+                        "branch": vehicle.branch,
+                        "vehicle_price": vehicle.price,
+                        "kind": SaleRecord.Kind.SALE,
+                    }
+                )
+        if customer_id.isdigit():
+            initial["customer"] = Customer.objects.filter(pk=customer_id, is_deleted=False).first()
+        return initial
+
     def form_valid(self, form):
         try:
             self.object = create_sale(actor=self.request.user, form=form)
@@ -110,6 +140,11 @@ class InternalSaleDetailView(SalesPermissionFallbackMixin, DetailView):
         ctx["lines"] = sale_lines_queryset(self.object)
         ctx["payments"] = sale_payments_queryset(self.object)
         ctx["can_void_payments"] = self.request.user.has_perm_code("sales.sell", branch=self.object.branch)
+        ctx["can_issue_documents"] = (
+            self.request.user.has_perm_code("invoices.issue", branch=self.object.branch)
+            or self.request.user.has_perm_code("invoices.manage", branch=self.object.branch)
+        )
+        ctx["commercial_documents"] = self.object.invoices.filter(is_deleted=False).order_by("-created_at")[:5]
         ctx["history"] = sale_status_history_queryset(self.object)[:20]
         ctx["line_form"] = SaleLineForm()
         ctx["payment_form"] = SalePaymentForm()
@@ -128,12 +163,12 @@ class InternalSaleUpdateView(PermissionCodeRequiredMixin, DetailView):
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
-        form = SaleRecordForm(instance=self.object)
+        form = SaleRecordForm(instance=self.object, user=request.user)
         return self.render_to_response(self.get_context_data(form=form, mode="update", page_heading="Editar operación comercial"))
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        form = SaleRecordForm(request.POST, instance=self.object)
+        form = SaleRecordForm(request.POST, instance=self.object, user=request.user)
         if form.is_valid():
             try:
                 self.object = update_sale(actor=request.user, sale=self.object, form=form)

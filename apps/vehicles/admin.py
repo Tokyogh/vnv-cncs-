@@ -36,11 +36,18 @@ class VehicleImageVariantInline(admin.TabularInline):
 
 @admin.register(VehicleLinkCode)
 class VehicleLinkCodeAdmin(admin.ModelAdmin):
-    list_display = ["code", "vehicle", "status", "created_at", "expires_at"]
-    search_fields = ["code", "vehicle__internal_code", "vehicle__vin", "vehicle__plate"]
+    list_display = ["code", "vehicle", "intended_customer", "sale", "status", "created_at", "expires_at"]
+    search_fields = [
+        "code",
+        "vehicle__internal_code",
+        "vehicle__vin",
+        "vehicle__plate",
+        "intended_customer__identification_number",
+        "sale__number",
+    ]
     list_filter = ["status", "created_at"]
-    autocomplete_fields = ["vehicle"]
-    readonly_fields = ["code", "created_by", "used_by", "revoked_by"]
+    autocomplete_fields = ["vehicle", "intended_customer", "sale"]
+    readonly_fields = ["code", "created_by", "used_by", "revoked_by", "exception_reason"]
 
     def has_add_permission(self, request):
         return False

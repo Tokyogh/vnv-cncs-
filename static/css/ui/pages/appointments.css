@@ -29,10 +29,10 @@
 .appointment-summary-grid dt { color: var(--text-muted, #607080); font-size: .8rem; }
 .appointment-summary-grid dd { margin: .2rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
 .appointment-state-note, .appointment-disclaimer { padding: .85rem 1rem; border-left: .25rem solid var(--brand-primary, #238bc0); border-radius: .5rem; background: #eaf7ff; }
-.appointment-steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; padding: 0; list-style: none; counter-reset: steps; }
-.appointment-steps li { padding: .65rem; border-radius: .7rem; background: var(--surface-muted, #f4f8fb); font-size: .85rem; }
-.appointment-steps .is-active { color: #fff; background: var(--brand-primary, #238bc0); }
 .appointment-form-card, .appointment-step-card { max-width: 54rem; margin-inline: auto; }
+.appointment-form { min-width: 0; }
+.appointment-form .form-field, .appointment-form .form-control { min-width: 0; width: 100%; }
+.appointment-form .searchable-select-options { max-height: min(18rem, 45vh); overflow-y: auto; }
 .appointment-action-stack { display: grid; gap: 1rem; min-width: 0; }
 .appointment-timeline { display: grid; gap: 1rem; padding-left: 1.25rem; }
 .appointment-timeline li { padding-left: .25rem; }
@@ -55,7 +55,6 @@
   .appointment-trust-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .appointment-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .appointment-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .appointment-steps { grid-template-columns: repeat(4, 1fr); }
 }
 
 @media (max-width: 430px) {
