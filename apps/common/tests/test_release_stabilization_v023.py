@@ -138,6 +138,15 @@ def test_portable_rejects_images_built_from_another_commit():
         validate_image_revisions(images, "correct-sha")
 
 
+def test_portable_seeds_roles_before_provisioning_qa_profiles():
+    compose = yaml.safe_load(
+        (Path(settings.BASE_DIR) / "portable/docker-compose.yml").read_text(encoding="utf-8")
+    )
+    command = compose["services"]["app_init"]["command"]
+
+    assert command.index("manage.py seed_roles") < command.index("manage.py provision_qa_profiles")
+
+
 @pytest.mark.django_db
 def test_release_readiness_management_command_runs_in_strict_mode():
     output = StringIO()
