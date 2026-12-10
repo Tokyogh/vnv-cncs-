@@ -4,6 +4,7 @@ FROM axllent/mailpit:latest@sha256:1c0beb8db617aa61841cfcbb166529a6c246f60605903
 
 ARG VCS_REF="unknown"
 ARG BUILD_DATE="unknown"
+ARG VINOVA_BUILD_FINGERPRINT="unknown"
 
 # ES: Alpine retira revisiones parcheadas; el digest conserva la base y el
 # artefacto final queda fijado por ID/SHA-256 en el manifiesto portable.
@@ -12,6 +13,7 @@ ARG BUILD_DATE="unknown"
 RUN apk upgrade --no-cache
 
 LABEL org.opencontainers.image.revision="${VCS_REF}" \
-      org.opencontainers.image.created="${BUILD_DATE}"
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      io.vinova.build.fingerprint="${VINOVA_BUILD_FINGERPRINT}"
 
 USER 65532:65532

@@ -146,12 +146,36 @@ def copy_tree(source: Path, destination: Path, *, hardlink: bool = False) -> Non
             link_or_copy(path, target) if hardlink else (target.parent.mkdir(parents=True, exist_ok=True), shutil.copy2(path, target))
 
 
-def build_images(*, source_commit: str) -> None:
-    """ES: Construye secuencialmente y sella la identidad OCI de cada imagen.
+def portable_build_definitions() -> tuple[tuple[str, str, dict[str, object]], ...]:
+    """ES: Describe los cinco artefactos sin acoplarlos al commit global."""
 
-    EN: Builds sequentially and seals the OCI identity of every image.
+    return (
+        ("web", IMAGE_TAGS[0], {"context": str(ROOT), "args": {"REQUIREMENTS_FILE": "production.lock"}}),
+        ("db", IMAGE_TAGS[1], {"context": str(ROOT / "docker/postgres")}),
+        ("redis", IMAGE_TAGS[2], {"context": str(ROOT / "docker/redis")}),
+        ("nginx", IMAGE_TAGS[3], {"context": str(ROOT / "docker/nginx")}),
+        ("mailpit", IMAGE_TAGS[4], {"context": str(ROOT / "docker/mailpit")}),
+    )
+
+
+def expected_image_fingerprints() -> dict[str, str]:
+    """ES: Calcula la identidad actual por servicio. EN: Computes current per-service identity."""
+
+    from descargar import build_fingerprint
+
+    return {tag: build_fingerprint(build) for _service, tag, build in portable_build_definitions()}
+
+
+def build_images(*, source_commit: str, allow_build: bool = True) -> dict[str, str]:
+    """ES: Reutiliza identidades exactas y reconstruye sólo servicios obsoletos.
+
+    EN: Reuses exact identities and rebuilds only stale services.
     """
 
+    from descargar import image_matches_build, inspect_image, local_images, reuse_compatible_image
+
+    fingerprints = expected_image_fingerprints()
+    inventory: list[dict[str, object]] | None = None
     build_date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     common_args = [
         "--build-arg", f"VCS_REF={source_commit}",
@@ -159,19 +183,32 @@ def build_images(*, source_commit: str) -> None:
         "--build-arg", f"VINOVA_BUILD_VERSION={RELEASE_VERSION}",
         "--build-arg", f"VINOVA_BUILD_REPOSITORY={REPOSITORY_URL}",
     ]
-    run([
-        "docker", "build", "--progress", "plain", "--build-arg", "REQUIREMENTS_FILE=production.lock",
-        *common_args, "-t", IMAGE_TAGS[0], ".",
-    ])
-    for tag, context in (
-        (IMAGE_TAGS[1], "docker/postgres"),
-        (IMAGE_TAGS[2], "docker/redis"),
-        (IMAGE_TAGS[3], "docker/nginx"),
-        (IMAGE_TAGS[4], "docker/mailpit"),
-    ):
-        run([
-            "docker", "build", "--progress", "plain", *common_args, "-t", tag, context,
-        ])
+    for service, tag, build in portable_build_definitions():
+        fingerprint = fingerprints[tag]
+        if image_matches_build(inspect_image(tag), fingerprint):
+            print(f"[portable] Reutilizando {service}: identidad {fingerprint[:12]}.")
+            continue
+        if inventory is None:
+            inventory = local_images()
+        if reuse_compatible_image(service, tag, build, fingerprint, inventory):
+            continue
+        if not allow_build:
+            raise RuntimeError(f"Imagen ausente u obsoleta para {service}: {tag}")
+
+        arguments = [
+            "docker", "build", "--progress", "plain",
+            "--build-arg", f"VINOVA_BUILD_FINGERPRINT={fingerprint}",
+            *common_args,
+        ]
+        requirements = (build.get("args") or {}).get("REQUIREMENTS_FILE")
+        if requirements:
+            arguments.extend(("--build-arg", f"REQUIREMENTS_FILE={requirements}"))
+        arguments.extend(("-t", tag, str(build["context"])))
+        run(arguments)
+        if not image_matches_build(inspect_image(tag), fingerprint):
+            raise RuntimeError(f"La imagen reconstruida no conserva su identidad: {tag}")
+        inventory = local_images()
+    return fingerprints
 
 
 def export_database(output: Path) -> None:
@@ -263,19 +300,35 @@ def image_inventory() -> list[dict[str, object]]:
     return inventory
 
 
-def validate_image_revisions(images: list[dict[str, object]], release_sha: str) -> None:
-    """ES: Impide publicar imágenes construidas desde otro commit.
+def validate_image_fingerprints(images: list[dict[str, object]], expected: dict[str, str]) -> None:
+    """ES: Impide publicar imágenes ajenas a los inputs actuales de cada servicio."""
 
-    EN: Prevents publishing images built from a different commit.
-    """
-
-    stale = [
-        str(image.get("tag", ""))
-        for image in images
-        if (image.get("labels") or {}).get("org.opencontainers.image.revision") != release_sha
-    ]
+    stale = []
+    for image in images:
+        tag = str(image.get("tag", ""))
+        labels = image.get("labels") or {}
+        if tag not in expected or labels.get("io.vinova.build.fingerprint") != expected[tag]:
+            stale.append(tag)
     if stale:
-        raise RuntimeError(f"Imágenes obsoletas para {release_sha[:8]}: {', '.join(stale)}")
+        raise RuntimeError(f"Imágenes obsoletas para el código actual: {', '.join(stale)}")
+
+
+def can_reuse_image_archive(
+    archive: Path,
+    previous_manifest: dict[str, object],
+    images: list[dict[str, object]],
+) -> bool:
+    """ES: Reusa el TAR sólo cuando contiene exactamente los IDs actuales."""
+
+    if not archive.is_file():
+        return False
+    previous = {
+        str(image.get("tag")): str(image.get("id"))
+        for image in previous_manifest.get("images", [])
+        if isinstance(image, dict)
+    }
+    current = {str(image.get("tag")): str(image.get("id")) for image in images}
+    return bool(previous) and previous == current
 
 
 def sha256(path: Path) -> str:
@@ -309,7 +362,7 @@ def write_manifest(
                 else sha256(path)
             )
     manifest = {
-        "format": 2,
+        "format": 3,
         "product": "VINOVA Portable",
         "version": RELEASE_VERSION,
         "repository": REPOSITORY_URL,
@@ -319,6 +372,10 @@ def write_manifest(
         "minimum_free_bytes": 4 * 2**30,
         "offline": True,
         "images": images,
+        "image_fingerprints": {
+            str(image["tag"]): (image.get("labels") or {}).get("io.vinova.build.fingerprint")
+            for image in images
+        },
         "files": files,
     }
     (package / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -361,12 +418,15 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
     if package.exists() and any(package.iterdir()) and not refresh:
         raise RuntimeError(f"La salida ya contiene archivos y no fue solicitada una actualización: {package}")
 
+    previous_manifest_data: dict[str, object] = {}
     previous_hashes: dict[str, str] = {}
     previous_manifest = package / "manifest.json"
     if refresh and previous_manifest.is_file():
         try:
-            previous_hashes = json.loads(previous_manifest.read_text(encoding="utf-8")).get("files", {})
+            previous_manifest_data = json.loads(previous_manifest.read_text(encoding="utf-8"))
+            previous_hashes = previous_manifest_data.get("files", {})
         except (OSError, json.JSONDecodeError):
+            previous_manifest_data = {}
             previous_hashes = {}
 
     package.mkdir(parents=True, exist_ok=True)
@@ -378,8 +438,7 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
     env_source = package / ".env" if (package / ".env").is_file() else ROOT / ".env"
     render_portable_env(env_source, package / ".env")
 
-    if not skip_build:
-        build_images(source_commit=head)
+    fingerprints = build_images(source_commit=head, allow_build=not skip_build)
 
     needs_full_build = not (package / "database" / "vinova.dump").is_file()
     if needs_full_build:
@@ -396,15 +455,18 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
         export_redis(package / "storage" / "redis")
 
     source_relative = f"source/vinova-lite-pro-{head[:8]}-source.zip"
+    for obsolete_source in (package / "source").glob("vinova-lite-pro-*-source.zip"):
+        if obsolete_source.name != Path(source_relative).name:
+            obsolete_source.unlink()
     source_archive(package / source_relative)
     image_archive = package / "vinova-images.tar"
-    reused_image_archive = skip_build and image_archive.is_file()
+    images = image_inventory()
+    validate_image_fingerprints(images, fingerprints)
+    reused_image_archive = can_reuse_image_archive(image_archive, previous_manifest_data, images)
     if reused_image_archive:
-        print("[portable] Reutilizando vinova-images.tar sin reexportar 13+ GiB.")
+        print("[portable] Reutilizando vinova-images.tar: IDs e identidades permanecen vigentes.")
     else:
         run(["docker", "image", "save", "-o", str(image_archive), *IMAGE_TAGS])
-    images = image_inventory()
-    validate_image_revisions(images, head)
     refreshed_paths = {
         ".env",
         "INSTALAR-VINOVA.bat",

@@ -11,6 +11,7 @@ No crea datos demostrativos ni activa integraciones opcionales.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -29,6 +30,7 @@ ENV_EXAMPLE = PROJECT_ROOT / ".env.example"
 ENV_FILE = PROJECT_ROOT / ".env"
 COMPOSE_FILE = PROJECT_ROOT / "docker-compose.yml"
 RUNTIME_REQUIREMENTS = "production.lock"
+BUILD_FINGERPRINT_LABEL = "io.vinova.build.fingerprint"
 INSTALL_STATE_FILE = PROJECT_ROOT / ".vinova-install-state.json"
 BACKUP_FILE = PROJECT_ROOT / "backups" / "vinova.dump"
 WINDOWS_DOCKER_DESKTOP = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Docker" / "Docker" / "Docker Desktop.exe"
@@ -304,6 +306,124 @@ def image_id(reference: str) -> str | None:
     return probe.stdout.strip() if probe.returncode == 0 and probe.stdout.strip() else None
 
 
+def inspect_image(reference: str) -> dict[str, object] | None:
+    """Inspecciona una imagen local sin descargarla. / Inspect a local image without pulling it."""
+
+    probe = run(["docker", "image", "inspect", reference], check=False, capture=True)
+    if probe.returncode:
+        return None
+    try:
+        images = json.loads(probe.stdout)
+    except json.JSONDecodeError as exc:
+        raise PreparationError(f"Docker devolvio metadatos ilegibles para {reference}.") from exc
+    return images[0] if images else None
+
+
+def _dockerignore_patterns(context: Path) -> list[tuple[bool, str]]:
+    """Lee reglas Dockerignore suficientes para reproducir el contexto local."""
+
+    path = context / ".dockerignore"
+    if not path.is_file():
+        return []
+    patterns: list[tuple[bool, str]] = []
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():
+        value = raw.strip()
+        if not value or value.startswith("#"):
+            continue
+        included = value.startswith("!")
+        pattern = value[1:] if included else value
+        patterns.append((included, pattern.replace("\\", "/").strip("/")))
+    return patterns
+
+
+def _dockerignore_match(relative: str, pattern: str) -> bool:
+    """Aplica patrones usados por el proyecto sin depender del daemon Docker."""
+
+    parts = relative.split("/")
+    if "/" not in pattern:
+        return any(fnmatch.fnmatchcase(part, pattern) for part in parts)
+    return fnmatch.fnmatchcase(relative, pattern) or fnmatch.fnmatchcase(relative, f"**/{pattern}")
+
+
+def _context_files(context: Path) -> list[Path]:
+    patterns = _dockerignore_patterns(context)
+    selected: list[Path] = []
+    for path in context.rglob("*"):
+        if not path.is_file() and not path.is_symlink():
+            continue
+        relative = path.relative_to(context).as_posix()
+        ignored = False
+        for included, pattern in patterns:
+            if _dockerignore_match(relative, pattern):
+                ignored = not included
+        if not ignored:
+            selected.append(path)
+    return sorted(selected, key=lambda item: item.relative_to(context).as_posix())
+
+
+def build_fingerprint(build: dict[str, object]) -> str:
+    """Vincula una imagen con Dockerfile, contexto y argumentos que afectan su contenido.
+
+    Bind an image to the Dockerfile, effective context, and content-affecting arguments.
+    """
+
+    raw_context = Path(str(build.get("context") or PROJECT_ROOT))
+    context = raw_context if raw_context.is_absolute() else PROJECT_ROOT / raw_context
+    context = context.resolve()
+    dockerfile_name = str(build.get("dockerfile") or "Dockerfile")
+    dockerfile = context / dockerfile_name
+    if not dockerfile.is_file():
+        raise PreparationError(f"No se encontro el Dockerfile para calcular identidad: {dockerfile}")
+
+    contents = dockerfile.read_text(encoding="utf-8-sig")
+    declared_args: dict[str, str] = {}
+    for name, quoted, plain in re.findall(
+        r"(?m)^ARG\s+([A-Za-z_][A-Za-z0-9_]*)(?:=(?:\"([^\"]*)\"|([^\s]+)))?",
+        contents,
+    ):
+        declared_args[name] = quoted or plain or ""
+    provided = build.get("args") or {}
+    if isinstance(provided, list):
+        provided = dict(item.split("=", 1) for item in provided if isinstance(item, str) and "=" in item)
+    effective_args = {
+        name: str((provided if isinstance(provided, dict) else {}).get(name, default))
+        for name, default in declared_args.items()
+        if name not in {"BUILD_DATE", "VCS_REF", "VINOVA_BUILD_FINGERPRINT"}
+    }
+
+    digest = hashlib.sha256()
+    digest.update(b"vinova-build-fingerprint-v1\0")
+    descriptor = {
+        "dockerfile": Path(dockerfile_name).as_posix(),
+        "target": build.get("target"),
+        "args": effective_args,
+    }
+    digest.update(json.dumps(descriptor, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+    digest.update(b"\0")
+    for path in _context_files(context):
+        relative = path.relative_to(context).as_posix()
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\0")
+        if path.is_symlink():
+            digest.update(b"link\0")
+            digest.update(os.readlink(path).encode("utf-8"))
+        else:
+            with path.open("rb") as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(block)
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def image_matches_build(image: dict[str, object] | None, fingerprint: str) -> bool:
+    """Acepta sólo Linux x64 y la huella exacta del build actual."""
+
+    if not image or image.get("Os") != "linux" or image.get("Architecture") not in {"amd64", "x86_64"}:
+        return False
+    labels = (image.get("Config") or {}).get("Labels") or {}
+    return labels.get(BUILD_FINGERPRINT_LABEL) == fingerprint
+
+
 def local_images() -> list[dict[str, object]]:
     """Inventaria imagenes y etiquetas OCI para reutilizacion verificable.
 
@@ -394,19 +514,26 @@ def candidate_score(image: dict[str, object], tokens: set[str], labels: dict[str
     return token_hits + label_hits + marker_hits + (1 if platform_ok else -10)
 
 
-def reuse_compatible_image(service: str, target: str, build: dict[str, object], inventory: list[dict[str, object]]) -> bool:
+def reuse_compatible_image(
+    service: str,
+    target: str,
+    build: dict[str, object],
+    fingerprint: str,
+    inventory: list[dict[str, object]],
+) -> bool:
     """Recupera una etiqueta faltante solo si hay un candidato unico y compatible.
 
     Recover a missing tag only when one unique compatible candidate exists.
     """
 
     tokens, labels = dockerfile_identity(build, service)
+    compatible = [image for image in inventory if image_matches_build(image, fingerprint)]
     ranked = sorted(
-        ((candidate_score(image, tokens, labels), image) for image in inventory),
+        ((candidate_score(image, tokens, labels), image) for image in compatible),
         key=lambda item: item[0],
         reverse=True,
     )
-    if not ranked or ranked[0][0] < 3:
+    if not ranked or ranked[0][0] < 0:
         return False
     best_score = ranked[0][0]
     best_ids = {str(image.get("Id")) for score, image in ranked if score == best_score}
@@ -429,31 +556,59 @@ def ensure_required_images(*, allow_build: bool = True, allow_retag: bool = True
 
     model = compose_model()
     services = model.get("services") or {}
-    missing: list[tuple[str, str, dict[str, object]]] = []
+    required: list[tuple[str, str, dict[str, object], str]] = []
     for service, definition in services.items():
         if not isinstance(definition, dict) or not definition.get("build"):
             continue
         target = str(definition.get("image") or f"{model.get('name', PROJECT_ROOT.name)}-{service}")
-        if image_id(target) is None:
-            missing.append((str(service), target, definition["build"]))
-    if not missing:
-        print("[OK] Todas las imagenes requeridas ya estan disponibles.")
+        build = dict(definition["build"])
+        args = dict(build.get("args") or {})
+        if "REQUIREMENTS_FILE" in args:
+            args["REQUIREMENTS_FILE"] = RUNTIME_REQUIREMENTS
+        build["args"] = args
+        fingerprint = build_fingerprint(build)
+        if not image_matches_build(inspect_image(target), fingerprint):
+            required.append((str(service), target, build, fingerprint))
+    if not required:
+        print("[OK] Todas las imagenes requeridas corresponden al codigo y dependencias actuales.")
         return
 
     inventory = local_images() if allow_retag else []
-    unresolved = [item for item in missing if not allow_retag or not reuse_compatible_image(*item, inventory)]
+    unresolved = [
+        item
+        for item in required
+        if not allow_retag or not reuse_compatible_image(*item, inventory)
+    ]
     if not unresolved:
         return
     if not allow_build:
-        names = ", ".join(service for service, _, _ in unresolved)
-        raise PreparationError(f"Faltan imagenes para: {names}. Ejecute 'python descargar.py'.")
+        names = ", ".join(service for service, _, _, _ in unresolved)
+        raise PreparationError(
+            f"Faltan imagenes actuales para: {names}. Ejecute 'python descargar.py'."
+        )
 
-    names = [service for service, _, _ in unresolved]
+    names = [service for service, _, _, _ in unresolved]
     print("Construyendo solo los servicios que no pudieron recuperarse: " + ", ".join(names))
-    run([
-        "docker", "compose", "build", "--build-arg", f"REQUIREMENTS_FILE={RUNTIME_REQUIREMENTS}", *names,
-    ])
-    remaining = [target for _, target, _ in unresolved if image_id(target) is None]
+    for service, target, build, fingerprint in unresolved:
+        if allow_retag and inventory and reuse_compatible_image(
+            service, target, build, fingerprint, inventory
+        ):
+            continue
+        run([
+            "docker", "compose", "build",
+            "--build-arg", f"REQUIREMENTS_FILE={RUNTIME_REQUIREMENTS}",
+            "--build-arg", f"VINOVA_BUILD_FINGERPRINT={fingerprint}",
+            "--build-arg", f"VCS_REF=content-{fingerprint[:16]}",
+            service,
+        ])
+        if not image_matches_build(inspect_image(target), fingerprint):
+            raise PreparationError(f"La imagen reconstruida de {service} no conserva la identidad esperada.")
+        inventory = local_images()
+    remaining = [
+        target
+        for _, target, _, fingerprint in unresolved
+        if not image_matches_build(inspect_image(target), fingerprint)
+    ]
     if remaining:
         raise PreparationError("No se generaron las imagenes requeridas: " + ", ".join(remaining))
 

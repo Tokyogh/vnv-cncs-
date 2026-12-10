@@ -350,6 +350,13 @@ def verify_image_labels(image: dict[str, object]) -> None:
 def load_images(manifest: dict[str, object]) -> None:
     """ES: Importa imágenes mediante streaming y confirma IDs. EN: Streams images in and confirms IDs."""
     expected_images = manifest.get("images", [])
+    expected_fingerprints = manifest.get("image_fingerprints") or {}
+    if not expected_fingerprints:
+        raise InstallError("El manifiesto no declara identidades de build por imagen.")
+    for image in expected_images:
+        labels = image.get("labels") or {}
+        if expected_fingerprints.get(image.get("tag")) != labels.get("io.vinova.build.fingerprint"):
+            raise InstallError(f"Identidad de build inconsistente para {image.get('tag')}.")
     missing: list[dict[str, str]] = []
     for image in expected_images:
         probe = run(["docker", "image", "inspect", image["tag"], "--format", "{{.Id}}"], check=False, capture=True)

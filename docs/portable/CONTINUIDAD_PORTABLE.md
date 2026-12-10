@@ -80,6 +80,16 @@ Propósito: conservar evidencia reproducible del cierre de estabilización y de 
 
 La misión R14.3.1 y su checkpoint quedaron publicados por fast-forward en `origin/integration/lite-pro`, sin divergencia al verificar el remoto. Para la sustentación puede usarse de inmediato la copia operativa en `C:\PRUEBA-COLEGIO\VINOVA-PORTABLE-ENTREGA-SEGURA`; para traslado, transferir el original homónimo de `dist`, abrir `INSTALAR-VINOVA.bat` y elegir **1. Instalar VINOVA**. La próxima acción reservada es la prueba física en otra computadora del laboratorio.
 
+## Identidad selectiva de imágenes — diciembre de 2026
+
+- La validez de una imagen dejó de depender de que el tag exista o de labels OCI genéricos. Cada servicio declara `io.vinova.build.fingerprint`, calculado desde Dockerfile, contexto efectivo y argumentos de dependencias.
+- El modo repositorio/ZIP inspecciona siempre la huella y `linux/amd64`. Una etiqueta obsoleta se trata igual que una ausente; una etiqueta perdida sólo se recupera desde un candidato local con huella exacta y no ambigua.
+- La reconstrucción se ejecuta servicio por servicio. Las capas continúan bajo la caché de Docker y las imágenes vigentes no se vuelven a inventariar globalmente ni se recompilan.
+- El generador offline aplica la misma identidad por servicio. Ya no obliga a reconstruir las cinco imágenes por cada commit: una revisión distinta es reutilizable cuando sus inputs de runtime permanecen idénticos.
+- `manifest.json` pasa a formato 3 e incluye `image_fingerprints`, además de IDs y labels completos. El instalador offline rechaza manifiestos sin esa relación o con identidades inconsistentes.
+- `vinova-images.tar` sólo se conserva cuando el manifiesto anterior contiene exactamente los mismos tags e IDs. Si cambia una imagen, el TAR se reexporta; si no cambia ninguna, se evita regenerar el archivo completo.
+- `INSTALAR-VINOVA.bat` conserva el menú y ahora reenvía argumentos CLI, lo que permite comprobar `status`, `start`, `stop`, `verify` y `repair` sin introducir otro lanzador.
+
 ## Cierre correctivo de portabilidad posterior a la prueba escolar
 
 - **Modalidades diferenciadas:** `portable/instalador.py` reconoce primero una entrega completa y mantiene obligatorios `manifest.json`, TAR e integridad SHA-256. Si esos artefactos privados no existen pero sí la estructura completa del repositorio, delega en `descargar.py` e `iniciar.py`. Una carpeta incompleta se rechaza; no se fabrica un manifiesto ni se omite la verificación portable.

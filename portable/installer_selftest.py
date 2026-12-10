@@ -105,6 +105,40 @@ class InstallerSelfTest(unittest.TestCase):
             ):
                 self.assertEqual(instalador.installation_mode(), "incomplete")
 
+    def test_offline_manifest_requires_build_fingerprints(self) -> None:
+        with self.assertRaisesRegex(instalador.InstallError, "identidades de build"):
+            instalador.load_images({"images": []})
+
+    def test_matching_offline_image_avoids_tar_reload(self) -> None:
+        image = {
+            "tag": "vinova-portable-web:lite-pro-current",
+            "id": "sha256:current",
+            "labels": {"io.vinova.build.fingerprint": "current-inputs"},
+        }
+        manifest = {
+            "images": [image],
+            "image_fingerprints": {image["tag"]: "current-inputs"},
+        }
+        with (
+            patch.object(
+                instalador,
+                "run",
+                return_value=Mock(returncode=0, stdout="sha256:current\n"),
+            ) as runner,
+            patch.object(instalador, "verify_image_labels") as verify_labels,
+            patch.object(instalador.subprocess, "Popen") as loader,
+        ):
+            instalador.load_images(manifest)
+        self.assertEqual(runner.call_count, 2)
+        verify_labels.assert_called_once_with(image)
+        loader.assert_not_called()
+
+    def test_bat_forwards_noninteractive_command(self) -> None:
+        contents = (Path(__file__).resolve().parent / "INSTALAR-VINOVA.bat").read_text(
+            encoding="utf-8-sig"
+        )
+        self.assertIn("instalador.py %*", contents)
+
     def test_restore_empty_database_is_transactional(self) -> None:
         with tempfile.TemporaryDirectory(prefix="vinova restore ") as temp:
             root = Path(temp)

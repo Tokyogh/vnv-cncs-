@@ -29,7 +29,7 @@ from apps.security_center.middleware import SecurityHeadersMiddleware
 from apps.vehicles.models import Vehicle, VehicleBrand, VehicleMedia, VehicleModel, VehicleResource
 from apps.vehicles.selectors import public_vehicle_queryset
 from scripts.build_release_zip import should_include
-from scripts.portable.build_portable import validate_image_revisions
+from scripts.portable.build_portable import can_reuse_image_archive, validate_image_fingerprints
 
 
 def test_release_readiness_static_checks_have_no_failures():
@@ -122,20 +122,41 @@ def test_third_party_container_images_are_digest_pinned(
         assert re.search(r"@sha256:[0-9a-f]{64}$", image)
 
 
-def test_portable_rejects_images_built_from_another_commit():
+def test_portable_rejects_images_built_from_other_inputs():
     images = [
         {
             "tag": "vinova-portable-web:lite-pro-current",
-            "labels": {"org.opencontainers.image.revision": "correct-sha"},
+            "labels": {"io.vinova.build.fingerprint": "correct-inputs"},
         },
         {
             "tag": "vinova-portable-nginx:lite-pro-current",
-            "labels": {"org.opencontainers.image.revision": "stale-sha"},
+            "labels": {"io.vinova.build.fingerprint": "stale-inputs"},
         },
     ]
+    expected = {
+        "vinova-portable-web:lite-pro-current": "correct-inputs",
+        "vinova-portable-nginx:lite-pro-current": "correct-inputs",
+    }
 
     with pytest.raises(RuntimeError, match="vinova-portable-nginx:lite-pro-current"):
-        validate_image_revisions(images, "correct-sha")
+        validate_image_fingerprints(images, expected)
+
+
+def test_portable_reuses_tar_only_for_the_same_image_ids(tmp_path):
+    archive = tmp_path / "vinova-images.tar"
+    archive.write_bytes(b"tar")
+    previous = {"images": [{"tag": "vinova:web", "id": "sha256:old"}]}
+
+    assert can_reuse_image_archive(
+        archive,
+        previous,
+        [{"tag": "vinova:web", "id": "sha256:old"}],
+    )
+    assert not can_reuse_image_archive(
+        archive,
+        previous,
+        [{"tag": "vinova:web", "id": "sha256:new"}],
+    )
 
 
 def test_portable_seeds_roles_before_provisioning_qa_profiles():

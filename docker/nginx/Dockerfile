@@ -9,12 +9,14 @@ ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
 ARG VINOVA_BUILD_VERSION=R14.3.1
 ARG VINOVA_BUILD_REPOSITORY=https://github.com/Tokyogh/vnv-cncs-
+ARG VINOVA_BUILD_FINGERPRINT=unknown
 LABEL org.opencontainers.image.title="Vinova Pro NGINX" \
       org.opencontainers.image.version="${VINOVA_BUILD_VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.description="Reverse proxy NGINX no privilegiado para Vinova Pro" \
-      org.opencontainers.image.source="${VINOVA_BUILD_REPOSITORY}"
+      org.opencontainers.image.source="${VINOVA_BUILD_REPOSITORY}" \
+      io.vinova.build.fingerprint="${VINOVA_BUILD_FINGERPRINT}"
 
 USER root
 

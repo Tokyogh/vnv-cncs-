@@ -5,11 +5,11 @@ rem EN: Starts the installer from its own directory and keeps errors visible.
 cd /d "%~dp0"
 where py >nul 2>nul
 if %errorlevel%==0 (
-  py -3 instalador.py
+  py -3 instalador.py %*
 ) else (
   where python >nul 2>nul
   if %errorlevel%==0 (
-    python instalador.py
+    python instalador.py %*
   ) else (
     echo.
     echo ERROR: No se encontro Python 3. Instale Python y vuelva a ejecutar este archivo.

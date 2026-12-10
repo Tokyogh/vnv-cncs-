@@ -40,6 +40,21 @@ qa_reports
 playwright-report
 test-results
 
+# ES: Fuentes de distribución, documentación y QA no forman parte del runtime.
+# EN: Distribution sources, documentation, and QA are not part of the runtime.
+docs
+tests
+portable
+installer
+*.md
+*.bat
+*.ps1
+descargar.py
+iniciar.py
+.vinova-install-state.json
+.vinova-portable-state.json
+.env.runtime
+
 # ES: Evidencias locales de tesis; nunca deben incorporarse a imágenes distribuibles.
 # EN: Local thesis evidence; never include it in distributable images.
 VINOVA_IMAGENES_TESIS

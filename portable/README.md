@@ -4,10 +4,20 @@ Propósito: instalar la versión de sustentación de VINOVA tanto desde la entre
 
 ## Dos modalidades compatibles
 
-- **Entrega portable completa:** contiene `manifest.json`, `vinova-images.tar` y sus SHA-256. Se valida estrictamente, funciona offline y nunca construye ni descarga imágenes.
-- **Repositorio o ZIP de GitHub:** no contiene esos artefactos privados. El mismo BAT lo detecta y delega en `descargar.py` e `iniciar.py`; reutiliza imágenes y capas compatibles, recupera etiquetas por identidad OCI y construye únicamente un servicio realmente ausente.
+- **Entrega portable completa:** contiene `manifest.json` formato 3, `vinova-images.tar` y sus SHA-256. Se valida estrictamente por archivo, ID, plataforma, labels OCI y huella de build; funciona offline y nunca construye ni descarga imágenes.
+- **Repositorio o ZIP de GitHub:** no contiene esos artefactos privados. El mismo BAT lo detecta y delega en `descargar.py` e `iniciar.py`; reutiliza imágenes y capas compatibles, recupera etiquetas sólo por identidad exacta y construye únicamente cada servicio ausente u obsoleto.
 
 La ausencia del manifiesto solo es válida cuando se detecta la estructura completa del repositorio. Una copia portable incompleta sigue rechazándose; no se simula ni se omite su integridad.
+
+## Vigencia y reutilización de imágenes
+
+Cada Dockerfile incorpora `io.vinova.build.fingerprint`, una huella SHA-256 calculada desde su contexto efectivo, Dockerfile y argumentos que afectan dependencias. La mera existencia de una etiqueta ya no basta: `descargar.py`, `iniciar.py` y el generador offline comparan esa huella y la plataforma Linux x64 antes de reutilizarla.
+
+- Una imagen vigente se conserva sin inventariar ni compilar de nuevo.
+- Una etiqueta perdida puede recuperarse desde una imagen local sin tag sólo cuando la huella coincide exactamente y el candidato no es ambiguo.
+- Una imagen antigua, aunque conserve el mismo tag y labels OCI genéricos, se reconstruye únicamente para el servicio afectado. Docker mantiene la reutilización normal de capas.
+- Web, Celery Worker y Celery Beat comparten los mismos inputs y pueden reutilizar el mismo artefacto mediante etiquetas distintas.
+- Documentación, pruebas e instaladores están fuera del contexto runtime; modificarlos no invalida innecesariamente la imagen web.
 
 ## Instalación rápida
 
@@ -76,9 +86,22 @@ python instalador.py status
 python instalador.py stop
 python instalador.py start --no-browser
 python instalador.py repair --no-browser
+INSTALAR-VINOVA.bat status
+INSTALAR-VINOVA.bat start --no-browser
 ```
 
 Todas las operaciones de despliegue usan imágenes cargadas localmente, `--no-build` y `--pull never`.
+
+## Regeneración del paquete offline
+
+Desde un checkout limpio de `integration/lite-pro`:
+
+```text
+python scripts/portable/build_portable.py --output dist/VINOVA-PORTABLE-LITE-PRO
+python scripts/portable/build_portable.py --output dist/VINOVA-PORTABLE-LITE-PRO --refresh
+```
+
+El generador valida las cinco huellas actuales, reconstruye sólo las imágenes desactualizadas y reexporta el TAR únicamente si cambió algún ID. `--skip-build` prohíbe compilaciones: acepta imágenes ya vigentes o etiquetas recuperables, pero falla ante cualquier servicio obsoleto. Un refresh elimina el ZIP fuente anterior y genera `manifest.json`, `SHA256SUMS.txt` y el ZIP fuente para el commit actual.
 
 ## Retomar UX/UI
 

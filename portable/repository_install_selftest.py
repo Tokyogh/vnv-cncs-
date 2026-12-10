@@ -43,14 +43,45 @@ class RepositoryInstallSelfTest(unittest.TestCase):
             descargar.candidate_score(base, tokens, labels),
         )
 
-    def test_existing_images_do_not_build_or_inventory(self) -> None:
+    @staticmethod
+    def image(identity: str, image_id: str = "sha256:ok") -> dict[str, object]:
+        return {
+            "Id": image_id,
+            "Os": "linux",
+            "Architecture": "amd64",
+            "Config": {"Labels": {descargar.BUILD_FINGERPRINT_LABEL: identity}},
+        }
+
+    def test_build_fingerprint_tracks_context_and_effective_dependencies(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova identity ") as temp:
+            root = Path(temp)
+            (root / "Dockerfile").write_text("FROM scratch\nARG REQUIREMENTS_FILE=local.txt\nCOPY . /app\n", encoding="utf-8")
+            (root / ".dockerignore").write_text("docs\n", encoding="utf-8")
+            (root / "app.py").write_text("VERSION = 1\n", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "manual.md").write_text("uno\n", encoding="utf-8")
+            build = {"context": str(root), "args": {"REQUIREMENTS_FILE": "production.lock"}}
+            with patch.object(descargar, "PROJECT_ROOT", root):
+                original = descargar.build_fingerprint(build)
+                (root / "docs" / "manual.md").write_text("dos\n", encoding="utf-8")
+                self.assertEqual(descargar.build_fingerprint(build), original)
+                (root / "app.py").write_text("VERSION = 2\n", encoding="utf-8")
+                changed_source = descargar.build_fingerprint(build)
+                changed_dependency = descargar.build_fingerprint(
+                    {"context": str(root), "args": {"REQUIREMENTS_FILE": "other.lock"}}
+                )
+        self.assertNotEqual(changed_source, original)
+        self.assertNotEqual(changed_dependency, changed_source)
+
+    def test_existing_current_images_do_not_build_or_inventory(self) -> None:
         model = {
             "name": "vinova-cns",
             "services": {"web": {"build": {"context": "."}, "image": "vinova-cns-web"}},
         }
         with (
             patch.object(descargar, "compose_model", return_value=model),
-            patch.object(descargar, "image_id", return_value="sha256:ok"),
+            patch.object(descargar, "build_fingerprint", return_value="current"),
+            patch.object(descargar, "inspect_image", return_value=self.image("current")),
             patch.object(descargar, "local_images") as inventory,
             patch.object(descargar, "run") as runner,
         ):
@@ -63,10 +94,13 @@ class RepositoryInstallSelfTest(unittest.TestCase):
             "name": "vinova-cns",
             "services": {"mailpit": {"build": {"context": "docker/mailpit"}, "image": "vinova-mailpit:local"}},
         }
+        candidate = self.image("current", "sha256:mail")
+        candidate["RepoTags"] = ["vinova-portable-mailpit:old"]
         with (
             patch.object(descargar, "compose_model", return_value=model),
-            patch.object(descargar, "image_id", side_effect=[None, "sha256:mail"]),
-            patch.object(descargar, "local_images", return_value=[{"Id": "sha256:mail"}]),
+            patch.object(descargar, "build_fingerprint", return_value="current"),
+            patch.object(descargar, "inspect_image", return_value=None),
+            patch.object(descargar, "local_images", return_value=[candidate]),
             patch.object(descargar, "reuse_compatible_image", return_value=True) as reuse,
             patch.object(descargar, "run") as runner,
         ):
@@ -74,7 +108,7 @@ class RepositoryInstallSelfTest(unittest.TestCase):
         reuse.assert_called_once()
         runner.assert_not_called()
 
-    def test_missing_unrecoverable_image_builds_only_affected_service(self) -> None:
+    def test_stale_image_builds_only_affected_service(self) -> None:
         model = {
             "name": "vinova-cns",
             "services": {
@@ -82,22 +116,80 @@ class RepositoryInstallSelfTest(unittest.TestCase):
                 "db": {"build": {"context": "docker/postgres"}, "image": "vinova-db"},
             },
         }
-        web_probes = iter((None, "sha256:built"))
+        web_probes = iter((self.image("old"), self.image("current"), self.image("current")))
 
-        def probe(target: str) -> str | None:
-            return next(web_probes) if target == "vinova-cns-web" else "sha256:db"
+        def probe(target: str) -> dict[str, object] | None:
+            return next(web_probes) if target == "vinova-cns-web" else self.image("current", "sha256:db")
 
         with (
             patch.object(descargar, "compose_model", return_value=model),
-            patch.object(descargar, "image_id", side_effect=probe),
+            patch.object(descargar, "build_fingerprint", return_value="current"),
+            patch.object(descargar, "inspect_image", side_effect=probe),
             patch.object(descargar, "local_images", return_value=[]),
             patch.object(descargar, "reuse_compatible_image", return_value=False),
             patch.object(descargar, "run") as runner,
         ):
             descargar.ensure_required_images(allow_build=True)
-        command = runner.call_args.args[0]
+        command = runner.call_args_list[0].args[0]
         self.assertEqual(command[-1], "web")
         self.assertNotIn("db", command)
+
+    def test_shared_build_is_compiled_once_then_retagged(self) -> None:
+        model = {
+            "name": "vinova-cns",
+            "services": {
+                "web": {"build": {"context": "."}, "image": "vinova-web"},
+                "celery_worker": {"build": {"context": "."}, "image": "vinova-worker"},
+            },
+        }
+        probes = iter(
+            (
+                self.image("old", "sha256:old-web"),
+                self.image("old", "sha256:old-worker"),
+                self.image("current", "sha256:new"),
+                self.image("current", "sha256:new"),
+                self.image("current", "sha256:new"),
+            )
+        )
+        with (
+            patch.object(descargar, "compose_model", return_value=model),
+            patch.object(descargar, "build_fingerprint", return_value="current"),
+            patch.object(descargar, "inspect_image", side_effect=lambda _target: next(probes)),
+            patch.object(descargar, "local_images", side_effect=[[], [self.image("current", "sha256:new")]]),
+            patch.object(descargar, "reuse_compatible_image", side_effect=[False, False, True]),
+            patch.object(descargar, "run") as runner,
+        ):
+            descargar.ensure_required_images(allow_build=True)
+        build_commands = [call.args[0] for call in runner.call_args_list if call.args[0][:3] == ["docker", "compose", "build"]]
+        self.assertEqual(len(build_commands), 1)
+
+    def test_recovery_rejects_candidate_from_old_source(self) -> None:
+        build = {"context": "docker/mailpit"}
+        candidate = self.image("old", "sha256:mail")
+        candidate["RepoTags"] = ["vinova-portable-mailpit:old"]
+        with patch.object(descargar, "dockerfile_identity", return_value=({"mailpit"}, {})), patch.object(
+            descargar, "run"
+        ) as runner:
+            reused = descargar.reuse_compatible_image(
+                "mailpit", "vinova-mailpit:local", build, "current", [candidate]
+            )
+        self.assertFalse(reused)
+        runner.assert_not_called()
+
+    def test_recovery_accepts_unique_dangling_image_with_exact_fingerprint(self) -> None:
+        candidate = self.image("current", "sha256:dangling")
+        candidate["RepoTags"] = []
+        candidate["Config"]["Labels"]["org.opencontainers.image.revision"] = "older-commit"
+        with (
+            patch.object(descargar, "dockerfile_identity", return_value=({"mailpit"}, {})),
+            patch.object(descargar, "image_id", return_value="sha256:dangling"),
+            patch.object(descargar, "run") as runner,
+        ):
+            reused = descargar.reuse_compatible_image(
+                "mailpit", "vinova-mailpit:local", {}, "current", [candidate]
+            )
+        self.assertTrue(reused)
+        self.assertEqual(runner.call_args.args[0][:2], ["docker", "tag"])
 
     def test_empty_database_restores_transactionally(self) -> None:
         with tempfile.TemporaryDirectory(prefix="vinova repository restore ") as temp:

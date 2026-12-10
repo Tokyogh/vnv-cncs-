@@ -4,13 +4,15 @@ FROM postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff55
 
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
+ARG VINOVA_BUILD_FINGERPRINT=unknown
 
 LABEL org.opencontainers.image.title="Vinova Pro PostgreSQL" \
       org.opencontainers.image.version="16.16-r11" \
       org.opencontainers.image.description="PostgreSQL 16 con revisiones de seguridad fijadas para Vinova Pro" \
       org.opencontainers.image.source="https://github.com/Tokyogh/vnv-cncs-" \
       org.opencontainers.image.revision="${VCS_REF}" \
-      org.opencontainers.image.created="${BUILD_DATE}"
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      io.vinova.build.fingerprint="${VINOVA_BUILD_FINGERPRINT}"
 
 # ES: Reemplaza el binario gosu compilado con Go vulnerable y aplica las
 # revisiones compatibles disponibles para la rama Alpine fijada por el digest.
