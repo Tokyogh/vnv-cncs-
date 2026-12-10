@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import time
 from urllib.parse import quote
 import zipfile
@@ -161,6 +162,8 @@ def portable_build_definitions() -> tuple[tuple[str, str, dict[str, object]], ..
 def expected_image_fingerprints() -> dict[str, str]:
     """ES: Calcula la identidad actual por servicio. EN: Computes current per-service identity."""
 
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
     from descargar import build_fingerprint
 
     return {tag: build_fingerprint(build) for _service, tag, build in portable_build_definitions()}
