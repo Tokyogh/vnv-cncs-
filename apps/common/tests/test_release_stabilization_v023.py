@@ -147,6 +147,17 @@ def test_portable_seeds_roles_before_provisioning_qa_profiles():
     assert command.index("manage.py seed_roles") < command.index("manage.py provision_qa_profiles")
 
 
+def test_portable_mailpit_has_edge_network_for_loopback_port():
+    compose = yaml.safe_load(
+        (Path(settings.BASE_DIR) / "portable/docker-compose.yml").read_text(encoding="utf-8")
+    )
+    mailpit = compose["services"]["mailpit"]
+
+    assert "edge" in mailpit["networks"]
+    assert "backend" in mailpit["networks"]
+    assert mailpit["ports"] == ["127.0.0.1:${VINOVA_MAILPIT_PORT:-8026}:8025"]
+
+
 @pytest.mark.django_db
 def test_release_readiness_management_command_runs_in_strict_mode():
     output = StringIO()

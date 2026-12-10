@@ -89,6 +89,7 @@ services:
     ports:
       - "127.0.0.1:${VINOVA_MAILPIT_PORT:-8026}:8025"
     networks:
+      - edge
       - backend
     healthcheck:
       test: ["CMD-SHELL", "wget --spider --quiet http://127.0.0.1:8025/livez"]
