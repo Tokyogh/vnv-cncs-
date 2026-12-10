@@ -11,7 +11,6 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import json
-import re
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
@@ -19,9 +18,10 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
+from django.urls import reverse
 from django.utils.html import linebreaks, urlize
 
+from apps.common.emailing import build_public_email_url, send_transactional_email
 from apps.notifications.models import NotificationDelivery
 
 
@@ -81,45 +81,35 @@ class DjangoEmailProvider(BaseProvider):
 
     def send(self, *, delivery: NotificationDelivery, destination: str) -> ProviderResult:
         message = delivery.recipient.notification
-        opaque_id = hashlib.sha256(delivery.idempotency_key.encode("utf-8")).hexdigest()[:32]
-        domain = re.sub(r"[^A-Za-z0-9.-]", "", settings.VINOVA_EMAIL_MESSAGE_ID_DOMAIN) or "localhost"
-        email = EmailMultiAlternatives(
-            subject=message.title,
-            body=message.body,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[destination],
-            headers={
-                "Message-ID": f"<vinova-{opaque_id}@{domain}>",
-                "X-VINOVA-Delivery": str(delivery.pk),
-            },
-        )
-        # ES: El cuerpo administrable sigue siendo texto; la alternativa HTML se
-        # genera escapada y conserva enlaces detectados, sin aceptar HTML libre.
-        # EN: Managed content remains plain text; the escaped HTML alternative
-        # preserves detected links without accepting arbitrary HTML.
-        email.attach_alternative(linebreaks(urlize(message.body, autoescape=True)), "text/html")
-        try:
-            sent = email.send(fail_silently=False)
-        except Exception as exc:  # Provider/network errors are normalized at the boundary.
-            return ProviderResult(
-                accepted=False,
-                provider=self.code,
-                error_code=exc.__class__.__name__[:80],
-                error_detail="El proveedor de correo rechazó temporalmente la solicitud.",
-                transient=True,
+        body = message.body
+        if settings.VINOVA_PUBLIC_BASE_URL and delivery.recipient.customer_id:
+            detail_url = build_public_email_url(
+                reverse("portal:notification_detail", kwargs={"pk": delivery.recipient.pk})
             )
-        if sent != 1:
+            body = f"{body}\n\nConsulta segura en VINOVA: {detail_url}"
+        result = send_transactional_email(
+            subject=message.title,
+            body=body,
+            html_body=str(linebreaks(urlize(body, autoescape=True))),
+            recipients=[destination],
+            idempotency_key=delivery.idempotency_key,
+            max_attempts=1,
+        )
+        if not result.accepted:
             return ProviderResult(
                 accepted=False,
                 provider=self.code,
-                error_code="not_accepted",
-                error_detail="El backend de correo no aceptó el mensaje.",
-                transient=True,
+                error_code=result.error_code,
+                error_detail="El proveedor de correo no aceptó temporalmente el mensaje.",
+                transient=result.transient,
             )
         return ProviderResult(
             accepted=True,
             provider=self.code,
-            provider_message_id=f"email-{opaque_id}",
+            provider_message_id=(
+                "email-"
+                + hashlib.sha256(delivery.idempotency_key.encode("utf-8")).hexdigest()[:32]
+            ),
         )
 
 

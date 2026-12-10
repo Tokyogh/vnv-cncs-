@@ -15,7 +15,6 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
@@ -24,6 +23,7 @@ from apps.accounts.models import ClientInvitation, Role, UserRole
 from apps.accounts.contact_verification import mark_email_verified
 from apps.accounts.scopes import accessible_branch_ids
 from apps.audit.services import audit_log
+from apps.common.emailing import send_transactional_email
 from apps.customers.models import Customer
 
 User = get_user_model()
@@ -249,23 +249,53 @@ def accept_client_invitation(*, raw_token: str, password: str | None = None):
     return user
 
 
+@transaction.atomic
 def send_client_access_email(*, invitation: ClientInvitation, raw_token: str, accept_url: str) -> int:
-    if invitation.kind == ClientInvitation.Kind.REGISTRATION_ACTIVATION:
+    """ES: Envía una invitación una sola vez y registra aceptación SMTP segura.
+
+    EN: Sends an invitation once and safely records SMTP acceptance.
+    """
+
+    locked = ClientInvitation.objects.select_for_update().get(pk=invitation.pk)
+    if locked.delivery_status == ClientInvitation.DeliveryStatus.SENT:
+        return 1
+    if locked.kind == ClientInvitation.Kind.REGISTRATION_ACTIVATION:
         subject = "Activa tu cuenta de cliente en Vinova"
         intro = "Confirma tu correo para activar la cuenta que acabas de registrar."
     else:
         subject = "Invitación al portal de clientes de Vinova"
         intro = "La concesionaria te invitó a crear tu acceso privado como cliente."
-    body = f"{intro}\n\nContinúa aquí: {accept_url}\n\nEl enlace caduca el {invitation.expires_at:%d/%m/%Y %H:%M}."
-    delivered = send_mail(subject, body, None, [invitation.email], fail_silently=True)
-    invitation.delivery_status = (
+    body = f"{intro}\n\nContinúa aquí: {accept_url}\n\nEl enlace caduca el {locked.expires_at:%d/%m/%Y %H:%M}."
+    result = send_transactional_email(
+        subject=subject,
+        body=body,
+        recipients=[locked.email],
+        idempotency_key=f"client-invitation:{locked.pk}:{locked.token_digest}",
+    )
+    locked.delivery_status = (
         ClientInvitation.DeliveryStatus.SENT
-        if delivered
+        if result.accepted
         else ClientInvitation.DeliveryStatus.UNAVAILABLE
     )
-    invitation.sent_at = timezone.now() if delivered else None
-    invitation.save(update_fields=["delivery_status", "sent_at", "updated_at"])
-    return delivered
+    locked.sent_at = timezone.now() if result.accepted else None
+    locked.save(update_fields=["delivery_status", "sent_at", "updated_at"])
+    audit_log(
+        user=locked.invited_by,
+        action="accounts.client_invitation.email",
+        target=locked,
+        customer=locked.customer,
+        after={
+            "delivery_status": locked.delivery_status,
+            "smtp_accepted": result.accepted,
+            "attempts": result.attempts,
+            "duplicate_suppressed": result.duplicate,
+            "error_code": result.error_code,
+        },
+        is_sensitive=True,
+    )
+    invitation.delivery_status = locked.delivery_status
+    invitation.sent_at = locked.sent_at
+    return int(result.accepted)
 
 
 @transaction.atomic

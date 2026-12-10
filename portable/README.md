@@ -76,6 +76,20 @@ Si una política institucional bloquea WSL, virtualización o Docker Desktop, en
 - **Archivo dañado:** vuelva a copiar el paquete completo y ejecute **Verificar integridad**.
 - **Servicios externos:** SRI, Sentry y otros proveedores permanecen desactivados o condicionados; Mailpit cubre el correo local de demostración sin salir a internet.
 
+## Brevo y Mailpit
+
+Mailpit continúa siendo el perfil portable predeterminado. Para generar una
+entrega privada con Brevo, defina en el entorno del equipo de construcción
+`VINOVA_EMAIL_TRANSPORT=brevo`, `BREVO_SMTP_KEY` y
+`VINOVA_PUBLIC_BASE_URL=https://...` antes de ejecutar `build_portable.py`.
+El generador sella esos valores únicamente en el `.env` privado del paquete,
+nunca en el ZIP fuente ni en una imagen. El instalador los conserva en
+`.env.runtime`, agrega el host público a Django y no los imprime.
+
+Así, el mismo paquete privado configura todos los equipos sin repetir la clave.
+Proteja la carpeta como una credencial: no la publique ni la adjunte a Git. Para
+una entrega de demostración sin salida externa, genere el paquete con Mailpit.
+
 ## Automatización
 
 ```text

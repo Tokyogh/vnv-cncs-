@@ -236,6 +236,7 @@ VINOVA_AVATAR_MAX_DIMENSION = env.int("VINOVA_AVATAR_MAX_DIMENSION", default=409
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 VINOVA_EMAIL_TRANSPORT = env("VINOVA_EMAIL_TRANSPORT", default="mailpit").strip().lower()
+VINOVA_PUBLIC_BASE_URL = env("VINOVA_PUBLIC_BASE_URL", default="").strip().rstrip("/")
 if VINOVA_EMAIL_TRANSPORT == "brevo":
     # ES: El perfil fija los parámetros públicos; la clave permanece solo en entorno.
     # EN: The profile pins public parameters; the key remains environment-only.

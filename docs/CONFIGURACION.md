@@ -73,7 +73,10 @@ Parta de `.env.example` para desarrollo, `.env.staging.example` para staging y `
 
 ## Correo, storage y observabilidad
 
-- Variables `EMAIL_*` para SMTP.
+- `VINOVA_EMAIL_TRANSPORT=mailpit|brevo`; Brevo obtiene la clave exclusivamente
+  de `BREVO_SMTP_KEY` y exige `VINOVA_PUBLIC_BASE_URL` HTTPS pública. Los
+  parámetros host/puerto/TLS/remitente están fijados por el perfil.
+- `EMAIL_*` permanece disponible para Mailpit y entornos de prueba controlados.
 - `STORAGE_BACKEND=local|cloudinary` controla avatares. Cloudinary requiere
   `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`.
 - `PRIVATE_STORAGE_BACKEND=local|s3` controla documentos sensibles. S3-compatible

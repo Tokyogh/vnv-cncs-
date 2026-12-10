@@ -18,6 +18,7 @@ from django.views.generic import CreateView, DetailView, ListView
 
 from apps.accounts.client_services import create_staff_client_invitation, send_client_access_email
 from apps.accounts.views import PermissionCodeRequiredMixin
+from apps.common.emailing import build_public_email_url
 from apps.common.http import safe_next_url
 from apps.customers.forms import (
     CustomerAccountLinkForm,
@@ -264,8 +265,9 @@ class InternalCustomerInviteAccountView(PermissionCodeRequiredMixin, View):
         except ValidationError as exc:
             messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
         else:
-            accept_url = request.build_absolute_uri(
-                reverse("accounts:client_invitation_accept", kwargs={"token": raw_token})
+            accept_url = build_public_email_url(
+                reverse("accounts:client_invitation_accept", kwargs={"token": raw_token}),
+                request=request,
             )
             delivered = send_client_access_email(
                 invitation=invitation,

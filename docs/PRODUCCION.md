@@ -141,18 +141,29 @@ Revise primero frecuencia, capacidad de disco, retención y copia externa. La ac
 
 ## 8. SMTP
 
-Use TLS o SSL según el proveedor, nunca ambos:
+Brevo se activa mediante el perfil cerrado; los parámetros públicos no se
+sobrescriben desde cada equipo y la clave permanece únicamente en el entorno:
 
 ```env
-EMAIL_HOST=smtp.example.com
-EMAIL_PORT=587
-EMAIL_USE_TLS=True
-EMAIL_USE_SSL=False
-EMAIL_HOST_USER=...
-EMAIL_HOST_PASSWORD=...
+VINOVA_EMAIL_TRANSPORT=brevo
+BREVO_SMTP_KEY=xsmtpsib-...
+VINOVA_PUBLIC_BASE_URL=https://vinova.empresa.com
 ```
 
-Supervise errores del logger `django` y pruebe restablecimiento de contraseña antes de abrir el sistema.
+El perfil fija `smtp-relay.brevo.com:587`, STARTTLS, el usuario SMTP y el
+remitente de VINOVA. `VINOVA_PUBLIC_BASE_URL` es obligatoria, debe ser HTTPS,
+pública y accesible por los destinatarios; Brevo nunca genera enlaces desde
+`localhost`. El check de Django bloquea una clave u origen ausentes.
+
+Las invitaciones y recuperaciones usan un `Message-ID` estable, reintentos
+acotados y supresión de duplicados. Las notificaciones de documentos y eventos
+comerciales se entregan por Celery cuando el cliente habilitó correo; el estado
+`accepted` sólo confirma aceptación SMTP y no se convierte en `delivered` sin
+evidencia posterior.
+
+Mailpit continúa disponible con `VINOVA_EMAIL_TRANSPORT=mailpit` para pruebas
+independientes. Nunca copie la clave en Git, un Dockerfile, la línea de comandos
+o los registros.
 
 ## 9. Almacenamiento
 

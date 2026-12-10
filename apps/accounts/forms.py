@@ -12,6 +12,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
+from django.template import loader
 
 from apps.accounts.models import Role
 from apps.accounts.scopes import accessible_branches_queryset, assignable_role_queryset_for
@@ -19,6 +20,7 @@ from apps.branches.models import Branch
 from apps.analytics.permissions import ANALYTICS_VISIBILITY_OPTIONS
 from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.form_widgets import make_searchable_select
+from apps.common.emailing import send_transactional_email
 from apps.common.phone import InternationalPhoneField, use_international_phone_field
 from apps.common.validators import validate_avatar_image, validate_human_name
 
@@ -165,6 +167,35 @@ class VinovaPasswordResetForm(PasswordResetForm):
         label="Correo",
         widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}),
     )
+
+    def send_mail(
+        self,
+        subject_template_name,
+        email_template_name,
+        context,
+        from_email,
+        to_email,
+        html_email_template_name=None,
+    ):
+        """ES: Envía recuperación con transporte común y deduplicación breve.
+
+        EN: Sends password recovery through the shared transport with short deduplication.
+        """
+
+        subject = "".join(loader.render_to_string(subject_template_name, context).splitlines())
+        body = loader.render_to_string(email_template_name, context)
+        html_body = (
+            loader.render_to_string(html_email_template_name, context)
+            if html_email_template_name
+            else ""
+        )
+        return send_transactional_email(
+            subject=subject,
+            body=body,
+            html_body=html_body,
+            recipients=[to_email],
+            idempotency_key=f"password-reset:{context['uid']}:{context['token']}",
+        )
 
 
 class VinovaSetPasswordForm(SetPasswordForm):

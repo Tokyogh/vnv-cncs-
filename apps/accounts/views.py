@@ -9,7 +9,7 @@ HTTP views and request orchestration for the accounts domain.
 from __future__ import annotations
 
 import logging
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from django.conf import settings
 from django.contrib import messages
@@ -82,6 +82,7 @@ from apps.accounts.services import (
 )
 from apps.analytics.permissions import ANALYTICS_MANAGE_PERMISSION, ANALYTICS_VISIBILITY_OPTIONS
 from apps.accounts.storage import resolved_avatar_provider
+from apps.common.emailing import build_public_email_url, public_email_origin
 from apps.common.http import safe_next_url
 from apps.common.rate_limit import public_rate_limit_exceeded, public_rate_limited_response
 from apps.customers.models import Customer
@@ -280,7 +281,7 @@ class ClientRegistrationView(FormView):
         if self.registration_next:
             accept_path = f"{accept_path}?{urlencode({'next': self.registration_next})}"
             self.request.session["vinova_post_activation_next"] = self.registration_next
-        accept_url = self.request.build_absolute_uri(accept_path)
+        accept_url = build_public_email_url(accept_path, request=self.request)
         send_client_access_email(invitation=invitation, raw_token=raw_token, accept_url=accept_url)
         return super().form_valid(form)
 
@@ -324,7 +325,7 @@ class EmailVerificationResendView(FormView):
             send_client_access_email(
                 invitation=invitation,
                 raw_token=raw_token,
-                accept_url=self.request.build_absolute_uri(accept_path),
+                accept_url=build_public_email_url(accept_path, request=self.request),
             )
         messages.success(
             self.request,
@@ -397,6 +398,23 @@ class VinovaPasswordResetView(PasswordResetView):
         if public_rate_limit_exceeded(request, scope="password-reset"):
             return public_rate_limited_response(request)
         return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        """ES: Fuerza el origen público canónico. EN: Forces the canonical public origin."""
+
+        origin = urlparse(public_email_origin(request=self.request))
+        form.save(
+            domain_override=origin.netloc,
+            use_https=origin.scheme == "https",
+            token_generator=self.token_generator,
+            from_email=self.from_email,
+            email_template_name=self.email_template_name,
+            subject_template_name=self.subject_template_name,
+            request=self.request,
+            html_email_template_name=self.html_email_template_name,
+            extra_email_context=self.extra_email_context,
+        )
+        return FormView.form_valid(self, form)
 
 
 class VinovaPasswordResetDoneView(PasswordResetDoneView):

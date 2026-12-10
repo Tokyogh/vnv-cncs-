@@ -10,6 +10,7 @@ import hmac
 import json
 
 import pytest
+from django.core import mail
 from django.test import override_settings
 
 from apps.branches.models import Branch
@@ -23,7 +24,11 @@ from apps.notifications.models import (
     NotificationRecipient,
     NotificationWebhookEvent,
 )
-from apps.notifications.services import create_notification_message, process_external_delivery
+from apps.notifications.services import (
+    create_customer_event_notification,
+    create_notification_message,
+    process_external_delivery,
+)
 
 
 @pytest.fixture
@@ -104,6 +109,40 @@ def test_provider_acceptance_is_not_reported_as_delivery(delivery_context):
     assert delivery.accepted_at is not None
     assert delivery.delivered_at is None
     assert "customer-f20@example.com" not in delivery.destination_hint
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    VINOVA_EMAIL_TRANSPORT="brevo",
+    VINOVA_NOTIFICATION_EMAIL_PROVIDER="django",
+    VINOVA_PUBLIC_BASE_URL="https://portal.example.com",
+)
+def test_commercial_customer_event_queues_email_automatically(delivery_context):
+    actor, customer, branch = delivery_context
+    customer.account = actor
+    customer.save(update_fields=["account", "updated_at"])
+
+    message = create_customer_event_notification(
+        customer=customer,
+        title="Documento comercial emitido",
+        body="El documento está disponible en el portal.",
+        message_type=NotificationMessage.MessageType.INVOICE,
+        dedup_key="invoice:qa:issued",
+        actor=actor,
+        branch=branch,
+    )
+
+    delivery = NotificationDelivery.objects.get(recipient__notification=message)
+    assert delivery.channel == NotificationDelivery.Channel.EMAIL
+    assert delivery.status == NotificationDelivery.Status.QUEUED
+    assert delivery.destination_hint != customer.email
+    process_external_delivery(delivery_id=delivery.pk)
+    delivery.refresh_from_db()
+    assert delivery.status == NotificationDelivery.Status.ACCEPTED
+    assert delivery.delivered_at is None
+    assert len(mail.outbox) == 1
+    assert "https://portal.example.com/mi-cuenta/notificaciones/" in mail.outbox[0].body
 
 
 @pytest.mark.django_db

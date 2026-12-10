@@ -73,6 +73,39 @@ class InstallerSelfTest(unittest.TestCase):
             self.assertEqual(sealed.read_bytes(), original)
             self.assertIn("VINOVA_HTTP_PORT=8089", runtime.read_text(encoding="utf-8"))
 
+    def test_brevo_runtime_preserves_secret_and_adds_public_host(self) -> None:
+        env = {
+            "VINOVA_ENVIRONMENT": "portable",
+            "DJANGO_SETTINGS_MODULE": "config.settings.portable",
+            "VINOVA_QA_PROFILE_LOGIN_ENABLED": "True",
+            "VINOVA_QA_PROFILE_ACCOUNTS": "cliente=qa-cliente",
+            "VINOVA_EMAIL_TRANSPORT": "brevo",
+            "BREVO_SMTP_KEY": "synthetic-secret",
+            "VINOVA_PUBLIC_BASE_URL": "https://portal.example.com",
+        }
+        state = {"installed": True, "http_port": 8088, "mailpit_port": 8026}
+        with patch.object(instalador, "save_runtime_env") as save_runtime, patch.object(instalador, "save_state"):
+            configured = instalador.configure_ports(state, env)
+        self.assertIn("portal.example.com", configured["ALLOWED_HOSTS"])
+        self.assertIn("https://portal.example.com", configured["CSRF_TRUSTED_ORIGINS"])
+        self.assertEqual(configured["BREVO_SMTP_KEY"], "synthetic-secret")
+        save_runtime.assert_called_once()
+
+    def test_brevo_runtime_rejects_private_origin(self) -> None:
+        env = {
+            "VINOVA_ENVIRONMENT": "portable",
+            "DJANGO_SETTINGS_MODULE": "config.settings.portable",
+            "VINOVA_QA_PROFILE_LOGIN_ENABLED": "True",
+            "VINOVA_QA_PROFILE_ACCOUNTS": "cliente=qa-cliente",
+            "VINOVA_EMAIL_TRANSPORT": "brevo",
+            "BREVO_SMTP_KEY": "synthetic-secret",
+            "VINOVA_PUBLIC_BASE_URL": "https://127.0.0.1",
+        }
+        state = {"installed": True, "http_port": 8088, "mailpit_port": 8026}
+        with patch.object(instalador, "save_runtime_env"), patch.object(instalador, "save_state"):
+            with self.assertRaisesRegex(instalador.InstallError, "HTTPS pública"):
+                instalador.configure_ports(state, env)
+
     def test_mode_detects_complete_portable_before_repository(self) -> None:
         with tempfile.TemporaryDirectory(prefix="vinova mode ") as temp:
             root = Path(temp)

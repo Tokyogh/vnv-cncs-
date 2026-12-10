@@ -40,6 +40,24 @@ Rama: `integration/lite-pro`
 - Regresion: registro, invitacion, recuperacion, cambio de contrasena y endpoint de requisitos.
 - Estado: integracion implementada. Envio real pendiente porque no existe `BREVO_SMTP_KEY` en el entorno; no se almaceno ni imprimio una credencial.
 
+#### Cierre Brevo del 10 de diciembre de 2026
+
+- Django y Celery reutilizan un unico adaptador SMTP con `Message-ID` opaco,
+  reintentos acotados, deduplicacion y registro sin direcciones ni secretos.
+- Activacion, reenvio y recuperacion usan `VINOVA_PUBLIC_BASE_URL`; el perfil
+  Brevo rechaza origen ausente, HTTP, loopback o red privada para no enviar
+  enlaces `localhost`.
+- Las notificaciones transaccionales de facturas, documentos y eventos del
+  cliente crean entregas persistentes e idempotentes cuando su preferencia de
+  correo esta habilitada. `accepted` y `delivered` permanecen separados.
+- El generador portable puede sellar la clave y el origen desde el entorno en
+  una entrega privada; Mailpit sigue siendo independiente y predeterminado. La
+  clave no entra al repositorio, al ZIP fuente ni a las imagenes.
+- Prueba real: la conexion TLS alcanzo Brevo, pero el servidor rechazo la
+  autenticacion con codigo SMTP `525`. No se acepto ningun correo y no se afirma
+  entrega. Se requiere una clave SMTP activa del propietario para repetir el
+  gate externo.
+
 ### Portal, rendimiento y portabilidad
 
 - Causa: overflow de la ficha, marca que salia del portal, escritura de sesion en cada GET y etiquetas portable obsoletas.
@@ -59,6 +77,8 @@ Rama: `integration/lite-pro`
 
 ## Pendientes y limites
 
-- El envio real Brevo y la accesibilidad de la URL desde un dispositivo externo requieren la clave SMTP y conectividad del proveedor.
+- La entrega real Brevo permanece bloqueada por el rechazo SMTP `525`; tambien
+  falta definir el origen HTTPS publico definitivo para probar activacion y
+  recuperacion desde un dispositivo externo.
 - La aceptacion empresarial, beta humana y VINOVA LAB intensivo requieren autorizacion separada.
 - Las pruebas locales demuestran el candidato tecnico; no equivalen a certificacion externa ni por si solas declaran produccion lista.

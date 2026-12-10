@@ -5,6 +5,7 @@ EN: Safe regressions for the conventional repository installer.
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 import tempfile
@@ -14,6 +15,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import descargar  # noqa: E402
+from scripts.portable import build_portable  # noqa: E402
 
 
 class RepositoryInstallSelfTest(unittest.TestCase):
@@ -72,6 +74,35 @@ class RepositoryInstallSelfTest(unittest.TestCase):
                 )
         self.assertNotEqual(changed_source, original)
         self.assertNotEqual(changed_dependency, changed_source)
+
+    def test_private_package_can_seal_brevo_without_changing_repository_env(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova brevo package ") as temp:
+            root = Path(temp)
+            source = root / "source.env"
+            destination = root / "portable.env"
+            source.write_text(
+                "SECRET_KEY=synthetic\nPOSTGRES_DB=vinova\nPOSTGRES_USER=vinova\n"
+                "POSTGRES_PASSWORD=synthetic-db\nVINOVA_EMAIL_TRANSPORT=mailpit\n",
+                encoding="utf-8",
+            )
+            original = source.read_bytes()
+            with patch.dict(
+                os.environ,
+                {
+                    "VINOVA_EMAIL_TRANSPORT": "brevo",
+                    "BREVO_SMTP_KEY": "synthetic-brevo-secret",
+                    "VINOVA_PUBLIC_BASE_URL": "https://portal.example.com",
+                },
+                clear=False,
+            ):
+                build_portable.render_portable_env(source, destination)
+            rendered = build_portable.parse_env(destination)
+            source_after = source.read_bytes()
+        self.assertEqual(source_after, original)
+        self.assertEqual(rendered["VINOVA_EMAIL_TRANSPORT"], "brevo")
+        self.assertEqual(rendered["BREVO_SMTP_KEY"], "synthetic-brevo-secret")
+        self.assertEqual(rendered["VINOVA_PUBLIC_BASE_URL"], "https://portal.example.com")
+        self.assertEqual(rendered["VINOVA_NOTIFICATION_EMAIL_PROVIDER"], "django")
 
     def test_existing_current_images_do_not_build_or_inventory(self) -> None:
         model = {

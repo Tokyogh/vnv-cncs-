@@ -422,12 +422,18 @@ def create_customer_event_notification(
     related_vehicle=None,
     related_sale=None,
     related_document=None,
-    external_channels=(),
+    external_channels=None,
 ):
     """ES: Crea un evento idempotente y, si se solicita, entregas externas transaccionales.
 
     EN: Creates an idempotent event and, when requested, transactional external deliveries.
     """
+    if external_channels is None:
+        external_channels = (
+            (NotificationDelivery.Channel.EMAIL,)
+            if settings.VINOVA_NOTIFICATION_EMAIL_PROVIDER == "django"
+            else ()
+        )
     account = customer.account
     if account is None or not account.is_active:
         return None

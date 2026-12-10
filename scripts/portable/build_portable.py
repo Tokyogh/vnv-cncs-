@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ import shutil
 import subprocess
 import sys
 import time
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 import zipfile
 
 
@@ -40,6 +41,33 @@ IMAGE_TAGS = (
     "vinova-portable-nginx:lite-pro-current",
     "vinova-portable-mailpit:lite-pro-current",
 )
+
+
+def public_https_origin(value: str) -> str:
+    """ES: Valida el origen externo sin depender de Django. EN: Validates the external origin without Django."""
+
+    parsed = urlparse((value or "").strip())
+    hostname = (parsed.hostname or "").rstrip(".").lower()
+    if (
+        parsed.scheme != "https"
+        or not hostname
+        or parsed.username
+        or parsed.password
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+        or hostname == "localhost"
+        or hostname.endswith((".localhost", ".local"))
+    ):
+        raise RuntimeError("Brevo requiere VINOVA_PUBLIC_BASE_URL con un origen HTTPS público.")
+    try:
+        address = ipaddress.ip_address(hostname)
+    except ValueError:
+        pass
+    else:
+        if not address.is_global:
+            raise RuntimeError("Brevo requiere VINOVA_PUBLIC_BASE_URL con un origen HTTPS público.")
+    return f"https://{parsed.netloc}"
 
 
 def run(command: list[str], *, capture: bool = False, stdout=None) -> subprocess.CompletedProcess[str]:
@@ -79,6 +107,47 @@ def render_portable_env(source: Path, destination: Path) -> None:
     database = quote(values["POSTGRES_DB"], safe="")
     redis_password = quote(values.get("REDIS_PASSWORD", ""), safe="")
     redis_auth = f":{redis_password}@" if redis_password else ""
+    email_transport = (
+        os.environ.get("VINOVA_EMAIL_TRANSPORT")
+        or values.get("VINOVA_EMAIL_TRANSPORT")
+        or "mailpit"
+    ).strip().lower()
+    if email_transport not in {"mailpit", "brevo"}:
+        raise RuntimeError("VINOVA_EMAIL_TRANSPORT debe ser mailpit o brevo.")
+    email_overrides = {
+        "BREVO_SMTP_KEY": "",
+        "EMAIL_HOST": "mailpit",
+        "EMAIL_HOST_PASSWORD": "",
+        "EMAIL_HOST_USER": "",
+        "EMAIL_PORT": "1025",
+        "EMAIL_USE_TLS": "False",
+        "EMAIL_USE_SSL": "False",
+        "VINOVA_EMAIL_TRANSPORT": "mailpit",
+        "VINOVA_NOTIFICATION_EMAIL_PROVIDER": "disabled",
+        "VINOVA_PUBLIC_BASE_URL": "",
+    }
+    if email_transport == "brevo":
+        smtp_key = os.environ.get("BREVO_SMTP_KEY") or values.get("BREVO_SMTP_KEY", "")
+        public_base_url = os.environ.get("VINOVA_PUBLIC_BASE_URL") or values.get("VINOVA_PUBLIC_BASE_URL", "")
+        if not smtp_key.strip():
+            raise RuntimeError("Brevo requiere BREVO_SMTP_KEY en el entorno de generación.")
+        public_origin = public_https_origin(public_base_url)
+        email_overrides.update(
+            {
+                "BREVO_SMTP_KEY": smtp_key.strip(),
+                "DEFAULT_FROM_EMAIL": "VINOVA | Servicios Digitales <eliasvillacis18@gmail.com>",
+                "EMAIL_HOST": "smtp-relay.brevo.com",
+                "EMAIL_HOST_PASSWORD": "",
+                "EMAIL_HOST_USER": "c77be1001@smtp-brevo.com",
+                "EMAIL_PORT": "587",
+                "EMAIL_USE_TLS": "True",
+                "EMAIL_USE_SSL": "False",
+                "SERVER_EMAIL": "VINOVA | Servicios Digitales <eliasvillacis18@gmail.com>",
+                "VINOVA_EMAIL_TRANSPORT": "brevo",
+                "VINOVA_NOTIFICATION_EMAIL_PROVIDER": "django",
+                "VINOVA_PUBLIC_BASE_URL": public_origin,
+            }
+        )
     overrides = {
         "DJANGO_SETTINGS_MODULE": "config.settings.portable",
         "DEBUG": "False",
@@ -91,11 +160,6 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "REDIS_URL": f"redis://{redis_auth}redis:6379/0",
         "CELERY_BROKER_URL": f"redis://{redis_auth}redis:6379/1",
         "CELERY_RESULT_BACKEND": f"redis://{redis_auth}redis:6379/2",
-        "EMAIL_HOST": "mailpit",
-        "VINOVA_EMAIL_TRANSPORT": "mailpit",
-        "EMAIL_PORT": "1025",
-        "EMAIL_USE_TLS": "False",
-        "EMAIL_USE_SSL": "False",
         "SENTRY_DSN": "",
         "VINOVA_API_DOCS_PUBLIC": "False",
         "VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS": "False",
@@ -106,6 +170,7 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "NGINX_FORWARDED_PROTO": "http",
         "VINOVA_HTTP_PORT": "8088",
         "VINOVA_MAILPIT_PORT": "8026",
+        **email_overrides,
     }
     lines = source.read_text(encoding="utf-8-sig").splitlines()
     rendered: list[str] = []

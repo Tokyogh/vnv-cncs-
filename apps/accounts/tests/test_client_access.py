@@ -14,10 +14,12 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import ClientInvitation, PermissionCode, Role, UserRole
+from apps.accounts.client_services import send_client_access_email
 from apps.audit.models import AuditLog
 from apps.branches.models import Branch
 from apps.companies.models import Company
@@ -222,6 +224,29 @@ def test_email_verification_resend_rotates_token_and_is_anti_enumeration(client,
 
 
 @pytest.mark.django_db
+@override_settings(
+    VINOVA_EMAIL_TRANSPORT="brevo",
+    VINOVA_PUBLIC_BASE_URL="https://portal.example.com",
+    VINOVA_EMAIL_MESSAGE_ID_DOMAIN="example.com",
+)
+def test_brevo_activation_uses_public_origin_and_suppresses_duplicate_send(client, client_access_context):
+    public_settings, _ = client_access_context
+    public_settings.allow_client_registration = True
+    public_settings.save(update_fields=["allow_client_registration"])
+
+    response = client.post(reverse("accounts:client_registration"), registration_payload("brevo@example.com"))
+
+    assert response.status_code == 302
+    assert len(mail.outbox) == 1
+    assert "https://portal.example.com/accounts/invitacion/" in mail.outbox[0].body
+    assert "localhost" not in mail.outbox[0].body
+    invitation = ClientInvitation.objects.get(email="brevo@example.com")
+    activation_url = re.search(r"https://[^\s]+", mail.outbox[0].body).group(0)
+    assert send_client_access_email(invitation=invitation, raw_token="not-reused", accept_url=activation_url) == 1
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
 def test_registration_never_auto_links_existing_customer_by_email(client, client_access_context):
     public_settings, _ = client_access_context
     public_settings.allow_client_registration = True
@@ -344,6 +369,28 @@ def test_password_reset_is_anti_enumeration_and_token_is_single_use(client, clie
     reused = client.get(reset_path)
     assert reused.status_code == 200
     assert "no es válido" in reused.content.decode()
+
+
+@pytest.mark.django_db
+@override_settings(
+    VINOVA_EMAIL_TRANSPORT="brevo",
+    VINOVA_PUBLIC_BASE_URL="https://portal.example.com",
+    VINOVA_EMAIL_MESSAGE_ID_DOMAIN="example.com",
+)
+def test_brevo_password_reset_uses_public_https_origin(client, client_access_context):
+    user = User.objects.create_user(
+        username="brevo-reset",
+        email="brevo-reset@example.com",
+        password=STRONG_PASSWORD,
+        is_active=True,
+    )
+
+    response = client.post(reverse("accounts:password_reset"), {"email": user.email})
+
+    assert response.status_code == 302
+    assert len(mail.outbox) == 1
+    assert "https://portal.example.com/accounts/recuperar/" in mail.outbox[0].body
+    assert "localhost" not in mail.outbox[0].body
 
 
 @pytest.mark.django_db

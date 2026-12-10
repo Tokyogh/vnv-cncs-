@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -24,6 +25,7 @@ import sys
 import time
 from typing import BinaryIO, Iterable
 from urllib.error import URLError
+from urllib.parse import urlparse
 from urllib.request import urlopen
 import webbrowser
 
@@ -170,6 +172,35 @@ def save_runtime_env(values: dict[str, str]) -> None:
     values["VINOVA_RUNTIME_ENV_FILE"] = RUNTIME_ENV_FILE.name
     rendered = [f"{key}={value}" for key, value in values.items()]
     RUNTIME_ENV_FILE.write_text("\n".join(rendered).rstrip() + "\n", encoding="utf-8")
+    try:
+        RUNTIME_ENV_FILE.chmod(0o600)
+    except OSError:
+        pass
+
+
+def public_https_origin(value: str) -> tuple[str, str]:
+    """ES: Valida origen Brevo con biblioteca estándar. EN: Validates the Brevo origin with the standard library."""
+
+    parsed = urlparse((value or "").strip())
+    hostname = (parsed.hostname or "").rstrip(".").lower()
+    invalid = (
+        parsed.scheme != "https"
+        or not hostname
+        or parsed.username
+        or parsed.password
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+        or hostname == "localhost"
+        or hostname.endswith((".localhost", ".local"))
+    )
+    try:
+        address = ipaddress.ip_address(hostname) if hostname else None
+    except ValueError:
+        address = None
+    if invalid or (address is not None and not address.is_global):
+        raise InstallError("El paquete Brevo requiere VINOVA_PUBLIC_BASE_URL HTTPS pública.")
+    return hostname, f"https://{parsed.netloc}"
 
 
 def load_state() -> dict[str, object]:
@@ -568,8 +599,16 @@ def configure_ports(state: dict[str, object], env: dict[str, str]) -> dict[str, 
         raise InstallError("El entorno sellado debe conservar el acceso rápido QA local autorizado.")
     env["VINOVA_HTTP_PORT"] = str(http)
     env["VINOVA_MAILPIT_PORT"] = str(mail)
-    env["ALLOWED_HOSTS"] = "localhost,127.0.0.1,[::1]"
-    env["CSRF_TRUSTED_ORIGINS"] = f"http://localhost:{http},http://127.0.0.1:{http}"
+    allowed_hosts = ["localhost", "127.0.0.1", "[::1]"]
+    trusted_origins = [f"http://localhost:{http}", f"http://127.0.0.1:{http}"]
+    if env.get("VINOVA_EMAIL_TRANSPORT", "mailpit").strip().lower() == "brevo":
+        if not env.get("BREVO_SMTP_KEY", "").strip():
+            raise InstallError("El paquete Brevo no contiene la clave SMTP privada requerida.")
+        public_host, public_origin = public_https_origin(env.get("VINOVA_PUBLIC_BASE_URL", ""))
+        allowed_hosts.append(public_host)
+        trusted_origins.append(public_origin)
+    env["ALLOWED_HOSTS"] = ",".join(allowed_hosts)
+    env["CSRF_TRUSTED_ORIGINS"] = ",".join(trusted_origins)
     state.update({"http_port": http, "mailpit_port": mail})
     save_runtime_env(env)
     save_state(state)

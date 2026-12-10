@@ -8,17 +8,20 @@ Regression coverage for devops health in the common domain.
 
 from __future__ import annotations
 
+import smtplib
 import time
 from io import StringIO
 from pathlib import Path
 
 import pytest
 from django.core.cache import cache
+from django.core import mail
 from django.core.management import call_command
 from django.test import override_settings
 from django.urls import resolve, reverse
 
 from apps.common.checks import vinova_operational_checks
+from apps.common.emailing import build_public_email_url, send_transactional_email
 from apps.common.tasks import system_heartbeat
 from apps.continuity.tasks import run_backup_task, schedule_policy_backups  # noqa: F401  (registro de tasks en el app de celery)
 from config import celery_app
@@ -40,6 +43,74 @@ def test_operational_check_rejects_disabled_resource_limits(settings):
     issues = vinova_operational_checks(None)
 
     assert any(issue.id == "vinova.E004" and "VINOVA_IMPORT_MAX_ROWS" in issue.msg for issue in issues)
+
+
+def test_brevo_check_requires_secret_and_public_https_origin(settings):
+    settings.VINOVA_EMAIL_TRANSPORT = "brevo"
+    settings.EMAIL_HOST_PASSWORD = ""
+    settings.VINOVA_PUBLIC_BASE_URL = "http://localhost:8000"
+
+    issue_ids = {issue.id for issue in vinova_operational_checks(None)}
+
+    assert {"vinova.E006", "vinova.E007"} <= issue_ids
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    DEFAULT_FROM_EMAIL="VINOVA | Servicios Digitales <sender@example.com>",
+    VINOVA_EMAIL_MESSAGE_ID_DOMAIN="example.com",
+    VINOVA_EMAIL_TRANSPORT="brevo",
+    VINOVA_PUBLIC_BASE_URL="https://portal.example.com",
+)
+def test_transactional_email_is_deduplicated_and_public_links_never_use_request_host(rf):
+    request = rf.get("/", HTTP_HOST="localhost:8000")
+    first = send_transactional_email(
+        subject="Prueba",
+        body="Contenido",
+        recipients=["recipient@example.com"],
+        idempotency_key="health-email-1",
+    )
+    duplicate = send_transactional_email(
+        subject="Prueba",
+        body="Contenido",
+        recipients=["recipient@example.com"],
+        idempotency_key="health-email-1",
+    )
+
+    assert first.accepted is True
+    assert duplicate.accepted is True and duplicate.duplicate is True
+    assert len(mail.outbox) == 1
+    assert build_public_email_url("/accounts/recuperar/abc/", request=request) == (
+        "https://portal.example.com/accounts/recuperar/abc/"
+    )
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    DEFAULT_FROM_EMAIL="sender@example.com",
+    VINOVA_EMAIL_MESSAGE_ID_DOMAIN="example.com",
+)
+def test_transactional_email_retries_only_transient_failures(monkeypatch):
+    attempts = iter((smtplib.SMTPServerDisconnected("retry"), 1))
+
+    def transient_then_accept(*args, **kwargs):
+        outcome = next(attempts)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr("apps.common.emailing.EmailMultiAlternatives.send", transient_then_accept)
+    monkeypatch.setattr("apps.common.emailing.time.sleep", lambda _seconds: None)
+
+    result = send_transactional_email(
+        subject="Reintento",
+        body="Contenido",
+        recipients=["recipient@example.com"],
+        idempotency_key="health-email-retry",
+    )
+
+    assert result.accepted is True
+    assert result.attempts == 2
 
 
 def test_health_routes_resolve():

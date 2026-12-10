@@ -13,6 +13,8 @@ from pathlib import Path
 from django.conf import settings
 from django.core.checks import Error, Warning, register
 
+from apps.common.emailing import validate_public_base_url
+
 
 @register()
 def vinova_operational_checks(app_configs, **kwargs):
@@ -71,4 +73,34 @@ def vinova_operational_checks(app_configs, **kwargs):
                 id="vinova.W002",
             )
         )
+    email_transport = str(getattr(settings, "VINOVA_EMAIL_TRANSPORT", "mailpit")).strip().lower()
+    if email_transport not in {"mailpit", "brevo"}:
+        issues.append(
+            Error(
+                "VINOVA_EMAIL_TRANSPORT debe ser mailpit o brevo.",
+                id="vinova.E005",
+            )
+        )
+    if email_transport == "brevo":
+        if not str(getattr(settings, "EMAIL_HOST_PASSWORD", "") or "").strip():
+            issues.append(
+                Error(
+                    "Brevo está activo pero BREVO_SMTP_KEY no está configurada.",
+                    hint="Inyecte BREVO_SMTP_KEY mediante el entorno; nunca la incluya en Git ni en la imagen.",
+                    id="vinova.E006",
+                )
+            )
+        try:
+            validate_public_base_url(
+                str(getattr(settings, "VINOVA_PUBLIC_BASE_URL", "") or ""),
+                require_https=True,
+            )
+        except ValueError as exc:
+            issues.append(
+                Error(
+                    str(exc),
+                    hint="Configure el origen HTTPS público que será accesible por los destinatarios.",
+                    id="vinova.E007",
+                )
+            )
     return issues
