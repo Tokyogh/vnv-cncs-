@@ -175,6 +175,8 @@ def build_images(*, source_commit: str, allow_build: bool = True) -> dict[str, s
     EN: Reuses exact identities and rebuilds only stale services.
     """
 
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
     from descargar import image_matches_build, inspect_image, local_images, reuse_compatible_image
 
     fingerprints = expected_image_fingerprints()
