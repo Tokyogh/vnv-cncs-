@@ -101,3 +101,12 @@ La misión R14.3.1 y su checkpoint quedaron publicados por fast-forward en `orig
 - **Pruebas correctivas:** 21 pruebas unitarias del instalador cubren detección de modalidad, integridad, recuperación selectiva de imágenes, base vacía, inicializada, preservación de datos, interrupción y reejecución. Ruff, compilación Python y `git diff --check` aprobaron.
 - **Paquetes:** el generador admite actualización selectiva: conserva el TAR de más de 13 GiB y los hashes previamente sellados de componentes no modificados, y recalcula solo instalador, documentación, entorno, archivo fuente, manifiesto y SHA-256 afectados.
 - **Riesgo pendiente:** la prueba física en otra computadora continúa reservada al laboratorio. La detección de imágenes rechaza candidatos ambiguos y construye solo el servicio faltante cuando no puede demostrar una identidad compatible.
+
+## Validación focalizada de identidad y distribución — 9 de diciembre de 2026
+
+- Se invalidaron de forma controlada las etiquetas convencionales que no contenían la huella actual. La recuperación posterior repuso las seis etiquetas requeridas desde imágenes locales con identidad exacta, sin descarga ni compilación.
+- Las cinco imágenes offline vigentes se reutilizaron con `--skip-build`. Dos regeneraciones consecutivas conservaron el mismo `vinova-images.tar` porque la relación completa etiqueta→ID no cambió; el manifiesto formato 3 y sus sumas se regeneraron para la revisión actual.
+- Una instalación limpia aislada restauró un dump sintético de QA, ejecutó `app_init` con código 0 y dejó web, Nginx, PostgreSQL, Redis, Mailpit, Celery Worker y Celery Beat sanos. Readiness y Mailpit respondieron HTTP 200.
+- `INSTALAR-VINOVA.bat stop` y `start --no-browser` detuvieron y reanudaron el proyecto sin reconstruir ni descargar. Se conservaron el identificador interno de PostgreSQL, las 109 migraciones aplicadas, el volumen nombrado y el checkpoint de restauración; el dump no se importó otra vez.
+- Las regresiones focalizadas cubren huella por código/dependencias, exclusiones del contexto, etiqueta obsoleta, reconstrucción de un solo servicio, artefacto web compartido, recuperación de tags, manifiesto obligatorio, integridad, persistencia y reanudación por BAT.
+- Esta evidencia es local y aislada. No sustituye la prueba física en otro equipo ni amplía el alcance a módulos empresariales, Brevo, R15 o UX/UI.
