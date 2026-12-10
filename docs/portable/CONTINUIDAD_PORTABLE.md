@@ -110,3 +110,14 @@ La misión R14.3.1 y su checkpoint quedaron publicados por fast-forward en `orig
 - `INSTALAR-VINOVA.bat stop` y `start --no-browser` detuvieron y reanudaron el proyecto sin reconstruir ni descargar. Se conservaron el identificador interno de PostgreSQL, las 109 migraciones aplicadas, el volumen nombrado y el checkpoint de restauración; el dump no se importó otra vez.
 - Las regresiones focalizadas cubren huella por código/dependencias, exclusiones del contexto, etiqueta obsoleta, reconstrucción de un solo servicio, artefacto web compartido, recuperación de tags, manifiesto obligatorio, integridad, persistencia y reanudación por BAT.
 - Esta evidencia es local y aislada. No sustituye la prueba física en otro equipo ni amplía el alcance a módulos empresariales, Brevo, R15 o UX/UI.
+
+## Integración Brevo SMTP — 10 de diciembre de 2026
+
+- El perfil Brevo fija relay, puerto 587, STARTTLS, usuario y remitente; sólo la clave y el origen HTTPS público proceden del entorno. Los checks rechazan credencial ausente y enlaces locales o privados.
+- Activación, reenvío y recuperación usan el origen canónico. Cuentas y notificaciones comparten transporte con `Message-ID` opaco, reintentos acotados y logs sin destinatarios ni secretos.
+- Facturas, documentos y otros eventos transaccionales generan una entrega email persistente cuando la preferencia del cliente lo permite. La aceptación SMTP no se registra como entrega efectiva.
+- Mailpit permaneció independiente: aceptó el mensaje focalizado y la API confirmó su recepción local.
+- La prueba TLS real llegó a Brevo, pero la autenticación fue rechazada con SMTP `525`; no se aceptó ni entregó ningún correo externo. Se necesita una clave SMTP activa para repetirla.
+- El árbol, la imagen y su configuración contienen cero claves SMTP. Una única construcción actualizó web/worker/beat; PostgreSQL, Redis, Nginx y Mailpit se reutilizaron. Imagen web `sha256:cabfd2c0b18d…`, huella `f38f475ea4f3…`.
+- Evidencia focalizada: 95 pruebas aprobadas, 2 skips condicionados ya documentados, Ruff, Django check, migraciones, Compose e inspección de imagen aprobados. No se ejecutó la suite integral.
+- Sigue pendiente definir `VINOVA_PUBLIC_BASE_URL` del entorno real y confirmar recepción, activación y recuperación desde el buzón/dispositivo externo.
