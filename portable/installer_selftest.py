@@ -172,6 +172,19 @@ class InstallerSelfTest(unittest.TestCase):
         )
         self.assertIn("instalador.py %*", contents)
 
+    def test_only_email_runtime_services_receive_outbound_network(self) -> None:
+        contents = (Path(__file__).resolve().parent / "docker-compose.yml").read_text(encoding="utf-8")
+
+        def service_block(name: str, next_name: str) -> str:
+            return contents.split(f"  {name}:\n", 1)[1].split(f"\n  {next_name}:\n", 1)[0]
+
+        expected = "    networks:\n      - backend\n      - outbound"
+        self.assertIn(expected, service_block("web", "celery_worker"))
+        self.assertIn(expected, service_block("celery_worker", "celery_beat"))
+        self.assertNotIn("outbound", service_block("db", "redis"))
+        self.assertNotIn("outbound", service_block("redis", "mailpit"))
+        self.assertIn("  backend:\n    internal: true", contents)
+
     def test_restore_empty_database_is_transactional(self) -> None:
         with tempfile.TemporaryDirectory(prefix="vinova restore ") as temp:
             root = Path(temp)

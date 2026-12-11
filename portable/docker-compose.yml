@@ -121,6 +121,9 @@ services:
   web:
     <<: *app
     command: gunicorn -c config/gunicorn.conf.py config.wsgi:application
+    networks:
+      - backend
+      - outbound
     depends_on:
       app_init:
         condition: service_completed_successfully
@@ -139,6 +142,9 @@ services:
   celery_worker:
     <<: *app
     command: celery -A config worker -l info -Q default,backups,webhooks --hostname=celery@%h --concurrency=${CELERY_WORKER_CONCURRENCY:-2}
+    networks:
+      - backend
+      - outbound
     depends_on:
       app_init:
         condition: service_completed_successfully
@@ -208,6 +214,9 @@ services:
 
 networks:
   edge:
+  # ES: Salida SMTP/HTTPS sin publicar servicios ni abrir DB/cache.
+  # EN: SMTP/HTTPS egress without publishing services or exposing DB/cache.
+  outbound:
   backend:
     internal: true
 
