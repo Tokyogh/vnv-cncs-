@@ -82,3 +82,15 @@ Rama: `integration/lite-pro`
   recuperacion desde un dispositivo externo.
 - La aceptacion empresarial, beta humana y VINOVA LAB intensivo requieren autorizacion separada.
 - Las pruebas locales demuestran el candidato tecnico; no equivalen a certificacion externa ni por si solas declaran produccion lista.
+
+## Cierre definitivo del 10 de diciembre de 2026
+
+- Se corrigio el bloqueo PostgreSQL de ventas: `FOR UPDATE` ahora serializa solo la unidad y no intenta bloquear el lado anulable del `LEFT JOIN` de sucursal.
+- Se corrigio el control responsive F21 para medir la etiqueta realmente interactiva de `checkbox`, `radio` y carga de archivo, manteniendo el minimo de 24 px sin ocultar fallos reales.
+- El runner QA puede iniciar sin Django preconfigurado y conserva el commit fuente aun dentro del contenedor aislado.
+- Pytest PostgreSQL completo: `3060 passed, 57 skipped`; los 53 escenarios Chromium quedaron verdes tras repetir los dos afectados por las correcciones.
+- Trivy: 0 HIGH/CRITICAL en imagen y configuracion Nginx; `pip-audit`: sin vulnerabilidades conocidas.
+- Paquete offline regenerado y verificado: 727 archivos, cinco imagenes con huellas actuales. Solo `web` se reconstruyo; PostgreSQL, Redis, Nginx y Mailpit se reutilizaron.
+- Actualizacion real R14.3 a la revision actual: datos preservados (117 tablas, 122 usuarios, 1.405 ventas, 806 vehiculos y 1.503 leads), siete servicios sanos y readiness HTTP 200.
+- El BAT aprobo verificacion, diagnostico, instalacion idempotente, detencion, arranque y estado. Mailpit sigue siendo el transporte predeterminado.
+- Brevo sigue bloqueado externamente: STARTTLS funciona, pero la clave suministrada recibe SMTP `525`. Falta una clave activa y un origen HTTPS publico para comprobar aceptacion y entrega efectiva.

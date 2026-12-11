@@ -1,4 +1,4 @@
-# VINOVA Portable R14.3
+# VINOVA Portable Lite Pro
 
 Propósito: instalar la versión de sustentación de VINOVA tanto desde la entrega portable completa como desde un clon o ZIP del repositorio. Alcance: Windows 10/11 x64 con WSL2 y Docker Desktop en modo Linux. Audiencia: propietario, docentes y personal del laboratorio.
 
