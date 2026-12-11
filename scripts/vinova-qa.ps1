@@ -29,6 +29,11 @@ try {
     & docker @Compose config --quiet
     if ($LASTEXITCODE -ne 0) { throw "La configuracion de Docker Compose QA no es valida." }
 
+    $SourceCommit = (& git rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or $SourceCommit -notmatch '^[0-9a-fA-F]{40,64}$') {
+        throw "No se pudo resolver el commit fuente para la evidencia QA."
+    }
+
     $RunnerImageName = "$ProjectName-qa_runner"
     & docker image inspect $RunnerImageName *> $null
     $RunnerImageExists = ($LASTEXITCODE -eq 0)
@@ -53,7 +58,7 @@ try {
     }
 
     $env:VINOVA_QA_PROFILE = $Profile
-    & docker @Compose run --rm -e "VINOVA_QA_PROFILE=$Profile" qa_runner python scripts/vinova_qa.py --profile $Profile
+    & docker @Compose run --rm -e "VINOVA_QA_PROFILE=$Profile" -e "VINOVA_QA_SOURCE_COMMIT=$SourceCommit" qa_runner python scripts/vinova_qa.py --profile $Profile
     if ($LASTEXITCODE -ne 0) { throw "La validacion QA '$Profile' termino con errores." }
 }
 finally {

@@ -6,12 +6,46 @@ Contexto existente / Existing context:
 Regression coverage for qa cli isolation v02322 in the quality domain.
 """
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import yaml
 from django.conf import settings
 
-from apps.quality.runner import _safe_environment
+from apps.quality.runner import _git_commit, _safe_environment
+
+
+def test_qa_cli_can_start_without_preconfigured_django_settings():
+    environment = os.environ.copy()
+    environment.pop("DJANGO_SETTINGS_MODULE", None)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "from pathlib import Path; "
+                "from apps.quality.runner import _safe_environment; "
+                "env = _safe_environment(Path.cwd(), profile='quick'); "
+                "assert env['DJANGO_SETTINGS_MODULE'] == 'config.settings.test'"
+            ),
+        ],
+        cwd=Path(__file__).resolve().parents[3],
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_qa_report_uses_validated_source_commit_from_isolated_wrapper(monkeypatch, tmp_path):
+    source_commit = "a" * 40
+    monkeypatch.setenv("VINOVA_QA_SOURCE_COMMIT", source_commit)
+
+    assert _git_commit(tmp_path) == source_commit
 
 
 def test_cli_compose_is_standalone_and_does_not_load_company_environment():
@@ -53,6 +87,7 @@ def test_console_scripts_use_dedicated_compose_project_and_standalone_runner():
         assert "scripts/vinova_qa.py" in source
         assert "manage.py run_quality_checks" not in source
         assert "docker-compose.yml" not in source
+        assert "VINOVA_QA_SOURCE_COMMIT" in source
     assert "OutputEncoding" in powershell
     assert "down --remove-orphans" in powershell
     assert "down --remove-orphans" in shell

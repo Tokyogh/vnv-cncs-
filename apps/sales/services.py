@@ -382,7 +382,11 @@ def _lock_sale_vehicle(sale: SaleRecord) -> Vehicle | None:
     if not sale.vehicle_id:
         return None
     vehicle = (
-        Vehicle.objects.select_for_update()
+        # ES: branch es anulable. PostgreSQL rechaza FOR UPDATE sobre el lado
+        # anulable del LEFT JOIN; serializamos exclusivamente la unidad.
+        # EN: branch is nullable. PostgreSQL rejects FOR UPDATE on the nullable
+        # side of the LEFT JOIN, so lock only the vehicle row.
+        Vehicle.objects.select_for_update(of=("self",))
         .select_related("branch", "brand", "model")
         .get(pk=sale.vehicle_id, is_deleted=False)
     )

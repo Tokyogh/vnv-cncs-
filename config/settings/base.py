@@ -14,8 +14,9 @@ import environ
 from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
+from config.version import VINOVA_PRODUCT_VERSION
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-VINOVA_PRODUCT_VERSION = "2.0.0"
 VINOVA_BACKUP_FORMAT_VERSION = 3
 VINOVA_TRANSFER_FORMAT_VERSION = 1
 

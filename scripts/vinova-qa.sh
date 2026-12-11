@@ -20,6 +20,11 @@ trap cleanup EXIT
 
 docker info >/dev/null 2>&1 || { echo "Docker no esta iniciado o el motor no responde." >&2; exit 1; }
 "${COMPOSE[@]}" config --quiet
+SOURCE_COMMIT="$(git rev-parse HEAD)"
+[[ "$SOURCE_COMMIT" =~ ^[0-9a-fA-F]{40,64}$ ]] || {
+  echo "No se pudo resolver el commit fuente para la evidencia QA." >&2
+  exit 1
+}
 
 IMAGE_ID="$("${COMPOSE[@]}" images -q qa_runner 2>/dev/null | head -n1 || true)"
 if [[ -z "$IMAGE_ID" ]]; then
@@ -38,5 +43,5 @@ if ! "${COMPOSE[@]}" up -d --wait qa_db qa_redis; then
 fi
 
 export VINOVA_QA_PROFILE="$PROFILE"
-"${COMPOSE[@]}" run --rm -e VINOVA_QA_PROFILE="$PROFILE" qa_runner \
+"${COMPOSE[@]}" run --rm -e VINOVA_QA_PROFILE="$PROFILE" -e VINOVA_QA_SOURCE_COMMIT="$SOURCE_COMMIT" qa_runner \
   python scripts/vinova_qa.py --profile "$PROFILE"

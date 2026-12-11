@@ -120,15 +120,17 @@ class TestF21ResponsiveLibrary(VinovaE2EBase):
               .filter(element => {
                 if (element.disabled) return false;
                 const style = getComputedStyle(element);
-                const target = element.matches('input[type=checkbox],input[type=radio]')
-                  ? (element.closest('label') || element) : element;
+                const label = element.labels && element.labels.length ? element.labels[0] : null;
+                const target = element.matches('input[type=checkbox],input[type=radio],input[type=file]')
+                  ? (label || element.closest('label') || element) : element;
                 const rect = target.getBoundingClientRect();
                 if (style.display === 'none' || style.visibility === 'hidden' || rect.width === 0) return false;
                 return rect.width < 24 || rect.height < 24;
               })
               .map(element => {
-                const target = element.matches('input[type=checkbox],input[type=radio]')
-                  ? (element.closest('label') || element) : element;
+                const label = element.labels && element.labels.length ? element.labels[0] : null;
+                const target = element.matches('input[type=checkbox],input[type=radio],input[type=file]')
+                  ? (label || element.closest('label') || element) : element;
                 const rect = target.getBoundingClientRect();
                 return {
                   tag: element.tagName,
