@@ -16,7 +16,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.accounts.scopes import accessible_branch_ids
+from apps.accounts.scopes import accessible_branch_ids, has_commercial_assignment
 from apps.analytics.models import VehicleInteraction
 from apps.analytics.services import record_vehicle_interaction, request_identity
 from apps.audit.services import audit_log
@@ -56,12 +56,12 @@ def _require_branch_access(*, actor, permission_code: str, branch) -> None:
 
 
 def _validate_advisor_branch(*, advisor, branch) -> None:
-    if advisor is None or branch is None:
+    if advisor is None:
         return
-    if advisor.is_superuser:
-        return
-    if not advisor.active_role_assignments().filter(Q(branch=branch) | Q(branch__isnull=True)).exists():
-        raise ValidationError("El asesor no tiene una asignación activa para esta sucursal.")
+    if not has_commercial_assignment(advisor, branch=branch):
+        raise ValidationError(
+            "El asesor debe ser un trabajador con permisos comerciales activos para esta sucursal."
+        )
 
 
 def _validate_lead_relations(lead: Lead) -> None:

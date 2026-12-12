@@ -14,6 +14,8 @@ import pytest
 from django.test import override_settings
 from django.urls import reverse
 
+from apps.accounts.models import PermissionCode, Role, UserRole
+from apps.audit.models import AuditLog
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem
@@ -161,3 +163,82 @@ def test_public_catalog_flag_hides_route_and_navigation(client, public_catalog_d
     with override_settings(VINOVA_PUBLIC_PARTS_CATALOG_ENABLED=True):
         public_page = client.get(reverse("vehicles:catalog"))
         assert b'href="/repuestos/"' in public_page.content
+
+
+@override_settings(VINOVA_PUBLIC_PARTS_CATALOG_ENABLED=True)
+def test_inventory_manager_can_publish_one_eligible_item_with_audit(
+    client,
+    public_catalog_data,
+    django_user_model,
+):
+    permission = PermissionCode.objects.create(
+        module="inventory",
+        code="inventory.manage_stock",
+        name="Gestionar inventario",
+    )
+    role = Role.objects.create(code="inventory-publisher", name="Publicador de inventario")
+    role.permissions.add(permission)
+    manager = django_user_model.objects.create_user(
+        username="inventory-publisher",
+        email="inventory-publisher@example.com",
+        password="x",
+    )
+    UserRole.objects.create(user=manager, role=role)
+    hidden = public_catalog_data["hidden"]
+    client.force_login(manager)
+
+    response = client.post(
+        reverse(
+            "inventory_internal:publication_action",
+            kwargs={"pk": hidden.pk, "action": "publish"},
+        )
+    )
+    hidden.refresh_from_db()
+
+    assert response.status_code == 302
+    assert hidden.is_public is True
+    assert AuditLog.objects.filter(
+        user=manager,
+        action="inventory.item_publish",
+        object_id=str(hidden.pk),
+    ).exists()
+    assert hidden in list(client.get(reverse("parts:catalog")).context["items"])
+
+
+def test_inventory_manager_cannot_publish_service(
+    client,
+    public_catalog_data,
+    django_user_model,
+):
+    permission = PermissionCode.objects.create(
+        module="inventory",
+        code="inventory.manage_stock",
+        name="Gestionar inventario",
+    )
+    role = Role.objects.create(code="inventory-publisher", name="Publicador de inventario")
+    role.permissions.add(permission)
+    manager = django_user_model.objects.create_user(
+        username="inventory-publisher-service",
+        email="inventory-publisher-service@example.com",
+        password="x",
+    )
+    UserRole.objects.create(user=manager, role=role)
+    service = public_catalog_data["service"]
+    service.is_public = False
+    service.save(update_fields=["is_public", "updated_at"])
+    client.force_login(manager)
+
+    response = client.post(
+        reverse(
+            "inventory_internal:publication_action",
+            kwargs={"pk": service.pk, "action": "publish"},
+        )
+    )
+    service.refresh_from_db()
+
+    assert response.status_code == 302
+    assert service.is_public is False
+    assert not AuditLog.objects.filter(
+        action="inventory.item_publish",
+        object_id=str(service.pk),
+    ).exists()

@@ -15,6 +15,18 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 
+COMMERCIAL_ADVISOR_PERMISSION_CODES = (
+    "customers.view",
+    "customers.manage",
+    "leads.view",
+    "leads.manage",
+    "leads.assign",
+    "sales.quote",
+    "sales.reserve",
+    "sales.sell",
+)
+
+
 def active_role_assignments(user, *, permission_codes: Iterable[str] | None = None) -> QuerySet:
     qs = user.active_role_assignments()
     if permission_codes:
@@ -140,6 +152,64 @@ def accessible_users_queryset(user, *, permission_codes: Iterable[str], active_o
         **role_filters,
     )
     return qs.distinct().order_by("first_name", "last_name", "username")
+
+
+def accessible_commercial_users_queryset(
+    user,
+    *,
+    permission_codes: Iterable[str],
+    active_only: bool = True,
+) -> QuerySet:
+    """Return branch-scoped workers with an effective commercial assignment."""
+
+    branch_ids = accessible_branch_ids(user, permission_codes=permission_codes)
+    if branch_ids == ():
+        from apps.accounts.models import User
+
+        return User.objects.none()
+    return commercial_users_queryset(branch_ids=branch_ids, active_only=active_only)
+
+
+def commercial_users_queryset(
+    *,
+    branch_ids: Iterable[int] | None = None,
+    active_only: bool = True,
+) -> QuerySet:
+    """Return workers with a current commercial permission assignment."""
+
+    from apps.accounts.models import User
+
+    qs = User.objects.all()
+    if active_only:
+        qs = qs.filter(is_active=True)
+    now = timezone.now()
+    effective_assignment = (
+        Q(user_roles__is_active=True)
+        & Q(user_roles__role__is_active=True)
+        & Q(user_roles__role__permissions__code__in=COMMERCIAL_ADVISOR_PERMISSION_CODES)
+        & (Q(user_roles__starts_at__isnull=True) | Q(user_roles__starts_at__lte=now))
+        & (Q(user_roles__expires_at__isnull=True) | Q(user_roles__expires_at__gt=now))
+    )
+    if branch_ids is not None:
+        effective_assignment &= Q(user_roles__branch__isnull=True) | Q(
+            user_roles__branch_id__in=tuple(branch_ids)
+        )
+    return qs.filter(effective_assignment).distinct().order_by("first_name", "last_name", "username")
+
+
+def has_commercial_assignment(user, *, branch=None) -> bool:
+    """Check that a proposed advisor is a current commercial worker in scope."""
+
+    if not user or not getattr(user, "is_active", False):
+        return False
+    if getattr(user, "is_superuser", False):
+        return True
+    assignments = user.active_role_assignments().filter(
+        role__permissions__code__in=COMMERCIAL_ADVISOR_PERMISSION_CODES,
+    )
+    if branch is not None:
+        assignments = assignments.filter(Q(branch=branch) | Q(branch__isnull=True))
+    return assignments.exists()
 
 
 def users_in_branches_queryset(branch_ids: Iterable[int], *, active_only: bool = True) -> QuerySet:

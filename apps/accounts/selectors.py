@@ -76,18 +76,43 @@ def manageable_users_queryset(user, *, active_only: bool = False) -> QuerySet[Us
     return qs.distinct().order_by("username")
 
 
-def user_list_queryset(user, *, query: str = "") -> QuerySet[User]:
+def user_list_queryset(
+    user,
+    *,
+    query: str = "",
+    role=None,
+    branch=None,
+    status: str = "",
+) -> QuerySet[User]:
+    now = timezone.now()
+    non_client_role_ids = Role.objects.exclude(code="cliente").values("pk")
+    effective_worker_assignment = (
+        Q(user_roles__is_active=True)
+        & Q(user_roles__role__is_active=True)
+        & Q(user_roles__role_id__in=non_client_role_ids)
+        & (Q(user_roles__starts_at__isnull=True) | Q(user_roles__starts_at__lte=now))
+        & (Q(user_roles__expires_at__isnull=True) | Q(user_roles__expires_at__gt=now))
+    )
+    worker_roles = UserRole.objects.filter(
+        is_active=True,
+        role__is_active=True,
+    ).exclude(role__code="cliente").filter(
+        Q(starts_at__isnull=True) | Q(starts_at__lte=now),
+        Q(expires_at__isnull=True) | Q(expires_at__gt=now),
+    ).select_related("role", "branch").order_by("role__level", "role__name", "branch__name")
     qs = (
         manageable_users_queryset(user)
+        .filter(Q(is_superuser=True) | Q(is_staff=True) | effective_worker_assignment)
         .select_related("branch")
         .prefetch_related(
             Prefetch(
                 "user_roles",
-                queryset=UserRole.objects.filter(is_active=True).select_related("role", "branch"),
+                queryset=worker_roles,
                 to_attr="active_user_roles",
             )
         )
-        .annotate(active_roles_count=Count("user_roles", filter=Q(user_roles__is_active=True), distinct=True))
+        .annotate(active_roles_count=Count("user_roles", filter=effective_worker_assignment, distinct=True))
+        .distinct()
     )
     if query:
         qs = qs.filter(
@@ -97,6 +122,14 @@ def user_list_queryset(user, *, query: str = "") -> QuerySet[User]:
             | Q(last_name__icontains=query)
             | Q(phone__icontains=query)
         )
+    if role:
+        qs = qs.filter(effective_worker_assignment, user_roles__role=role)
+    if branch:
+        qs = qs.filter(Q(branch=branch) | (effective_worker_assignment & Q(user_roles__branch=branch)))
+    if status == "active":
+        qs = qs.filter(is_active=True)
+    elif status == "inactive":
+        qs = qs.filter(is_active=False)
     return qs
 
 

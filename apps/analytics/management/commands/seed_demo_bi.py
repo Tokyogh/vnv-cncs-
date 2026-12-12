@@ -19,7 +19,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
-from apps.accounts.models import User
+from apps.accounts.scopes import commercial_users_queryset, has_commercial_assignment
 from apps.analytics.models import VehicleInteraction
 from apps.appointments.models import AppointmentRequest, AppointmentType
 from apps.branches.models import Branch
@@ -199,9 +199,11 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             branches = list(Branch.objects.filter(is_active=True).order_by("pk"))
-            advisors = list(User.objects.filter(is_active=True).order_by("pk"))
+            advisors = list(commercial_users_queryset().order_by("pk"))
             if not branches or not advisors:
-                raise CommandError("Ejecuta primero seed_demo_organization y las cuentas operativas autorizadas.")
+                raise CommandError(
+                    "Ejecuta primero seed_demo_organization y crea trabajadores con permisos comerciales."
+                )
 
             customers = self._seed_customers(branches, advisors, targets["customers"])
             vehicles = self._seed_vehicles(branches, targets["vehicles"])
@@ -332,6 +334,18 @@ class Command(BaseCommand):
         instance.save()
         return instance, True
 
+    def _advisor_for_branch(self, advisors, branch, index):
+        candidates = [
+            advisor
+            for advisor in advisors
+            if has_commercial_assignment(advisor, branch=branch)
+        ]
+        if not candidates:
+            raise CommandError(
+                f"No existe un asesor comercial activo para la sucursal {branch.name}."
+            )
+        return candidates[index % len(candidates)]
+
     def _seed_customers(self, branches, advisors, total):
         customers = []
         statuses = [Customer.Status.ACTIVE, Customer.Status.PROSPECT, Customer.Status.VIP, Customer.Status.INACTIVE]
@@ -341,6 +355,8 @@ class Command(BaseCommand):
             last_name = self.faker.last_name()
             city, province = CITIES[index % len(CITIES)]
             phone = self.faker.numerify("09########")
+            assigned_branch = branches[index % len(branches)]
+            assigned_advisor = self._advisor_for_branch(advisors, assigned_branch, index)
             key = {"identification_number": self._cedula(index + 1)}
             defaults = {
                 "customer_type": Customer.CustomerType.NATURAL,
@@ -355,14 +371,19 @@ class Command(BaseCommand):
                 "preferred_contact_method": Customer.ContactMethod.WHATSAPP,
                 "source": sources[index % len(sources)],
                 "status": statuses[index % len(statuses)],
-                "assigned_branch": branches[index % len(branches)],
-                "assigned_advisor": advisors[index % len(advisors)],
-                "created_by": advisors[index % len(advisors)],
+                "assigned_branch": assigned_branch,
+                "assigned_advisor": assigned_advisor,
+                "created_by": assigned_advisor,
                 "internal_notes": f"{MARKER} · cliente sintético para BI",
             }
             customer, created = self._get_or_create_marked(Customer, key, defaults, "internal_notes")
             if created:
                 self._stamp(customer)
+            elif customer.assigned_advisor_id != defaults["assigned_advisor"].pk:
+                # ES: Corrige sólo la asignación sintética, de forma determinista.
+                # EN: Repairs only the synthetic assignment, deterministically.
+                customer.assigned_advisor = defaults["assigned_advisor"]
+                customer.save(update_fields=["assigned_advisor", "updated_at"])
             customers.append(customer)
         self.synthetic_counts["clientes"] = Customer.objects.filter(internal_notes__contains=MARKER).count()
         return customers
@@ -435,6 +456,7 @@ class Command(BaseCommand):
             city, province = CITIES[index % len(CITIES)]
             vehicle = vehicles[index % len(vehicles)] if vehicles else None
             branch = vehicle.branch if vehicle else branches[index % len(branches)]
+            assigned_advisor = self._advisor_for_branch(advisors, branch, index)
             status = statuses[index % len(statuses)]
             lead = Lead.objects.filter(**key).first()
             if lead is not None and MARKER not in (lead.internal_notes or ""):
@@ -454,7 +476,7 @@ class Command(BaseCommand):
                     customer=customers[index % len(customers)] if index % 5 == 0 else None,
                     vehicle=vehicle,
                     branch=branch,
-                    assigned_advisor=advisors[index % len(advisors)],
+                    assigned_advisor=assigned_advisor,
                     interested_brand=vehicle.brand.name if vehicle else "",
                     interested_model=vehicle.model.name if vehicle else "",
                     budget_min=self._money(self.rng.randrange(12000, 25000)),
@@ -463,7 +485,7 @@ class Command(BaseCommand):
                     internal_notes=f"{MARKER} · lead sintético para BI",
                     lost_reason="Sin coincidencia con el presupuesto" if status == Lead.Status.LOST else "",
                     consent_data_processing=True,
-                    created_by=advisors[index % len(advisors)],
+                    created_by=assigned_advisor,
                 )
                 stamp = self._stamp(lead)
                 lead.consent_at = stamp
@@ -482,6 +504,11 @@ class Command(BaseCommand):
                         province=province,
                         metadata={"source": MARKER},
                     )
+            else:
+                expected_advisor = assigned_advisor
+                if lead.assigned_advisor_id != expected_advisor.pk:
+                    lead.assigned_advisor = expected_advisor
+                    lead.save(update_fields=["assigned_advisor", "updated_at"])
         self.synthetic_counts["leads"] = Lead.objects.filter(internal_notes__contains=MARKER).count()
 
     def _seed_inventory(self, branches, total_parts, total_movements):
@@ -580,6 +607,10 @@ class Command(BaseCommand):
         if existing is not None:
             if MARKER not in (existing.internal_notes or ""):
                 raise CommandError(f"La operación {number} existe y no es sintética; siembra cancelada.")
+            expected_advisor = self._advisor_for_branch(advisors, existing.branch, index)
+            if existing.advisor_id != expected_advisor.pk:
+                existing.advisor = expected_advisor
+                existing.save(update_fields=["advisor", "updated_at"])
             if existing.vehicle_id is None and kind != SaleRecord.Kind.QUOTE:
                 candidate = next(
                     (
@@ -629,6 +660,7 @@ class Command(BaseCommand):
 
         customer = customers[index % len(customers)]
         branch = customer.assigned_branch or branches[index % len(branches)]
+        assigned_advisor = self._advisor_for_branch(advisors, branch, index)
         # ES: Las cotizaciones no comprometen unidades; reservas y ventas usan cada vehículo una sola vez.
         # EN: Quotes do not commit units; reservations and sales use each vehicle only once.
         candidates = [
@@ -653,7 +685,7 @@ class Command(BaseCommand):
                 "kind": kind,
                 "customer": customer,
                 "branch": branch,
-                "advisor": advisors[index % len(advisors)],
+                "advisor": assigned_advisor,
                 "vehicle": vehicle,
                 "source": [item[0] for item in SaleRecord.Source.choices][index % 7],
                 "vehicle_price": price,

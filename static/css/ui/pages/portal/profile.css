@@ -103,3 +103,5 @@
   .portal-profile-lower .module-actions .btn,
   .portal-verification-card > .btn { width: 100%; }
 }
+.portal-settings-card > h2 { margin-bottom: 0; }
+.portal-settings-card > h2 + p { margin-top: 8px; }

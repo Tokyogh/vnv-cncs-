@@ -14,7 +14,6 @@ from apps.common.validators import (
     validate_no_unsafe_control_characters,
 )
 from apps.customers.models import Customer
-from apps.documents.models import PrivateDocument
 from apps.invoices.models import InvoiceRecord
 from apps.notifications.models import CustomerNotificationPreference, NotificationMessage, NotificationRecipient
 from apps.post_sales.models import ServiceOrder
@@ -63,21 +62,6 @@ class PortalVehicleSearchForm(forms.Form):
         widget=forms.SearchInput(
             attrs={"class": "form-control", "placeholder": "Marca, modelo, versión o placa"}
         ),
-    )
-
-
-class PortalDocumentFilterForm(forms.Form):
-    q = forms.CharField(
-        label="Buscar documentos",
-        required=False,
-        max_length=100,
-        widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Título, archivo o vehículo"}),
-    )
-    document_type = forms.ChoiceField(
-        label="Tipo",
-        required=False,
-        choices=[("", "Todos los tipos"), *PrivateDocument.DocumentType.choices],
-        widget=forms.Select(attrs={"class": "form-control"}),
     )
 
 

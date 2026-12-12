@@ -233,6 +233,33 @@ class UserSearchForm(forms.Form):
         label="Buscar",
         widget=forms.SearchInput(attrs={"placeholder": "Buscar por nombre, usuario, correo o teléfono", "class": "form-control"}),
     )
+    role = forms.ModelChoiceField(
+        required=False,
+        label="Rol",
+        queryset=Role.objects.none(),
+    )
+    branch = forms.ModelChoiceField(
+        required=False,
+        label="Sucursal",
+        queryset=Branch.objects.none(),
+    )
+    status = forms.ChoiceField(
+        required=False,
+        label="Estado",
+        choices=(("", "Todos"), ("active", "Activo"), ("inactive", "Inactivo")),
+    )
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["role"].queryset = assignable_role_queryset_for(user).exclude(code="cliente")
+        self.fields["role"].empty_label = "Todos los roles"
+        self.fields["branch"].queryset = accessible_branches_queryset(
+            user,
+            permission_codes=("accounts.manage_users",),
+        )
+        self.fields["branch"].empty_label = "Todas las sucursales"
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
 
 
 class AvatarUploadForm(forms.Form):

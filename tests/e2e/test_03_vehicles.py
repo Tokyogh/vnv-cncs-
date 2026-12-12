@@ -9,12 +9,14 @@ Regression coverage for 03 vehicles in the e2e domain.
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 
 import pytest
 
 from apps.accounts.models import PermissionCode, Role, User, UserRole
 from apps.branches.models import Branch
 from apps.vehicles.models import Vehicle
+from tests.e2e.helpers.assertions import assert_no_document_overflow
 from tests.e2e.helpers.base import VinovaE2EBase
 from tests.e2e.helpers.forms import submit_and_wait_for_url, wait_for_database_object
 
@@ -22,6 +24,59 @@ pytestmark = pytest.mark.e2e
 
 
 class TestVehicleFlow(VinovaE2EBase):
+    def test_03_public_modal_contains_long_content_without_horizontal_overflow(self):
+        self.brand.name = "Marca Comercial VINOVA de Extensión Controlada"
+        self.brand.save(update_fields=["name"])
+        self.vehicle_model.name = "Modelo Utilitario de Cabina Extendida"
+        self.vehicle_model.save(update_fields=["name"])
+        self.vehicle.version = "Edición Profesional 4x4 Superlarga"
+        self.vehicle.description = (
+            "Vehículo para operación comercial con una descripción extensa que debe "
+            "adaptarse sin empujar los controles fuera del cuadro. "
+            "PALABRAEXTREMADAMENTELARGASINSEPARADORES1234567890"
+        )
+        self.vehicle.price = Decimal("51961.00")
+        self.vehicle.save(update_fields=["version", "description", "price"])
+
+        for viewport in (
+            {"width": 390, "height": 844},
+            {"width": 768, "height": 1024},
+            {"width": 1440, "height": 900},
+        ):
+            self.page.set_viewport_size(viewport)
+            self.page.goto(f"{self.live_server_url}/vehicles/", wait_until="networkidle")
+            self.page.locator("button[hx-get$='/modal/']").first.click()
+            modal = self.page.locator(".vehicle-modal")
+            modal.wait_for(state="visible")
+
+            assert modal.get_by_text("$51.961,00", exact=True).is_visible()
+            assert self.page.locator(".vehicle-modal .modal-price").evaluate(
+                "element => getComputedStyle(element).textAlign === 'left'"
+            )
+            assert self.page.locator(".vehicle-modal").evaluate(
+                "element => element.scrollWidth <= element.clientWidth + 2"
+            )
+            assert self.page.locator(".vehicle-modal-aside").evaluate(
+                """
+                element => {
+                  const parent = document.querySelector('.vehicle-modal').getBoundingClientRect();
+                  const rect = element.getBoundingClientRect();
+                  return rect.left >= parent.left - 2 && rect.right <= parent.right + 2;
+                }
+                """
+            )
+            assert self.page.locator(".vehicle-modal .modal-badges").evaluate(
+                """
+                element => {
+                  const brand = document.querySelector('.vehicle-modal-aside > .eyebrow').getBoundingClientRect();
+                  const badges = element.getBoundingClientRect();
+                  return brand.bottom <= badges.top + 1;
+                }
+                """
+            )
+            assert_no_document_overflow(self.page, "/vehicles/ modal", viewport)
+            self.page.get_by_role("button", name="Cerrar ficha del vehículo").click()
+
     def test_03_vehicle_creation_flow(self):
         self.login()
         self.page.goto(f"{self.live_server_url}/dashboard/vehicles/new/")
@@ -102,3 +157,18 @@ class TestVehicleFlow(VinovaE2EBase):
                 "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
             )
             assert self.page.locator("a.metric-card", has_text="Disponibles").is_visible()
+            sort_field = self.page.locator("select[name='sort']")
+            apply_button = self.page.get_by_role("button", name="Aplicar", exact=True)
+            assert sort_field.is_visible() and apply_button.is_visible()
+            assert self.page.evaluate(
+                """
+                () => {
+                  const first = document.querySelector("select[name='sort']").getBoundingClientRect();
+                  const second = [...document.querySelectorAll('button')]
+                    .find(button => button.textContent.trim() === 'Aplicar')
+                    .getBoundingClientRect();
+                  return first.right <= second.left || second.right <= first.left
+                    || first.bottom <= second.top || second.bottom <= first.top;
+                }
+                """
+            )

@@ -108,3 +108,30 @@ def test_catalog_pagination_preserves_validated_filters_and_order(client):
     assert "q=Serie" in query
     assert "orden=anio-desc" in query
     assert "page=" not in query
+
+
+@pytest.mark.django_db
+def test_vehicle_modal_formats_money_and_keeps_long_content_in_semantic_regions(client):
+    brand = VehicleBrand.objects.create(name="Marca extraordinariamente extensa")
+    model = VehicleModel.objects.create(brand=brand, name="Modelo de demostración extendido")
+    vehicle = Vehicle.objects.create(
+        brand=brand,
+        model=model,
+        year=2026,
+        version="Versión con denominación comercial muy extensa",
+        vin="VINMODALLONG00001",
+        public_slug="vehiculo-modal-contenido-extenso",
+        status=Vehicle.Status.AVAILABLE,
+        published_at=timezone.now(),
+        price="51961.00",
+        description="Descripción extensa " * 40,
+    )
+
+    response = client.get(reverse("vehicles:detail_modal", kwargs={"pk": vehicle.pk}))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert "$51.961,00" in content
+    assert 'class="modal-badges"' in content
+    assert 'class="modal-description"' in content
+    assert 'class="modal-commercial-actions"' in content

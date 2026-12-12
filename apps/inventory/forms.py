@@ -127,9 +127,25 @@ class InventoryItemForm(forms.ModelForm):
             self.fields[name].widget.attrs.setdefault("min", "0")
         self.fields["category"].queryset = InventoryCategory.objects.filter(is_active=True).order_by("name")
         self.fields["category"].empty_label = "Sin categoría"
+        self.fields["is_public"].label = "Publicar en el catálogo de repuestos"
+        self.fields["is_public"].help_text = (
+            "Solo artículos físicos activos. El catálogo nunca muestra costo, reservas ni ubicación interna."
+        )
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
         make_searchable_select(self.fields["category"], "Buscar categoría...")
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("is_public"):
+            if cleaned.get("item_type") not in PUBLIC_CATALOG_ITEM_TYPES:
+                self.add_error(
+                    "is_public",
+                    "Solo aceites, filtros, repuestos, accesorios y otros bienes físicos pueden publicarse.",
+                )
+            if cleaned.get("status") != InventoryItem.Status.ACTIVE:
+                self.add_error("is_public", "Activa el artículo antes de publicarlo.")
+        return cleaned
 
     def clean_sku(self):
         sku = (self.cleaned_data.get("sku") or "").upper().strip()

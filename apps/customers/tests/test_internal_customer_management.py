@@ -123,6 +123,47 @@ def test_customer_manager_can_create_customer(client, customer_manager, branch):
 
 
 @pytest.mark.django_db
+def test_customer_advisor_choices_exclude_clients_and_noncommercial_workers(
+    client,
+    customer_manager,
+    branch,
+    django_user_model,
+):
+    portal_permission, _ = PermissionCode.objects.get_or_create(
+        code="portal.access", defaults={"module": "portal", "name": "Portal"}
+    )
+    inventory_permission, _ = PermissionCode.objects.get_or_create(
+        code="inventory.view", defaults={"module": "inventory", "name": "Inventario"}
+    )
+    client_role = Role.objects.create(code="cliente", name="Cliente", level=100)
+    client_role.permissions.add(portal_permission)
+    warehouse_role = Role.objects.create(code="bodega", name="Bodega")
+    warehouse_role.permissions.add(inventory_permission)
+    external_client = django_user_model.objects.create_user(
+        username="external-advisor-client",
+        email="external-advisor-client@example.com",
+        password="x",
+    )
+    warehouse_worker = django_user_model.objects.create_user(
+        username="warehouse-not-advisor",
+        email="warehouse-not-advisor@example.com",
+        password="x",
+    )
+    UserRole.objects.create(user=external_client, role=client_role)
+    UserRole.objects.create(user=warehouse_worker, role=warehouse_role, branch=branch)
+    client.force_login(customer_manager)
+
+    response = client.get("/dashboard/customers/new/")
+    advisor_ids = set(
+        response.context["form"].fields["assigned_advisor"].queryset.values_list("pk", flat=True)
+    )
+
+    assert customer_manager.pk in advisor_ids
+    assert external_client.pk not in advisor_ids
+    assert warehouse_worker.pk not in advisor_ids
+
+
+@pytest.mark.django_db
 def test_customer_manager_can_add_note_and_interest(client, customer_manager):
     customer = Customer.objects.create(first_name="Ana", last_name="Paredes", identification_number="0922222222")
     client.force_login(customer_manager)

@@ -638,11 +638,12 @@ class UserListView(PermissionCodeRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        self.search_form = UserSearchForm(self.request.GET)
-        query = ""
+        self.search_form = UserSearchForm(self.request.GET, user=self.request.user)
+        filters = {}
         if self.search_form.is_valid():
-            query = self.search_form.cleaned_data.get("q", "")
-        return user_list_queryset(self.request.user, query=query)
+            filters = self.search_form.cleaned_data
+            filters["query"] = filters.pop("q", "")
+        return user_list_queryset(self.request.user, **filters)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

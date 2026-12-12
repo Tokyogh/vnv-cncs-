@@ -15,6 +15,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.accounts.scopes import has_commercial_assignment
 from apps.audit.services import audit_log
 from apps.common.db_locks import acquire_transaction_advisory_lock
 from apps.customers.models import Customer
@@ -41,6 +42,13 @@ def _sale_snapshot(sale: SaleRecord) -> dict:
         "amount_paid": str(sale.amount_paid),
         "balance_due": str(sale.balance_due),
     }
+
+
+def _validate_sale_advisor(sale: SaleRecord) -> None:
+    if sale.advisor_id and not has_commercial_assignment(sale.advisor, branch=sale.branch):
+        raise ValidationError(
+            "El asesor debe ser un trabajador con permisos comerciales activos para esta sucursal."
+        )
 
 
 def _line_snapshot(line: SaleLine) -> dict:
@@ -143,12 +151,13 @@ def create_sale_from_data(*, actor, validated_data: dict, history_note: str = "O
     sale.number = generate_sale_number(sale.kind)
     sale.status = _initial_status_for_kind(sale.kind)
     sale.created_by = actor if getattr(actor, "is_authenticated", False) else None
-    if not sale.advisor_id and sale.created_by:
+    if not sale.advisor_id and sale.created_by and has_commercial_assignment(sale.created_by, branch=sale.branch):
         sale.advisor = actor
     if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
         raise ValidationError("No tienes permiso para crear operaciones en esta sucursal.")
     if sale.customer.assigned_branch_id not in (None, sale.branch_id):
         raise ValidationError("El cliente está asignado a otra sucursal.")
+    _validate_sale_advisor(sale)
     vehicle = _lock_sale_vehicle(sale)
     if vehicle:
         if vehicle.branch_id != sale.branch_id or vehicle.status != Vehicle.Status.AVAILABLE:
@@ -212,8 +221,13 @@ def create_sale(*, actor, form) -> SaleRecord:
     sale.number = generate_sale_number(sale.kind)
     sale.status = _initial_status_for_kind(sale.kind)
     sale.created_by = actor if getattr(actor, "is_authenticated", False) else None
-    if sale.advisor_id is None and getattr(actor, "is_authenticated", False):
+    if (
+        sale.advisor_id is None
+        and getattr(actor, "is_authenticated", False)
+        and has_commercial_assignment(actor, branch=sale.branch)
+    ):
         sale.advisor = actor
+    _validate_sale_advisor(sale)
     vehicle = _lock_sale_vehicle(sale)
     if vehicle and not sale.vehicle_price:
         sale.vehicle_price = vehicle.price or Decimal("0.00")
@@ -238,6 +252,7 @@ def update_sale(*, actor, sale: SaleRecord, form) -> SaleRecord:
         raise ValidationError("No se puede editar una operación cerrada.")
     before = _sale_snapshot(sale)
     sale = form.save(commit=False)
+    _validate_sale_advisor(sale)
     vehicle = _lock_sale_vehicle(sale)
     if vehicle and not sale.vehicle_price:
         sale.vehicle_price = vehicle.price or Decimal("0.00")

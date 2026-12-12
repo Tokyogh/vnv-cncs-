@@ -12,7 +12,9 @@ Vinova Pro combina usuario, uno o más roles, sucursal, vigencia temporal, owner
 ## Administración
 
 - Login: `/accounts/login/`.
-- Usuarios: `/accounts/users/`.
+- Trabajadores: `/accounts/users/`; lista nombre, identificador interno,
+  contacto, cargo/roles, sucursal, estado y último acceso, con filtros de rol,
+  sucursal y estado. Las cuentas solo cliente no aparecen.
 - Roles: `/accounts/roles/`.
 - Los roles pueden ser globales o limitarse a una sucursal.
 - Las asignaciones pueden tener inicio, fin y estado activo.

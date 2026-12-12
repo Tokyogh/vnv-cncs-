@@ -10,7 +10,11 @@ from __future__ import annotations
 
 from django.db.models import Count, Q
 
-from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
+from apps.accounts.scopes import (
+    accessible_branches_queryset,
+    accessible_commercial_users_queryset,
+    scope_queryset_to_user_branches,
+)
 from apps.common.search import clean_identification_query, clean_name_query, clean_phone_query, clean_search_query, normalize_vin, plate_startswith_q
 from apps.common.validators import is_valid_ec_cedula, is_valid_ec_ruc
 from apps.customers.models import Customer, CustomerNote, CustomerVehicleInterest
@@ -34,7 +38,7 @@ def accessible_customer_branches_queryset(user, *, permission_codes=CUSTOMER_PER
 
 
 def accessible_customer_advisors_queryset(user, *, permission_codes=CUSTOMER_PERMISSION_CODES):
-    return accessible_users_queryset(user, permission_codes=permission_codes)
+    return accessible_commercial_users_queryset(user, permission_codes=permission_codes)
 
 
 def accessible_customer_vehicles_queryset(user, *, permission_codes=CUSTOMER_PERMISSION_CODES):

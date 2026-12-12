@@ -21,6 +21,7 @@ from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
 from apps.inventory.services import record_stock_movement
+from apps.sales.forms import SaleRecordForm
 from apps.sales.models import SaleLine, SaleRecord
 from apps.sales.services import confirm_sale, create_status_history, recalculate_sale_totals, reserve_sale
 from apps.vehicles.models import CustomerVehicle, Vehicle, VehicleBrand, VehicleModel
@@ -125,6 +126,42 @@ def test_common_user_cannot_access_internal_sales_module(client, django_user_mod
     client.force_login(user)
     response = client.get("/dashboard/sales/")
     assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_sale_advisor_queryset_excludes_customer_and_inventory_only_accounts(
+    sales_manager,
+    sales_permissions,
+    branch,
+    django_user_model,
+):
+    portal_permission, _ = PermissionCode.objects.get_or_create(
+        code="portal.access", defaults={"module": "portal", "name": "Portal"}
+    )
+    client_role = Role.objects.create(code="cliente", name="Cliente", level=100)
+    client_role.permissions.add(portal_permission)
+    inventory_role = Role.objects.create(code="bodega", name="Bodega")
+    inventory_role.permissions.add(sales_permissions["inventory.view"])
+    external_client = django_user_model.objects.create_user(
+        username="sale-external-client",
+        email="sale-external-client@example.com",
+        password="x",
+    )
+    inventory_worker = django_user_model.objects.create_user(
+        username="sale-inventory-worker",
+        email="sale-inventory-worker@example.com",
+        password="x",
+    )
+    UserRole.objects.create(user=external_client, role=client_role)
+    UserRole.objects.create(user=inventory_worker, role=inventory_role, branch=branch)
+
+    advisor_ids = set(
+        SaleRecordForm(user=sales_manager).fields["advisor"].queryset.values_list("pk", flat=True)
+    )
+
+    assert sales_manager.pk in advisor_ids
+    assert external_client.pk not in advisor_ids
+    assert inventory_worker.pk not in advisor_ids
 
 
 @pytest.mark.django_db

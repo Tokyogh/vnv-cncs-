@@ -1,6 +1,6 @@
 {# ES: Renderiza la interfaz templates/vehicles/partials/vehicle_detail_modal; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/vehicles/partials/vehicle_detail_modal interface; permissions and data are resolved server-side. #}
-{% load vehicle_media %}
+{% load money vehicle_media %}
 {% with hero=vehicle.hero_media model3d=vehicle.active_model_3d %}
 <div class="modal-backdrop">
   {# ES: La sección siguiente agrupa contenido, estados vacíos y acciones del flujo actual. #}
@@ -136,7 +136,7 @@
         </div>
         <p class="modal-description">{{ vehicle.description|default:vehicle.short_description }}</p>
         <div class="modal-price">
-          {% if vehicle.price %}<span>Precio referencial</span><strong>${{ vehicle.price }}</strong>{% endif %}
+          {% if vehicle.price %}<span>Precio referencial</span><strong>${{ vehicle.price|ec_money }}</strong>{% endif %}
         </div>
         <div class="modal-commercial-actions">
           <a class="btn btn-primary" href="{% url 'leads:public_vehicle_request' vehicle.pk %}">Solicitar información o cotización</a>

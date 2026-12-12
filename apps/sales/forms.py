@@ -14,8 +14,11 @@ from django import forms
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
-from apps.accounts.models import User
-from apps.accounts.scopes import accessible_branches_queryset
+from apps.accounts.scopes import (
+    accessible_branches_queryset,
+    accessible_commercial_users_queryset,
+    has_commercial_assignment,
+)
 from apps.branches.models import Branch
 from apps.customers.models import Customer
 from apps.customers.identification import find_exact_duplicate, normalize_for_storage, validate_identification_value
@@ -119,7 +122,10 @@ class SaleRecordForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["customer"].queryset = Customer.objects.filter(is_deleted=False).order_by("business_name", "first_name", "last_name")
         self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
-        self.fields["advisor"].queryset = User.objects.filter(is_active=True).order_by("first_name", "last_name", "username")
+        self.fields["advisor"].queryset = accessible_commercial_users_queryset(
+            self.user,
+            permission_codes=("sales.quote", "sales.reserve", "sales.sell"),
+        )
         self.fields["advisor"].required = False
         self.fields["advisor"].empty_label = "Sin asesor específico"
         self.fields["vehicle"].queryset = (
@@ -147,6 +153,7 @@ class SaleRecordForm(forms.ModelForm):
         cleaned = super().clean()
         vehicle = cleaned.get("vehicle")
         branch = cleaned.get("branch")
+        advisor = cleaned.get("advisor")
         customer = cleaned.get("customer")
         quick_identification = (cleaned.get("quick_identification_number") or "").strip()
         quick_first_name = (cleaned.get("quick_first_name") or "").strip()
@@ -183,6 +190,11 @@ class SaleRecordForm(forms.ModelForm):
                     self.add_error("quick_first_name", "Registra nombres y apellidos completos para la persona.")
         if vehicle and branch and vehicle.branch_id and vehicle.branch_id != branch.id:
             self.add_error("vehicle", "El vehículo seleccionado pertenece a otra sucursal.")
+        if advisor and not has_commercial_assignment(advisor, branch=branch):
+            self.add_error(
+                "advisor",
+                "Selecciona un trabajador con permisos comerciales activos para esta sucursal.",
+            )
         if vehicle and vehicle.customer_links.filter(is_active=True, role_type="owner").exists():
             self.add_error("vehicle", "El vehículo tiene un titular activo y no está disponible para venta.")
         if vehicle and not cleaned.get("vehicle_price"):

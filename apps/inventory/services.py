@@ -15,7 +15,13 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.audit.services import audit_log
-from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
+from apps.inventory.models import (
+    PUBLIC_CATALOG_ITEM_TYPES,
+    BranchStock,
+    InventoryCategory,
+    InventoryItem,
+    StockMovement,
+)
 
 
 def _require_stock_permission(*, actor, branch) -> None:
@@ -97,6 +103,29 @@ def activate_inventory_item(*, actor, item: InventoryItem) -> InventoryItem:
     item.deleted_at = None
     item.save(update_fields=["status", "is_deleted", "deleted_at", "updated_at"])
     audit_log(user=actor, action="inventory.item_activate", target=item, before=before, after=_item_snapshot(item))
+    return item
+
+
+@transaction.atomic
+def set_inventory_publication(*, actor, item: InventoryItem, publish: bool) -> InventoryItem:
+    """Publish one eligible item explicitly and leave an auditable result."""
+
+    item = InventoryItem.objects.select_for_update().get(pk=item.pk)
+    before = _item_snapshot(item)
+    if publish:
+        if item.is_deleted or item.status != InventoryItem.Status.ACTIVE:
+            raise ValidationError("Solo se pueden publicar artículos activos.")
+        if item.item_type not in PUBLIC_CATALOG_ITEM_TYPES:
+            raise ValidationError("Los servicios y mantenimientos no se publican en este catálogo.")
+    item.is_public = publish
+    item.save(update_fields=["is_public", "updated_at"])
+    audit_log(
+        user=actor,
+        action="inventory.item_publish" if publish else "inventory.item_unpublish",
+        target=item,
+        before=before,
+        after=_item_snapshot(item),
+    )
     return item
 
 

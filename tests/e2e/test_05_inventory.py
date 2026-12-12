@@ -13,7 +13,8 @@ from decimal import Decimal
 
 import pytest
 
-from apps.inventory.models import InventoryItem
+from apps.inventory.models import BranchStock, InventoryItem
+from tests.e2e.helpers.assertions import assert_no_document_overflow
 from tests.e2e.helpers.base import VinovaE2EBase
 from tests.e2e.helpers.forms import submit_and_wait_for_url, wait_for_database_object
 
@@ -21,6 +22,41 @@ pytestmark = pytest.mark.e2e
 
 
 class TestInventoryFlow(VinovaE2EBase):
+    def test_05_item_can_be_published_and_is_visible_in_public_catalog(self):
+        self.item.description = "Repuesto elegible con existencias verificadas para consulta pública."
+        self.item.save(update_fields=["description"])
+        BranchStock.objects.create(
+            branch=self.branch,
+            item=self.item,
+            quantity=Decimal("8.00"),
+        )
+
+        self.login()
+        detail_url = f"{self.live_server_url}/dashboard/inventory/{self.item.pk}/"
+        self.page.goto(detail_url, wait_until="networkidle")
+        with self.page.expect_navigation(wait_until="networkidle"):
+            self.page.get_by_role("button", name="Publicar en catálogo").click()
+        self.item.refresh_from_db()
+        assert self.item.is_public is True
+        assert self.page.get_by_text("Publicado", exact=True).is_visible()
+
+        for viewport in (
+            {"width": 390, "height": 844},
+            {"width": 1440, "height": 900},
+        ):
+            self.page.set_viewport_size(viewport)
+            self.page.goto(f"{self.live_server_url}/repuestos/", wait_until="networkidle")
+            card = self.page.locator(".part-public-card", has_text=self.item.name)
+            assert card.count() == 1
+            assert card.get_by_text("Disponible en sedes seleccionadas", exact=True).is_visible()
+            assert_no_document_overflow(self.page, "/repuestos/", viewport)
+            card.get_by_role("button", name="Ver disponibilidad").click()
+            dialog = self.page.locator(f"#part-dialog-{self.item.pk}")
+            assert dialog.is_visible()
+            assert dialog.get_by_text(self.branch.name, exact=True).is_visible()
+            assert dialog.evaluate("element => element.scrollWidth <= element.clientWidth + 2")
+            dialog.get_by_role("button", name="Cerrar", exact=True).click()
+
     def test_05_inventory_item_and_stock_flow(self):
         self.login()
         self.page.goto(f"{self.live_server_url}/dashboard/inventory/new/")

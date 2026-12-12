@@ -90,6 +90,15 @@ El catálogo público de repuestos reutiliza `InventoryItem`, `InventoryCategory
 y `BranchStock`; no crea un inventario paralelo. Su selector proyecta solo
 campos públicos y disponibilidad cualitativa, y el flag
 `VINOVA_PUBLIC_PARTS_CATALOG_ENABLED` bloquea navegación y URL directa.
+La publicación se activa por artículo desde su ficha interna, exige
+`inventory.manage_stock`, rechaza servicios/mantenimientos y registra auditoría;
+tener existencias no publica automáticamente un SKU.
+
+Los responsables de clientes, leads y ventas se eligen entre cuentas con una
+asignación vigente que otorgue permisos comerciales y cubra la sucursal. Las
+cuentas de cliente y los roles exclusivamente de bodega/inventario no son
+asesores válidos. El directorio `/accounts/users/` se presenta como
+**Trabajadores**, conserva el alcance RBAC y excluye perfiles solo cliente.
 
 ## Perímetros de seguridad y privacidad
 

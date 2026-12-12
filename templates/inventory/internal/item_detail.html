@@ -23,6 +23,7 @@
       <span><strong>Precio</strong>${{ item.price }}</span>
       <span><strong>Unidad</strong>{{ item.unit }}</span>
       <span><strong>Controla stock</strong>{% if item.track_stock %}Sí{% else %}No{% endif %}</span>
+      <span><strong>Catálogo público</strong>{% if item.is_public %}<em class="state state-ok">Publicado</em>{% else %}<em class="state">No publicado</em>{% endif %}</span>
     </div>
     {% if request.user.can_manage_inventory %}
       <div class="action-row wrap">
@@ -30,6 +31,11 @@
         {# EN: The following form renders server errors; browser checks do not replace server validation. #}
         <form method="post" action="{% url 'inventory_internal:status_action' item.pk 'activate' %}">{% csrf_token %}<button class="btn btn-secondary">Activar</button></form>
         <form method="post" action="{% url 'inventory_internal:status_action' item.pk 'archive' %}">{% csrf_token %}<button class="btn btn-danger">Archivar</button></form>
+        {% if item.is_public %}
+          <form method="post" action="{% url 'inventory_internal:publication_action' item.pk 'unpublish' %}">{% csrf_token %}<button class="btn btn-light">Retirar del catálogo</button></form>
+        {% elif item.status == 'active' and item.item_type != 'service' and item.item_type != 'maintenance' %}
+          <form method="post" action="{% url 'inventory_internal:publication_action' item.pk 'publish' %}">{% csrf_token %}<button class="btn btn-primary">Publicar en catálogo</button></form>
+        {% endif %}
       </div>
     {% endif %}
   </article>

@@ -14,6 +14,7 @@ from django.test import override_settings
 from django.utils import timezone
 
 from apps.analytics.management.commands.seed_demo_bi import Command, SCALE_TARGETS
+from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.analytics.models import VehicleInteraction
 from apps.appointments.models import AppointmentRequest
 from apps.branches.models import Branch
@@ -58,6 +59,18 @@ def demo_context(django_user_model):
         )
         for index in range(2)
     ]
+    commercial_permission = PermissionCode.objects.create(
+        module="sales",
+        code="sales.quote",
+        name="Cotizar",
+    )
+    commercial_role = Role.objects.create(
+        code="demo-r14-advisor",
+        name="Asesor comercial demo",
+    )
+    commercial_role.permissions.add(commercial_permission)
+    for advisor in advisors:
+        UserRole.objects.create(user=advisor, role=commercial_role)
     return branches, advisors
 
 

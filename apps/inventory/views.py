@@ -49,6 +49,7 @@ from apps.inventory.services import (
     transfer_stock,
     update_inventory_item,
     update_minimum_stock,
+    set_inventory_publication,
 )
 
 
@@ -204,6 +205,33 @@ class InternalInventoryStatusView(PermissionCodeRequiredMixin, View):
             messages.success(request, "Artículo activado correctamente.")
         else:
             messages.error(request, "Acción no válida.")
+        fallback = reverse("inventory_internal:detail", kwargs={"pk": item.pk})
+        return redirect(safe_next_url(request, request.POST.get("next"), fallback))
+
+
+class InternalInventoryPublicationView(PermissionCodeRequiredMixin, View):
+    permission_code = "inventory.manage_stock"
+
+    def post(self, request, pk, action):
+        item = get_object_or_404(inventory_item_detail_queryset(request.user), pk=pk)
+        if action not in {"publish", "unpublish"}:
+            messages.error(request, "Acción de publicación no válida.")
+        else:
+            try:
+                set_inventory_publication(
+                    actor=request.user,
+                    item=item,
+                    publish=action == "publish",
+                )
+            except ValidationError as exc:
+                messages.error(request, exc.message if hasattr(exc, "message") else str(exc))
+            else:
+                messages.success(
+                    request,
+                    "Artículo publicado en el catálogo."
+                    if action == "publish"
+                    else "Artículo retirado del catálogo.",
+                )
         fallback = reverse("inventory_internal:detail", kwargs={"pk": item.pk})
         return redirect(safe_next_url(request, request.POST.get("next"), fallback))
 

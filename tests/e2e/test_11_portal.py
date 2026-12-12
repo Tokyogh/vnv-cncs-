@@ -68,12 +68,10 @@ class TestClientPortal(VinovaE2EBase):
         self.page.wait_for_url(f"{self.live_server_url}/mi-cuenta/")
 
         expected_actions = (
-            "Mis vehículos",
-            "Mis citas",
-            "Documentos",
-            "Documentos comerciales",
-            "Notificaciones",
-            "Mi perfil",
+            ("Mis vehículos", "/mi-cuenta/vehiculos/"),
+            ("Documentos y manuales", "/mi-cuenta/documentos/"),
+            ("Documentos comerciales", "/mi-cuenta/facturas/"),
+            ("Notificaciones", "/mi-cuenta/notificaciones/"),
         )
         for width in (320, 360, 375, 390, 430, 768, 1024, 1440):
             viewport = {"width": width, "height": 900}
@@ -82,9 +80,12 @@ class TestClientPortal(VinovaE2EBase):
             assert_no_document_overflow(self.page, "/mi-cuenta/", viewport)
             assert_controls_are_labeled(self.page, "/mi-cuenta/")
             assert "Cliente" in self.page.locator(".portal-welcome strong").inner_text()
-            assert self.page.locator(".portal-quick-actions a").count() == len(expected_actions)
-            for label in expected_actions:
-                assert self.page.locator(".portal-quick-actions").get_by_text(label, exact=True).is_visible()
+            assert self.page.locator(".portal-quick-actions").count() == 0
+            assert self.page.locator("a.portal-metric-card").count() == len(expected_actions)
+            for label, href in expected_actions:
+                card = self.page.locator("a.portal-metric-card", has_text=label)
+                assert card.is_visible()
+                assert card.get_attribute("href") == href
             assert self.page.get_by_role("heading", name="Próximos servicios").count() == 0
             assert self.page.get_by_role("heading", name="Historial de servicios").count() == 0
 

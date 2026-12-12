@@ -10,10 +10,9 @@ from __future__ import annotations
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
-from apps.accounts.scopes import accessible_branch_ids
+from apps.accounts.scopes import accessible_branch_ids, has_commercial_assignment
 from apps.audit.services import audit_log
 from apps.customers.models import (
     Customer,
@@ -61,12 +60,13 @@ def _audit_identification_change(*, actor, customer: Customer, before_value, aft
 
 def _validate_customer_assignment(*, actor, customer: Customer) -> None:
     _require_customer_branch_access(actor=actor, customer=customer)
-    if customer.assigned_advisor_id and customer.assigned_branch_id:
-        has_active_assignment = customer.assigned_advisor.active_role_assignments().filter(
-            Q(branch_id=customer.assigned_branch_id) | Q(branch__isnull=True)
-        ).exists()
-        if not has_active_assignment:
-            raise ValidationError("El asesor no tiene una asignación activa para esta sucursal.")
+    if customer.assigned_advisor_id and not has_commercial_assignment(
+        customer.assigned_advisor,
+        branch=customer.assigned_branch,
+    ):
+        raise ValidationError(
+            "El asesor debe ser un trabajador con permisos comerciales activos para esta sucursal."
+        )
 
 
 def _validate_interest_vehicle(interest: CustomerVehicleInterest) -> None:

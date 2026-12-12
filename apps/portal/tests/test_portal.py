@@ -190,6 +190,22 @@ def test_client_login_lands_on_portal_dashboard(client, portal_context):
 
 
 @pytest.mark.django_db
+def test_dashboard_summary_cards_are_the_four_primary_links(client, portal_context):
+    user, _ = portal_context
+    client.force_login(user)
+
+    response = client.get(reverse("portal:dashboard"))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert 'class="portal-quick-actions"' not in content
+    assert f'class="portal-metric-card portal-metric-blue" href="{reverse("portal:vehicle_list")}"' in content
+    assert f'class="portal-metric-card portal-metric-green" href="{reverse("portal:document_list")}"' in content
+    assert f'class="portal-metric-card portal-metric-violet" href="{reverse("portal:invoice_list")}"' in content
+    assert f'class="portal-metric-card portal-metric-orange" href="{reverse("portal:notification_list")}"' in content
+
+
+@pytest.mark.django_db
 def test_dashboard_only_lists_active_vehicles_owned_by_customer(client, portal_context):
     user, customer = portal_context
     other_user = type(user).objects.create_user(username="other-client", email="other-client@example.com", password="x")

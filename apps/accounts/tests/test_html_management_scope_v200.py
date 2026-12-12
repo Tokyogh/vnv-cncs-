@@ -155,3 +155,36 @@ def test_global_manager_sees_all_users(client, management_scope, django_user_mod
     assert f"/accounts/users/{employee_a.pk}/" in content
     assert f"/accounts/users/{employee_b.pk}/" in content
     assert client.get(f"/accounts/users/{employee_b.pk}/").status_code == 200
+
+
+def test_workers_directory_excludes_customer_accounts_and_supports_filters(
+    client,
+    management_scope,
+    django_user_model,
+):
+    branch_a, branch_b, manager_a, _, employee_a, employee_b = management_scope
+    client_role = Role.objects.create(code="cliente", name="Cliente", level=100)
+    external_client = django_user_model.objects.create_user(
+        username="external-client",
+        email="external-client@example.com",
+        password="x",
+        branch=branch_a,
+    )
+    UserRole.objects.create(user=external_client, role=client_role, branch=branch_a)
+    employee_a.last_login = employee_a.date_joined
+    employee_a.save(update_fields=["last_login"])
+    client.force_login(manager_a)
+
+    response = client.get(
+        "/accounts/users/",
+        {"role": employee_a.user_roles.get().role_id, "branch": branch_a.pk, "status": "active"},
+    )
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert "Trabajadores" in content
+    assert f"/accounts/users/{employee_a.pk}/" in content
+    assert f"/accounts/users/{employee_b.pk}/" not in content
+    assert f"/accounts/users/{external_client.pk}/" not in content
+    assert "Identificación interna" in content
+    assert "Último acceso" in content

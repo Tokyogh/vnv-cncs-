@@ -32,7 +32,6 @@ from apps.customers.verification import customer_verification_status
 from apps.invoices.services import ensure_invoice_pdf
 from apps.portal.forms import (
     PortalCustomerProfileForm,
-    PortalDocumentFilterForm,
     PortalInvoiceFilterForm,
     PortalNotificationFilterForm,
     PortalNotificationPreferenceForm,
@@ -333,18 +332,11 @@ class PortalDocumentListView(PortalCustomerRequiredMixin, ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        self.filter_form = PortalDocumentFilterForm(self.request.GET)
-        filters = self.filter_form.cleaned_data if self.filter_form.is_valid() else {}
-        return portal_private_documents_queryset(
-            self.customer,
-            query=filters.get("q", ""),
-            document_type=filters.get("document_type", ""),
-        )
+        return portal_private_documents_queryset(self.customer)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["manuals"] = portal_manuals_queryset(self.customer)
-        context["filter_form"] = self.filter_form
         return context
 
 

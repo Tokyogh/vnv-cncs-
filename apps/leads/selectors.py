@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.accounts.scopes import (
     accessible_branch_ids,
     accessible_branches_queryset,
-    accessible_users_queryset,
+    accessible_commercial_users_queryset,
     active_role_assignments,
 )
 from apps.leads.models import Lead
@@ -45,7 +45,7 @@ def accessible_lead_branches_queryset(user, *, permission_codes=LEAD_SCOPE_PERMI
 
 
 def accessible_lead_advisors_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):
-    return accessible_users_queryset(user, permission_codes=permission_codes)
+    return accessible_commercial_users_queryset(user, permission_codes=permission_codes)
 
 
 def accessible_lead_vehicles_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):
