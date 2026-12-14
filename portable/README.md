@@ -5,7 +5,7 @@ Propósito: instalar la versión de sustentación de VINOVA tanto desde la entre
 ## Dos modalidades compatibles
 
 - **Entrega portable completa:** contiene `manifest.json` formato 3, `vinova-images.tar` y sus SHA-256. Se valida estrictamente por archivo, ID, plataforma, labels OCI y huella de build; funciona offline y nunca construye ni descarga imágenes.
-- **Repositorio o ZIP de GitHub:** no contiene esos artefactos privados. El mismo BAT lo detecta y delega en `descargar.py` e `iniciar.py`; reutiliza imágenes y capas compatibles, recupera etiquetas sólo por identidad exacta y construye únicamente cada servicio ausente u obsoleto.
+- **Repositorio o ZIP de GitHub:** el mismo BAT descarga automáticamente desde GitHub Releases el TAR de imágenes y el paquete sellado con `.env`, manifiesto, PostgreSQL, checkpoint inicial y storage. Cada asset se acepta sólo si tamaño y SHA-256 coinciden con `portable/release-assets.json`; después se usa exactamente el instalador portable offline.
 
 La ausencia del manifiesto solo es válida cuando se detecta la estructura completa del repositorio. Una copia portable incompleta sigue rechazándose; no se simula ni se omite su integridad.
 
@@ -27,6 +27,8 @@ Cada Dockerfile incorpora `io.vinova.build.fingerprint`, una huella SHA-256 calc
 4. Espere la confirmación y use la dirección mostrada. El navegador se abrirá automáticamente.
 
 No ejecute comandos Docker manualmente ni mueva archivos individuales fuera de la carpeta.
+
+Si descargó el ZIP del repositorio, abra `portable/INSTALAR-VINOVA.bat`. La primera instalación requiere internet sólo para recuperar los assets de Release; no requiere configurar archivos manualmente ni construir imágenes.
 
 ## Requisitos
 

@@ -20,14 +20,16 @@ import platform
 import re
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import time
+import webbrowser
+import zipfile
 from typing import BinaryIO, Iterable
 from urllib.error import URLError
 from urllib.parse import urlparse
-from urllib.request import urlopen
-import webbrowser
+from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parent
@@ -36,6 +38,7 @@ COMPOSE_FILE = ROOT / "docker-compose.yml"
 ENV_FILE = ROOT / ".env"
 RUNTIME_ENV_FILE = ROOT / ".env.runtime"
 MANIFEST_FILE = ROOT / "manifest.json"
+RELEASE_ASSETS_FILE = ROOT / "release-assets.json"
 STATE_FILE = ROOT / ".vinova-portable-state.json"
 LOG_DIR = ROOT / "logs"
 DEFAULT_PROJECT = "vinova-portable"
@@ -227,6 +230,122 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def download_release_asset(asset: dict[str, object]) -> Path:
+    """ES: Descarga un asset oficial y valida tamaÃ±o y SHA-256 antes de publicarlo localmente."""
+
+    name = str(asset.get("name") or "")
+    url = str(asset.get("url") or "")
+    expected_hash = str(asset.get("sha256") or "").lower()
+    expected_size = int(asset.get("bytes") or 0)
+    if not name or Path(name).name != name:
+        raise InstallError("El descriptor de Release contiene un nombre de asset invÃ¡lido.")
+    if not url.startswith("https://github.com/Tokyogh/vnv-cncs-/releases/download/"):
+        raise InstallError(f"URL de Release no autorizada para {name}.")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_hash) or expected_size <= 0:
+        raise InstallError(f"Identidad incompleta para el asset {name}.")
+
+    target = ROOT / name
+    if target.is_file() and target.stat().st_size == expected_size and sha256(target) == expected_hash:
+        logging.info("Asset Release vigente: %s", name)
+        return target
+
+    partial = target.with_suffix(target.suffix + ".part")
+    partial.unlink(missing_ok=True)
+    logging.info("Descargando asset Release: %s (%.2f MiB)", name, expected_size / 2**20)
+    request = Request(url, headers={"User-Agent": "VINOVA-Portable/2.0", "Accept": "application/octet-stream"})
+    digest = hashlib.sha256()
+    received = 0
+    next_progress = 64 * 2**20
+    try:
+        with urlopen(request, timeout=120) as response, partial.open("wb") as output:
+            while block := response.read(8 * 2**20):
+                output.write(block)
+                digest.update(block)
+                received += len(block)
+                if received >= next_progress:
+                    logging.info("Descarga %s: %.0f%%", name, min(100, received * 100 / expected_size))
+                    next_progress += 64 * 2**20
+        if received != expected_size or digest.hexdigest() != expected_hash:
+            raise InstallError(f"SHA-256 o tamaÃ±o invÃ¡lido para {name}.")
+        partial.replace(target)
+    except Exception:
+        partial.unlink(missing_ok=True)
+        raise
+    logging.info("Asset Release verificado: %s", name)
+    return target
+
+
+def extract_release_data(archive: Path) -> None:
+    """ES: Extrae configuraciÃ³n y datos sin sobrescribir archivos distintos ya existentes."""
+
+    allowed_files = {".env", ".vinova-portable-state.json", "manifest.json", "SHA256SUMS.txt"}
+    with zipfile.ZipFile(archive) as bundle:
+        members = bundle.infolist()
+        for member in members:
+            normalized = member.filename.replace("\\", "/").rstrip("/")
+            parts = tuple(part for part in normalized.split("/") if part)
+            if not parts or normalized.startswith("/") or ".." in parts:
+                raise InstallError(f"Ruta insegura dentro del asset: {member.filename}")
+            relative = "/".join(parts)
+            allowed = (
+                relative in allowed_files
+                or relative in {"database", "storage"}
+                or relative.startswith("database/")
+                or relative.startswith("storage/")
+            )
+            mode = (member.external_attr >> 16) & 0o170000
+            if not allowed or mode == stat.S_IFLNK:
+                raise InstallError(f"Contenido no autorizado dentro del asset: {member.filename}")
+
+        # El manifiesto se publica al final: su presencia indica una hidrataciÃ³n completa.
+        members.sort(key=lambda item: item.filename.rstrip("/") == "manifest.json")
+        for member in members:
+            normalized = member.filename.replace("\\", "/").rstrip("/")
+            parts = tuple(part for part in normalized.split("/") if part)
+            target = ROOT.joinpath(*parts)
+            if member.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            candidate = target.with_name(target.name + ".release-part")
+            candidate.unlink(missing_ok=True)
+            with bundle.open(member) as source, candidate.open("wb") as output:
+                shutil.copyfileobj(source, output, length=8 * 2**20)
+            if target.exists():
+                if target.is_file() and sha256(target) == sha256(candidate):
+                    candidate.unlink()
+                    continue
+                candidate.unlink()
+                raise InstallError(f"Se conserva el archivo local existente y diferente: {target.relative_to(ROOT)}")
+            candidate.replace(target)
+
+
+def hydrate_repository_release() -> None:
+    """ES: Convierte el ZIP de GitHub en el portable completo usando assets de Release verificados."""
+
+    if MANIFEST_FILE.is_file():
+        return
+    if not RELEASE_ASSETS_FILE.is_file():
+        raise InstallError("Falta portable/release-assets.json para recuperar los recursos completos.")
+    descriptor = json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8"))
+    assets = descriptor.get("assets")
+    if not isinstance(assets, list) or not assets:
+        raise InstallError("El descriptor de Release no contiene assets.")
+    data_archive: Path | None = None
+    for raw_asset in assets:
+        if not isinstance(raw_asset, dict):
+            raise InstallError("Descriptor de asset invÃ¡lido.")
+        downloaded = download_release_asset(raw_asset)
+        if raw_asset.get("kind") == "data_zip":
+            data_archive = downloaded
+    if data_archive is None:
+        raise InstallError("El Release no declara el paquete de datos portable.")
+    extract_release_data(data_archive)
+    data_archive.unlink(missing_ok=True)
+    verify_integrity()
+    logging.info("Recursos completos recuperados desde GitHub Releases.")
 
 
 def verify_integrity() -> dict[str, object]:
@@ -778,7 +897,14 @@ def main() -> int:
     try:
         mode = installation_mode()
         if mode == "repository":
-            delegate_repository(args.command or "install", open_browser=not args.no_browser)
+            command = args.command or "install"
+            if command in {"install", "repair"}:
+                hydrate_repository_release()
+                mode = installation_mode()
+            if mode == "repository":
+                delegate_repository(command, open_browser=not args.no_browser)
+                return 0
+            execute(command, args)
             return 0
         if mode == "incomplete":
             raise InstallError(

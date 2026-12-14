@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "repository": "Tokyogh/vnv-cncs-",
+  "tag": "vinova-portable-ff33415c",
+  "source_commit": "ff33415c2c12fe4c0a5a5ff292a5646e0fc24a9f",
+  "assets": [
+    {
+      "kind": "image_tar",
+      "name": "vinova-images.tar",
+      "url": "https://github.com/Tokyogh/vnv-cncs-/releases/download/vinova-portable-ff33415c/vinova-images.tar",
+      "bytes": 380081152,
+      "sha256": "b00d2df8c8d625c50c341acb76f8fd6506ae96f550224a0d72de760ca7303df8"
+    },
+    {
+      "kind": "data_zip",
+      "name": "vinova-portable-data-ff33415c.zip",
+      "url": "https://github.com/Tokyogh/vnv-cncs-/releases/download/vinova-portable-ff33415c/vinova-portable-data-ff33415c.zip",
+      "bytes": 6995451,
+      "sha256": "53bdd4d36dfff0f673f304716513f3c663e746217d2c65b8ee40878e8d46301e"
+    }
+  ]
+}
