@@ -346,7 +346,7 @@ def test_portal_shell_preserves_lite_navigation_and_progressive_vehicle_modal(cl
 
 
 @pytest.mark.django_db
-def test_portal_brand_returns_to_portal_hub_and_notification_uses_accessible_bell(client, portal_context):
+def test_portal_brand_returns_to_public_home_and_notification_uses_accessible_bell(client, portal_context):
     user, _ = portal_context
     client.force_login(user)
 
@@ -354,11 +354,24 @@ def test_portal_brand_returns_to_portal_hub_and_notification_uses_accessible_bel
     body = response.content.decode()
 
     assert response.status_code == 200
-    assert f'href="{reverse("portal:dashboard")}" aria-label="Ir al inicio de mi portal VINOVA"' in body
+    assert f'href="{reverse("dashboard:home")}" aria-label="Ir al inicio de VINOVA"' in body
     assert 'class="portal-bell' in body
     assert 'aria-label="Notificaciones' in body
     assert 'class="portal-notification-icon"' in body
     assert "♢" not in body
+
+
+@pytest.mark.django_db
+def test_portal_settings_keeps_security_explanation_in_spaced_card(client, portal_context):
+    user, _ = portal_context
+    client.force_login(user)
+
+    response = client.get(reverse("portal:settings"))
+    body = response.content.decode()
+
+    assert response.status_code == 200
+    assert 'class="panel-card portal-settings-card"' in body
+    assert "Revisa las medidas que protegen el ingreso a tu cuenta." in body
 
 
 @pytest.mark.django_db

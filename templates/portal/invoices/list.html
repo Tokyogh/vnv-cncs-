@@ -15,7 +15,7 @@
     {% for invoice in invoices %}
       <a class="portal-invoice-row" href="{% url 'portal:invoice_detail' invoice.pk %}">
         <div><strong>{{ invoice.number }}</strong><span>{{ invoice.get_invoice_type_display }} · {{ invoice.issue_date|date:'d/m/Y' }}</span></div>
-        <div><strong>{{ invoice.currency }} {{ invoice.total }}</strong><span class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</span></div>
+        <div><strong>${{ invoice.total|ec_money }}</strong><span class="state state-invoice-{{ invoice.status }}">{{ invoice.get_status_display }}</span></div>
       </a>
     {% empty %}<div class="empty-state"><h3>Sin documentos</h3><p>Los documentos comerciales emitidos para tu expediente aparecerán aquí.</p></div>{% endfor %}
   </div>

@@ -613,4 +613,5 @@ def test_superuser_without_userrole_can_create_internal_lead(client, crm_context
     )
     assert response.status_code == 302
     lead = Lead.objects.get(email="prospecto.regresion@example.com")
-    assert lead.assigned_advisor == admin
+    assert lead.created_by == admin
+    assert lead.assigned_advisor is None

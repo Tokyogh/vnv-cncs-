@@ -36,7 +36,7 @@
       <span>Cotizaciones</span><strong>{{ metrics.quotes }}</strong>
     </article>
     <article class="metric-card">
-      <span>Ventas</span><strong>{{ metrics.sales }}</strong><small>${{ metrics.sales_total }}</small>
+      <span>Ventas</span><strong>{{ metrics.sales }}</strong><small>${{ metrics.sales_total|ec_money }}</small>
     </article>
   </section>
   <section class="detail-grid two-columns">
@@ -96,7 +96,7 @@
               <td>{{ sale.customer.display_name }}</td>
               <td>{{ sale.get_kind_display }}</td>
               <td>{{ sale.get_status_display }}</td>
-              <td>${{ sale.total }}</td>
+              <td>${{ sale.total|ec_money }}</td>
               <td>{{ sale.created_at|date:'d/m/Y' }}</td>
             </tr>
             {% empty %}

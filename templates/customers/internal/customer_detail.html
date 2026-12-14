@@ -94,7 +94,7 @@
         <div class="timeline-item">
           <strong>{% if interest.vehicle %}{{ interest.vehicle }}{% else %}{{ interest.brand }} {{ interest.model_name }}{% endif %}</strong>
           <span class="state state-interest-{{ interest.status }}">{{ interest.get_status_display }}</span>
-          <p>{% if interest.budget_min or interest.budget_max %}Presupuesto: {% if interest.budget_min %}${{ interest.budget_min }}{% endif %}{% if interest.budget_max %} - ${{ interest.budget_max }}{% endif %}.{% endif %} {{ interest.notes|default:'' }}</p>
+          <p>{% if interest.budget_min or interest.budget_max %}Presupuesto: {% if interest.budget_min %}${{ interest.budget_min|ec_money }}{% endif %}{% if interest.budget_max %} - ${{ interest.budget_max|ec_money }}{% endif %}.{% endif %} {{ interest.notes|default:'' }}</p>
           <small>{{ interest.created_at|date:'d/m/Y H:i' }}{% if interest.created_by %} · {{ interest.created_by.get_full_name|default:interest.created_by.username }}{% endif %}</small>
         </div>
       {% empty %}<p class="muted">Sin intereses vehiculares registrados.</p>{% endfor %}

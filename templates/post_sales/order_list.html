@@ -10,7 +10,7 @@
   <article class="metric-card"><span>Órdenes</span><strong>{{ metrics.total }}</strong></article>
   <article class="metric-card"><span>Abiertas</span><strong>{{ metrics.open }}</strong></article>
   <article class="metric-card"><span>Completadas</span><strong>{{ metrics.completed }}</strong></article>
-  <article class="metric-card"><span>Costo</span><strong>${{ metrics.total_cost|default:'0.00' }}</strong><small>Acumulado en órdenes</small></article>
+  <article class="metric-card"><span>Costo</span><strong>${{ metrics.total_cost|default:'0.00'|ec_money }}</strong><small>Acumulado en órdenes</small></article>
 </section>
 <section class="toolbar panel-card compact">
   <form method="get" class="internal-filter-form dense-filter-form">
@@ -38,7 +38,7 @@
             <td data-label="Vehículo">{{ order.vehicle }}</td>
             <td data-label="Responsable">{{ order.responsible|default:'Sin asignar' }}</td>
             <td data-label="Estado"><span class="state state-{{ order.status }}">{{ order.get_status_display }}</span></td>
-            <td data-label="Costo" class="num">${{ order.total_cost }}</td>
+            <td data-label="Costo" class="num">${{ order.total_cost|ec_money }}</td>
             <td data-label="Acciones" class="table-actions-cell"><a class="btn btn-light btn-small" href="{% url 'post_sales:detail' order.pk %}">Gestionar</a></td>
           </tr>
         {% empty %}

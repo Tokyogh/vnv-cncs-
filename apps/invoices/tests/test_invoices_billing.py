@@ -9,7 +9,7 @@ Regression coverage for invoices billing in the invoices domain.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from threading import Barrier
 
@@ -22,6 +22,7 @@ from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
+from apps.invoices.forms import InvoiceFromSaleForm, InvoiceSearchForm
 from apps.invoices.models import InvoicePaymentApplication, InvoiceRecord, InvoiceSequence
 from apps.invoices.services import (
     apply_payment,
@@ -347,3 +348,78 @@ def test_sidebar_points_to_billing_module(client, billing_user):
     assert response.status_code == 200
     assert b"/dashboard/invoices/" in response.content
     assert b"Facturaci" in response.content
+
+
+@pytest.mark.django_db
+def test_invoice_date_inputs_render_iso_and_parse_browser_payloads(billing_user, sold_sale):
+    issue_html = str(InvoiceFromSaleForm(user=billing_user)["issue_date"])
+    today = timezone.localdate()
+    assert 'type="date"' in issue_html
+    assert f'value="{today.isoformat()}"' in issue_html
+    assert f'value="{today.strftime("%d/%m/%Y")}"' not in issue_html
+
+    for form_cls, names in (
+        (InvoiceFromSaleForm, ("issue_date", "due_date")),
+        (InvoiceSearchForm, ("date_from", "date_to")),
+    ):
+        for name in names:
+            field = form_cls.base_fields[name]
+            assert field.localize is False
+            assert field.widget.format == "%Y-%m-%d"
+            assert field.widget.input_type == "date"
+            assert field.input_formats[0] == "%Y-%m-%d"
+
+    search = InvoiceSearchForm(data={"date_from": "2026-11-01", "date_to": "2026-11-25"})
+    assert search.is_valid(), search.errors
+    assert search.cleaned_data["date_from"] == date(2026, 11, 1)
+    assert search.cleaned_data["date_to"] == date(2026, 11, 25)
+
+    from_sale = InvoiceFromSaleForm(
+        data={
+            "sale": sold_sale.pk,
+            "invoice_type": InvoiceRecord.InvoiceType.INVOICE,
+            "issue_date": "2026-11-25",
+            "due_date": "2026-12-02",
+        },
+        user=billing_user,
+    )
+    assert from_sale.is_valid(), from_sale.errors
+    assert from_sale.cleaned_data["issue_date"] == date(2026, 11, 25)
+    assert from_sale.cleaned_data["due_date"] == date(2026, 12, 2)
+
+    invalid = InvoiceFromSaleForm(
+        data={
+            "sale": sold_sale.pk,
+            "invoice_type": InvoiceRecord.InvoiceType.INVOICE,
+            "issue_date": "2026-13-40",
+        },
+        user=billing_user,
+    )
+    assert not invalid.is_valid()
+    assert "issue_date" in invalid.errors
+
+
+@pytest.mark.django_db
+def test_invoice_create_view_renders_and_persists_iso_dates(client, billing_user, sold_sale):
+    client.force_login(billing_user)
+    page = client.get("/dashboard/invoices/new/")
+    assert page.status_code == 200
+    html = page.content.decode()
+    today = timezone.localdate()
+    assert 'name="issue_date"' in html
+    assert f'value="{today.isoformat()}"' in html
+    assert f'value="{today.strftime("%d/%m/%Y")}"' not in html
+
+    response = client.post(
+        "/dashboard/invoices/new/",
+        {
+            "sale": sold_sale.pk,
+            "invoice_type": InvoiceRecord.InvoiceType.INVOICE,
+            "issue_date": "2026-11-25",
+            "due_date": "2026-12-02",
+        },
+    )
+    assert response.status_code == 302
+    invoice = InvoiceRecord.objects.get(sale=sold_sale)
+    assert invoice.issue_date == date(2026, 11, 25)
+    assert invoice.due_date == date(2026, 12, 2)

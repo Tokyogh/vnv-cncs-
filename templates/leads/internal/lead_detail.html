@@ -78,9 +78,9 @@
         <div>
           <dt>Presupuesto</dt>
           <dd>
-            {% if lead.budget_min %}${{ lead.budget_min }}{% endif %}
+            {% if lead.budget_min %}${{ lead.budget_min|ec_money }}{% endif %}
             {% if lead.budget_max %}
-              – ${{ lead.budget_max }}{% endif %}
+              – ${{ lead.budget_max|ec_money }}{% endif %}
             {% if not lead.budget_min and not lead.budget_max %}N/D{% endif %}
           </dd>
         </div>

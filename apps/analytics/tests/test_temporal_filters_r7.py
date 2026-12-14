@@ -190,6 +190,50 @@ class AnalyticsTemporalFilterTests(TestCase):
         api = self.client.get("/api/commercial-analytics/summary/", params)
         self.assertEqual(api.status_code, 400)
 
+    @patch("apps.analytics.forms.timezone.localdate", return_value=date(2026, 11, 25))
+    def test_html5_date_filters_render_iso_and_parse_browser_payloads(self, _localdate):
+        form = CommercialAnalyticsFilterForm(user=self.user)
+        start_html = str(form["start_date"])
+        end_html = str(form["end_date"])
+        self.assertIn('type="date"', start_html)
+        self.assertIn('value="2026-11-01"', start_html)
+        self.assertIn('value="2026-11-25"', end_html)
+        self.assertNotIn("01/11/2026", start_html)
+        self.assertNotIn("25/11/2026", end_html)
+        for name in ("start_date", "end_date"):
+            field = form.fields[name]
+            self.assertFalse(field.localize)
+            self.assertEqual(field.widget.format, "%Y-%m-%d")
+            self.assertEqual(field.input_formats[0], "%Y-%m-%d")
+
+        self.client.force_login(self.user)
+        page = self.client.get("/dashboard/analytics/")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'name="start_date"')
+        self.assertContains(page, 'value="2026-11-01"')
+        self.assertNotContains(page, 'value="01/11/2026"')
+
+        custom = CommercialAnalyticsFilterForm(
+            data={"period": "custom", "start_date": "2026-11-01", "end_date": "2026-11-25"},
+            user=self.user,
+        )
+        self.assertTrue(custom.is_valid(), custom.errors)
+        self.assertEqual(custom.cleaned_data["start_date"], date(2026, 11, 1))
+        self.assertEqual(custom.cleaned_data["end_date"], date(2026, 11, 25))
+
+        localized = CommercialAnalyticsFilterForm(
+            data={"period": "custom", "start_date": "01/11/2026", "end_date": "25/11/2026"},
+            user=self.user,
+        )
+        self.assertTrue(localized.is_valid(), localized.errors)
+
+        invalid = CommercialAnalyticsFilterForm(
+            data={"period": "custom", "start_date": "2026-13-40", "end_date": "2026-11-25"},
+            user=self.user,
+        )
+        self.assertFalse(invalid.is_valid())
+        self.assertIn("start_date", invalid.errors)
+
 
 def test_hidden_revenue_cannot_leak_branch_ranking():
     payload = {

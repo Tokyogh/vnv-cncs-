@@ -45,7 +45,8 @@ class TestVehicleFlow(VinovaE2EBase):
         ):
             self.page.set_viewport_size(viewport)
             self.page.goto(f"{self.live_server_url}/vehicles/", wait_until="networkidle")
-            self.page.locator("button[hx-get$='/modal/']").first.click()
+            opener = self.page.locator("button[hx-get$='/modal/']").first
+            opener.click()
             modal = self.page.locator(".vehicle-modal")
             modal.wait_for(state="visible")
 
@@ -74,8 +75,18 @@ class TestVehicleFlow(VinovaE2EBase):
                 }
                 """
             )
+            gallery_tab = modal.get_by_role("tab", name="Galería")
+            gallery_tab.focus()
+            gallery_tab.press("ArrowRight")
+            assert modal.get_by_role("tab", name="Vista 3D / Slide").get_attribute("aria-selected") == "true"
+            modal.get_by_role("tab", name="Partes y especificaciones").click()
+            assert modal.locator("[data-modal-panel='specs']").is_visible()
             assert_no_document_overflow(self.page, "/vehicles/ modal", viewport)
-            self.page.get_by_role("button", name="Cerrar ficha del vehículo").click()
+            if viewport["width"] == 390:
+                modal.press("Escape")
+            else:
+                self.page.get_by_role("button", name="Cerrar ficha del vehículo").click()
+            assert opener.evaluate("element => element === document.activeElement")
 
     def test_03_vehicle_creation_flow(self):
         self.login()

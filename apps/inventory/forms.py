@@ -8,6 +8,8 @@ Server-side forms and input validation for the inventory domain.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django import forms
 from django.utils.text import slugify
 
@@ -251,6 +253,20 @@ class StockTransferForm(forms.Form):
 
 
 class BranchStockSettingsForm(forms.ModelForm):
+    # ES: Fija el parseo decimal en formato no localizado para que el POST use
+    # convención de punto, independientemente del idioma activo del request.
+    # EN: Pin decimal parsing to the unlocalized format so the POST uses the dot
+    # convention regardless of the request's active language.
+    minimum_stock = forms.DecimalField(
+        label="Stock mínimo",
+        max_digits=12,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        max_value=Decimal("9999999999.99"),
+        localize=False,
+        widget=forms.NumberInput(attrs={"step": "0.01", "min": "0", "max": "9999999999.99"}),
+    )
+
     class Meta:
         model = BranchStock
         fields = ["minimum_stock", "location_code"]

@@ -18,7 +18,7 @@ KPI del periodo con variación real, evolución mensual en CSS y actividad recie
       <article class="executive-kpi executive-kpi--{{ kpi.tone }}">
         <span class="executive-kpi-label">{{ kpi.label }}</span>
         <strong class="executive-kpi-value">
-          {% if kpi.is_currency %}${{ kpi.value|floatformat:0 }}{% elif kpi.is_percent %}{{ kpi.value }}%{% else %}{{ kpi.value }}{% endif %}
+          {% if kpi.is_currency %}${{ kpi.value|ec_money }}{% elif kpi.is_percent %}{{ kpi.value }}%{% else %}{{ kpi.value }}{% endif %}
         </strong>
         <span class="executive-kpi-delta {% if kpi.delta >= 0 %}is-up{% else %}is-down{% endif %}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

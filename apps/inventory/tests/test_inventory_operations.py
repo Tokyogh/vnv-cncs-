@@ -15,6 +15,7 @@ from apps.accounts.models import PermissionCode, Role, UserRole
 from apps.audit.models import AuditLog
 from apps.branches.models import Branch
 from apps.companies.models import Company
+from apps.inventory.forms import BranchStockSettingsForm
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem, StockMovement
 from apps.inventory.services import record_stock_movement, transfer_stock
 
@@ -162,6 +163,65 @@ def test_inventory_manager_can_update_stock_replenishment_settings_from_item_det
     audit = AuditLog.objects.get(action="inventory.stock_settings_update", object_id=str(inventory_item.pk))
     assert audit.before == {"minimum_stock": "0.00", "location_code": ""}
     assert audit.after["minimum_stock"] == "8.50"
+
+
+def test_stock_settings_form_keeps_unlocalized_decimal_parsing():
+    field = BranchStockSettingsForm().fields["minimum_stock"]
+    assert field.localize is False
+
+
+@pytest.mark.django_db
+def test_stock_settings_detail_renders_unlocalized_numeric_value(client, inventory_manager, inventory_item, branches):
+    branch, _ = branches
+    stock = BranchStock.objects.create(
+        branch=branch,
+        item=inventory_item,
+        quantity=Decimal("15.00"),
+        minimum_stock=Decimal("325239.96"),
+    )
+    client.force_login(inventory_manager)
+
+    response = client.get(f"/dashboard/inventory/{inventory_item.pk}/")
+
+    content = response.content.decode()
+    assert f'value="{stock.minimum_stock}"' in content
+    assert 'value="325239.96"' in content
+    assert 'value="325239,96"' not in content
+    assert 'value="0,00"' not in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("raw_value", ["0.00", "1000.00", "325239.96"])
+def test_stock_settings_accepts_dot_decimal_values(client, inventory_manager, inventory_item, branches, raw_value):
+    branch, _ = branches
+    stock = BranchStock.objects.create(branch=branch, item=inventory_item, quantity=Decimal("15.00"))
+    client.force_login(inventory_manager)
+
+    response = client.post(
+        f"/dashboard/inventory/{inventory_item.pk}/stock/{stock.pk}/settings/",
+        {"minimum_stock": raw_value, "location_code": ""},
+    )
+
+    assert response.status_code == 302
+    stock.refresh_from_db()
+    assert stock.minimum_stock == Decimal(raw_value)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("raw_value", ["1.000,00", "325239,96", "-1", "abc"])
+def test_stock_settings_rejects_localized_or_invalid_values(client, inventory_manager, inventory_item, branches, raw_value):
+    branch, _ = branches
+    stock = BranchStock.objects.create(branch=branch, item=inventory_item, quantity=Decimal("15.00"), minimum_stock=Decimal("5.00"))
+    client.force_login(inventory_manager)
+
+    response = client.post(
+        f"/dashboard/inventory/{inventory_item.pk}/stock/{stock.pk}/settings/",
+        {"minimum_stock": raw_value, "location_code": ""},
+    )
+
+    assert response.status_code == 302
+    stock.refresh_from_db()
+    assert stock.minimum_stock == Decimal("5.00")
 
 
 @pytest.mark.django_db

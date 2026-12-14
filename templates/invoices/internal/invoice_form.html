@@ -24,7 +24,7 @@
     <p class="muted">Estas operaciones pueden usarse como origen de un documento comercial. Esto no inicia por sí solo un trámite SRI.</p>
     <div class="compact-row-list">
       {% for sale in ready_sales %}
-        <a class="compact-row" href="?sale={{ sale.pk }}"><strong>{{ sale.number }} · {{ sale.customer.display_name }}</strong><span>{{ sale.branch.name }} · ${{ sale.total }}</span></a>
+        <a class="compact-row" href="?sale={{ sale.pk }}"><strong>{{ sale.number }} · {{ sale.customer.display_name }}</strong><span>{{ sale.branch.name }} · ${{ sale.total|ec_money }}</span></a>
       {% empty %}<p class="muted">No hay operaciones listas para documentar.</p>{% endfor %}
     </div>
   </article>

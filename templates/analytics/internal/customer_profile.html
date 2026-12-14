@@ -32,7 +32,7 @@
       <span>Ventas</span><strong>{{ metrics.sales }}</strong>
     </article>
     <article class="metric-card">
-      <span>Total comprado</span><strong>${{ metrics.purchased_total }}</strong>
+      <span>Total comprado</span><strong>${{ metrics.purchased_total|ec_money }}</strong>
     </article>
   </section>
   <section class="detail-grid two-columns">
@@ -55,7 +55,7 @@
         </div>
       </div>
       <div class="timeline-list">
-        {% for sale in sales %}<a class="timeline-item" href="{% url 'sales_internal:detail' sale.pk %}"><strong>{{ sale.number }} · {{ sale.get_status_display }}</strong><span>{{ sale.get_kind_display }} · ${{ sale.total }} · {{ sale.created_at|date:'d/m/Y' }}</span></a>{% empty %}
+        {% for sale in sales %}<a class="timeline-item" href="{% url 'sales_internal:detail' sale.pk %}"><strong>{{ sale.number }} · {{ sale.get_status_display }}</strong><span>{{ sale.get_kind_display }} · ${{ sale.total|ec_money }} · {{ sale.created_at|date:'d/m/Y' }}</span></a>{% empty %}
           <p class="muted">Sin operaciones.</p>
         {% endfor %}
       </div>

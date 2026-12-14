@@ -94,3 +94,48 @@ class TestInventoryFlow(VinovaE2EBase):
         )
         created.refresh_from_db()
         assert created.stock_records.get(branch=self.branch).quantity == Decimal("15.00")
+
+    def test_05_stock_minimum_input_keeps_html5_numeric_format(self):
+        stock = BranchStock.objects.create(
+            branch=self.branch,
+            item=self.item,
+            quantity=Decimal("4.00"),
+            minimum_stock=Decimal("0.00"),
+        )
+        self.login()
+        detail_url = f"{self.live_server_url}/dashboard/inventory/{self.item.pk}/"
+        self.page.goto(detail_url, wait_until="networkidle")
+
+        stock_form = self.page.locator("form.inventory-stock-settings-form")
+        assert stock_form.count() == 1
+        minimum_input = stock_form.locator("input[name='minimum_stock']")
+        assert minimum_input.input_value() == "0.00"
+        assert "," not in minimum_input.input_value()
+        assert minimum_input.evaluate("el => el.validity.valid") is True
+
+        def submit_minimum(raw_value: str, expected: str) -> None:
+            minimum_input.fill(raw_value)
+            assert minimum_input.evaluate("el => el.validity.valid") is True
+            with self.page.expect_navigation(wait_until="networkidle"):
+                stock_form.get_by_role("button", name="Actualizar").click()
+            stock.refresh_from_db()
+            assert stock.minimum_stock == Decimal(expected)
+            persisted = self.page.locator("input[name='minimum_stock']")
+            assert persisted.input_value() == expected
+            assert "," not in persisted.input_value()
+            assert persisted.evaluate("el => el.validity.valid") is True
+
+        submit_minimum("1000", "1000.00")
+        submit_minimum("325239.96", "325239.96")
+
+        blocked = self.page.locator("input[name='minimum_stock']")
+        blocked.fill("-1")
+        assert blocked.evaluate("el => el.validity.valid") is False
+        stock_form.get_by_role("button", name="Actualizar").click()
+        self.page.wait_for_timeout(300)
+        blocked.evaluate("el => { el.value = 'abc'; }")
+        assert blocked.input_value() == ""
+        assert blocked.evaluate("el => el.validity.valid") is False
+        stock.refresh_from_db()
+        assert stock.minimum_stock == Decimal("325239.96")
+        assert self.page.url == detail_url

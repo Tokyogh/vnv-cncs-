@@ -73,10 +73,14 @@ def _validate_lead_relations(lead: Lead) -> None:
 
 def _persist_new_internal_lead(*, actor, lead: Lead) -> Lead:
     lead.created_by = actor
-    if lead.assigned_advisor_id is None and actor.has_perm_code("leads.manage"):
-        lead.assigned_advisor = actor
     if lead.branch_id is None:
         lead.branch = getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
+    if (
+        lead.assigned_advisor_id is None
+        and actor.has_perm_code("leads.manage")
+        and has_commercial_assignment(actor, branch=lead.branch)
+    ):
+        lead.assigned_advisor = actor
     _require_branch_access(actor=actor, permission_code="leads.manage", branch=lead.branch)
     _validate_advisor_branch(advisor=lead.assigned_advisor, branch=lead.branch)
     _validate_lead_relations(lead)
@@ -294,8 +298,10 @@ def schedule_test_drive(*, actor, lead: Lead, form) -> TestDrive:
 def _persist_test_drive(*, actor, test_drive: TestDrive) -> TestDrive:
     lead = test_drive.lead
     test_drive.created_by = actor
-    if test_drive.advisor_id is None:
-        test_drive.advisor = lead.assigned_advisor or actor
+    if test_drive.advisor_id is None and lead.assigned_advisor_id:
+        test_drive.advisor = lead.assigned_advisor
+    if test_drive.advisor_id is None and has_commercial_assignment(actor, branch=test_drive.branch):
+        test_drive.advisor = actor
     _require_branch_access(actor=actor, permission_code="leads.manage", branch=test_drive.branch)
     _validate_advisor_branch(advisor=test_drive.advisor, branch=test_drive.branch)
     test_drive.full_clean()
@@ -450,13 +456,16 @@ def create_quote_from_lead(*, actor, lead: Lead) -> SaleRecord:
     branch = lead.branch or getattr(lead.vehicle, "branch", None) or getattr(actor, "branch", None)
     if branch is None:
         raise ValidationError("Asigna una sucursal antes de generar la cotización.")
+    advisor = lead.assigned_advisor if has_commercial_assignment(lead.assigned_advisor, branch=branch) else None
+    if advisor is None and has_commercial_assignment(actor, branch=branch):
+        advisor = actor
     sale = create_sale_from_data(
         actor=actor,
         validated_data={
             "kind": SaleRecord.Kind.QUOTE,
             "customer": customer,
             "branch": branch,
-            "advisor": lead.assigned_advisor or actor,
+            "advisor": advisor,
             "vehicle": lead.vehicle,
             "source": _sale_source(lead),
             "vehicle_price": getattr(lead.vehicle, "price", None) or Decimal("0.00"),

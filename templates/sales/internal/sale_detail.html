@@ -52,15 +52,15 @@
   <article class="panel-card sales-total-card">
     <div class="panel-header no-pad"><div><h2>Resumen financiero</h2><p>Valores calculados automáticamente.</p></div></div>
     <dl class="data-list sales-totals-list">
-      <div><dt>Vehículo</dt><dd>${{ sale.vehicle_price }}</dd></div>
-      <div><dt>Descuento vehículo</dt><dd>${{ sale.vehicle_discount }}</dd></div>
-      <div><dt>Artículos/servicios</dt><dd>${{ sale.line_subtotal }}</dd></div>
-      <div><dt>Descuentos totales</dt><dd>${{ sale.discount_total }}</dd></div>
-      <div><dt>Subtotal</dt><dd>${{ sale.subtotal }}</dd></div>
-      <div><dt>IVA</dt><dd>${{ sale.tax_total }}</dd></div>
-      <div><dt>Total</dt><dd><strong>${{ sale.total }}</strong></dd></div>
-      <div><dt>Pagado</dt><dd>${{ sale.amount_paid }}</dd></div>
-      <div><dt>Saldo</dt><dd><strong>${{ sale.balance_due }}</strong></dd></div>
+      <div><dt>Vehículo</dt><dd>${{ sale.vehicle_price|ec_money }}</dd></div>
+      <div><dt>Descuento vehículo</dt><dd>${{ sale.vehicle_discount|ec_money }}</dd></div>
+      <div><dt>Artículos/servicios</dt><dd>${{ sale.line_subtotal|ec_money }}</dd></div>
+      <div><dt>Descuentos totales</dt><dd>${{ sale.discount_total|ec_money }}</dd></div>
+      <div><dt>Subtotal</dt><dd>${{ sale.subtotal|ec_money }}</dd></div>
+      <div><dt>IVA</dt><dd>${{ sale.tax_total|ec_money }}</dd></div>
+      <div><dt>Total</dt><dd><strong>${{ sale.total|ec_money }}</strong></dd></div>
+      <div><dt>Pagado</dt><dd>${{ sale.amount_paid|ec_money }}</dd></div>
+      <div><dt>Saldo</dt><dd><strong>${{ sale.balance_due|ec_money }}</strong></dd></div>
     </dl>
   </article>
 </section>
@@ -82,7 +82,7 @@
           {% for line in lines %}
             <tr>
               <td><strong>{{ line.description }}</strong>{% if line.item %}<span class="table-subtext">{{ line.item.sku }} · {{ line.item.get_item_type_display }}</span>{% endif %}</td>
-              <td>{{ line.quantity }}</td><td>${{ line.unit_price }}</td><td>${{ line.discount_amount }}</td><td><strong>${{ line.line_total }}</strong></td>
+              <td>{{ line.quantity }}</td><td>${{ line.unit_price|ec_money }}</td><td>${{ line.discount_amount|ec_money }}</td><td><strong>${{ line.line_total|ec_money }}</strong></td>
               <td><span class="table-subtext">Reservado: {{ line.reserved_quantity }}<br>Entregado: {{ line.fulfilled_quantity }}</span></td>
             </tr>
           {% empty %}<tr><td colspan="6">No hay líneas agregadas.</td></tr>{% endfor %}
@@ -108,7 +108,7 @@
     <div class="timeline-list">
       {% for payment in payments %}
         <div class="timeline-item">
-          <strong>${{ payment.amount }} · {{ payment.get_method_display }}</strong>
+          <strong>${{ payment.amount|ec_money }} · {{ payment.get_method_display }}</strong>
           <span class="table-subtext">{{ payment.get_status_display }} · {{ payment.paid_at|date:'d/m/Y H:i' }}</span>
           <p>{{ payment.reference|default:'Sin referencia' }}</p>
           {% if payment.notes %}<p class="table-subtext">{{ payment.notes|linebreaksbr }}</p>{% endif %}

@@ -12,7 +12,7 @@ from django import forms
 from django.utils import timezone
 
 from apps.branches.models import Branch
-from apps.common.form_widgets import make_searchable_select
+from apps.common.form_widgets import make_html5_date_field, make_searchable_select
 from apps.accounts.scopes import accessible_branches_queryset
 from apps.invoices.models import InvoiceLine, InvoiceRecord
 from apps.invoices.selectors import INVOICE_SCOPE_PERMISSIONS, ready_sales_for_invoicing_queryset
@@ -25,16 +25,8 @@ class InvoiceSearchForm(forms.Form):
     status = forms.ChoiceField(required=False, label="Estado")
     invoice_type = forms.ChoiceField(required=False, label="Tipo")
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
-    date_from = forms.DateField(
-        required=False,
-        label="Fecha desde",
-        widget=forms.DateInput(attrs={"type": "date"}),
-    )
-    date_to = forms.DateField(
-        required=False,
-        label="Fecha hasta",
-        widget=forms.DateInput(attrs={"type": "date"}),
-    )
+    date_from = make_html5_date_field(required=False, label="Fecha desde")
+    date_to = make_html5_date_field(required=False, label="Fecha hasta")
     tax_status = forms.ChoiceField(required=False, label="Estado tributario")
     sort = forms.ChoiceField(required=False, label="Orden", choices=[
         ("", "Más recientes"), ("oldest", "Más antiguos"),
@@ -71,8 +63,8 @@ class InvoiceSearchForm(forms.Form):
 class InvoiceFromSaleForm(forms.Form):
     sale = forms.ModelChoiceField(label="Operación comercial", queryset=SaleRecord.objects.none())
     invoice_type = forms.ChoiceField(label="Tipo", choices=InvoiceRecord.InvoiceType.choices, initial=InvoiceRecord.InvoiceType.INVOICE)
-    issue_date = forms.DateField(label="Fecha de emisión", initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"}))
-    due_date = forms.DateField(label="Fecha de vencimiento", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    issue_date = make_html5_date_field(label="Fecha de emisión", initial=timezone.localdate)
+    due_date = make_html5_date_field(label="Fecha de vencimiento", required=False)
     notes = forms.CharField(label="Notas visibles", required=False, widget=forms.Textarea(attrs={"rows": 3}))
     internal_notes = forms.CharField(label="Notas internas", required=False, widget=forms.Textarea(attrs={"rows": 3}))
 

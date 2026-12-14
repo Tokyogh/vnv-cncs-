@@ -50,7 +50,7 @@
       <article class="contact-channel contact-channel-vehicle">
         <span class="eyebrow">Vehículo de interés</span>
         <h3>{{ vehicle.year }} {{ vehicle.brand.name }} {{ vehicle.model.name }}</h3>
-        {% if vehicle.price %}<p class="contact-channel-price">${{ vehicle.price }}</p>{% endif %}
+        {% if vehicle.price %}<p class="contact-channel-price">${{ vehicle.price|ec_money }}</p>{% endif %}
       </article>
     {% endif %}
   </aside>

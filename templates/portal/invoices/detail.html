@@ -20,19 +20,19 @@
       <div><dt>Fecha de emisión</dt><dd>{{ invoice.issue_date|date:'d/m/Y' }}</dd></div>
       <div><dt>Vencimiento</dt><dd>{{ invoice.due_date|date:'d/m/Y'|default:'No aplica' }}</dd></div>
       <div><dt>Estado comercial</dt><dd>{{ invoice.get_status_display }}</dd></div>
-      <div><dt>Subtotal</dt><dd>{{ invoice.currency }} {{ invoice.subtotal }}</dd></div>
-      <div><dt>Descuento</dt><dd>{{ invoice.currency }} {{ invoice.discount_total }}</dd></div>
-      <div><dt>Impuestos</dt><dd>{{ invoice.currency }} {{ invoice.tax_total }}</dd></div>
-      <div><dt>Total</dt><dd><strong>{{ invoice.currency }} {{ invoice.total }}</strong></dd></div>
-      <div><dt>Pagado</dt><dd>{{ invoice.currency }} {{ invoice.amount_paid }}</dd></div>
-      <div><dt>Saldo</dt><dd>{{ invoice.currency }} {{ invoice.balance_due }}</dd></div>
+      <div><dt>Subtotal</dt><dd>${{ invoice.subtotal|ec_money }}</dd></div>
+      <div><dt>Descuento</dt><dd>${{ invoice.discount_total|ec_money }}</dd></div>
+      <div><dt>Impuestos</dt><dd>${{ invoice.tax_total|ec_money }}</dd></div>
+      <div><dt>Total</dt><dd><strong>${{ invoice.total|ec_money }}</strong></dd></div>
+      <div><dt>Pagado</dt><dd>${{ invoice.amount_paid|ec_money }}</dd></div>
+      <div><dt>Saldo</dt><dd>${{ invoice.balance_due|ec_money }}</dd></div>
     </dl>
   </article>
 </section>
 <section class="panel-card">
   <h2>Detalle</h2>
   <div class="table-responsive"><table class="data-table"><thead><tr><th>Descripción</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>
-    {% for line in invoice.lines.all %}<tr><td>{{ line.description }}</td><td>{{ line.quantity }}</td><td>{{ invoice.currency }} {{ line.unit_price }}</td><td>{{ invoice.currency }} {{ line.line_total }}</td></tr>
+    {% for line in invoice.lines.all %}<tr><td>{{ line.description }}</td><td>{{ line.quantity }}</td><td>${{ line.unit_price|ec_money }}</td><td>${{ line.line_total|ec_money }}</td></tr>
     {% empty %}<tr><td colspan="4">Sin líneas publicadas.</td></tr>{% endfor %}
   </tbody></table></div>
 </section>

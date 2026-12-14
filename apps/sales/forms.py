@@ -27,6 +27,16 @@ from apps.sales.models import SaleLine, SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
 from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
 
+# ES: Formato HTML5 exigido por <input type="datetime-local">. Fijarlo en el
+# widget impide que la localización es-ec escriba "dd/mm/aaaa hh:mm:ss" en el
+# atributo value, valor que Chromium descarta dejando el campo vacío. El
+# step=1 de estos widgets admite segundos sin marcar stepMismatch al editar.
+# EN: HTML5 format required by <input type="datetime-local">. Pinning it on the
+# widget prevents the es-ec localization from writing "dd/mm/yyyy hh:mm:ss"
+# into the value attribute, which Chromium discards leaving the field empty.
+# The widgets' step=1 accepts seconds without flagging stepMismatch on edit.
+HTML5_DATETIME_LOCAL_FORMAT = "%Y-%m-%dT%H:%M:%S"
+
 
 class SaleSearchForm(forms.Form):
     q = forms.CharField(required=False, label="Buscar", widget=forms.TextInput(attrs={"placeholder": "Número, cliente, cédula/RUC, VIN, placa, vehículo..."}))
@@ -238,7 +248,13 @@ class SalePaymentForm(forms.ModelForm):
         model = SalePayment
         fields = ["method", "status", "amount", "reference", "paid_at", "notes"]
         labels = {"method": "Método", "status": "Estado", "amount": "Monto", "reference": "Referencia", "paid_at": "Fecha de pago", "notes": "Notas"}
-        widgets = {"paid_at": forms.DateTimeInput(attrs={"type": "datetime-local"}), "notes": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "paid_at": forms.DateTimeInput(
+                format=HTML5_DATETIME_LOCAL_FORMAT,
+                attrs={"type": "datetime-local", "step": "1"},
+            ),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -251,7 +267,14 @@ class SalePaymentForm(forms.ModelForm):
 
 class SaleActionForm(forms.Form):
     note = forms.CharField(label="Nota interna", required=False, widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Motivo, observación o condición comercial..."}))
-    reserved_until = forms.DateTimeField(label="Reservar hasta", required=False, widget=forms.DateTimeInput(attrs={"type": "datetime-local"}))
+    reserved_until = forms.DateTimeField(
+        label="Reservar hasta",
+        required=False,
+        widget=forms.DateTimeInput(
+            format=HTML5_DATETIME_LOCAL_FORMAT,
+            attrs={"type": "datetime-local", "step": "1"},
+        ),
+    )
 
     def __init__(self, *args, **kwargs):
         require_reservation_date = kwargs.pop("require_reservation_date", False)

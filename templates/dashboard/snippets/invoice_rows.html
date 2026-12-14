@@ -4,7 +4,7 @@
   {% for invoice in invoices %}
     <a class="compact-row" href="{% url 'invoices_internal:detail' invoice.pk %}">
       <strong>{{ invoice.number }} · {{ invoice.customer_name }}</strong>
-      <span>{{ invoice.get_status_display }} · {{ invoice.branch.name }} · ${{ invoice.total }}</span>
+      <span>{{ invoice.get_status_display }} · {{ invoice.branch.name }} · ${{ invoice.total|ec_money }}</span>
     </a>
   {% empty %}<p class="muted">{{ empty_text|default:'Sin documentos comerciales.' }}</p>{% endfor %}
 </div>

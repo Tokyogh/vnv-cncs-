@@ -117,7 +117,7 @@
   .public-brand small { display: none; }
   .vehicle-card-body, .panel-card { padding: 12px; }
   .modal-backdrop { padding: 6px; }
-  .vehicle-modal { padding: 14px; border-radius: var(--radius); }
+  .vehicle-modal { padding: 14px; padding-bottom: max(20px, env(safe-area-inset-bottom)); border-radius: var(--radius); }
 }
 
 @media (max-width:700px) {

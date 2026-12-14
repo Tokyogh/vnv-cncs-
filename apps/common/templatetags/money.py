@@ -9,7 +9,10 @@ register = template.Library()
 
 @register.filter
 def ec_money(value) -> str:
-    """Render 51961 as 51.961,00 without changing the stored Decimal value."""
+    """ES: Renderiza 51961 como 51.961,00 sin alterar el Decimal almacenado.
+
+    EN: Render 51961 as 51.961,00 without changing the stored Decimal value.
+    """
 
     try:
         normalized = Decimal(value).quantize(Decimal("0.01"))

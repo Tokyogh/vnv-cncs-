@@ -6,6 +6,8 @@ Contexto existente / Existing context:
 Regression coverage for commercial integrity v110 in the sales domain.
 """
 
+import datetime
+import re
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
@@ -22,7 +24,7 @@ from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
 from apps.inventory.models import BranchStock, InventoryCategory, InventoryItem
-from apps.sales.forms import SalePaymentForm
+from apps.sales.forms import HTML5_DATETIME_LOCAL_FORMAT, SaleActionForm, SalePaymentForm
 from apps.sales.models import SaleLine, SalePayment, SaleRecord
 from apps.sales.services import add_sale_payment, cancel_sale, confirm_sale, expire_sale, reserve_sale, void_sale_payment
 from apps.sales.tasks import expire_overdue_sales
@@ -326,3 +328,112 @@ def test_commercial_integrity_command_is_read_only_on_clean_data():
     output = StringIO()
     call_command("check_commercial_integrity", stdout=output)
     assert "validada" in output.getvalue().lower()
+
+
+# ES: Regresiones FMT-04 para los campos datetime-local del dominio de ventas.
+# EN: FMT-04 regressions for the datetime-local fields in the sales domain.
+HTML5_DATETIME_VALUE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
+
+
+def _fmt04_fixed_instant() -> datetime.datetime:
+    # ES: Instante con día, mes y segundos distinguibles (13/12 22:28:27).
+    # EN: Instant with distinguishable day, month and seconds (13/12 22:28:27).
+    return datetime.datetime(2026, 12, 13, 22, 28, 27, tzinfo=datetime.timezone.utc)
+
+
+def _fmt04_rendered_value(form, field_name: str) -> str:
+    html = str(form[field_name])
+    match = re.search(r'value="([^"]*)"', html)
+    assert match is not None, html
+    return match.group(1)
+
+
+def test_sales_datetime_widgets_pin_html5_format_and_seconds_step():
+    assert SalePaymentForm().fields["paid_at"].widget.format == HTML5_DATETIME_LOCAL_FORMAT
+    assert SaleActionForm().fields["reserved_until"].widget.format == HTML5_DATETIME_LOCAL_FORMAT
+    assert SalePaymentForm().fields["paid_at"].widget.attrs.get("step") == "1"
+    assert SaleActionForm().fields["reserved_until"].widget.attrs.get("step") == "1"
+
+
+def test_sale_payment_default_initial_paid_at_renders_html5_value():
+    # ES: El modelo usa timezone.now() como valor inicial del pago.
+    # EN: The model uses timezone.now() as the payment's initial value.
+    form = SalePaymentForm()
+
+    value = _fmt04_rendered_value(form, "paid_at")
+
+    assert HTML5_DATETIME_VALUE_RE.match(value)
+    assert "/" not in value
+
+
+def test_sale_payment_paid_at_renders_html5_value_without_localization():
+    form = SalePaymentForm(instance=SalePayment(paid_at=_fmt04_fixed_instant()))
+
+    html = str(form["paid_at"])
+    value = _fmt04_rendered_value(form, "paid_at")
+
+    assert 'type="datetime-local"' in html
+    assert value == timezone.localtime(_fmt04_fixed_instant()).strftime(HTML5_DATETIME_LOCAL_FORMAT)
+    assert HTML5_DATETIME_VALUE_RE.match(value)
+    assert "/" not in value
+
+
+def test_sale_action_reserved_until_renders_html5_value_without_localization():
+    form = SaleActionForm(initial={"reserved_until": _fmt04_fixed_instant()})
+
+    html = str(form["reserved_until"])
+    value = _fmt04_rendered_value(form, "reserved_until")
+
+    assert 'type="datetime-local"' in html
+    assert value == timezone.localtime(_fmt04_fixed_instant()).strftime(HTML5_DATETIME_LOCAL_FORMAT)
+    assert HTML5_DATETIME_VALUE_RE.match(value)
+    assert "/" not in value
+
+
+def test_sale_action_reserved_until_remains_optional():
+    form = SaleActionForm()
+
+    html = str(form["reserved_until"])
+
+    assert form.fields["reserved_until"].required is False
+    assert 'type="datetime-local"' in html
+    assert "value=" not in html
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("2026-12-13T22:28:27", "2026-12-13T22:28:27"),
+        ("2026-12-13T22:28", "2026-12-13T22:28:00"),
+    ],
+)
+def test_sale_payment_accepts_html5_datetime_local_posts(raw, expected):
+    form = SalePaymentForm(
+        data={
+            "method": SalePayment.Method.CASH,
+            "status": SalePayment.Status.CONFIRMED,
+            "amount": "10.00",
+            "paid_at": raw,
+        }
+    )
+
+    assert form.is_valid(), form.errors
+    parsed = form.cleaned_data["paid_at"]
+    assert timezone.is_aware(parsed)
+    assert parsed.strftime(HTML5_DATETIME_LOCAL_FORMAT) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("2099-12-13T22:28:27", "2099-12-13T22:28:27"),
+        ("2099-12-13T22:28", "2099-12-13T22:28:00"),
+    ],
+)
+def test_sale_action_reserved_until_accepts_html5_datetime_local_posts(raw, expected):
+    form = SaleActionForm(data={"reserved_until": raw})
+
+    assert form.is_valid(), form.errors
+    parsed = form.cleaned_data["reserved_until"]
+    assert timezone.is_aware(parsed)
+    assert parsed.strftime(HTML5_DATETIME_LOCAL_FORMAT) == expected

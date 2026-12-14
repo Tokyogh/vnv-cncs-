@@ -31,13 +31,13 @@
         <dd>{% if order.next_service_date %}{{ order.next_service_date|date:'d/m/Y' }}{% endif %}{% if order.next_service_mileage %}{% if order.next_service_date %} · {% endif %}{{ order.next_service_mileage }} km{% endif %}{% if not order.next_service_date and not order.next_service_mileage %}Sin recomendación{% endif %}</dd>
         {% if order.cancellation_reason %}<dt>Motivo de cancelación</dt><dd>{{ order.cancellation_reason }}</dd>{% endif %}
         <dt>Mano de obra</dt>
-        <dd>${{ order.labor_cost }}</dd>
+        <dd>${{ order.labor_cost|ec_money }}</dd>
         <dt>Repuestos</dt>
-        <dd>${{ order.parts_cost }}</dd>
+        <dd>${{ order.parts_cost|ec_money }}</dd>
         <dt>Externos</dt>
-        <dd>${{ order.external_cost }}</dd>
+        <dd>${{ order.external_cost|ec_money }}</dd>
         <dt>Costo total</dt>
-        <dd>${{ order.total_cost }}</dd>
+        <dd>${{ order.total_cost|ec_money }}</dd>
       </dl>
     </article>
     {% if can_manage %}
@@ -80,8 +80,8 @@
               <td>{{ line.description }}</td>
               <td>{{ line.responsible|default:'Sin asignar' }}</td>
               <td>{{ line.quantity }}</td>
-              <td>${{ line.unit_cost }}</td>
-              <td>${{ line.total_cost }}</td>
+              <td>${{ line.unit_cost|ec_money }}</td>
+              <td>${{ line.total_cost|ec_money }}</td>
             </tr>
             {% empty %}
             <tr>

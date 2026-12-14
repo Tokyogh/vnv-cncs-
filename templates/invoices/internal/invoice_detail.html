@@ -42,12 +42,12 @@
   <article class="panel-card sales-total-card">
     <div class="panel-header no-pad"><div><h2>Totales</h2><p>Valores calculados desde las líneas y pagos aplicados.</p></div></div>
     <dl class="data-list sales-totals-list">
-      <div><dt>Subtotal</dt><dd>${{ invoice.subtotal }}</dd></div>
-      <div><dt>Descuentos</dt><dd>${{ invoice.discount_total }}</dd></div>
-      <div><dt>IVA</dt><dd>${{ invoice.tax_total }}</dd></div>
-      <div><dt>Total</dt><dd><strong>${{ invoice.total }}</strong></dd></div>
-      <div><dt>Pagado</dt><dd>${{ invoice.amount_paid }}</dd></div>
-      <div><dt>Saldo</dt><dd><strong>${{ invoice.balance_due }}</strong></dd></div>
+      <div><dt>Subtotal</dt><dd>${{ invoice.subtotal|ec_money }}</dd></div>
+      <div><dt>Descuentos</dt><dd>${{ invoice.discount_total|ec_money }}</dd></div>
+      <div><dt>IVA</dt><dd>${{ invoice.tax_total|ec_money }}</dd></div>
+      <div><dt>Total</dt><dd><strong>${{ invoice.total|ec_money }}</strong></dd></div>
+      <div><dt>Pagado</dt><dd>${{ invoice.amount_paid|ec_money }}</dd></div>
+      <div><dt>Saldo</dt><dd><strong>${{ invoice.balance_due|ec_money }}</strong></dd></div>
     </dl>
   </article>
 </section>
@@ -56,7 +56,7 @@
   <article class="panel-card table-panel">
     <div class="panel-header"><div><h2>Líneas del documento</h2><p>Detalle comercial congelado para este documento.</p></div></div>
     <div class="responsive-table"><table class="data-table compact-table"><thead><tr><th>Descripción</th><th>Cant.</th><th>Precio</th><th>Desc.</th><th>IVA</th><th>Total</th></tr></thead><tbody>
-      {% for line in lines %}<tr><td><strong>{{ line.description }}</strong></td><td>{{ line.quantity }}</td><td>${{ line.unit_price }}</td><td>${{ line.discount_amount }}</td><td>${{ line.line_tax }}</td><td><strong>${{ line.line_total }}</strong></td></tr>
+      {% for line in lines %}<tr><td><strong>{{ line.description }}</strong></td><td>{{ line.quantity }}</td><td>${{ line.unit_price|ec_money }}</td><td>${{ line.discount_amount|ec_money }}</td><td>${{ line.line_tax|ec_money }}</td><td><strong>${{ line.line_total|ec_money }}</strong></td></tr>
       {% empty %}<tr><td colspan="6">No hay líneas.</td></tr>{% endfor %}
     </tbody></table></div>
   </article>
@@ -69,7 +69,7 @@
 </section>
 
 <section class="detail-grid two-columns invoices-payments-grid">
-  <article class="panel-card"><h2>Pagos aplicados</h2><div class="timeline-list">{% for payment in payments %}<div class="timeline-item"><strong>${{ payment.amount }}</strong><span class="table-subtext">{{ payment.applied_at|date:'d/m/Y H:i' }}{% if payment.sale_payment %} · {{ payment.sale_payment.get_method_display }}{% endif %}</span><p>{{ payment.notes|default:'Sin notas.' }}</p></div>{% empty %}<p class="muted">Sin pagos aplicados.</p>{% endfor %}</div></article>
+  <article class="panel-card"><h2>Pagos aplicados</h2><div class="timeline-list">{% for payment in payments %}<div class="timeline-item"><strong>${{ payment.amount|ec_money }}</strong><span class="table-subtext">{{ payment.applied_at|date:'d/m/Y H:i' }}{% if payment.sale_payment %} · {{ payment.sale_payment.get_method_display }}{% endif %}</span><p>{{ payment.notes|default:'Sin notas.' }}</p></div>{% empty %}<p class="muted">Sin pagos aplicados.</p>{% endfor %}</div></article>
   <article class="panel-card"><h2>Aplicar pago manual</h2>{% if request.user.can_issue_invoices and invoice.can_be_voided and invoice.balance_due > 0 %}<form method="post" action="{% url 'invoices_internal:payment_apply' invoice.pk %}" class="stacked-form">{% csrf_token %}{% for field in payment_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="btn btn-primary">Aplicar pago</button></form>{% elif invoice.status == 'draft' %}<p class="muted">Primero emite el documento comercial para aplicar pagos.</p>{% elif invoice.status == 'paid' or invoice.balance_due <= 0 %}<p class="muted">El documento no tiene saldo pendiente.</p>{% else %}<p class="muted">El estado actual no admite nuevas aplicaciones de pago.</p>{% endif %}</article>
 </section>
 

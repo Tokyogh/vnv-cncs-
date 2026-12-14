@@ -21,7 +21,7 @@
           </td>
           <td>{{ vehicle.branch.name|default:'Sin sucursal' }}</td>
           <td>{{ vehicle.get_status_display }}</td>
-          <td>${{ vehicle.price|default:'0.00' }}</td>
+          <td>${{ vehicle.price|default:'0.00'|ec_money }}</td>
         </tr>
         {% empty %}
         <tr>

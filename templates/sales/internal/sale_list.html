@@ -14,7 +14,7 @@
   <article class="metric-card"><span>Operaciones abiertas</span><strong>{{ metrics.open }}</strong></article>
   <article class="metric-card"><span>Cotizaciones</span><strong>{{ metrics.quoted }}</strong></article>
   <article class="metric-card"><span>Reservas</span><strong>{{ metrics.reserved }}</strong></article>
-  <article class="metric-card"><span>Ventas del mes</span><strong>{{ metrics.sold_month }}</strong><small>${{ metrics.revenue_month }}</small></article>
+  <article class="metric-card"><span>Ventas del mes</span><strong>{{ metrics.sold_month }}</strong><small>${{ metrics.revenue_month|ec_money }}</small></article>
 </section>
 
 {% url 'sales_internal:list' as filter_clear_url %}
@@ -46,7 +46,7 @@
             <td data-label="Cliente">{{ sale.customer.display_name }}<span class="table-subtext">{{ sale.customer.primary_contact }}</span></td>
             <td data-label="Vehículo">{% if sale.vehicle %}{{ sale.vehicle }}<span class="table-subtext">{{ sale.vehicle.internal_code }}{% if sale.vehicle.vin %} · VIN {{ sale.vehicle.vin }}{% endif %}</span>{% else %}<span class="muted">Sin vehículo</span>{% endif %}</td>
             <td data-label="Sucursal / asesor">{{ sale.branch.name }}{% if sale.advisor %}<span class="table-subtext">{{ sale.advisor.get_full_name|default:sale.advisor.username }}</span>{% endif %}</td>
-            <td data-label="Total"><strong>${{ sale.total }}</strong><span class="table-subtext">Saldo: ${{ sale.balance_due }}</span></td>
+            <td data-label="Total"><strong>${{ sale.total|ec_money }}</strong><span class="table-subtext">Saldo: ${{ sale.balance_due|ec_money }}</span></td>
             <td data-label="Estado"><span class="state state-sale-{{ sale.status }}">{{ sale.get_status_display }}</span></td>
             <td class="table-actions-cell" data-label="Acciones"><a class="btn btn-light btn-small" href="{% url 'sales_internal:detail' sale.pk %}">Gestionar</a></td>
           </tr>

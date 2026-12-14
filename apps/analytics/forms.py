@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset
 from apps.accounts.models import User
 from apps.branches.models import Branch
+from apps.common.form_widgets import make_html5_date_field
 from apps.invoices.models import InvoiceRecord
 from apps.leads.models import Lead
 from apps.sales.models import SaleRecord
@@ -44,8 +45,8 @@ class CommercialAnalyticsFilterForm(forms.Form):
     )
 
     period = forms.ChoiceField(required=False, label="Periodo", choices=PERIOD_CHOICES)
-    start_date = forms.DateField(required=False, label="Desde", widget=forms.DateInput(attrs={"type": "date"}))
-    end_date = forms.DateField(required=False, label="Hasta", widget=forms.DateInput(attrs={"type": "date"}))
+    start_date = make_html5_date_field(required=False, label="Desde")
+    end_date = make_html5_date_field(required=False, label="Hasta")
     granularity = forms.ChoiceField(required=False, label="Agrupación", choices=GRANULARITY_CHOICES)
     branch = forms.ModelChoiceField(required=False, label="Sucursal", queryset=Branch.objects.none())
     advisor = forms.ModelChoiceField(required=False, label="Asesor", queryset=User.objects.none())

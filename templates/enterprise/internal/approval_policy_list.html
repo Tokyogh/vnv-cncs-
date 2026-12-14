@@ -15,7 +15,7 @@
           <tr>
             <td><strong>{{ policy.get_action_display }}</strong><span class="table-subtext">{{ policy.notes|default:'Sin notas' }}</span></td>
             <td>{{ policy.get_mode_display }}</td>
-            <td>{% if policy.threshold_amount %}${{ policy.threshold_amount }}{% endif %}{% if policy.threshold_percent %} · {{ policy.threshold_percent }}%{% endif %}{% if not policy.threshold_amount and not policy.threshold_percent %}No aplica{% endif %}</td>
+            <td>{% if policy.threshold_amount %}${{ policy.threshold_amount|ec_money }}{% endif %}{% if policy.threshold_percent %} · {{ policy.threshold_percent }}%{% endif %}{% if not policy.threshold_amount and not policy.threshold_percent %}No aplica{% endif %}</td>
             <td>{{ policy.role_count|default:0 }} roles</td>
             <td><span class="state {% if policy.is_active %}state-active{% else %}state-archived{% endif %}">{% if policy.is_active %}Activa{% else %}Inactiva{% endif %}</span></td>
             <td><a class="btn btn-light" href="{% url 'enterprise:approval_policy_update' policy.pk %}">Editar</a></td>

@@ -50,7 +50,7 @@
             <span aria-hidden="true"></span>{% if item.public_stock_records %}Disponible en sedes seleccionadas{% else %}Disponibilidad por consultar{% endif %}
           </div>
           <footer>
-            <strong>{% if item.price %}${{ item.price|floatformat:2 }}{% else %}Precio a consultar{% endif %}</strong>
+            <strong>{% if item.price %}${{ item.price|ec_money }}{% else %}Precio a consultar{% endif %}</strong>
             <button class="btn btn-light btn-small" type="button" data-open-part-dialog="part-dialog-{{ item.pk }}">Ver disponibilidad</button>
           </footer>
         </div>
@@ -64,7 +64,7 @@
             <span class="eyebrow">{{ item.category.name|default:item.get_item_type_display }}</span>
             <h2 id="part-dialog-title-{{ item.pk }}">{{ item.name }}</h2>
             <p>{{ item.description|default:'Consulta este artículo con nuestro equipo.'|linebreaksbr }}</p>
-            <strong class="part-dialog-price">{% if item.price %}${{ item.price|floatformat:2 }}{% else %}Precio a consultar{% endif %}</strong>
+            <strong class="part-dialog-price">{% if item.price %}${{ item.price|ec_money }}{% else %}Precio a consultar{% endif %}</strong>
             <h3>Dónde consultar</h3>
             {% if item.public_stock_records %}
               <ul>{% for stock in item.public_stock_records %}<li><strong>{{ stock.branch.name }}</strong>{% if stock.branch.city %}<span>{{ stock.branch.city }}</span>{% endif %}</li>{% endfor %}</ul>

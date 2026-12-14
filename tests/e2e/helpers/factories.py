@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from apps.accounts.models import User
+from apps.accounts.models import PermissionCode, Role, User, UserRole
 from apps.branches.models import Branch
 from apps.companies.models import Company
 from apps.customers.models import Customer
@@ -41,6 +41,23 @@ def create_core_data(test_case) -> None:
         password=test_case.password,
         branch=test_case.branch,
     )
+    commercial_permission, _ = PermissionCode.objects.get_or_create(
+        code="sales.quote",
+        defaults={"module": "sales", "name": "Cotizar ventas"},
+    )
+    advisor_role = Role.objects.create(code="qa-advisor", name="Asesor comercial QA")
+    advisor_role.permissions.add(commercial_permission)
+    test_case.advisor = User.objects.create_user(
+        username="qa-advisor",
+        email="qa-advisor@example.com",
+        password=test_case.password,
+        branch=test_case.branch,
+    )
+    UserRole.objects.create(
+        user=test_case.advisor,
+        role=advisor_role,
+        branch=test_case.branch,
+    )
     test_case.brand = VehicleBrand.objects.create(name="Foton QA")
     test_case.vehicle_model = VehicleModel.objects.create(brand=test_case.brand, name="Tunland QA")
     test_case.vehicle = Vehicle.objects.create(
@@ -63,7 +80,7 @@ def create_core_data(test_case) -> None:
         email="elena.qa@example.com",
         phone="0999999999",
         assigned_branch=test_case.branch,
-        assigned_advisor=test_case.admin,
+        assigned_advisor=test_case.advisor,
     )
     test_case.category = InventoryCategory.objects.create(name="Accesorios QA", slug="accesorios-qa")
     test_case.item = InventoryItem.objects.create(

@@ -85,7 +85,7 @@
     <div class="vehicle-price-block">
       {% if vehicle.price %}
         <span class="vehicle-price-label">Precio referencial</span>
-        <strong class="vehicle-price">${{ vehicle.price|floatformat:"0" }}</strong>
+        <strong class="vehicle-price">${{ vehicle.price|ec_money }}</strong>
       {% else %}
         <span class="vehicle-price-label">Precio referencial</span>
         <strong class="vehicle-price is-empty">A consultar</strong>
@@ -174,7 +174,7 @@
               {% if item.mileage %}<span>{{ item.mileage|floatformat:"0" }} km</span>{% endif %}
             </div>
             <div class="vehicle-card-bottom">
-              {% if item.price %}<div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ item.price|floatformat:"0" }}</span></div>{% endif %}
+              {% if item.price %}<div class="vehicle-price-row"><span class="vehicle-price"><small>Desde</small>${{ item.price|ec_money }}</span></div>{% endif %}
               <a class="btn btn-light full" href="{% url 'vehicles:detail' item.public_slug %}">Ver detalle</a>
             </div>
           </div>

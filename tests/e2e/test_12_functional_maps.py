@@ -400,7 +400,6 @@ class TestFunctionalMaps(VinovaE2EBase):
                 "07-documentos.png",
                 "/mi-cuenta/documentos/",
                 [
-                    (".portal-filter-form", "Filtros documentales"),
                     (".portal-document-grid", "Documentos privados autorizados"),
                 ],
             ),
@@ -423,6 +422,8 @@ class TestFunctionalMaps(VinovaE2EBase):
         ]
         for filename, route, callouts in portal_captures:
             self._capture(filename, route, callouts)
+            if route == "/mi-cuenta/documentos/":
+                assert self.page.locator(".portal-filter-form").count() == 0
 
         self.context.clear_cookies()
         self._set_consent_cookie()

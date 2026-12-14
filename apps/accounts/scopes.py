@@ -202,8 +202,6 @@ def has_commercial_assignment(user, *, branch=None) -> bool:
 
     if not user or not getattr(user, "is_active", False):
         return False
-    if getattr(user, "is_superuser", False):
-        return True
     assignments = user.active_role_assignments().filter(
         role__permissions__code__in=COMMERCIAL_ADVISOR_PERMISSION_CODES,
     )

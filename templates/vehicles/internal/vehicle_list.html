@@ -50,7 +50,7 @@
               {% endif %}
             </td>
             <td data-label="Sucursal">{% if vehicle.branch %}{{ vehicle.branch.name }}<span class="table-subtext">{{ vehicle.branch.city|default:vehicle.branch.company.commercial_name }}</span>{% else %}<span class="state state-warning">Sin sucursal</span>{% endif %}</td>
-            <td data-label="Precio">{% if vehicle.price %}${{ vehicle.price }}{% else %}<span class="table-subtext">No definido</span>{% endif %}</td>
+            <td data-label="Precio">{% if vehicle.price %}${{ vehicle.price|ec_money }}{% else %}<span class="table-subtext">No definido</span>{% endif %}</td>
             <td data-label="Estado"><span class="state state-vehicle-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></td>
             <td data-label="Destacado">{% if vehicle.is_featured %}<span class="state state-ok">Sí</span>{% else %}<span class="table-subtext">No</span>{% endif %}</td>
             <td class="table-actions-cell" data-label="Acciones">

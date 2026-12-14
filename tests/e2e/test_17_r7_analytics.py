@@ -3,6 +3,8 @@
 EN: Validates R7 BI temporal filters and responsive behavior.
 """
 
+import re
+
 import pytest
 
 from tests.e2e.helpers.base import VinovaE2EBase
@@ -69,3 +71,31 @@ class TestR7AnalyticsFilters(VinovaE2EBase):
         error.wait_for(state="visible")
         assert error.is_visible()
         assert self.page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+    def test_17_r7_html5_date_filters_use_iso_values(self):
+        self.login(self.admin)
+        self.page.goto(f"{self.live_server_url}/dashboard/analytics/", wait_until="networkidle")
+
+        for name in ("start_date", "end_date"):
+            control = self.page.locator(f"input[name='{name}']")
+            assert control.count() == 1
+            assert control.get_attribute("type") == "date"
+            value = control.input_value()
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", value), (name, value)
+            assert "/" not in value
+            assert control.evaluate("el => el.validity.valid") is True
+
+        self.page.locator("input[name='start_date']").fill("2026-11-01")
+        self.page.locator("input[name='end_date']").fill("2026-11-25")
+        self.page.locator("#id_period").select_option("custom")
+        self.page.get_by_role("button", name="Actualizar").click()
+        self.page.wait_for_load_state("networkidle")
+
+        assert "start_date=2026-11-01" in self.page.url
+        assert "end_date=2026-11-25" in self.page.url
+        start = self.page.locator("input[name='start_date']")
+        end = self.page.locator("input[name='end_date']")
+        assert start.input_value() == "2026-11-01"
+        assert end.input_value() == "2026-11-25"
+        assert "/" not in start.input_value()
+        assert "/" not in end.input_value()

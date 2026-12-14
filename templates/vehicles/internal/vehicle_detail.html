@@ -26,7 +26,7 @@
       <span><strong>Año</strong>{{ vehicle.year }}</span>
       <span><strong>Color</strong>{{ vehicle.color|default:'N/D' }}</span>
       <span><strong>Kilometraje</strong>{% if vehicle.mileage is not None %}{{ vehicle.mileage }} km{% else %}No registrado{% endif %}</span>
-      <span><strong>Precio</strong>{% if vehicle.price %}${{ vehicle.price }}{% else %}N/D{% endif %}</span>
+      <span><strong>Precio</strong>{% if vehicle.price %}${{ vehicle.price|ec_money }}{% else %}N/D{% endif %}</span>
     </div>
   </article>
 
