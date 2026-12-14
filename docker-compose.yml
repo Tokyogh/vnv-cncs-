@@ -1,5 +1,7 @@
 # ES: Stack local con DB/cache/correo publicados y almacenamiento de objetos opcional.
 # EN: Local stack with published DB/cache/mail and optional object storage.
+name: vinova-cns
+
 services:
   db:
     build:

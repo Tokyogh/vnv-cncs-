@@ -42,6 +42,7 @@ test-results
 
 # ES: Fuentes de distribución, documentación y QA no forman parte del runtime.
 # EN: Distribution sources, documentation, and QA are not part of the runtime.
+docker-compose*.yml
 docs
 tests
 portable
