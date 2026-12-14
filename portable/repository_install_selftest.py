@@ -6,6 +6,7 @@ EN: Safe regressions for the conventional repository installer.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 import tempfile
@@ -15,6 +16,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import descargar  # noqa: E402
+import iniciar  # noqa: E402
 from scripts.portable import build_portable  # noqa: E402
 
 
@@ -44,6 +46,46 @@ class RepositoryInstallSelfTest(unittest.TestCase):
             descargar.candidate_score(derived, tokens, labels),
             descargar.candidate_score(base, tokens, labels),
         )
+
+    def test_launcher_rejects_a_non_stable_branch(self) -> None:
+        def git_probe(command: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+            values = {
+                ("git", "rev-parse", "--show-toplevel"): str(iniciar.PROJECT_ROOT),
+                ("git", "branch", "--show-current"): "design/ux-ui-evolution",
+                ("git", "rev-parse", "HEAD"): "a" * 40,
+                ("git", "remote", "get-url", "origin"): "https://github.com/Tokyogh/vnv-cncs-.git",
+            }
+            return subprocess.CompletedProcess(command, 0, values.get(tuple(command), "") + "\n", "")
+
+        with patch.object(iniciar, "probe", side_effect=git_probe):
+            with self.assertRaisesRegex(iniciar.StartupError, "rama"):
+                iniciar.git_source_identity(allow_dirty=False, skip_remote=False)
+
+    def test_launcher_rejects_unconfirmed_local_changes(self) -> None:
+        def git_probe(command: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+            values = {
+                ("git", "rev-parse", "--show-toplevel"): str(iniciar.PROJECT_ROOT),
+                ("git", "branch", "--show-current"): iniciar.EXPECTED_BRANCH,
+                ("git", "rev-parse", "HEAD"): "a" * 40,
+                ("git", "remote", "get-url", "origin"): "git@github.com:Tokyogh/vnv-cncs-.git",
+                ("git", "status", "--porcelain=v1", "--untracked-files=all"): " M iniciar.py",
+            }
+            return subprocess.CompletedProcess(command, 0, values.get(tuple(command), "") + "\n", "")
+
+        with patch.object(iniciar, "probe", side_effect=git_probe):
+            with self.assertRaisesRegex(iniciar.StartupError, "cambio"):
+                iniciar.git_source_identity(allow_dirty=False, skip_remote=False)
+
+    def test_launcher_rejects_port_owned_by_another_copy(self) -> None:
+        foreign = {
+            "Id": "foreign",
+            "Name": "/vinova-old-web-1",
+            "Config": {"Labels": {"com.docker.compose.project.working_dir": "C:/VINOVA-ANTIGUO"}},
+            "NetworkSettings": {"Ports": {"8000/tcp": [{"HostPort": "8000"}]}},
+        }
+        with patch.object(iniciar, "docker_web_inventory", return_value=[foreign]):
+            with self.assertRaisesRegex(iniciar.StartupError, "puerto 8000"):
+                iniciar.validate_port_before_start()
 
     @staticmethod
     def image(identity: str, image_id: str = "sha256:ok") -> dict[str, object]:

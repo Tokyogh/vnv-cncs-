@@ -9,6 +9,7 @@ Health support for the common domain.
 from __future__ import annotations
 
 import os
+import secrets
 import tempfile
 from pathlib import Path
 from time import time
@@ -91,7 +92,18 @@ def dependency_status() -> dict[str, tuple[bool, str]]:
 @never_cache
 @require_GET
 def live(request):
-    return JsonResponse({"status": "ok", "service": "vinova-pro"})
+    response = {"status": "ok", "service": "vinova-pro"}
+    expected_token = os.environ.get("VINOVA_STARTUP_TOKEN", "")
+    provided_token = request.headers.get("X-Vinova-Startup-Token", "")
+    if expected_token and provided_token and secrets.compare_digest(expected_token, provided_token):
+        response.update(
+            {
+                "startup_token": expected_token,
+                "revision": os.environ.get("VINOVA_SOURCE_REVISION", "unknown"),
+                "fingerprint": os.environ.get("VINOVA_SOURCE_FINGERPRINT", "unknown"),
+            }
+        )
+    return JsonResponse(response)
 
 
 @never_cache

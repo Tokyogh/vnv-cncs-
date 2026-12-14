@@ -80,6 +80,21 @@ def test_health_live_and_ready_do_not_expose_internals(client):
 
 
 @pytest.mark.django_db
+def test_health_runtime_identity_requires_exact_startup_token(client, monkeypatch):
+    monkeypatch.setenv("VINOVA_STARTUP_TOKEN", "launcher-token")
+    monkeypatch.setenv("VINOVA_SOURCE_REVISION", "revision-123")
+    monkeypatch.setenv("VINOVA_SOURCE_FINGERPRINT", "fingerprint-456")
+
+    assert "revision" not in client.get("/health/live/").json()
+    assert "revision" not in client.get("/health/live/", HTTP_X_VINOVA_STARTUP_TOKEN="wrong").json()
+    identity = client.get("/health/live/", HTTP_X_VINOVA_STARTUP_TOKEN="launcher-token").json()
+
+    assert identity["startup_token"] == "launcher-token"
+    assert identity["revision"] == "revision-123"
+    assert identity["fingerprint"] == "fingerprint-456"
+
+
+@pytest.mark.django_db
 def test_media_files_are_not_served_when_debug_is_off(client):
     assert client.get("/media/secret.pdf").status_code == 404
     assert client.get("/static/../.env").status_code in {400, 404}
