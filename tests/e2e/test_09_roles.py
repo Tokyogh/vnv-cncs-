@@ -58,7 +58,10 @@ class TestRoleAndPermissionBoundaries(VinovaE2EBase):
         assert role.permissions.filter(code="analytics.view_sales").exists()
 
     def test_09_role_and_permission_boundaries(self):
-        permission = PermissionCode.objects.create(module="sales", code="sales.quote", name="Cotizar")
+        permission, _ = PermissionCode.objects.get_or_create(
+            code="sales.quote",
+            defaults={"module": "sales", "name": "Cotizar"},
+        )
         dashboard_permission = PermissionCode.objects.create(module="dashboard", code="dashboard.view", name="Dashboard")
         role = Role.objects.create(code="vendedor-e2e", name="Vendedor E2E")
         role.permissions.add(permission, dashboard_permission)
