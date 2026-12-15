@@ -40,7 +40,7 @@ from apps.vehicles.models import (
 )
 from apps.vehicles.selectors import internal_vehicle_branch_queryset
 from apps.vehicles.images import validate_vehicle_image_upload
-from apps.common.form_widgets import make_searchable_select
+from apps.common.form_widgets import FlexibleDecimalField, make_searchable_select
 
 
 class FinancingSimulatorForm(forms.Form):
@@ -49,20 +49,19 @@ class FinancingSimulatorForm(forms.Form):
     EN: User-provided assumptions without representing a bank offer.
     """
 
-    down_payment = forms.DecimalField(
+    down_payment = FlexibleDecimalField(
         label="Entrada",
         min_value=Decimal("0.00"),
         max_digits=12,
         decimal_places=2,
-        widget=forms.NumberInput(attrs={"min": "0", "step": "0.01", "inputmode": "decimal"}),
     )
-    annual_rate = forms.DecimalField(
+    annual_rate = FlexibleDecimalField(
         label="Tasa anual referencial (%)",
         min_value=Decimal("0.00"),
         max_value=Decimal("100.00"),
         max_digits=5,
         decimal_places=2,
-        widget=forms.NumberInput(attrs={"min": "0", "max": "100", "step": "0.01", "inputmode": "decimal"}),
+        quantize_to_scale=False,
     )
     term_months = forms.TypedChoiceField(
         label="Plazo",

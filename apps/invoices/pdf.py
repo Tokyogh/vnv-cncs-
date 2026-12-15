@@ -8,7 +8,7 @@ PDF rendering for the invoices domain.
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from textwrap import wrap
 
 
@@ -18,7 +18,8 @@ def _pdf_text(value) -> str:
 
 
 def _money(value) -> str:
-    return f"{Decimal(value or 0):,.2f}"
+    normalized = Decimal(value or 0).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return f"{normalized:,.2f}".translate(str.maketrans({",": ".", ".": ","}))
 
 
 def _invoice_lines(invoice) -> list[str]:

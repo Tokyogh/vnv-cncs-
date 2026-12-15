@@ -34,8 +34,20 @@
     const value = Number(normalized);
     return Number.isFinite(value) ? value : null;
   };
-  const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
-  const money = (value) => new Intl.NumberFormat("es-EC", {style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2}).format(roundMoney(Number(value) || 0));
+  const roundMoney = (value) => {
+    const cents = Math.round((value || 0) * 100);
+    return cents / 100;
+  };
+  const formatMoneyEcuador = (value) => {
+    const cents = Math.round((value || 0) * 100);
+    const sign = cents < 0 ? "-" : "";
+    const absCents = Math.abs(cents);
+    const intPart = Math.floor(absCents / 100);
+    const decPart = absCents % 100;
+    const intStr = intPart.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `${sign}${intStr},${decPart.toString().padStart(2, "0")}`;
+  };
+  const money = (value) => `$${formatMoneyEcuador(value)}`;
 
   function updateOperationFields() {
     const kindField = field("kind");
