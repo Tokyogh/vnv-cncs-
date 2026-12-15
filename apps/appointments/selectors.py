@@ -113,10 +113,12 @@ def public_appointment_branches_queryset():
         Branch.objects.filter(
             is_active=True,
             is_public=True,
-            appointment_availabilities__is_active=True,
-            appointment_availabilities__appointment_type__is_active=True,
+            branch_type__in=(
+                Branch.BranchType.DEALERSHIP,
+                Branch.BranchType.SERVICE_CENTER,
+                Branch.BranchType.OFFICE,
+            ),
         )
-        .distinct()
         .order_by("city", "name")
     )
 

@@ -192,8 +192,19 @@ def create_invoice_from_sale(
         raise ValidationError("La operación ya tiene un documento comercial económico activo.")
     company = sale.branch.company
     customer_data = _customer_snapshot(sale.customer)
+    if not sale.customer_id:
+        customer_data = {
+            "name": (sale.customer_name_snapshot or "").strip(),
+            "document": sale.customer_identification_number_snapshot or "",
+            "email": sale.customer_email_snapshot or "",
+            "phone": sale.customer_phone_snapshot or "",
+        }
+        if not customer_data["name"]:
+            raise ValidationError("Registra el nombre comercial del cliente directo antes de documentar la operación.")
+        if not customer_data["email"] and not customer_data["phone"]:
+            raise ValidationError("Registra al menos un correo o teléfono del cliente directo antes de documentar la operación.")
     try:
-        invoice = InvoiceRecord.objects.create(
+        invoice = InvoiceRecord(
             number=next_invoice_number(branch=sale.branch, invoice_type=invoice_type),
             invoice_type=invoice_type,
             status=InvoiceRecord.Status.DRAFT,
@@ -211,6 +222,8 @@ def create_invoice_from_sale(
             internal_notes=internal_notes,
             created_by=actor if getattr(actor, "is_authenticated", False) else None,
         )
+        invoice.full_clean()
+        invoice.save()
     except IntegrityError as exc:
         raise ValidationError("La operación ya tiene un documento comercial económico activo.") from exc
     if sale.vehicle:

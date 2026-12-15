@@ -34,7 +34,7 @@ if not env.bool("VINOVA_QA_IGNORE_PROJECT_ENV", default=False) and (BASE_DIR / "
     environ.Env.read_env(BASE_DIR / ".env")
 VINOVA_STATIC_ASSET_VERSION = env(
     "VINOVA_STATIC_ASSET_VERSION",
-    default=f"{VINOVA_PRODUCT_VERSION}-r14.3",
+    default=f"{VINOVA_PRODUCT_VERSION}-r14.4",
 )
 
 SECRET_KEY = env("SECRET_KEY")

@@ -93,7 +93,7 @@
               <td>
                 <a href="{% url 'sales_internal:detail' sale.pk %}">{{ sale.number }}</a>
               </td>
-              <td>{{ sale.customer.display_name }}</td>
+              <td>{{ sale.customer_display_name }}</td>
               <td>{{ sale.get_kind_display }}</td>
               <td>{{ sale.get_status_display }}</td>
               <td>${{ sale.total|ec_money }}</td>

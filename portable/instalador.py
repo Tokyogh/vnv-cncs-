@@ -156,18 +156,23 @@ def executable(name: str) -> str | None:
     return shutil.which(name)
 
 
-def load_env() -> dict[str, str]:
-    """ES: Lee el entorno portable sin exponer valores. EN: Reads the portable environment without exposing values."""
-    if not ENV_FILE.is_file():
-        raise InstallError("Falta .env en el paquete portable.")
+def parse_env_file(path: Path) -> dict[str, str]:
+    """ES: Lee un archivo de entorno sin exponer valores. EN: Reads an env file without exposing values."""
     values: dict[str, str] = {}
-    for raw in ENV_FILE.read_text(encoding="utf-8-sig").splitlines():
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
         values[key.strip()] = value.strip()
     return values
+
+
+def load_env() -> dict[str, str]:
+    """ES: Lee el entorno portable sin exponer valores. EN: Reads the portable environment without exposing values."""
+    if not ENV_FILE.is_file():
+        raise InstallError("Falta .env en el paquete portable.")
+    return parse_env_file(ENV_FILE)
 
 
 def save_runtime_env(values: dict[str, str]) -> None:
@@ -317,6 +322,34 @@ def extract_release_data(archive: Path) -> None:
                 if target.is_file() and sha256(target) == sha256(candidate):
                     candidate.unlink()
                     continue
+                relative = target.relative_to(ROOT).as_posix()
+                if relative == ".env":
+                    release_values = parse_env_file(candidate)
+                    metadata = {
+                        key: release_values[key]
+                        for key in ("VINOVA_STATIC_ASSET_VERSION", "SENTRY_RELEASE")
+                        if release_values.get(key)
+                    }
+                    rendered = []
+                    seen = set()
+                    for line in target.read_text(encoding="utf-8-sig").splitlines():
+                        key = line.split("=", 1)[0].strip() if "=" in line and not line.lstrip().startswith("#") else ""
+                        if key in metadata:
+                            rendered.append(f"{key}={metadata[key]}")
+                            seen.add(key)
+                        else:
+                            rendered.append(line)
+                    rendered.extend(f"{key}={value}" for key, value in metadata.items() if key not in seen)
+                    target.write_text("\n".join(rendered).rstrip() + "\n", encoding="utf-8")
+                    candidate.unlink()
+                    continue
+                if relative == ".vinova-portable-state.json" or relative.startswith(("database/", "storage/")):
+                    candidate.unlink()
+                    logging.info("Se conserva el recurso local existente: %s", relative)
+                    continue
+                if relative in {"manifest.json", "SHA256SUMS.txt"}:
+                    candidate.replace(target)
+                    continue
                 candidate.unlink()
                 raise InstallError(f"Se conserva el archivo local existente y diferente: {target.relative_to(ROOT)}")
             candidate.replace(target)
@@ -325,23 +358,32 @@ def extract_release_data(archive: Path) -> None:
 def hydrate_repository_release() -> None:
     """ES: Convierte el ZIP de GitHub en el portable completo usando assets de Release verificados."""
 
-    if MANIFEST_FILE.is_file():
-        return
     if not RELEASE_ASSETS_FILE.is_file():
         raise InstallError("Falta portable/release-assets.json para recuperar los recursos completos.")
     descriptor = json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8"))
     assets = descriptor.get("assets")
     if not isinstance(assets, list) or not assets:
         raise InstallError("El descriptor de Release no contiene assets.")
-    data_archive: Path | None = None
+    data_asset: dict[str, object] | None = None
     for raw_asset in assets:
         if not isinstance(raw_asset, dict):
-            raise InstallError("Descriptor de asset invÃ¡lido.")
-        downloaded = download_release_asset(raw_asset)
+            raise InstallError("Descriptor de asset inválido.")
         if raw_asset.get("kind") == "data_zip":
-            data_archive = downloaded
-    if data_archive is None:
+            data_asset = raw_asset
+        elif raw_asset.get("kind") == "image_tar":
+            download_release_asset(raw_asset)
+    if data_asset is None:
         raise InstallError("El Release no declara el paquete de datos portable.")
+    descriptor_commit = str(descriptor.get("source_commit") or "")
+    if MANIFEST_FILE.is_file():
+        try:
+            current = verify_integrity()
+        except (InstallError, OSError, json.JSONDecodeError):
+            current = {}
+        if current and current.get("source_commit") == descriptor_commit:
+            logging.info("Manifiesto vigente; se recuperaron únicamente los assets faltantes.")
+            return
+    data_archive = download_release_asset(data_asset)
     extract_release_data(data_archive)
     data_archive.unlink(missing_ok=True)
     verify_integrity()
@@ -896,15 +938,17 @@ def main() -> int:
     logging.info("Registro: %s", log_path)
     try:
         mode = installation_mode()
-        if mode == "repository":
-            command = args.command or "install"
-            if command in {"install", "repair"}:
-                hydrate_repository_release()
-                mode = installation_mode()
-            if mode == "repository":
-                delegate_repository(command, open_browser=not args.no_browser)
-                return 0
+        command = args.command or "install"
+        hydrated = False
+        if command in {"install", "repair"} and RELEASE_ASSETS_FILE.is_file():
+            hydrate_repository_release()
+            mode = installation_mode()
+            hydrated = True
+        if hydrated and mode == "portable":
             execute(command, args)
+            return 0
+        if mode == "repository":
+            delegate_repository(command, open_browser=not args.no_browser)
             return 0
         if mode == "incomplete":
             raise InstallError(

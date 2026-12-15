@@ -265,7 +265,7 @@ def executive_summary_context(user, *, months: int = 6):
             activity.append({
                 "kind": "Venta",
                 "title": sale.number,
-                "detail": getattr(sale.customer, "display_name", "") or sale.customer.full_name,
+                "detail": sale.customer_display_name,
                 "meta": getattr(sale.branch, "name", ""),
                 "at": sale.created_at,
             })
@@ -705,7 +705,7 @@ def _adaptive_activity(user, widget_keys, permission_codes):
             activity.append({
                 "kind": "Venta",
                 "title": sale.number,
-                "detail": sale.customer.display_name,
+                "detail": sale.customer_display_name,
                 "at": sale.updated_at,
                 "url": reverse("sales_internal:detail", args=(sale.pk,)),
             })

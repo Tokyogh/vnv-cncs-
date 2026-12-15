@@ -3,4 +3,4 @@
 EN: Product version available without initializing Django.
 """
 
-VINOVA_PRODUCT_VERSION = "2.0.0"
+VINOVA_PRODUCT_VERSION = "2.0.1"

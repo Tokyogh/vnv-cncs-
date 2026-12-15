@@ -8,17 +8,29 @@ from __future__ import annotations
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from apps.accounts.forms import BRANCH_REQUIRED_ROLE_CODES
-from apps.accounts.models import Role, User, UserRole
+from apps.accounts.models import ContactVerification, Role, User, UserRole
 from apps.accounts.qa_client_services import prepare_qa_client_account
 from apps.accounts.qa_profile_login import qa_profile_login_enabled
 from apps.audit.services import audit_log
 from apps.branches.models import Branch
 from apps.companies.models import Company
+from apps.customers.models import Customer, CustomerIdentityVerification
 
 QA_COMPANY_RUC = "1799999999001"
 QA_BRANCH_CODE = "qa-local"
+QA_PHONE_BY_ROLE = {
+    "superadmin": "+593990000001",
+    "admin_general": "+593990000002",
+    "gerente_comercial": "+593990000003",
+    "vendedor": "+593990000004",
+    "jefe_inventario": "+593990000005",
+    "facturacion": "+593990000006",
+    "asesor_postventa": "+593990000007",
+    "cliente": "+593990000008",
+}
 
 
 class Command(BaseCommand):
@@ -94,6 +106,7 @@ class Command(BaseCommand):
                 username=username,
                 branch=branch if role_code in BRANCH_REQUIRED_ROLE_CODES else None,
             )
+            self._ensure_verified_contacts(users[role_code])
 
         client = users.get("cliente")
         if client is not None:
@@ -103,7 +116,8 @@ class Command(BaseCommand):
                     "Provisionar el perfil cliente exige incluir superadmin o admin_general sintético."
                 )
             try:
-                prepare_qa_client_account(actor=actor, user=client)
+                result = prepare_qa_client_account(actor=actor, user=client)
+                self._complete_client_dossier(actor=actor, user=client, customer=result.customer)
             except ValidationError as exc:
                 raise CommandError("; ".join(exc.messages)) from exc
 
@@ -187,6 +201,19 @@ class Command(BaseCommand):
                 raise CommandError(
                     f"La cuenta existente {username} no cumple el aislamiento sintético de {role.code}."
                 )
+            expected_phone = QA_PHONE_BY_ROLE.get(role.code, "+593990000099")
+            updates = []
+            if user.phone != expected_phone:
+                user.phone = expected_phone
+                updates.append("phone")
+            if not user.first_name:
+                user.first_name = "QA"
+                updates.append("first_name")
+            if not user.last_name:
+                user.last_name = role.name
+                updates.append("last_name")
+            if updates:
+                user.save(update_fields=updates)
             return user
 
         user = User(
@@ -194,6 +221,7 @@ class Command(BaseCommand):
             email=f"{username}@example.invalid",
             first_name="QA",
             last_name=role.name,
+            phone=QA_PHONE_BY_ROLE.get(role.code, "+593990000099"),
             branch=branch,
             is_active=True,
             is_staff=False,
@@ -209,3 +237,50 @@ class Command(BaseCommand):
             after={"role": role.code, "synthetic": True},
         )
         return user
+
+    @staticmethod
+    def _ensure_verified_contacts(user: User) -> None:
+        now = timezone.now()
+        ContactVerification.objects.update_or_create(
+            user=user,
+            defaults={
+                "verified_email": user.email,
+                "email_verified_at": now,
+                "verified_phone": user.phone,
+                "phone_verified_at": now,
+            },
+        )
+
+    @staticmethod
+    def _complete_client_dossier(*, actor: User, user: User, customer: Customer) -> None:
+        customer.customer_type = Customer.CustomerType.NATURAL
+        customer.identification_type = Customer.IdentificationType.OTHER
+        customer.identification_number = f"QA-{user.username.upper()}"
+        customer.first_name = user.first_name or "QA"
+        customer.last_name = user.last_name or "Cliente"
+        customer.email = user.email
+        customer.phone = user.phone
+        customer.whatsapp = user.phone
+        customer.address = "Expediente sintético para pruebas locales autorizadas"
+        customer.city = "Quito"
+        customer.province = "Pichincha"
+        customer.preferred_contact_method = Customer.ContactMethod.EMAIL
+        customer.status = Customer.Status.ACTIVE
+        customer.full_clean()
+        customer.save()
+        CustomerIdentityVerification.objects.update_or_create(
+            customer=customer,
+            defaults={
+                "status": CustomerIdentityVerification.Status.REVIEWED,
+                "method": CustomerIdentityVerification.Method.AUTHORIZED_RECORD,
+                "reviewed_at": timezone.now(),
+                "reviewed_by": actor,
+                "evidence_reference": "QA local sintético; no constituye verificación oficial",
+                "identification_type_snapshot": customer.identification_type,
+                "identification_number_snapshot": customer.identification_number or "",
+                "display_name_snapshot": customer.display_name,
+                "revoked_at": None,
+                "revoked_by": None,
+                "revocation_reason": "",
+            },
+        )

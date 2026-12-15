@@ -519,6 +519,9 @@
           const next = toggle.getAttribute('aria-pressed') !== 'true';
           toggle.setAttribute('aria-pressed', next ? 'true' : 'false');
           model.hidden = !next;
+          const reset = rail.querySelector('[data-model-reset]');
+          if (reset) reset.hidden = !next;
+          if (next) model.dispatchEvent(new CustomEvent('vinova:model-show', { bubbles: true }));
           const media = rail.querySelector('[data-gallery-stage]');
           if (media) media.hidden = next;
         });

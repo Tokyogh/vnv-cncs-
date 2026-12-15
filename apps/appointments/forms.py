@@ -25,6 +25,7 @@ from apps.appointments.selectors import (
 from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.form_widgets import make_searchable_select
 from apps.common.validators import validate_human_name
+from apps.branches.models import Branch
 from apps.customers.models import Customer
 from apps.vehicles.models import Vehicle
 
@@ -33,6 +34,18 @@ def _future_start(value):
     if value and value <= timezone.now() + timedelta(minutes=5):
         raise forms.ValidationError("Selecciona un horario futuro.")
     return value
+
+
+class BranchLocationSelect(forms.Select):
+    """Expose location metadata without restricting the authorized queryset."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        branch = getattr(value, "instance", None)
+        if branch is not None:
+            option["attrs"]["data-province"] = branch.province or ""
+            option["attrs"]["data-city"] = branch.city or ""
+        return option
 
 
 class CustomerAppointmentRequestForm(forms.Form):
@@ -55,11 +68,12 @@ class CustomerAppointmentRequestForm(forms.Form):
         widget=forms.TextInput(attrs={"autocomplete": "address-level2"}),
     )
     branch = forms.ModelChoiceField(
-        label="Sucursal preferida (opcional)",
-        queryset=Customer.objects.none(),
-        required=False,
-        empty_label="Sucursal por definir",
-        help_text="Puedes enviar la solicitud aunque todavía no sepas a qué sucursal acudir.",
+        label="Sucursal",
+        queryset=Branch.objects.none(),
+        required=True,
+        empty_label="Selecciona una sucursal",
+        help_text="Elige la sede donde deseas recibir el servicio; puedes cambiar la sugerida.",
+        widget=BranchLocationSelect(),
     )
     vehicle = forms.ModelChoiceField(label="Vehículo de interés", queryset=Vehicle.objects.none(), required=False)
     preferred_start = forms.DateTimeField(
@@ -132,6 +146,11 @@ class CustomerAppointmentRequestForm(forms.Form):
                 ends_at__gte=local_end.time().replace(tzinfo=None),
                 is_active=True,
             )
+            any_rules = AppointmentAvailability.objects.filter(
+                appointment_type=appointment_type,
+                branch=branch,
+                is_active=True,
+            ).exists()
             aligned = False
             for rule in rules:
                 window_start = timezone.datetime.combine(local_start.date(), rule.starts_at)
@@ -139,7 +158,7 @@ class CustomerAppointmentRequestForm(forms.Form):
                 if elapsed >= 0 and elapsed % rule.slot_minutes == 0:
                     aligned = True
                     break
-            if not aligned:
+            if any_rules and not aligned:
                 self.add_error("preferred_start", "Selecciona un horario disponible para esa sucursal y tipo de cita.")
         return cleaned
 
@@ -242,21 +261,22 @@ class AppointmentSearchForm(forms.Form):
 
 
 class AppointmentStatusForm(forms.Form):
-    status = forms.ChoiceField(
-        label="Nuevo estado",
-        choices=[
-            (AppointmentRequest.Status.CONTACTING, "En contacto"),
-            (AppointmentRequest.Status.AWAITING_CUSTOMER, "Pendiente de respuesta del cliente"),
-            (AppointmentRequest.Status.REJECTED, "Rechazada"),
-            (AppointmentRequest.Status.CANCELLED, "Cancelada"),
-            (AppointmentRequest.Status.COMPLETED, "Completada"),
-            (AppointmentRequest.Status.NO_SHOW, "No presentada"),
-        ],
-    )
+    status = forms.ChoiceField(label="Nuevo estado", choices=())
     note = forms.CharField(label="Motivo u observación", max_length=500, required=False)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, current_status=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from apps.appointments.services import STAFF_TRANSITIONS
+
+        labels = dict(AppointmentRequest.Status.choices)
+        independent_actions = {
+            AppointmentRequest.Status.CONFIRMED,
+            AppointmentRequest.Status.RESCHEDULE_PROPOSED,
+        }
+        allowed = STAFF_TRANSITIONS.get(current_status, set()) - independent_actions
+        self.fields["status"].choices = [
+            (value, labels[value]) for value in AppointmentRequest.Status.values if value in allowed
+        ]
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 

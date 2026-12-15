@@ -116,6 +116,40 @@ def _apply_vehicle_data(vehicle: Vehicle, validated_data: dict) -> Vehicle:
     return vehicle
 
 
+def _resolve_vehicle_model(*, actor, validated_data: dict) -> dict:
+    """Resolve an existing model or create one atomically without case-variant duplicates."""
+
+    data = dict(validated_data)
+    name = " ".join((data.pop("new_model_name", "") or "").split())
+    segment = " ".join((data.pop("new_model_segment", "") or "").split())
+    if not name:
+        return data
+    brand = data.get("brand")
+    if brand is None:
+        raise ValidationError("Selecciona la marca del modelo nuevo.")
+    acquire_transaction_advisory_lock(
+        namespace="vehicle-model",
+        value=f"{brand.pk}:{name.casefold()}",
+    )
+    model = VehicleModel.objects.filter(brand=brand, name__iexact=name).order_by("pk").first()
+    if model is not None:
+        if not model.is_active:
+            raise ValidationError("Ese modelo ya existe, pero está inactivo. Actívalo desde marcas y modelos.")
+        data["model"] = model
+        return data
+    model = VehicleModel(brand=brand, name=name, segment=segment, is_active=True)
+    model.full_clean()
+    model.save()
+    audit_log(
+        user=actor,
+        action="vehicles.model_create_inline",
+        target=model,
+        after={"brand": brand.pk, "name": model.name, "segment": model.segment},
+    )
+    data["model"] = model
+    return data
+
+
 def _prepare_vehicle_identifiers(vehicle: Vehicle) -> None:
     acquire_transaction_advisory_lock(namespace="vehicle-identifiers", value="global")
     if not vehicle.internal_code:
@@ -167,7 +201,10 @@ def _vehicle_snapshot(vehicle: Vehicle) -> dict:
 
 @transaction.atomic
 def create_vehicle(*, actor, form) -> Vehicle:
-    vehicle = create_vehicle_from_data(actor=actor, validated_data=form.cleaned_data)
+    vehicle = create_vehicle_from_data(
+        actor=actor,
+        validated_data=_resolve_vehicle_model(actor=actor, validated_data=form.cleaned_data),
+    )
     form.instance = vehicle
     return vehicle
 
@@ -194,7 +231,11 @@ def create_vehicle_from_data(*, actor, validated_data: dict) -> Vehicle:
 
 @transaction.atomic
 def update_vehicle(*, actor, vehicle: Vehicle, form) -> Vehicle:
-    vehicle = update_vehicle_from_data(actor=actor, vehicle=vehicle, validated_data=form.cleaned_data)
+    vehicle = update_vehicle_from_data(
+        actor=actor,
+        vehicle=vehicle,
+        validated_data=_resolve_vehicle_model(actor=actor, validated_data=form.cleaned_data),
+    )
     form.instance = vehicle
     return vehicle
 
@@ -625,7 +666,12 @@ def generate_vehicle_link_code(
     sale = _confirmed_sale_for_vehicle(vehicle)
     reason = (exception_reason or "").strip()
     if sale is not None:
-        intended_customer = intended_customer or sale.customer
+        if sale.customer_id:
+            intended_customer = intended_customer or sale.customer
+        elif intended_customer is None:
+            raise ValidationError(
+                "La venta fue registrada como cliente directo. Selecciona el expediente autorizado antes de emitir el código."
+            )
         if intended_customer.pk != sale.customer_id and len(reason) < 10:
             raise ValidationError(
                 "Justifica por qué el destinatario autorizado es distinto del comprador de la venta."

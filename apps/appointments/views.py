@@ -15,6 +15,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, TemplateView, UpdateView
 
 from apps.accounts.scopes import accessible_branch_ids, accessible_branches_queryset, has_global_permission
+from apps.accounts.contact_verification import contact_status
 from apps.accounts.views import PermissionCodeRequiredMixin
 from apps.appointments.forms import (
     AppointmentAvailabilityForm,
@@ -34,6 +35,7 @@ from apps.appointments.selectors import (
     appointment_metrics,
     availability_rules_queryset,
     customer_appointments_queryset,
+    public_appointment_branches_queryset,
     staff_appointment_detail_queryset,
     staff_appointments_queryset,
 )
@@ -128,7 +130,7 @@ class PortalAppointmentCreateView(PortalCustomerRequiredMixin, FormView):
         if query.get("type"):
             initial["appointment_type"] = AppointmentType.objects.filter(code=query["type"], is_active=True).first()
         if query.get("branch"):
-            initial["branch"] = Branch.objects.filter(pk=query["branch"], is_active=True, is_public=True).first()
+            initial["branch"] = public_appointment_branches_queryset().filter(pk=query["branch"]).first()
         if query.get("vehicle"):
             vehicle = Vehicle.objects.filter(
                 public_slug=query["vehicle"],
@@ -138,6 +140,19 @@ class PortalAppointmentCreateView(PortalCustomerRequiredMixin, FormView):
             initial["vehicle"] = vehicle
             if vehicle and vehicle.branch_id and not initial.get("branch"):
                 initial["branch"] = vehicle.branch
+        if not initial.get("branch"):
+            branches = public_appointment_branches_queryset()
+            province = (self.customer.province or "").strip()
+            city = (self.customer.city or "").strip()
+            if province and city:
+                initial["branch"] = branches.filter(
+                    province__iexact=province,
+                    city__iexact=city,
+                ).first()
+            if not initial.get("branch") and city:
+                initial["branch"] = branches.filter(city__iexact=city).first()
+            if not initial.get("branch") and province:
+                initial["branch"] = branches.filter(province__iexact=province).first()
         return initial
 
     def get_form_kwargs(self):
@@ -148,13 +163,8 @@ class PortalAppointmentCreateView(PortalCustomerRequiredMixin, FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["has_appointment_types"] = AppointmentType.objects.filter(is_active=True).exists()
-        context["has_appointment_branches"] = Branch.objects.filter(is_active=True, is_public=True).exists()
-        context["has_published_availability"] = AppointmentAvailability.objects.filter(
-            is_active=True,
-            branch__is_active=True,
-            branch__is_public=True,
-            appointment_type__is_active=True,
-        ).exists()
+        context["has_appointment_branches"] = public_appointment_branches_queryset().exists()
+        context["contact_verification"] = contact_status(self.request.user)
         return context
 
     def form_valid(self, form):
@@ -313,7 +323,7 @@ class StaffAppointmentDetailView(PermissionCodeRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         branch = self.object.branch
         context.update(
-            status_form=AppointmentStatusForm(),
+            status_form=AppointmentStatusForm(current_status=self.object.status),
             contact_form=AppointmentContactForm(),
             reschedule_form=AppointmentRescheduleForm(),
             branch_form=AppointmentBranchAssignmentForm(
@@ -440,7 +450,7 @@ class StaffAppointmentStatusView(PermissionCodeRequiredMixin, View):
 
     def post(self, request, pk):
         appointment = _staff_scoped_appointment(request, pk)
-        form = AppointmentStatusForm(request.POST)
+        form = AppointmentStatusForm(request.POST, current_status=appointment.status)
         if form.is_valid():
             try:
                 transition_appointment(

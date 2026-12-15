@@ -36,8 +36,9 @@ from apps.leads.forms import (
     LeadStatusForm,
     PublicLeadForm,
     TestDriveForm,
+    TestDriveStatusForm,
 )
-from apps.leads.models import Lead
+from apps.leads.models import Lead, TestDrive
 from apps.leads.selectors import (
     filtered_lead_queryset,
     lead_detail_queryset,
@@ -53,6 +54,7 @@ from apps.leads.services import (
     create_public_lead,
     create_quote_from_lead,
     schedule_test_drive,
+    transition_test_drive,
     update_lead,
 )
 from apps.vehicles.selectors import public_vehicle_queryset
@@ -316,10 +318,43 @@ class InternalLeadTestDriveView(PermissionCodeRequiredMixin, View):
         lead = get_object_or_404(lead_detail_queryset(request.user), pk=pk)
         form = TestDriveForm(request.POST, lead=lead, user=request.user)
         if form.is_valid():
-            schedule_test_drive(actor=request.user, lead=lead, form=form)
-            messages.success(request, "Test drive agendado.")
+            try:
+                schedule_test_drive(actor=request.user, lead=lead, form=form)
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
+            else:
+                messages.success(request, "Test drive agendado.")
         else:
-            messages.error(request, "No se pudo agendar el test drive. Revisa fechas, vehículo y sucursal.")
+            for field_name, errors in form.errors.items():
+                label = form.fields[field_name].label if field_name in form.fields else "Test drive"
+                for error in errors:
+                    messages.error(request, f"{label}: {error}")
+        return redirect("leads_internal:detail", pk=lead.pk)
+
+
+class InternalTestDriveStatusView(PermissionCodeRequiredMixin, View):
+    permission_code = "leads.manage"
+
+    def post(self, request, pk, test_drive_pk):
+        lead = get_object_or_404(lead_detail_queryset(request.user), pk=pk)
+        test_drive = get_object_or_404(TestDrive.objects.filter(lead=lead), pk=test_drive_pk)
+        form = TestDriveStatusForm(request.POST, test_drive=test_drive)
+        if not form.is_valid():
+            messages.error(
+                request,
+                "; ".join(error for errors in form.errors.values() for error in errors),
+            )
+            return redirect("leads_internal:detail", pk=lead.pk)
+        try:
+            transition_test_drive(
+                actor=request.user,
+                test_drive_id=test_drive.pk,
+                **form.cleaned_data,
+            )
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        else:
+            messages.success(request, "Estado del test drive actualizado.")
         return redirect("leads_internal:detail", pk=lead.pk)
 
 

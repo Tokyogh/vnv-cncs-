@@ -11,9 +11,10 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django import forms
+from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.accounts.scopes import accessible_branch_ids
+from apps.accounts.scopes import accessible_branch_ids, has_commercial_assignment
 from apps.branches.models import Branch
 from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.form_widgets import make_searchable_select
@@ -44,6 +45,21 @@ PUBLIC_GENERAL_REQUEST_TYPES = (
     Lead.RequestType.FINANCING,
     Lead.RequestType.OTHER,
 )
+
+
+class BranchCompatibleSelect(forms.Select):
+    """Expose backend-derived branch compatibility for progressive filtering."""
+
+    def __init__(self, *args, branch_resolver=None, **kwargs):
+        self.branch_resolver = branch_resolver
+        super().__init__(*args, **kwargs)
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        instance = getattr(value, "instance", None)
+        if instance is not None and self.branch_resolver is not None:
+            option["attrs"]["data-branch-ids"] = self.branch_resolver(instance)
+        return option
 
 
 class PublicLeadForm(forms.ModelForm):
@@ -291,8 +307,8 @@ class LeadAssignmentForm(forms.Form):
 class TestDriveForm(forms.ModelForm):
     class Meta:
         model = TestDrive
-        fields = ["vehicle", "branch", "advisor", "starts_at", "ends_at", "status", "notes"]
-        labels = {"vehicle": "Vehículo", "branch": "Sucursal", "advisor": "Asesor", "starts_at": "Inicio", "ends_at": "Fin", "status": "Estado", "notes": "Notas"}
+        fields = ["vehicle", "branch", "advisor", "starts_at", "ends_at", "notes"]
+        labels = {"vehicle": "Vehículo", "branch": "Sucursal", "advisor": "Asesor", "starts_at": "Inicio", "ends_at": "Fin", "notes": "Notas"}
         widgets = {
             "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
@@ -304,13 +320,27 @@ class TestDriveForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["vehicle"].queryset = accessible_lead_vehicles_queryset(
             user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
-        ).exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED])
+        ).filter(status=Vehicle.Status.AVAILABLE, branch__is_active=True)
         self.fields["branch"].queryset = accessible_lead_branches_queryset(
             user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
         )
         self.fields["advisor"].queryset = accessible_lead_advisors_queryset(
             user, permission_codes=LEAD_MANAGE_PERMISSION_CODES
         )
+        self.fields["vehicle"].widget = BranchCompatibleSelect(
+            branch_resolver=lambda vehicle: str(vehicle.branch_id or ""),
+        )
+
+        def advisor_branches(advisor):
+            branch_ids = list(
+                advisor.active_role_assignments()
+                .filter(role__permissions__code__in=LEAD_MANAGE_PERMISSION_CODES)
+                .values_list("branch_id", flat=True)
+                .distinct()
+            )
+            return "*" if None in branch_ids else ",".join(str(branch_id) for branch_id in branch_ids)
+
+        self.fields["advisor"].widget = BranchCompatibleSelect(branch_resolver=advisor_branches)
         if lead:
             self.fields["vehicle"].initial = lead.vehicle_id
             self.fields["branch"].initial = lead.branch_id or getattr(lead.vehicle, "branch_id", None)
@@ -320,3 +350,66 @@ class TestDriveForm(forms.ModelForm):
         make_searchable_select(self.fields["advisor"], "Buscar asesor...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        vehicle = cleaned.get("vehicle")
+        branch = cleaned.get("branch")
+        advisor = cleaned.get("advisor")
+        starts_at = cleaned.get("starts_at")
+        ends_at = cleaned.get("ends_at")
+        if starts_at and starts_at <= timezone.now():
+            self.add_error("starts_at", "Selecciona una fecha y hora futuras.")
+        if vehicle and vehicle.status != Vehicle.Status.AVAILABLE:
+            self.add_error("vehicle", "El vehículo ya no está disponible para un test drive.")
+        if vehicle and branch and vehicle.branch_id != branch.pk:
+            self.add_error("vehicle", "El vehículo seleccionado no pertenece a la sucursal indicada.")
+        if advisor and branch and not has_commercial_assignment(advisor, branch=branch):
+            self.add_error("advisor", "El asesor no tiene una asignación comercial activa en esta sucursal.")
+        if starts_at and ends_at and ends_at > starts_at:
+            conflicts = TestDrive.objects.filter(
+                status__in=(TestDrive.Status.SCHEDULED, TestDrive.Status.CONFIRMED),
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            if vehicle and conflicts.filter(vehicle=vehicle).exists():
+                self.add_error("vehicle", "El vehículo ya tiene un test drive en ese horario.")
+            if advisor and conflicts.filter(advisor=advisor).exists():
+                self.add_error("advisor", "El asesor ya tiene un test drive en ese horario.")
+        return cleaned
+
+
+class TestDriveStatusForm(forms.Form):
+    status = forms.ChoiceField(label="Nuevo estado")
+    result_notes = forms.CharField(
+        label="Resultado / motivo",
+        required=False,
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    def __init__(self, *args, test_drive=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        transitions = {
+            TestDrive.Status.SCHEDULED: (TestDrive.Status.CONFIRMED, TestDrive.Status.CANCELLED),
+            TestDrive.Status.CONFIRMED: (
+                TestDrive.Status.COMPLETED,
+                TestDrive.Status.CANCELLED,
+                TestDrive.Status.NO_SHOW,
+            ),
+        }
+        allowed = transitions.get(getattr(test_drive, "status", ""), ())
+        labels = dict(TestDrive.Status.choices)
+        self.fields["status"].choices = [(value, labels[value]) for value in allowed]
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("status") in {
+            TestDrive.Status.COMPLETED,
+            TestDrive.Status.CANCELLED,
+            TestDrive.Status.NO_SHOW,
+        } and not (cleaned.get("result_notes") or "").strip():
+            self.add_error("result_notes", "Registra el resultado o motivo de la transición.")
+        return cleaned

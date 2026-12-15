@@ -11,7 +11,7 @@ from django.urls import path
 from apps.leads.views import (
     InternalLeadActivityView, InternalLeadAssignmentView, InternalLeadConvertCustomerView, InternalLeadCreateQuoteView,
     InternalLeadCreateView, InternalLeadDetailView, InternalLeadExportView, InternalLeadListView, InternalLeadPipelineView,
-    InternalLeadStatusView, InternalLeadTestDriveView, InternalLeadUpdateView,
+    InternalLeadStatusView, InternalLeadTestDriveView, InternalLeadUpdateView, InternalTestDriveStatusView,
 )
 
 app_name = "leads_internal"
@@ -27,6 +27,7 @@ urlpatterns = [
     path("<int:pk>/activity/", InternalLeadActivityView.as_view(), name="activity"),
     path("<int:pk>/assign/", InternalLeadAssignmentView.as_view(), name="assign"),
     path("<int:pk>/test-drive/", InternalLeadTestDriveView.as_view(), name="test_drive"),
+    path("<int:pk>/test-drive/<int:test_drive_pk>/status/", InternalTestDriveStatusView.as_view(), name="test_drive_status"),
     path("<int:pk>/convert-customer/", InternalLeadConvertCustomerView.as_view(), name="convert_customer"),
     path("<int:pk>/create-quote/", InternalLeadCreateQuoteView.as_view(), name="create_quote"),
 ]

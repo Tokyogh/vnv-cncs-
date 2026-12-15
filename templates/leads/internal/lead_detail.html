@@ -1,6 +1,7 @@
 {# ES: Renderiza la interfaz templates/leads/internal/lead_detail; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/leads/internal/lead_detail interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
+{% load static %}
 {% block title %}{{ lead.code }} | VINOVA{% endblock %}
 {% block page_title %}{{ lead.full_name }}{% endblock %}
 {% block page_subtitle %}
@@ -163,9 +164,9 @@
         </div>
       </div>
       {% if request.user.can_manage_leads %}
-        <form method="post" action="{% url 'leads_internal:test_drive' lead.pk %}" class="stacked-form">
+        <form method="post" action="{% url 'leads_internal:test_drive' lead.pk %}" class="stacked-form" data-test-drive-form>
           {% csrf_token %}
-          {% for field in test_drive_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}<button class="btn btn-secondary">Agendar test drive</button>
+          {% for field in test_drive_form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="btn btn-secondary">Agendar test drive</button>
         </form>
       {% endif %}
     </article>
@@ -223,6 +224,7 @@
               <th>Sucursal</th>
               <th>Asesor</th>
               <th>Estado</th>
+              <th>Gestión</th>
             </tr>
           </thead>
           <tbody>
@@ -233,6 +235,21 @@
                 <td>{{ item.branch.name }}</td>
                 <td>{{ item.advisor.get_full_name|default:item.advisor.username }}</td>
                 <td>{{ item.get_status_display }}</td>
+                <td>
+                  {% if request.user.can_manage_leads and item.status == 'scheduled' or request.user.can_manage_leads and item.status == 'confirmed' %}
+                    <form method="post" action="{% url 'leads_internal:test_drive_status' lead.pk item.pk %}" class="stacked-form compact-form">
+                      {% csrf_token %}
+                      <label class="form-field"><span>Nuevo estado</span><select name="status" class="form-control" required>
+                        <option value="">Seleccionar…</option>
+                        {% if item.status == 'scheduled' %}<option value="confirmed">Confirmado</option>{% endif %}
+                        {% if item.status == 'confirmed' %}<option value="completed">Completado</option><option value="no_show">No asistió</option>{% endif %}
+                        <option value="cancelled">Cancelado</option>
+                      </select></label>
+                      <label class="form-field"><span>Resultado / motivo</span><textarea name="result_notes" class="form-control" rows="2"></textarea></label>
+                      <button class="btn btn-light btn-sm">Actualizar</button>
+                    </form>
+                  {% elif item.result_notes %}<span class="table-subtext">{{ item.result_notes }}</span>{% else %}—{% endif %}
+                </td>
               </tr>
             {% endfor %}
           </tbody>
@@ -240,4 +257,5 @@
       </div>
     </section>
   {% endif %}
+  <script defer src="{% static 'js/leads.js' %}"></script>
 {% endblock %}

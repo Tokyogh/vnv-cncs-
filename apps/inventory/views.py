@@ -257,7 +257,6 @@ class InternalStockMovementCreateView(PermissionCodeRequiredMixin, View):
                     branch=form.cleaned_data["branch"],
                     movement_type=form.cleaned_data["movement_type"],
                     quantity=form.cleaned_data["quantity"],
-                    unit_cost=form.cleaned_data.get("unit_cost"),
                     reference=form.cleaned_data.get("reference", ""),
                     reason=form.cleaned_data.get("reason", ""),
                 )
@@ -283,7 +282,6 @@ class InternalItemStockMovementCreateView(PermissionCodeRequiredMixin, View):
                     branch=form.cleaned_data["branch"],
                     movement_type=form.cleaned_data["movement_type"],
                     quantity=form.cleaned_data["quantity"],
-                    unit_cost=form.cleaned_data.get("unit_cost"),
                     reference=form.cleaned_data.get("reference", ""),
                     reason=form.cleaned_data.get("reason", ""),
                 )

@@ -34,6 +34,7 @@ def _sale_snapshot(sale: SaleRecord) -> dict:
         "kind": sale.kind,
         "status": sale.status,
         "customer": sale.customer_id,
+        "customer_name": sale.customer_name_snapshot,
         "branch": sale.branch_id,
         "advisor": sale.advisor_id,
         "vehicle": sale.vehicle_id,
@@ -49,6 +50,48 @@ def _validate_sale_advisor(sale: SaleRecord) -> None:
         raise ValidationError(
             "El asesor debe ser un trabajador con permisos comerciales activos para esta sucursal."
         )
+
+
+def _apply_customer_snapshot(sale: SaleRecord, *, form=None) -> None:
+    """Preserve the commercial party even when no reusable dossier is created."""
+
+    if sale.customer_id:
+        customer = sale.customer
+        sale.customer_type_snapshot = customer.customer_type
+        sale.customer_identification_type_snapshot = customer.identification_type
+        sale.customer_identification_number_snapshot = customer.identification_number or ""
+        sale.customer_name_snapshot = customer.display_name
+        sale.customer_email_snapshot = customer.email or ""
+        sale.customer_phone_snapshot = customer.phone or ""
+        return
+    if form is None:
+        return
+    data = form.cleaned_data
+    customer_type = data.get("quick_customer_type") or Customer.CustomerType.NATURAL
+    first_name = (data.get("quick_first_name") or "").strip()
+    last_name = (data.get("quick_last_name") or "").strip()
+    business_name = (data.get("quick_business_name") or "").strip()
+    sale.customer_type_snapshot = customer_type
+    sale.customer_identification_type_snapshot = data.get("quick_identification_type") or ""
+    sale.customer_identification_number_snapshot = data.get("quick_identification_number") or ""
+    sale.customer_name_snapshot = (
+        business_name if customer_type == Customer.CustomerType.COMPANY else f"{first_name} {last_name}".strip()
+    )
+    sale.customer_email_snapshot = (data.get("quick_email") or "").strip()
+    sale.customer_phone_snapshot = (data.get("quick_phone") or "").strip()
+
+
+def _validate_sale_vehicle(sale: SaleRecord, vehicle: Vehicle | None) -> None:
+    if not vehicle:
+        return
+    if vehicle.branch_id != sale.branch_id:
+        raise ValidationError(
+            "El vehículo pertenece a otra sucursal. Debe completarse un traslado autorizado antes de continuar."
+        )
+    if vehicle.status != Vehicle.Status.AVAILABLE:
+        raise ValidationError("El vehículo ya no está disponible para esta operación.")
+    _ensure_vehicle_has_no_active_owner(vehicle)
+    sale.vehicle_price = vehicle.price or Decimal("0.00")
 
 
 def _line_snapshot(line: SaleLine) -> dict:
@@ -155,16 +198,12 @@ def create_sale_from_data(*, actor, validated_data: dict, history_note: str = "O
         sale.advisor = actor
     if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
         raise ValidationError("No tienes permiso para crear operaciones en esta sucursal.")
-    if sale.customer.assigned_branch_id not in (None, sale.branch_id):
+    if sale.customer_id and sale.customer.assigned_branch_id not in (None, sale.branch_id):
         raise ValidationError("El cliente está asignado a otra sucursal.")
+    _apply_customer_snapshot(sale)
     _validate_sale_advisor(sale)
     vehicle = _lock_sale_vehicle(sale)
-    if vehicle:
-        if vehicle.branch_id != sale.branch_id or vehicle.status != Vehicle.Status.AVAILABLE:
-            raise ValidationError("El vehículo no está disponible en esta sucursal.")
-        _ensure_vehicle_has_no_active_owner(vehicle)
-        if not sale.vehicle_price:
-            sale.vehicle_price = vehicle.price or Decimal("0.00")
+    _validate_sale_vehicle(sale, vehicle)
     sale.full_clean()
     sale.save()
     create_status_history(sale=sale, new=sale.status, actor=actor, note=history_note)
@@ -210,14 +249,15 @@ def create_sale(*, actor, form) -> SaleRecord:
     sale = form.save(commit=False)
     if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
         raise ValidationError("No tienes permiso para crear operaciones en esta sucursal.")
-    if not sale.customer_id:
+    if not sale.customer_id and form.cleaned_data.get("quick_create_profile"):
         sale.customer = _resolve_or_create_quick_customer(
             actor=actor,
             branch=sale.branch,
             form=form,
         )
-    if sale.customer.assigned_branch_id not in (None, sale.branch_id):
+    if sale.customer_id and sale.customer.assigned_branch_id not in (None, sale.branch_id):
         raise ValidationError("El cliente está asignado a otra sucursal.")
+    _apply_customer_snapshot(sale, form=form)
     sale.number = generate_sale_number(sale.kind)
     sale.status = _initial_status_for_kind(sale.kind)
     sale.created_by = actor if getattr(actor, "is_authenticated", False) else None
@@ -229,10 +269,7 @@ def create_sale(*, actor, form) -> SaleRecord:
         sale.advisor = actor
     _validate_sale_advisor(sale)
     vehicle = _lock_sale_vehicle(sale)
-    if vehicle and not sale.vehicle_price:
-        sale.vehicle_price = vehicle.price or Decimal("0.00")
-    if vehicle:
-        _ensure_vehicle_has_no_active_owner(vehicle)
+    _validate_sale_vehicle(sale, vehicle)
     sale.full_clean()
     sale.save()
     create_status_history(sale=sale, new=sale.status, actor=actor, note="Operación creada")
@@ -251,13 +288,16 @@ def update_sale(*, actor, sale: SaleRecord, form) -> SaleRecord:
     if sale.is_closed or sale.status == SaleRecord.Status.RESERVED:
         raise ValidationError("No se puede editar una operación cerrada.")
     before = _sale_snapshot(sale)
+    form.instance = sale
     sale = form.save(commit=False)
+    if not sale.customer_id and form.cleaned_data.get("quick_create_profile"):
+        sale.customer = _resolve_or_create_quick_customer(actor=actor, branch=sale.branch, form=form)
+    if sale.customer_id and sale.customer.assigned_branch_id not in (None, sale.branch_id):
+        raise ValidationError("El cliente está asignado a otra sucursal.")
+    _apply_customer_snapshot(sale, form=form)
     _validate_sale_advisor(sale)
     vehicle = _lock_sale_vehicle(sale)
-    if vehicle and not sale.vehicle_price:
-        sale.vehicle_price = vehicle.price or Decimal("0.00")
-    if vehicle:
-        _ensure_vehicle_has_no_active_owner(vehicle)
+    _validate_sale_vehicle(sale, vehicle)
     sale.full_clean()
     sale.save()
     recalculate_sale_totals(sale)
@@ -360,6 +400,13 @@ def _stock_record_for_update(*, item, branch):
         return BranchStock.objects.select_for_update().get(item=item, branch=branch)
 
 
+def _stock_units(value, *, label: str = "cantidad") -> int:
+    quantity = Decimal(str(value or 0))
+    if quantity < 0 or quantity != quantity.to_integral_value():
+        raise ValidationError(f"La {label} de un artículo con stock físico debe ser entera; no se redondeará.")
+    return int(quantity)
+
+
 def _locked_sale(sale: SaleRecord) -> SaleRecord:
     return SaleRecord.objects.select_for_update().get(pk=sale.pk, is_deleted=False)
 
@@ -438,7 +485,7 @@ def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = ""
             continue
         stock = _stock_record_for_update(item=line.item, branch=sale.branch)
         available = stock.quantity - stock.reserved_quantity
-        to_reserve = line.quantity - line.reserved_quantity
+        to_reserve = _stock_units(line.quantity - line.reserved_quantity, label="cantidad a reservar")
         if to_reserve <= 0:
             continue
         if available < to_reserve:
@@ -454,6 +501,7 @@ def reserve_sale(*, actor, sale: SaleRecord, reserved_until=None, note: str = ""
             quantity=to_reserve,
             previous_quantity=stock.quantity,
             new_quantity=stock.quantity,
+            unit_cost=line.item.cost,
             reference=sale.number,
             reason=note or "Reserva comercial",
             created_by=actor if getattr(actor, "is_authenticated", False) else None,
@@ -492,8 +540,8 @@ def release_sale_reservations(*, actor, sale: SaleRecord, note: str = "") -> Non
         if not line.item or not line.item.track_stock or line.reserved_quantity <= 0:
             continue
         stock = _stock_record_for_update(item=line.item, branch=sale.branch)
-        release_qty = min(line.reserved_quantity, stock.reserved_quantity)
-        stock.reserved_quantity = max(stock.reserved_quantity - release_qty, Decimal("0.00"))
+        release_qty = min(_stock_units(line.reserved_quantity, label="cantidad reservada"), stock.reserved_quantity)
+        stock.reserved_quantity = max(stock.reserved_quantity - release_qty, 0)
         stock.save(update_fields=["reserved_quantity", "updated_at"])
         line.reserved_quantity = max(line.reserved_quantity - release_qty, Decimal("0.00"))
         line.save(update_fields=["reserved_quantity", "updated_at"])
@@ -504,6 +552,7 @@ def release_sale_reservations(*, actor, sale: SaleRecord, note: str = "") -> Non
             quantity=release_qty,
             previous_quantity=stock.quantity,
             new_quantity=stock.quantity,
+            unit_cost=line.item.cost,
             reference=sale.number,
             reason=note or "Liberación de reserva comercial",
             created_by=actor if getattr(actor, "is_authenticated", False) else None,
@@ -584,12 +633,13 @@ def confirm_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
             continue
         stock = _stock_record_for_update(item=line.item, branch=sale.branch)
         previous = stock.quantity
-        own_reserved = min(line.reserved_quantity, stock.reserved_quantity)
-        reserved_by_others = max(stock.reserved_quantity - own_reserved, Decimal("0.00"))
-        if previous - reserved_by_others < line.quantity:
+        sale_units = _stock_units(line.quantity, label="cantidad vendida")
+        own_reserved = min(_stock_units(line.reserved_quantity, label="cantidad reservada"), stock.reserved_quantity)
+        reserved_by_others = max(stock.reserved_quantity - own_reserved, 0)
+        if previous - reserved_by_others < sale_units:
             raise ValidationError(f"Stock insuficiente para vender {line.item.sku} en {sale.branch.name}.")
-        stock.quantity = previous - line.quantity
-        stock.reserved_quantity = max(stock.reserved_quantity - own_reserved, Decimal("0.00"))
+        stock.quantity = previous - sale_units
+        stock.reserved_quantity = max(stock.reserved_quantity - own_reserved, 0)
         line.reserved_quantity = max(line.reserved_quantity - own_reserved, Decimal("0.00"))
         stock.last_movement_at = timezone.now()
         stock.save(update_fields=["quantity", "reserved_quantity", "last_movement_at", "updated_at"])
@@ -599,9 +649,10 @@ def confirm_sale(*, actor, sale: SaleRecord, note: str = "") -> SaleRecord:
             item=line.item,
             branch=sale.branch,
             movement_type=StockMovement.MovementType.SALE,
-            quantity=line.quantity,
+            quantity=sale_units,
             previous_quantity=previous,
             new_quantity=stock.quantity,
+            unit_cost=line.item.cost,
             reference=sale.number,
             reason=note or "Venta comercial",
             created_by=actor if getattr(actor, "is_authenticated", False) else None,

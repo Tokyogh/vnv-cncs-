@@ -8,11 +8,13 @@ Persistent domain models and database constraints for the inventory domain.
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.utils.text import slugify
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
 from apps.common.validators import validate_upload_extension, validate_upload_size
@@ -56,7 +58,7 @@ class InventoryItem(TimeStampedModel, SoftDeleteModel):
 
     category = models.ForeignKey(InventoryCategory, null=True, blank=True, on_delete=models.SET_NULL, related_name="items")
     name = models.CharField(max_length=180, db_index=True)
-    sku = models.CharField(max_length=60, unique=True, db_index=True)
+    sku = models.CharField(max_length=60, unique=True, db_index=True, blank=True)
     item_type = models.CharField(max_length=30, choices=ItemType.choices, default=ItemType.SPARE_PART, db_index=True)
     description = models.TextField(blank=True)
     unit = models.CharField(max_length=30, default="unidad", help_text="Ej.: unidad, litro, kit, hora.")
@@ -82,14 +84,20 @@ class InventoryItem(TimeStampedModel, SoftDeleteModel):
     def __str__(self):
         return f"{self.sku} · {self.name}"
 
+    def save(self, *args, **kwargs):
+        if not self.sku:
+            base = slugify(self.name or self.item_type or "articulo").replace("-", "").upper()[:32] or "ARTICULO"
+            self.sku = f"SKU-{base}-{uuid.uuid4().hex[:8].upper()}"
+        super().save(*args, **kwargs)
+
     @property
     def total_stock(self):
         if hasattr(self, "total_stock_amount"):
-            return self.total_stock_amount or Decimal("0")
+            return self.total_stock_amount or 0
         prefetched = getattr(self, "_prefetched_objects_cache", {}).get("stock_records")
         if prefetched is not None:
-            return sum((stock.quantity for stock in prefetched), Decimal("0"))
-        return self.stock_records.aggregate(total=models.Sum("quantity"))["total"] or Decimal("0")
+            return sum((stock.quantity for stock in prefetched), 0)
+        return self.stock_records.aggregate(total=models.Sum("quantity"))["total"] or 0
 
     @property
     def has_low_stock(self):
@@ -117,9 +125,9 @@ PUBLIC_CATALOG_ITEM_TYPES = (
 class BranchStock(TimeStampedModel):
     item = models.ForeignKey(InventoryItem, on_delete=models.CASCADE, related_name="stock_records")
     branch = models.ForeignKey("branches.Branch", on_delete=models.CASCADE, related_name="inventory_stock")
-    quantity = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
-    reserved_quantity = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
-    minimum_stock = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    quantity = models.PositiveBigIntegerField(default=0)
+    reserved_quantity = models.PositiveBigIntegerField(default=0)
+    minimum_stock = models.PositiveBigIntegerField(default=0)
     location_code = models.CharField(max_length=80, blank=True, help_text="Percha, bodega, zona o ubicación interna.")
     last_movement_at = models.DateTimeField(null=True, blank=True)
 
@@ -148,7 +156,7 @@ class BranchStock(TimeStampedModel):
 
     @property
     def available_quantity(self):
-        return max(self.quantity - self.reserved_quantity, Decimal("0"))
+        return max(self.quantity - self.reserved_quantity, 0)
 
     @property
     def is_low_stock(self):
@@ -179,13 +187,13 @@ class StockMovement(TimeStampedModel):
     destination_branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="incoming_stock_movements")
     movement_type = models.CharField(max_length=20, choices=MovementType.choices, db_index=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.CONFIRMED, db_index=True)
-    quantity = models.DecimalField(max_digits=12, decimal_places=2)
-    previous_quantity = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
-    new_quantity = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
-    destination_previous_quantity = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    destination_new_quantity = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    quantity = models.PositiveBigIntegerField()
+    previous_quantity = models.PositiveBigIntegerField(default=0)
+    new_quantity = models.PositiveBigIntegerField(default=0)
+    destination_previous_quantity = models.PositiveBigIntegerField(null=True, blank=True)
+    destination_new_quantity = models.PositiveBigIntegerField(null=True, blank=True)
     unit_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    reference = models.CharField(max_length=140, blank=True, db_index=True, help_text="Factura, orden, guía, transferencia, ajuste o documento relacionado.")
+    reference = models.CharField(max_length=140, blank=True, db_index=True, help_text="Documento opcional para conciliación: factura, orden, guía, transferencia o ajuste.")
     reason = models.TextField(blank=True)
     created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="created_stock_movements")
     confirmed_at = models.DateTimeField(null=True, blank=True, db_index=True)

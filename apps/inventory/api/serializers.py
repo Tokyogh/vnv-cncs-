@@ -47,7 +47,7 @@ class InventoryItemSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["created_by", "created_at", "updated_at"]
+        read_only_fields = ["sku", "created_by", "created_at", "updated_at"]
         extra_kwargs = {
             "name": {"validators": [validate_no_unsafe_control_characters]},
             "description": {"validators": [validate_no_unsafe_control_characters]},
@@ -56,8 +56,8 @@ class InventoryItemSerializer(serializers.ModelSerializer):
             "cost": {"validators": [validate_nonnegative_decimal], "min_value": Decimal("0")},
         }
 
-    def get_total_stock(self, obj: InventoryItem) -> Decimal:
-        return getattr(obj, "total_stock_amount", None) or Decimal("0")
+    def get_total_stock(self, obj: InventoryItem) -> int:
+        return getattr(obj, "total_stock_amount", None) or 0
 
     def get_has_low_stock(self, obj: InventoryItem) -> bool:
         return bool(getattr(obj, "has_low_stock_scoped", False))
@@ -67,7 +67,7 @@ class BranchStockSerializer(serializers.ModelSerializer):
     item_sku = serializers.CharField(source="item.sku", read_only=True)
     item_name = serializers.CharField(source="item.name", read_only=True)
     branch_name = serializers.CharField(source="branch.name", read_only=True)
-    available_quantity = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    available_quantity = serializers.IntegerField(read_only=True)
     is_low_stock = serializers.BooleanField(read_only=True)
 
     class Meta:
@@ -129,6 +129,7 @@ class StockMovementSerializer(serializers.ModelSerializer):
             "new_quantity",
             "destination_previous_quantity",
             "destination_new_quantity",
+            "unit_cost",
             "created_by",
             "confirmed_at",
             "created_at",

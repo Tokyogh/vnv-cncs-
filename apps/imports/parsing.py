@@ -664,12 +664,16 @@ def _normalize_stock(payload: dict[str, str], *, batch: ImportBatch | None = Non
         quantity = to_decimal(payload.get("quantity"), None)
         if quantity is None or quantity < 0:
             errors.append("La cantidad debe ser mayor o igual a cero.")
+        elif quantity != quantity.to_integral_value():
+            errors.append("La cantidad de inventario debe ser entera; no se redondeará.")
     except ValidationError as exc:
         quantity = Decimal("0.00")
         errors.append(str(exc))
     try:
         minimum_stock = to_decimal(payload.get("minimum_stock"), Decimal("0.00")) or Decimal("0.00")
         _collect_validation(errors, validate_nonnegative_decimal, minimum_stock)
+        if minimum_stock != minimum_stock.to_integral_value():
+            errors.append("El stock mínimo debe ser entero; no se redondeará.")
     except ValidationError as exc:
         minimum_stock = Decimal("0.00")
         errors.append(str(exc))

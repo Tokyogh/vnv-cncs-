@@ -26,6 +26,7 @@ from apps.customers.models import Customer, CustomerNote, CustomerVehicleInteres
 from apps.leads.models import Lead, LeadActivity, TestDrive
 from apps.sales.models import SaleRecord
 from apps.sales.services import create_sale_from_data
+from apps.vehicles.models import Vehicle
 
 
 def lead_snapshot(lead: Lead) -> dict:
@@ -296,7 +297,22 @@ def schedule_test_drive(*, actor, lead: Lead, form) -> TestDrive:
 
 
 def _persist_test_drive(*, actor, test_drive: TestDrive) -> TestDrive:
-    lead = test_drive.lead
+    lead = Lead.objects.select_for_update().get(pk=test_drive.lead_id, is_deleted=False)
+    if lead.is_closed:
+        raise ValidationError("No se puede agendar un test drive para un lead cerrado.")
+    if not test_drive.starts_at or test_drive.starts_at <= timezone.now():
+        raise ValidationError("La fecha de inicio del test drive debe ser futura.")
+    if not test_drive.ends_at or test_drive.ends_at <= test_drive.starts_at:
+        raise ValidationError("La fecha de fin debe ser posterior al inicio del test drive.")
+    vehicle = Vehicle.objects.select_for_update().select_related("branch").get(pk=test_drive.vehicle_id)
+    if vehicle.status != Vehicle.Status.AVAILABLE or vehicle.is_deleted:
+        raise ValidationError("El vehículo ya no está disponible para un test drive.")
+    if not vehicle.branch_id or vehicle.branch_id != test_drive.branch_id:
+        raise ValidationError("El vehículo seleccionado no pertenece a la sucursal indicada.")
+    if not test_drive.branch.is_active:
+        raise ValidationError("La sucursal seleccionada no está activa.")
+    test_drive.vehicle = vehicle
+    test_drive.status = TestDrive.Status.SCHEDULED
     test_drive.created_by = actor
     if test_drive.advisor_id is None and lead.assigned_advisor_id:
         test_drive.advisor = lead.assigned_advisor
@@ -304,6 +320,24 @@ def _persist_test_drive(*, actor, test_drive: TestDrive) -> TestDrive:
         test_drive.advisor = actor
     _require_branch_access(actor=actor, permission_code="leads.manage", branch=test_drive.branch)
     _validate_advisor_branch(advisor=test_drive.advisor, branch=test_drive.branch)
+    acquire_transaction_advisory_lock(
+        namespace="test-drive-vehicle",
+        value=str(test_drive.vehicle_id),
+    )
+    if test_drive.advisor_id:
+        acquire_transaction_advisory_lock(
+            namespace="test-drive-advisor",
+            value=str(test_drive.advisor_id),
+        )
+    conflicts = TestDrive.objects.select_for_update().filter(
+        status__in=(TestDrive.Status.SCHEDULED, TestDrive.Status.CONFIRMED),
+        starts_at__lt=test_drive.ends_at,
+        ends_at__gt=test_drive.starts_at,
+    )
+    if conflicts.filter(vehicle_id=test_drive.vehicle_id).exists():
+        raise ValidationError("El vehículo ya tiene un test drive en ese horario.")
+    if test_drive.advisor_id and conflicts.filter(advisor_id=test_drive.advisor_id).exists():
+        raise ValidationError("El asesor ya tiene un test drive en ese horario.")
     test_drive.full_clean()
     test_drive.save()
     previous = lead.status
@@ -332,6 +366,64 @@ def _persist_test_drive(*, actor, test_drive: TestDrive) -> TestDrive:
 @transaction.atomic
 def schedule_test_drive_from_data(*, actor, validated_data: dict) -> TestDrive:
     return _persist_test_drive(actor=actor, test_drive=TestDrive(**validated_data))
+
+
+@transaction.atomic
+def transition_test_drive(*, actor, test_drive_id: int, status: str, result_notes: str = "") -> TestDrive:
+    test_drive = (
+        TestDrive.objects.select_for_update()
+        .select_related("lead", "branch", "vehicle", "advisor")
+        .get(pk=test_drive_id)
+    )
+    _require_branch_access(actor=actor, permission_code="leads.manage", branch=test_drive.branch)
+    allowed = {
+        TestDrive.Status.SCHEDULED: {TestDrive.Status.CONFIRMED, TestDrive.Status.CANCELLED},
+        TestDrive.Status.CONFIRMED: {
+            TestDrive.Status.COMPLETED,
+            TestDrive.Status.CANCELLED,
+            TestDrive.Status.NO_SHOW,
+        },
+    }.get(test_drive.status, set())
+    if status not in allowed:
+        raise ValidationError("La transición solicitada no está permitida para el estado actual del test drive.")
+    note = (result_notes or "").strip()
+    if status in {TestDrive.Status.COMPLETED, TestDrive.Status.CANCELLED, TestDrive.Status.NO_SHOW} and not note:
+        raise ValidationError("Registra el resultado o motivo de la transición.")
+    previous = test_drive.status
+    test_drive.status = status
+    test_drive.result_notes = note
+    test_drive.full_clean()
+    test_drive.save(update_fields=["status", "result_notes", "updated_at"])
+
+    lead = Lead.objects.select_for_update().get(pk=test_drive.lead_id)
+    previous_lead_status = lead.status
+    if lead.status == Lead.Status.TEST_DRIVE:
+        if status == TestDrive.Status.COMPLETED:
+            lead.status = Lead.Status.NEGOTIATION
+        elif status in {TestDrive.Status.CANCELLED, TestDrive.Status.NO_SHOW}:
+            lead.status = Lead.Status.INTERESTED
+        lead.save(update_fields=["status", "updated_at"])
+        refresh_lead_score(lead)
+    LeadActivity.objects.create(
+        lead=lead,
+        activity_type=LeadActivity.ActivityType.TEST_DRIVE,
+        title=f"Test drive: {test_drive.get_status_display()}",
+        detail=note,
+        previous_status=previous_lead_status,
+        new_status=lead.status,
+        completed_at=timezone.now() if status in {TestDrive.Status.COMPLETED, TestDrive.Status.CANCELLED, TestDrive.Status.NO_SHOW} else None,
+        created_by=actor,
+        metadata={"test_drive_id": test_drive.pk, "previous_test_drive_status": previous},
+    )
+    audit_log(
+        user=actor,
+        action=f"leads.test_drive.status.{status}",
+        target=lead,
+        branch=test_drive.branch,
+        before={"test_drive_status": previous, "lead_status": previous_lead_status},
+        after={"test_drive_status": status, "lead_status": lead.status},
+    )
+    return test_drive
 
 
 def _locked_lead(lead: Lead) -> Lead:

@@ -2,7 +2,7 @@
 # EN: Runs the «validate nginx security» operational flow with controlled failures and visible errors.
 [CmdletBinding()]
 param(
-    [string]$Image = "vinova-pro-nginx:2.0.0",
+    [string]$Image = "vinova-pro-nginx:2.0.1",
     [string]$TrivyImage = "aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
     [string]$OutputDir = "security-reports",
     [string]$CacheVolume = "vinova-trivy-cache"

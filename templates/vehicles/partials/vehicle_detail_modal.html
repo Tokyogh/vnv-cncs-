@@ -84,13 +84,25 @@
         >
           {% if model3d and model3d.resource.file %}
             <model-viewer
-              src="{{ model3d.resource.file.url }}"
+              data-model-src="{{ model3d.resource.file.url }}"
               alt="Modelo tridimensional de {{ vehicle }}"
               camera-controls
               auto-rotate
-              shadow-intensity="1"
+              rotation-per-second="18deg"
+              shadow-intensity="0.9"
+              exposure="1.05"
+              camera-orbit="35deg 72deg 7m"
+              min-camera-orbit="auto auto 4m"
+              max-camera-orbit="auto auto 12m"
+              field-of-view="30deg"
+              touch-action="pan-y"
               class="model-viewer-box"
             ></model-viewer>
+            <div class="model-viewer-status" data-model-status role="status" aria-live="polite">Preparando vista 3D…</div>
+            <div class="model-viewer-controls">
+              <span>Arrastra para rotar · rueda o pinza para acercar</span>
+              <button type="button" class="btn btn-light btn-sm" data-model-reset>Restablecer cámara</button>
+            </div>
           {% elif hero and hero.resource.image_variants.all %}
             {% vehicle_picture hero alt=vehicle class_name="slide-fallback asset-slot-image" sizes="(max-width: 900px) 100vw, 60vw" %}
             <p class="muted">Este vehículo aún no tiene modelo 3D; se muestra la imagen comercial principal.</p>

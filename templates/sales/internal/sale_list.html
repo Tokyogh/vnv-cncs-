@@ -26,7 +26,7 @@
   <div class="timeline-list sales-attention-list">
     {% for sale in attention_sales %}
       <a class="timeline-item" href="{% url 'sales_internal:detail' sale.pk %}">
-        <strong>{{ sale.number }} · {{ sale.customer.display_name }}</strong>
+        <strong>{{ sale.number }} · {{ sale.customer_display_name }}</strong>
         <span class="table-subtext">{{ sale.get_status_display }} · {{ sale.branch.name }}{% if sale.vehicle %} · {{ sale.vehicle }}{% endif %}</span>
       </a>
     {% endfor %}
@@ -43,7 +43,7 @@
         {% for sale in sales %}
           <tr>
             <td data-label="Número"><strong>{{ sale.number }}</strong><span class="table-subtext">{{ sale.get_kind_display }} · {{ sale.created_at|date:'d/m/Y H:i' }}</span></td>
-            <td data-label="Cliente">{{ sale.customer.display_name }}<span class="table-subtext">{{ sale.customer.primary_contact }}</span></td>
+            <td data-label="Cliente">{{ sale.customer_display_name }}<span class="table-subtext">{% if sale.customer %}{{ sale.customer.primary_contact }}{% else %}{{ sale.customer_email_snapshot|default:sale.customer_phone_snapshot }}{% endif %}</span></td>
             <td data-label="Vehículo">{% if sale.vehicle %}{{ sale.vehicle }}<span class="table-subtext">{{ sale.vehicle.internal_code }}{% if sale.vehicle.vin %} · VIN {{ sale.vehicle.vin }}{% endif %}</span>{% else %}<span class="muted">Sin vehículo</span>{% endif %}</td>
             <td data-label="Sucursal / asesor">{{ sale.branch.name }}{% if sale.advisor %}<span class="table-subtext">{{ sale.advisor.get_full_name|default:sale.advisor.username }}</span>{% endif %}</td>
             <td data-label="Total"><strong>${{ sale.total|ec_money }}</strong><span class="table-subtext">Saldo: ${{ sale.balance_due|ec_money }}</span></td>

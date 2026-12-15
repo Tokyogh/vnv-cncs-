@@ -7,6 +7,7 @@ HTTP views and request orchestration for the inventory domain.
 """
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError as DRFValidationError
@@ -22,7 +23,7 @@ from apps.inventory.selectors import (
     stock_by_branch_queryset,
     stock_movements_queryset,
 )
-from apps.inventory.services import record_stock_movement, transfer_stock
+from apps.inventory.services import generate_inventory_sku, record_stock_movement, transfer_stock
 
 
 class InventoryReadManageMixin:
@@ -59,8 +60,13 @@ class InventoryItemViewSet(InventoryReadManageMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         return inventory_item_queryset(user=self.request.user, query="")
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        item = serializer.save(created_by=self.request.user)
+        sku = generate_inventory_sku(
+            name=serializer.validated_data.get("name", ""),
+            item_type=serializer.validated_data.get("item_type", ""),
+        )
+        item = serializer.save(created_by=self.request.user, sku=sku)
         audit_log(user=self.request.user, action="inventory.api_item_create", target=item, after={"sku": item.sku, "name": item.name, "status": item.status})
 
     def perform_update(self, serializer):
@@ -119,7 +125,6 @@ class StockMovementViewSet(InventoryReadManageMixin, mixins.ListModelMixin, mixi
                     branch=data["branch"],
                     movement_type=data["movement_type"],
                     quantity=data["quantity"],
-                    unit_cost=data.get("unit_cost"),
                     reference=data.get("reference", ""),
                     reason=data.get("reason", ""),
                 )

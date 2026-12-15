@@ -14,7 +14,7 @@
   <form method="post" class="form-grid vehicle-form-grid">
     {% csrf_token %}
     {% for field in form %}
-      <label class="form-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %} {% if field.name == 'description' or field.name == 'short_description' %}span-2{% endif %}">
+      <label class="form-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %} {% if field.name == 'description' or field.name == 'short_description' or field.name == 'new_model_name' or field.name == 'new_model_segment' %}span-2{% endif %}">
         <span>{{ field.label }}</span>
         {{ field }}
         {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}

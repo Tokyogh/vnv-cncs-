@@ -26,7 +26,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 STABLE_SHA = "98c1c026337b90f14a33d4369b9f5c1edeaccc3e"
-RELEASE_VERSION = "2.0.0-lite-pro"
+RELEASE_VERSION = "2.0.1-lite-pro"
 REPOSITORY_URL = "https://github.com/Tokyogh/vnv-cncs-"
 QA_PROFILE_ACCOUNTS = (
     "superadmin=qa-superadmin,admin_general=qa-admin-general,"
@@ -152,6 +152,8 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "DJANGO_SETTINGS_MODULE": "config.settings.portable",
         "DEBUG": "False",
         "VINOVA_ENVIRONMENT": "portable",
+        "VINOVA_STATIC_ASSET_VERSION": "2.0.1-r14.4",
+        "SENTRY_RELEASE": "vinova-pro@2.0.1",
         "VINOVA_QA_PROFILE_LOGIN_ENABLED": "True",
         "VINOVA_QA_PROFILE_ACCOUNTS": QA_PROFILE_ACCOUNTS,
         "ALLOWED_HOSTS": "localhost,127.0.0.1,[::1]",
@@ -422,10 +424,12 @@ def write_manifest(
     files: dict[str, str] = {}
     reusable_hashes = reusable_hashes or {}
     refreshed_paths = refreshed_paths or set()
-    excluded_names = {"manifest.json", "SHA256SUMS.txt", ".env.runtime", ".vinova-portable-state.json"}
+    excluded_names = {"manifest.json", "SHA256SUMS.txt", ".env", ".env.runtime", ".vinova-portable-state.json"}
     for path in sorted(package.rglob("*")):
         if path.is_file() and path.name not in excluded_names and "logs" not in path.parts:
             relative = path.relative_to(package).as_posix()
+            if relative.startswith("source/"):
+                continue
             files[relative] = (
                 reusable_hashes[relative]
                 if relative in reusable_hashes and relative not in refreshed_paths

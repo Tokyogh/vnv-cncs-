@@ -33,7 +33,7 @@ class SalePaymentInline(admin.TabularInline):
 class SaleRecordAdmin(admin.ModelAdmin):
     list_display = ("number", "kind", "status", "customer", "branch", "vehicle", "total", "balance_due", "created_at")
     list_filter = ("kind", "status", "branch", "source", "created_at")
-    search_fields = ("number", "customer__first_name", "customer__last_name", "customer__business_name", "customer__identification_number", "vehicle__vin", "vehicle__plate")
+    search_fields = ("number", "customer_name_snapshot", "customer_identification_number_snapshot", "customer__first_name", "customer__last_name", "customer__business_name", "customer__identification_number", "vehicle__vin", "vehicle__plate")
     readonly_fields = ("number", "line_subtotal", "discount_total", "subtotal", "tax_total", "total", "amount_paid", "balance_due", "created_at", "updated_at")
     inlines = (SaleLineInline, SalePaymentInline)
 

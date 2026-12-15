@@ -33,6 +33,9 @@ def sale_list_queryset(user, *, query: str = "", status: str = "", kind: str = "
     if query:
         qs = qs.filter(
             Q(number__icontains=query)
+            | Q(customer_name_snapshot__icontains=query)
+            | Q(customer_identification_number_snapshot__icontains=query)
+            | Q(customer_email_snapshot__icontains=query)
             | Q(customer__first_name__icontains=query)
             | Q(customer__last_name__icontains=query)
             | Q(customer__business_name__icontains=query)

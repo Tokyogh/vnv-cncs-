@@ -21,7 +21,7 @@ arquitectura Django modular.
 
 | Elemento | Valor |
 |---|---|
-| Producto | VINOVA PRO `2.0.0` |
+| Producto | VINOVA PRO `2.0.1` |
 | Modelo operativo | Monocompañía con alcance por sucursal |
 | Repositorio | Desarrollo e integración |
 | Rama activa | [`integration/lite-pro`](https://github.com/Tokyogh/vnv-cncs-/tree/integration/lite-pro) |

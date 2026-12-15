@@ -85,7 +85,7 @@ def filtered_lead_queryset(user, cleaned: dict):
 
 def lead_detail_queryset(user, *, permission_codes=LEAD_SCOPE_PERMISSIONS):
     return scoped_lead_queryset(user, permission_codes=permission_codes).prefetch_related(
-        "activities__created_by", "test_drives__vehicle", "test_drives__advisor"
+        "activities__created_by", "test_drives__vehicle", "test_drives__branch", "test_drives__advisor"
     )
 
 

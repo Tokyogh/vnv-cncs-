@@ -53,7 +53,19 @@ class SaleRecord(TimeStampedModel, SoftDeleteModel):
     number = models.CharField(max_length=30, unique=True, db_index=True)
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.QUOTE, db_index=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
-    customer = models.ForeignKey("customers.Customer", on_delete=models.PROTECT, related_name="sales")
+    customer = models.ForeignKey(
+        "customers.Customer",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="sales",
+    )
+    customer_type_snapshot = models.CharField(max_length=20, blank=True)
+    customer_identification_type_snapshot = models.CharField(max_length=20, blank=True)
+    customer_identification_number_snapshot = models.CharField(max_length=30, blank=True, db_index=True)
+    customer_name_snapshot = models.CharField(max_length=240, blank=True, db_index=True)
+    customer_email_snapshot = models.EmailField(blank=True)
+    customer_phone_snapshot = models.CharField(max_length=30, blank=True)
     branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="sales")
     advisor = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="advised_sales")
     vehicle = models.ForeignKey("vehicles.Vehicle", null=True, blank=True, on_delete=models.PROTECT, related_name="sales")
@@ -100,7 +112,13 @@ class SaleRecord(TimeStampedModel, SoftDeleteModel):
         verbose_name_plural = "Operaciones comerciales"
 
     def __str__(self):
-        return f"{self.number} · {self.customer.display_name}"
+        return f"{self.number} · {self.customer_display_name}"
+
+    @property
+    def customer_display_name(self):
+        return self.customer_name_snapshot or (
+            self.customer.display_name if self.customer_id else "Cliente directo"
+        )
 
     @property
     def can_be_reserved(self):
@@ -115,10 +133,14 @@ class SaleRecord(TimeStampedModel, SoftDeleteModel):
         return self.status in {self.Status.SOLD, self.Status.CANCELLED, self.Status.VOID, self.Status.EXPIRED}
 
     def clean(self):
+        if not self.customer_id and not self.customer_name_snapshot:
+            raise ValidationError({"customer_name_snapshot": "Registra los datos comerciales del cliente directo."})
         if self.vehicle_discount < 0:
             raise ValidationError({"vehicle_discount": "El descuento del vehículo no puede ser negativo."})
         if self.vehicle_price < 0:
             raise ValidationError({"vehicle_price": "El precio del vehículo no puede ser negativo."})
+        if self.vehicle_discount > self.vehicle_price:
+            raise ValidationError({"vehicle_discount": "El descuento no puede superar el precio del vehículo."})
         if self.vehicle and self.vehicle.branch_id and self.branch_id and self.vehicle.branch_id != self.branch_id:
             raise ValidationError({"vehicle": "El vehículo pertenece a otra sucursal."})
         if self.tax_rate < 0:
@@ -154,6 +176,8 @@ class SaleLine(TimeStampedModel):
     def clean(self):
         if self.quantity <= 0:
             raise ValidationError({"quantity": "La cantidad debe ser mayor a cero."})
+        if self.item_id and self.item.track_stock and self.quantity != self.quantity.to_integral_value():
+            raise ValidationError({"quantity": "Los artículos con stock físico solo admiten cantidades enteras."})
         if self.unit_price < 0:
             raise ValidationError({"unit_price": "El precio unitario no puede ser negativo."})
         if self.discount_amount < 0:

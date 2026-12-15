@@ -12,9 +12,11 @@ from decimal import Decimal
 
 from django import forms
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.scopes import (
+    accessible_branch_ids,
     accessible_branches_queryset,
     accessible_commercial_users_queryset,
     has_commercial_assignment,
@@ -36,6 +38,16 @@ from apps.common.form_widgets import configure_accessible_filter_fields, make_se
 # into the value attribute, which Chromium discards leaving the field empty.
 # The widgets' step=1 accepts seconds without flagging stepMismatch on edit.
 HTML5_DATETIME_LOCAL_FORMAT = "%Y-%m-%dT%H:%M:%S"
+
+
+class SaleVehicleSelect(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        vehicle = getattr(value, "instance", None)
+        if vehicle is not None:
+            option["attrs"]["data-branch-id"] = str(vehicle.branch_id or "")
+            option["attrs"]["data-price"] = str(vehicle.price or Decimal("0.00"))
+        return option
 
 
 class SaleSearchForm(forms.Form):
@@ -69,24 +81,29 @@ class SaleRecordForm(forms.ModelForm):
     quick_customer_type = forms.ChoiceField(
         required=False,
         choices=Customer.CustomerType.choices,
-        label="Tipo de cliente nuevo",
+        label="Tipo de cliente",
         initial=Customer.CustomerType.NATURAL,
     )
     quick_identification_type = forms.ChoiceField(
         required=False,
         choices=[("", "Seleccionar…")] + list(Customer.IdentificationType.choices),
-        label="Tipo de identificación nuevo",
+        label="Tipo de identificación",
     )
     quick_identification_number = forms.CharField(
         required=False,
         max_length=30,
-        label="Cédula / RUC / identificación nueva",
+        label="Cédula / RUC / identificación",
     )
     quick_first_name = forms.CharField(required=False, max_length=100, label="Nombres completos")
     quick_last_name = forms.CharField(required=False, max_length=120, label="Apellidos completos")
     quick_business_name = forms.CharField(required=False, max_length=180, label="Razón social")
-    quick_email = forms.EmailField(required=False, label="Correo del cliente nuevo")
-    quick_phone = forms.CharField(required=False, max_length=30, label="Teléfono del cliente nuevo")
+    quick_email = forms.EmailField(required=False, label="Correo del cliente")
+    quick_phone = forms.CharField(required=False, max_length=30, label="Teléfono del cliente")
+    quick_create_profile = forms.BooleanField(
+        required=False,
+        label="Crear también un expediente de cliente",
+        help_text="Opcional. La operación conserva estos datos aunque no se cree un perfil ni una cuenta de portal.",
+    )
 
     class Meta:
         model = SaleRecord
@@ -107,7 +124,7 @@ class SaleRecordForm(forms.ModelForm):
         ]
         labels = {
             "kind": "Tipo de operación",
-            "customer": "Cliente",
+            "customer": "Cliente existente (opcional)",
             "branch": "Sucursal",
             "advisor": "Asesor responsable",
             "vehicle": "Vehículo asociado",
@@ -130,8 +147,19 @@ class SaleRecordForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
-        self.fields["customer"].queryset = Customer.objects.filter(is_deleted=False).order_by("business_name", "first_name", "last_name")
-        self.fields["branch"].queryset = Branch.objects.filter(is_active=True).order_by("company__commercial_name", "name")
+        branch_queryset = accessible_branches_queryset(
+            self.user,
+            permission_codes=("sales.quote", "sales.reserve", "sales.sell"),
+        )
+        self.fields["branch"].queryset = branch_queryset
+        branch_ids = accessible_branch_ids(
+            self.user,
+            permission_codes=("sales.quote", "sales.reserve", "sales.sell"),
+        )
+        customers = Customer.objects.filter(is_deleted=False)
+        if branch_ids is not None:
+            customers = customers.filter(Q(assigned_branch_id__in=branch_ids) | Q(assigned_branch__isnull=True))
+        self.fields["customer"].queryset = customers.order_by("business_name", "first_name", "last_name")
         self.fields["advisor"].queryset = accessible_commercial_users_queryset(
             self.user,
             permission_codes=("sales.quote", "sales.reserve", "sales.sell"),
@@ -139,16 +167,16 @@ class SaleRecordForm(forms.ModelForm):
         self.fields["advisor"].required = False
         self.fields["advisor"].empty_label = "Sin asesor específico"
         self.fields["vehicle"].queryset = (
-            Vehicle.objects.filter(is_deleted=False)
-            .exclude(status__in=[Vehicle.Status.SOLD, Vehicle.Status.ARCHIVED])
+            Vehicle.objects.filter(is_deleted=False, status=Vehicle.Status.AVAILABLE, branch__in=branch_queryset)
             .exclude(customer_links__is_active=True, customer_links__role_type="owner")
             .select_related("brand", "model", "model__brand", "branch")
             .order_by("brand__name", "model__name", "year")
         )
         self.fields["vehicle"].required = False
+        self.fields["vehicle"].widget = SaleVehicleSelect()
         self.fields["vehicle"].empty_label = "Sin vehículo asociado todavía"
         self.fields["customer"].required = False
-        self.fields["customer"].empty_label = "Crear expediente desde esta venta"
+        self.fields["customer"].empty_label = "Cliente directo / datos manuales"
         self.fields["customer"].label_from_instance = lambda customer: (
             f"{customer.display_name} · {customer.identification_number or 'Sin identificación'}"
         )
@@ -158,6 +186,68 @@ class SaleRecordForm(forms.ModelForm):
         make_searchable_select(self.fields["vehicle"], "Buscar vehículo por marca, modelo, VIN o placa...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+        self.fields["vehicle_price"].widget.attrs["readonly"] = True
+        self.fields["vehicle_price"].help_text = "Se obtiene automáticamente del precio vigente del vehículo."
+        self.order_fields(
+            [
+                "kind",
+                "customer",
+                "quick_customer_type",
+                "quick_identification_type",
+                "quick_identification_number",
+                "quick_first_name",
+                "quick_last_name",
+                "quick_business_name",
+                "quick_email",
+                "quick_phone",
+                "quick_create_profile",
+                "branch",
+                "advisor",
+                "vehicle",
+                "source",
+                "vehicle_price",
+                "vehicle_discount",
+                "tax_rate",
+                "valid_until",
+                "reserved_until",
+                "notes",
+                "internal_notes",
+            ]
+        )
+        self.customer_data = {
+            str(customer.pk): {
+                "type": customer.customer_type,
+                "identification_type": customer.identification_type,
+                "identification": customer.identification_number or "",
+                "first_name": customer.first_name,
+                "last_name": customer.last_name,
+                "business_name": customer.business_name,
+                "email": customer.email,
+                "phone": customer.phone,
+            }
+            for customer in self.fields["customer"].queryset
+        }
+        if self.instance.pk and not self.instance.customer_id:
+            snapshot_name = (self.instance.customer_name_snapshot or "").strip()
+            natural_names = snapshot_name.rsplit(" ", 1) if " " in snapshot_name else [snapshot_name, ""]
+            self.initial.update(
+                {
+                    "quick_customer_type": self.instance.customer_type_snapshot or Customer.CustomerType.NATURAL,
+                    "quick_identification_type": self.instance.customer_identification_type_snapshot,
+                    "quick_identification_number": self.instance.customer_identification_number_snapshot,
+                    "quick_business_name": self.instance.customer_name_snapshot
+                    if self.instance.customer_type_snapshot == Customer.CustomerType.COMPANY
+                    else "",
+                    "quick_first_name": natural_names[0]
+                    if self.instance.customer_type_snapshot != Customer.CustomerType.COMPANY
+                    else "",
+                    "quick_last_name": natural_names[1]
+                    if self.instance.customer_type_snapshot != Customer.CustomerType.COMPANY and len(natural_names) > 1
+                    else "",
+                    "quick_email": self.instance.customer_email_snapshot,
+                    "quick_phone": self.instance.customer_phone_snapshot,
+                }
+            )
 
     def clean(self):
         cleaned = super().clean()
@@ -170,13 +260,11 @@ class SaleRecordForm(forms.ModelForm):
         quick_last_name = (cleaned.get("quick_last_name") or "").strip()
         quick_business_name = (cleaned.get("quick_business_name") or "").strip()
         quick_customer_type = cleaned.get("quick_customer_type") or Customer.CustomerType.NATURAL
-        if customer and any((quick_identification, quick_first_name, quick_last_name, quick_business_name)):
-            self.add_error("customer", "Selecciona un cliente existente o crea uno nuevo, no ambos.")
         if not customer:
             identification_type = cleaned.get("quick_identification_type") or ""
-            if not quick_identification:
-                self.add_error("quick_identification_number", "La identificación es obligatoria para el expediente comercial.")
-            else:
+            if quick_identification:
+                if not identification_type:
+                    self.add_error("quick_identification_type", "Selecciona el tipo de identificación.")
                 normalized = normalize_for_storage(identification_type, quick_identification)
                 try:
                     validate_identification_value(identification_type, normalized)
@@ -193,13 +281,23 @@ class SaleRecordForm(forms.ModelForm):
                             "Existe un expediente archivado con esta identificación; debe revisarse antes de vender.",
                         )
             if not cleaned.get("customer"):
+                if cleaned.get("quick_create_profile") and not quick_identification:
+                    self.add_error(
+                        "quick_identification_number",
+                        "La identificación es obligatoria solo si deseas crear un expediente reutilizable.",
+                    )
                 if quick_customer_type == Customer.CustomerType.COMPANY:
                     if not quick_business_name:
                         self.add_error("quick_business_name", "La razón social es obligatoria para una empresa.")
                 elif not quick_first_name or not quick_last_name:
                     self.add_error("quick_first_name", "Registra nombres y apellidos completos para la persona.")
+                if not cleaned.get("quick_email") and not cleaned.get("quick_phone"):
+                    self.add_error("quick_phone", "Registra al menos un teléfono o correo de contacto.")
         if vehicle and branch and vehicle.branch_id and vehicle.branch_id != branch.id:
-            self.add_error("vehicle", "El vehículo seleccionado pertenece a otra sucursal.")
+            self.add_error(
+                "vehicle",
+                "El vehículo pertenece a otra sucursal. Registra y autoriza primero el traslado de inventario; no se moverá automáticamente.",
+            )
         if advisor and not has_commercial_assignment(advisor, branch=branch):
             self.add_error(
                 "advisor",
@@ -207,10 +305,25 @@ class SaleRecordForm(forms.ModelForm):
             )
         if vehicle and vehicle.customer_links.filter(is_active=True, role_type="owner").exists():
             self.add_error("vehicle", "El vehículo tiene un titular activo y no está disponible para venta.")
-        if vehicle and not cleaned.get("vehicle_price"):
+        if vehicle and vehicle.status != Vehicle.Status.AVAILABLE:
+            self.add_error("vehicle", "El vehículo ya no está disponible para esta operación.")
+        if vehicle:
             cleaned["vehicle_price"] = vehicle.price or Decimal("0.00")
-        if cleaned.get("reserved_until") and cleaned["reserved_until"] <= timezone.now():
-            self.add_error("reserved_until", "La fecha de reserva debe ser futura.")
+        vehicle_price = cleaned.get("vehicle_price") or Decimal("0.00")
+        if (cleaned.get("vehicle_discount") or Decimal("0.00")) > vehicle_price:
+            self.add_error("vehicle_discount", "El descuento no puede superar el precio del vehículo.")
+        kind = cleaned.get("kind")
+        if kind == SaleRecord.Kind.QUOTE:
+            cleaned["reserved_until"] = None
+        elif kind == SaleRecord.Kind.RESERVATION:
+            cleaned["valid_until"] = None
+            if not cleaned.get("reserved_until"):
+                self.add_error("reserved_until", "Indica hasta cuándo estará vigente la reserva.")
+            elif cleaned["reserved_until"] <= timezone.now():
+                self.add_error("reserved_until", "La fecha de reserva debe ser futura.")
+        else:
+            cleaned["valid_until"] = None
+            cleaned["reserved_until"] = None
         return cleaned
 
 
@@ -238,6 +351,10 @@ class SaleLineForm(forms.ModelForm):
             cleaned["description"] = item.name
         if item and not cleaned.get("unit_price"):
             cleaned["unit_price"] = item.price
+        if item and item.track_stock and cleaned.get("quantity") is not None:
+            quantity = cleaned["quantity"]
+            if quantity != quantity.to_integral_value():
+                self.add_error("quantity", "Los artículos con stock físico solo admiten cantidades enteras.")
         if not item and not description:
             self.add_error("description", "La línea requiere una descripción si no eliges un artículo.")
         return cleaned

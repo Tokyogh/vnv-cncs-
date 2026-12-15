@@ -8,6 +8,7 @@ Server-side forms and input validation for the vehicles domain.
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from pathlib import Path
 
@@ -164,6 +165,17 @@ class VehicleForm(forms.ModelForm):
         widget=forms.Textarea(attrs={"rows": 2}),
         help_text="Obligatoria al cambiar VIN, marca, modelo o año de un vehículo existente.",
     )
+    new_model_name = forms.CharField(
+        label="Crear un modelo nuevo",
+        required=False,
+        max_length=120,
+        help_text="Úsalo solo si el modelo no existe. Se reutilizará una coincidencia exacta de la misma marca.",
+    )
+    new_model_segment = forms.CharField(
+        label="Segmento / gama del modelo nuevo",
+        required=False,
+        max_length=80,
+    )
 
     class Meta:
         model = Vehicle
@@ -225,6 +237,8 @@ class VehicleForm(forms.ModelForm):
             self.fields[name].validators.append(validate_no_unsafe_control_characters)
         self.fields["brand"].queryset = VehicleBrand.objects.filter(is_active=True).order_by("name")
         self.fields["model"].queryset = VehicleModel.objects.filter(is_active=True).select_related("brand").order_by("brand__name", "name")
+        self.fields["model"].required = False
+        self.fields["model"].help_text = "Selecciona un modelo existente o crea uno nuevo abajo."
         self.fields["branch"].queryset = accessible_branches_queryset(
             user,
             permission_codes=("vehicles.manage",),
@@ -245,6 +259,15 @@ class VehicleForm(forms.ModelForm):
         cleaned = super().clean()
         brand = cleaned.get("brand")
         model = cleaned.get("model")
+        new_model_name = " ".join((cleaned.get("new_model_name") or "").split())
+        cleaned["new_model_name"] = new_model_name
+        cleaned["new_model_segment"] = " ".join((cleaned.get("new_model_segment") or "").split())
+        if model and new_model_name:
+            self.add_error("new_model_name", "Selecciona un modelo existente o crea uno nuevo, no ambos.")
+        if not model and not new_model_name:
+            self.add_error("model", "Selecciona un modelo existente o escribe el nombre de uno nuevo.")
+        if new_model_name and not brand:
+            self.add_error("brand", "Selecciona la marca del modelo nuevo.")
         if brand and model and model.brand_id != brand.id:
             self.add_error("model", "El modelo seleccionado no pertenece a la marca indicada.")
         if self.instance.pk:
@@ -381,6 +404,39 @@ class VehicleMediaUploadForm(forms.Form):
         suffix = Path(uploaded_file.name).suffix.lower()
         if suffix not in allowed_by_type.get(media_type, set()):
             self.add_error("file", "La extensión del archivo no corresponde al tipo multimedia seleccionado.")
+        elif media_type == VehicleMedia.MediaType.MODEL_3D:
+            if suffix not in {".glb", ".gltf"}:
+                self.add_error("file", "El visor admite modelos GLB o GLTF.")
+            else:
+                try:
+                    uploaded_file.seek(0)
+                    header = uploaded_file.read(12)
+                    uploaded_file.seek(0)
+                    if suffix == ".glb" and header[:4] != b"glTF":
+                        raise forms.ValidationError("El archivo GLB no tiene una cabecera válida.")
+                    if suffix == ".gltf":
+                        payload = json.load(uploaded_file)
+                        if not isinstance(payload, dict) or not str(payload.get("asset", {}).get("version", "")).startswith("2"):
+                            raise forms.ValidationError("El archivo GLTF debe declarar la versión 2 del formato.")
+                        external_uris = []
+                        for collection in (payload.get("buffers", []), payload.get("images", [])):
+                            external_uris.extend(
+                                entry.get("uri", "")
+                                for entry in collection
+                                if isinstance(entry, dict)
+                                and entry.get("uri")
+                                and not entry["uri"].startswith("data:")
+                            )
+                        if external_uris:
+                            raise forms.ValidationError(
+                                "El GLTF contiene archivos externos. Usa un GLB autocontenido o incrusta sus recursos."
+                            )
+                except (UnicodeDecodeError, json.JSONDecodeError, AttributeError, TypeError):
+                    self.add_error("file", "El archivo GLTF no contiene JSON válido.")
+                except forms.ValidationError as exc:
+                    self.add_error("file", exc)
+                finally:
+                    uploaded_file.seek(0)
         elif media_type in {
             VehicleMedia.MediaType.HERO,
             VehicleMedia.MediaType.IMAGE,

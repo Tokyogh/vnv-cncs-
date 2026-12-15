@@ -383,8 +383,12 @@ def _apply_stock(row: ImportRow, actor) -> tuple[str, BranchStock]:
     data = row.normalized_payload
     item = InventoryItem.objects.get(sku=data["sku"])
     branch = Branch.objects.get(pk=data["branch_id"])
-    quantity = Decimal(data["quantity"])
-    minimum_stock = Decimal(data["minimum_stock"])
+    quantity_decimal = Decimal(data["quantity"])
+    minimum_stock_decimal = Decimal(data["minimum_stock"])
+    if quantity_decimal != quantity_decimal.to_integral_value() or minimum_stock_decimal != minimum_stock_decimal.to_integral_value():
+        raise ValidationError("Las cantidades de inventario deben ser enteras; la importación no redondeará valores.")
+    quantity = int(quantity_decimal)
+    minimum_stock = int(minimum_stock_decimal)
     stock, created = BranchStock.objects.select_for_update().get_or_create(item=item, branch=branch)
     previous = stock.quantity
     stock.quantity = quantity
@@ -400,6 +404,7 @@ def _apply_stock(row: ImportRow, actor) -> tuple[str, BranchStock]:
         quantity=quantity,
         previous_quantity=previous,
         new_quantity=quantity,
+        unit_cost=item.cost,
         reference=data.get("reference") or "Importación masiva",
         reason="Ajuste generado desde importación masiva.",
         created_by=actor if getattr(actor, "is_authenticated", False) else None,

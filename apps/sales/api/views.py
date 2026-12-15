@@ -38,7 +38,7 @@ class SaleRecordViewSet(viewsets.ModelViewSet):
     permission_classes = [SalesApiPermission]
     http_method_names = ["get", "post", "head", "options"]
     filterset_fields = ["kind", "status", "branch", "customer", "vehicle"]
-    search_fields = ["number", "customer__first_name", "customer__last_name", "customer__business_name", "customer__identification_number", "vehicle__vin", "vehicle__plate"]
+    search_fields = ["number", "customer_name_snapshot", "customer_identification_number_snapshot", "customer__first_name", "customer__last_name", "customer__business_name", "customer__identification_number", "vehicle__vin", "vehicle__plate"]
     ordering_fields = ["created_at", "total", "status"]
 
     def get_queryset(self):

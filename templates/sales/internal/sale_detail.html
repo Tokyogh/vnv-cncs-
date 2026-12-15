@@ -3,7 +3,7 @@
 {% extends 'base/base.html' %}
 {% block title %}{{ sale.number }} | VINOVA{% endblock %}
 {% block page_title %}{{ sale.number }}{% endblock %}
-{% block page_subtitle %}<p class="page-lead">{{ sale.get_kind_display }} para {{ sale.customer.display_name }}. Control de vehículo, artículos, pagos y estado comercial.</p>{% endblock %}
+{% block page_subtitle %}<p class="page-lead">{{ sale.get_kind_display }} para {{ sale.customer_display_name }}. Control de vehículo, artículos, pagos y estado comercial.</p>{% endblock %}
 {% block topbar_actions %}
   <a class="btn btn-light" href="{% url 'sales_internal:list' %}">Volver</a>
   {% if request.user.can_manage_quotes and not sale.is_closed %}<a class="btn btn-primary" href="{% url 'sales_internal:update' sale.pk %}">Editar</a>{% endif %}
@@ -14,7 +14,12 @@
 <section class="detail-grid two-columns sales-detail-grid">
   <article class="panel-card sales-summary-card">
     <span class="eyebrow">{{ sale.get_kind_display }}</span>
-    <h2>{{ sale.customer.display_name }}</h2>
+    <h2>{{ sale.customer_display_name }}</h2>
+    <p class="table-subtext">
+      {% if sale.customer_identification_number_snapshot %}{{ sale.customer_identification_number_snapshot }} · {% endif %}
+      {{ sale.customer_email_snapshot|default:sale.customer_phone_snapshot|default:'Sin contacto registrado' }}
+      {% if not sale.customer %} · Cliente directo sin expediente{% endif %}
+    </p>
     <p>{{ sale.notes|default:'Sin notas comerciales registradas.'|linebreaksbr }}</p>
     <div class="vehicle-detail-meta sales-detail-meta">
       <span><strong>Estado</strong><em class="state state-sale-{{ sale.status }}">{{ sale.get_status_display }}</em></span>

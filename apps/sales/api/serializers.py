@@ -60,7 +60,7 @@ class SaleRecordSerializer(serializers.ModelSerializer):
     EN: Groups the «sale record serializer» component and its related rules in the sales domain.
     """
 
-    customer_label = serializers.CharField(source="customer.display_name", read_only=True)
+    customer_label = serializers.CharField(source="customer_display_name", read_only=True)
     branch_label = serializers.CharField(source="branch.name", read_only=True)
     vehicle_label = serializers.CharField(source="vehicle.__str__", read_only=True)
     lines = SaleLineSerializer(many=True, read_only=True)
@@ -75,6 +75,12 @@ class SaleRecordSerializer(serializers.ModelSerializer):
             "status",
             "customer",
             "customer_label",
+            "customer_type_snapshot",
+            "customer_identification_type_snapshot",
+            "customer_identification_number_snapshot",
+            "customer_name_snapshot",
+            "customer_email_snapshot",
+            "customer_phone_snapshot",
             "branch",
             "branch_label",
             "advisor",
@@ -120,3 +126,27 @@ class SaleRecordSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         actor = request.user if request and request.user.is_authenticated else None
         return create_sale_from_data(actor=actor, validated_data=validated_data, history_note="Operación creada desde API")
+
+    def validate(self, attrs):
+        customer = attrs.get("customer", getattr(self.instance, "customer", None))
+        name = attrs.get(
+            "customer_name_snapshot",
+            getattr(self.instance, "customer_name_snapshot", ""),
+        )
+        email = attrs.get(
+            "customer_email_snapshot",
+            getattr(self.instance, "customer_email_snapshot", ""),
+        )
+        phone = attrs.get(
+            "customer_phone_snapshot",
+            getattr(self.instance, "customer_phone_snapshot", ""),
+        )
+        if not customer and not (name or "").strip():
+            raise serializers.ValidationError(
+                {"customer_name_snapshot": "Registra el nombre comercial del cliente directo."}
+            )
+        if not customer and not ((email or "").strip() or (phone or "").strip()):
+            raise serializers.ValidationError(
+                {"customer_phone_snapshot": "Registra al menos un teléfono o correo del cliente directo."}
+            )
+        return attrs

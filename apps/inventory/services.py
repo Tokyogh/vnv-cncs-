@@ -13,8 +13,10 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.text import slugify
 
 from apps.audit.services import audit_log
+from apps.common.db_locks import acquire_transaction_advisory_lock
 from apps.inventory.models import (
     PUBLIC_CATALOG_ITEM_TYPES,
     BranchStock,
@@ -58,6 +60,18 @@ def _movement_snapshot(movement: StockMovement) -> dict:
     }
 
 
+def generate_inventory_sku(*, name: str, item_type: str = "") -> str:
+    base = slugify(name or item_type or "articulo").replace("-", "").upper()[:36] or "ARTICULO"
+    prefix = f"SKU-{base}"
+    acquire_transaction_advisory_lock(namespace="inventory-sku", value=prefix)
+    sequence = InventoryItem.objects.filter(sku__startswith=f"{prefix}-").count() + 1
+    candidate = f"{prefix}-{sequence:04d}"
+    while InventoryItem.objects.filter(sku=candidate).exists():
+        sequence += 1
+        candidate = f"{prefix}-{sequence:04d}"
+    return candidate
+
+
 @transaction.atomic
 def create_inventory_category(*, actor, form) -> InventoryCategory:
     category = form.save()
@@ -68,6 +82,8 @@ def create_inventory_category(*, actor, form) -> InventoryCategory:
 @transaction.atomic
 def create_inventory_item(*, actor, form) -> InventoryItem:
     item = form.save(commit=False)
+    if not item.sku:
+        item.sku = generate_inventory_sku(name=item.name, item_type=item.item_type)
     item.created_by = actor if getattr(actor, "is_authenticated", False) else None
     item.save()
     form.save_m2m()
@@ -151,11 +167,20 @@ def _ensure_stock_record(*, item: InventoryItem, branch):
         return BranchStock.objects.get(item=item, branch=branch)
 
 
-def _normalize_quantity(value) -> Decimal:
-    quantity = Decimal(value)
+def _normalize_quantity(value) -> int:
+    quantity = Decimal(str(value))
     if quantity <= 0:
         raise ValidationError("La cantidad debe ser mayor a cero.")
-    return quantity
+    if quantity != quantity.to_integral_value():
+        raise ValidationError("La cantidad debe expresarse en unidades enteras; no se redondeará el valor recibido.")
+    return int(quantity)
+
+
+def _normalize_nonnegative_quantity(value) -> int:
+    quantity = Decimal(str(value or 0))
+    if quantity < 0 or quantity != quantity.to_integral_value():
+        raise ValidationError("El stock mínimo debe ser un número entero mayor o igual a cero.")
+    return int(quantity)
 
 
 @transaction.atomic
@@ -192,7 +217,7 @@ def record_stock_movement(*, actor, item: InventoryItem, branch, movement_type: 
         quantity=quantity,
         previous_quantity=previous,
         new_quantity=new_quantity,
-        unit_cost=unit_cost or None,
+        unit_cost=item.cost,
         reference=reference,
         reason=reason,
         created_by=actor if getattr(actor, "is_authenticated", False) else None,
@@ -254,6 +279,7 @@ def transfer_stock(*, actor, item: InventoryItem, origin_branch, destination_bra
         new_quantity=origin_new,
         destination_previous_quantity=destination_previous,
         destination_new_quantity=destination_new,
+        unit_cost=item.cost,
         reference=reference,
         reason=reason,
         created_by=actor if getattr(actor, "is_authenticated", False) else None,
@@ -268,7 +294,7 @@ def update_minimum_stock(*, actor, stock: BranchStock, minimum_stock, location_c
     stock = BranchStock.objects.select_for_update().select_related("branch", "item").get(pk=stock.pk)
     _require_stock_permission(actor=actor, branch=stock.branch)
     before = {"minimum_stock": str(stock.minimum_stock), "location_code": stock.location_code}
-    stock.minimum_stock = Decimal(minimum_stock or 0)
+    stock.minimum_stock = _normalize_nonnegative_quantity(minimum_stock)
     stock.location_code = location_code
     stock.full_clean()
     stock.save(update_fields=["minimum_stock", "location_code", "updated_at"])

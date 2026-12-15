@@ -42,7 +42,7 @@
       <div><dt>Slug público</dt><dd>{{ vehicle.public_slug }}</dd></div>
       <div><dt>Publicado</dt><dd>{{ vehicle.published_at|date:'d/m/Y H:i'|default:'No publicado' }}</dd></div>
       <div><dt>Titular activo</dt><dd>{% if active_owner %}{{ active_owner.customer.display_name }} · {{ active_owner.snapshot_identification|default:active_owner.customer.identification_number|default:'Sin identificación' }}{% else %}Sin titular activo{% endif %}</dd></div>
-      <div><dt>Venta confirmada</dt><dd>{% if confirmed_sale %}<a href="{% url 'sales_internal:detail' confirmed_sale.pk %}">{{ confirmed_sale.number }}</a> · {{ confirmed_sale.customer.display_name }}{% else %}No registrada{% endif %}</dd></div>
+      <div><dt>Venta confirmada</dt><dd>{% if confirmed_sale %}<a href="{% url 'sales_internal:detail' confirmed_sale.pk %}">{{ confirmed_sale.number }}</a> · {{ confirmed_sale.customer_display_name }}{% else %}No registrada{% endif %}</dd></div>
       <div><dt>Entrega digital</dt><dd>{% if active_owner %}Canjeada{% elif link_codes.0.status == 'active' %}Código pendiente{% else %}No entregada{% endif %}</dd></div>
       <div><dt>Destacado</dt><dd>{% if vehicle.is_featured %}Sí{% else %}No{% endif %}</dd></div>
     </dl>

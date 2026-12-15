@@ -8,8 +8,6 @@ Server-side forms and input validation for the inventory domain.
 
 from __future__ import annotations
 
-from decimal import Decimal
-
 from django import forms
 from django.utils.text import slugify
 
@@ -129,6 +127,9 @@ class InventoryItemForm(forms.ModelForm):
             self.fields[name].widget.attrs.setdefault("min", "0")
         self.fields["category"].queryset = InventoryCategory.objects.filter(is_active=True).order_by("name")
         self.fields["category"].empty_label = "Sin categoría"
+        self.fields["sku"].required = False
+        self.fields["sku"].disabled = True
+        self.fields["sku"].help_text = "Se genera automáticamente al guardar y permanece estable."
         self.fields["is_public"].label = "Publicar en el catálogo de repuestos"
         self.fields["is_public"].help_text = (
             "Solo artículos físicos activos. El catálogo nunca muestra costo, reservas ni ubicación interna."
@@ -152,7 +153,7 @@ class InventoryItemForm(forms.ModelForm):
     def clean_sku(self):
         sku = (self.cleaned_data.get("sku") or "").upper().strip()
         if not sku:
-            raise forms.ValidationError("El SKU es obligatorio.")
+            return ""
         qs = InventoryItem.objects.filter(sku=sku)
         if self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
@@ -196,9 +197,8 @@ class StockMovementForm(forms.Form):
         (StockMovement.MovementType.OUT, "Salida: descontar del stock"),
         (StockMovement.MovementType.ADJUST, "Ajuste: dejar stock exacto"),
     ])
-    quantity = forms.DecimalField(label="Cantidad", min_value=0.01, max_digits=12, decimal_places=2)
-    unit_cost = forms.DecimalField(label="Costo unitario", required=False, min_value=0, max_digits=12, decimal_places=2)
-    reference = forms.CharField(label="Referencia", required=False, max_length=140, widget=forms.TextInput(attrs={"placeholder": "Factura, orden, guía, ajuste interno..."}))
+    quantity = forms.IntegerField(label="Cantidad", min_value=1, max_value=9223372036854775807, widget=forms.NumberInput(attrs={"step": "1", "min": "1"}))
+    reference = forms.CharField(label="Referencia documental (opcional)", required=False, max_length=140, help_text="Úsala para conciliar una factura, guía, orden o ajuste; puede omitirse cuando no exista documento.", widget=forms.TextInput(attrs={"placeholder": "Factura, orden, guía o ajuste interno"}))
     reason = forms.CharField(label="Motivo / observación", required=False, widget=forms.Textarea(attrs={"rows": 3}))
 
     def __init__(self, *args, **kwargs):
@@ -225,8 +225,8 @@ class StockTransferForm(forms.Form):
     item = forms.ModelChoiceField(label="Artículo", queryset=InventoryItem.objects.none())
     origin_branch = forms.ModelChoiceField(label="Sucursal origen", queryset=Branch.objects.none())
     destination_branch = forms.ModelChoiceField(label="Sucursal destino", queryset=Branch.objects.none())
-    quantity = forms.DecimalField(label="Cantidad a transferir", min_value=0.01, max_digits=12, decimal_places=2)
-    reference = forms.CharField(label="Referencia", required=False, max_length=140, widget=forms.TextInput(attrs={"placeholder": "Guía, orden de transferencia o documento interno..."}))
+    quantity = forms.IntegerField(label="Cantidad a transferir", min_value=1, max_value=9223372036854775807, widget=forms.NumberInput(attrs={"step": "1", "min": "1"}))
+    reference = forms.CharField(label="Referencia documental (opcional)", required=False, max_length=140, help_text="Identifica una guía u orden para conciliación; puede omitirse si no existe documento.", widget=forms.TextInput(attrs={"placeholder": "Guía u orden de transferencia"}))
     reason = forms.CharField(label="Motivo / observación", required=False, widget=forms.Textarea(attrs={"rows": 3}))
 
     def __init__(self, *args, **kwargs):
@@ -257,14 +257,12 @@ class BranchStockSettingsForm(forms.ModelForm):
     # convención de punto, independientemente del idioma activo del request.
     # EN: Pin decimal parsing to the unlocalized format so the POST uses the dot
     # convention regardless of the request's active language.
-    minimum_stock = forms.DecimalField(
+    minimum_stock = forms.IntegerField(
         label="Stock mínimo",
-        max_digits=12,
-        decimal_places=2,
-        min_value=Decimal("0"),
-        max_value=Decimal("9999999999.99"),
+        min_value=0,
+        max_value=9223372036854775807,
         localize=False,
-        widget=forms.NumberInput(attrs={"step": "0.01", "min": "0", "max": "9999999999.99"}),
+        widget=forms.NumberInput(attrs={"step": "1", "min": "0"}),
     )
 
     class Meta:

@@ -118,7 +118,6 @@
               <span>{{ vehicle.year }}</span>
               {% if vehicle.mileage %}<span>{{ vehicle.mileage|floatformat:"0" }} km</span>{% endif %}
               {% if vehicle.color %}<span>{{ vehicle.color }}</span>{% endif %}
-              {% if vehicle.branch %}<span>{{ vehicle.branch.city|default:vehicle.branch.name }}</span>{% endif %}
             </div>
             <div class="vehicle-card-bottom">
               {% if vehicle.price %}

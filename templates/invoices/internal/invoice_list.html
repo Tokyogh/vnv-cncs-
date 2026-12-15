@@ -27,7 +27,7 @@
   <div class="timeline-list invoices-ready-list">
     {% for sale in ready_sales %}
       <a class="timeline-item" href="{% url 'invoices_internal:create_from_sale' %}?sale={{ sale.pk }}">
-        <strong>{{ sale.number }} · {{ sale.customer.display_name }}</strong>
+        <strong>{{ sale.number }} · {{ sale.customer_display_name }}</strong>
         <span class="table-subtext">{{ sale.get_status_display }} · {{ sale.branch.name }} · ${{ sale.total|ec_money }}</span>
       </a>
     {% endfor %}

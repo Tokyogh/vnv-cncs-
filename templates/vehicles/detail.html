@@ -31,13 +31,21 @@
         <model-viewer
           class="model-viewer-box vehicle-stage-3d"
           data-stage-3d
-          src="{{ model_3d.resource.file.url }}"
+          data-model-src="{{ model_3d.resource.file.url }}"
           alt="Vista tridimensional de {{ vehicle }}"
           camera-controls
           auto-rotate
-          shadow-intensity="1"
+          rotation-per-second="18deg"
+          shadow-intensity="0.9"
+          exposure="1.05"
+          camera-orbit="35deg 72deg 7m"
+          min-camera-orbit="auto auto 4m"
+          max-camera-orbit="auto auto 12m"
+          field-of-view="30deg"
+          touch-action="pan-y"
           hidden
         ></model-viewer>
+        <div class="model-viewer-status" data-model-status hidden role="status" aria-live="polite"></div>
       {% endif %}
       <div class="vehicle-stage-actions">
         {% if model_3d and model_3d.resource.file %}
@@ -45,10 +53,12 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>
             Vista 360°
           </button>
+          <button type="button" class="vehicle-stage-chip" data-model-reset hidden>Restablecer cámara</button>
         {% else %}
           <span class="vehicle-stage-chip is-muted">Fotografías</span>
         {% endif %}
       </div>
+      {% if model_3d and model_3d.resource.file %}<p class="model-viewer-help">Arrastra para rotar y usa la rueda o el gesto de pinza para acercar.</p>{% endif %}
     </div>
 
     {% if gallery|length > 1 %}

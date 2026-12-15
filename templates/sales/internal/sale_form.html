@@ -4,29 +4,41 @@
 {% load static %}
 {% block title %}{{ page_heading }} | VINOVA{% endblock %}
 {% block page_title %}{{ page_heading }}{% endblock %}
-{% block page_subtitle %}<p class="page-lead">Registra la operación con un cliente existente o crea su expediente comercial sin exigir una cuenta web.</p>{% endblock %}
+{% block page_subtitle %}<p class="page-lead">Selecciona un cliente existente o registra datos comerciales directos sin exigir cuenta de portal ni expediente.</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'sales_internal:list' %}">Volver</a>{% endblock %}
 {% block content %}
 <section class="panel-card form-panel-wide">
-  <form method="post" class="form-grid sales-form-grid">
+  <form method="post" class="form-grid sales-form-grid" data-sales-form>
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="message message-error span-2">{{ form.non_field_errors }}</div>{% endif %}
+    <h2 class="span-2" data-operation-heading>{% if form.kind.value == 'quote' %}Datos de la cotización{% elif form.kind.value == 'reservation' %}Datos de la reserva{% else %}Datos de la venta{% endif %}</h2>
     {% for field in form %}
-      {% if field.name == 'quick_customer_type' %}<section class="panel-card span-2 stacked-form" data-quick-customer data-identity-lookup-url="{% url 'customers_internal:identity_lookup' %}"><h2>Cliente nuevo / venta rápida</h2><p>Completa estos datos solo si no seleccionaste un cliente existente. El expediente podrá vincularse después a una cuenta web mediante el flujo seguro existente.</p>{% endif %}
-      <label class="form-field {% if field.name == 'notes' or field.name == 'internal_notes' %}span-2{% endif %}">
+      {% if field.name == 'customer' %}<section class="panel-card span-2 stacked-form" data-quick-customer data-identity-lookup-url="{% url 'customers_internal:identity_lookup' %}"><h2>Información comercial del cliente</h2><p>Selecciona un expediente para autocompletar o ingresa los datos manualmente. Crear un expediente reutilizable es opcional.</p>{% endif %}
+      <label class="form-field {% if field.name == 'notes' or field.name == 'internal_notes' %}span-2{% endif %}"{% if field.name == 'valid_until' and form.kind.value != 'quote' %} hidden{% elif field.name == 'reserved_until' and form.kind.value != 'reservation' %} hidden{% endif %}>
         <span>{{ field.label }}</span>
         {{ field }}
         {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </label>
       {% if field.name == 'quick_identification_number' %}<div class="action-row wrap"><button class="btn btn-light btn-sm" type="button" data-identity-lookup>Autocompletar con proveedor autorizado</button><span role="status" aria-live="polite" data-identity-lookup-status>Si no hay proveedor configurado, continúa manualmente.</span></div>{% endif %}
-      {% if field.name == 'quick_phone' %}</section>{% endif %}
+      {% if field.name == 'quick_create_profile' %}</section>{% endif %}
     {% endfor %}
+    <aside class="panel-card span-2" data-sale-totals aria-live="polite">
+      <strong>Resumen de la operación</strong>
+      <div class="detail-grid compact-grid">
+        <p><span>Precio</span><strong data-total-price>$0,00</strong></p>
+        <p><span>Descuento</span><strong data-total-discount>$0,00</strong></p>
+        <p><span>Subtotal</span><strong data-total-subtotal>$0,00</strong></p>
+        <p><span>IVA</span><strong data-total-tax>$0,00</strong></p>
+        <p><span>Total estimado</span><strong data-total-final>$0,00</strong></p>
+      </div>
+    </aside>
     <div class="form-actions">
       <button class="btn btn-primary">Guardar</button>
       <a class="btn btn-light" href="{% url 'sales_internal:list' %}">Cancelar</a>
     </div>
   </form>
 </section>
+{{ form.customer_data|json_script:"sale-customer-data" }}
 <script defer src="{% static 'js/sales.js' %}"></script>
 {% endblock %}
