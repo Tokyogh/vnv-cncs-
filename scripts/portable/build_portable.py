@@ -424,7 +424,14 @@ def write_manifest(
     files: dict[str, str] = {}
     reusable_hashes = reusable_hashes or {}
     refreshed_paths = refreshed_paths or set()
-    excluded_names = {"manifest.json", "SHA256SUMS.txt", ".env", ".env.runtime", ".vinova-portable-state.json"}
+    excluded_names = {
+        "manifest.json",
+        "SHA256SUMS.txt",
+        "release-assets.json",
+        ".env",
+        ".env.runtime",
+        ".vinova-portable-state.json",
+    }
     for path in sorted(package.rglob("*")):
         if path.is_file() and path.name not in excluded_names and "logs" not in path.parts:
             relative = path.relative_to(package).as_posix()
