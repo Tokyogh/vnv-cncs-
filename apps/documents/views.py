@@ -12,6 +12,7 @@ import logging
 from pathlib import Path
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
@@ -88,6 +89,14 @@ class PrivateDocumentCreateView(PermissionCodeRequiredMixin, CreateView):
     def form_valid(self, form):
         try:
             self.object = create_private_document(actor=self.request.user, form=form)
+        except ValidationError as exc:
+            if hasattr(exc, "message_dict"):
+                for field_name, error_list in exc.message_dict.items():
+                    for message in error_list:
+                        form.add_error(field_name if field_name in form.fields else None, message)
+            else:
+                form.add_error(None, exc)
+            return self.form_invalid(form)
         except Exception as exc:  # noqa: BLE001 - fallo externo controlado y sin detalles sensibles
             logger.warning("Falló el almacenamiento del documento privado (%s).", exc.__class__.__name__)
             messages.error(self.request, "No se pudo almacenar el documento. Inténtalo nuevamente más tarde.")
@@ -135,6 +144,16 @@ class PrivateDocumentUpdateView(PermissionCodeRequiredMixin, DetailView):
         if form.is_valid():
             try:
                 self.object = update_private_document(actor=request.user, document=self.object, form=form)
+            except ValidationError as exc:
+                if hasattr(exc, "message_dict"):
+                    for field_name, error_list in exc.message_dict.items():
+                        for message in error_list:
+                            form.add_error(field_name if field_name in form.fields else None, message)
+                else:
+                    form.add_error(None, exc)
+                return self.render_to_response(
+                    self.get_context_data(form=form, mode="update", page_heading="Editar documento privado")
+                )
             except Exception as exc:  # noqa: BLE001 - fallo externo controlado y sin detalles sensibles
                 logger.warning("Falló el almacenamiento del documento privado (%s).", exc.__class__.__name__)
                 messages.error(request, "No se pudo almacenar el documento. Inténtalo nuevamente más tarde.")

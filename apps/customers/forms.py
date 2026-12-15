@@ -270,7 +270,8 @@ class CustomerVehicleInterestForm(forms.ModelForm):
             user, permission_codes=CUSTOMER_MANAGE_PERMISSION_CODES
         )
         self.fields["vehicle"].empty_label = "Sin vehículo específico"
-        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por marca, modelo, VIN o placa...")
+        self.fields["vehicle"].label_from_instance = lambda vehicle: vehicle.selector_label
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por código, marca, modelo, placa o VIN...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 

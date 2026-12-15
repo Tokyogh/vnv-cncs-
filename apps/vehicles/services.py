@@ -380,20 +380,40 @@ def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
     elif media_type == VehicleMedia.MediaType.VIDEO:
         resource_type = VehicleResource.ResourceType.VIDEO
 
-    resource_values = {
-        "title": form.cleaned_data.get("title") or uploaded_file.name,
-        "resource_type": resource_type,
-        "file_hash": metadata["file_hash"],
-        "mime_type": metadata["mime_type"],
-        "uploaded_by": actor if getattr(actor, "is_authenticated", False) else None,
-    }
+    resource = None
     image_plan = None
-    if resource_type == VehicleResource.ResourceType.IMAGE:
-        image_plan = build_vehicle_image_plan(uploaded_file)
-        resource_values["original_file"] = uploaded_file
-    else:
-        resource_values["file"] = uploaded_file
-    resource = VehicleResource.objects.create(**resource_values)
+    reused_resource = False
+    if metadata["file_hash"]:
+        existing = (
+            VehicleResource.objects.filter(
+                resource_type=resource_type,
+                file_hash=metadata["file_hash"],
+                is_reusable=True,
+            )
+            .order_by("id")
+            .first()
+        )
+        if existing is not None:
+            has_file = bool(existing.original_file.name) if resource_type == VehicleResource.ResourceType.IMAGE else bool(existing.file.name)
+            if has_file:
+                resource = existing
+                reused_resource = True
+
+    if resource is None:
+        resource_values = {
+            "title": form.cleaned_data.get("title") or uploaded_file.name,
+            "resource_type": resource_type,
+            "file_hash": metadata["file_hash"],
+            "mime_type": metadata["mime_type"],
+            "uploaded_by": actor if getattr(actor, "is_authenticated", False) else None,
+        }
+        if resource_type == VehicleResource.ResourceType.IMAGE:
+            image_plan = build_vehicle_image_plan(uploaded_file)
+            resource_values["original_file"] = uploaded_file
+        else:
+            resource_values["file"] = uploaded_file
+        resource = VehicleResource.objects.create(**resource_values)
+
     media = VehicleMedia.objects.create(
         vehicle=vehicle,
         resource=resource,
@@ -407,14 +427,22 @@ def upload_vehicle_media(*, actor, vehicle: Vehicle, form):
         try:
             ensure_public_vehicle_image(resource, plan=image_plan)
         except Exception:
-            resource.original_file.delete(save=False)
+            if not reused_resource and resource.pk:
+                # Solo limpia un original recién creado para este alta; nunca toca recursos reutilizados.
+                resource.original_file.delete(save=False)
             raise
     audit_log(
         user=actor,
         action="vehicles.media.upload",
         target=vehicle,
         branch=vehicle.branch,
-        after={"media_id": media.pk, "resource_id": resource.pk, "media_type": media.media_type, "file_hash": resource.file_hash},
+        after={
+            "media_id": media.pk,
+            "resource_id": resource.pk,
+            "media_type": media.media_type,
+            "file_hash": resource.file_hash,
+            "reused_resource": reused_resource,
+        },
     )
     return media
 

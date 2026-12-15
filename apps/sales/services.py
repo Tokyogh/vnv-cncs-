@@ -8,7 +8,7 @@ Transactional business services for the sales domain.
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -25,7 +25,7 @@ from apps.vehicles.models import CustomerVehicle, Vehicle, VehicleLinkCode
 
 
 def _money(value) -> Decimal:
-    return Decimal(value or 0).quantize(Decimal("0.01"))
+    return Decimal(value or 0).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _sale_snapshot(sale: SaleRecord) -> dict:
@@ -91,7 +91,7 @@ def _validate_sale_vehicle(sale: SaleRecord, vehicle: Vehicle | None) -> None:
     if vehicle.status != Vehicle.Status.AVAILABLE:
         raise ValidationError("El vehículo ya no está disponible para esta operación.")
     _ensure_vehicle_has_no_active_owner(vehicle)
-    sale.vehicle_price = vehicle.price or Decimal("0.00")
+    sale.vehicle_price = _money(vehicle.price)
 
 
 def _line_snapshot(line: SaleLine) -> dict:
@@ -236,7 +236,7 @@ def recalculate_sale_totals(sale: SaleRecord) -> SaleRecord:
     sale.line_subtotal = _money(line_subtotal)
     sale.discount_total = _money(sale.vehicle_discount) + max(_money(line_subtotal) - _money(line_total), Decimal("0.00"))
     sale.subtotal = _money(vehicle_net + _money(line_total))
-    sale.tax_total = _money(sale.subtotal * (_money(sale.tax_rate) / Decimal("100")))
+    sale.tax_total = _money(sale.subtotal * (Decimal(str(sale.tax_rate or 0)) / Decimal("100")))
     sale.total = _money(sale.subtotal + sale.tax_total)
     sale.amount_paid = _money(sale.payments.filter(status=SalePayment.Status.CONFIRMED).aggregate(total=Sum("amount"))["total"] or Decimal("0.00"))
     sale.balance_due = max(_money(sale.total) - _money(sale.amount_paid), Decimal("0.00"))

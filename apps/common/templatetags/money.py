@@ -1,6 +1,6 @@
 """ES: Formato monetario visible para Ecuador. EN: Ecuador-facing money formatting."""
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django import template
 
@@ -15,7 +15,7 @@ def ec_money(value) -> str:
     """
 
     try:
-        normalized = Decimal(value).quantize(Decimal("0.01"))
+        normalized = Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     except (InvalidOperation, TypeError, ValueError):
         return ""
     return f"{normalized:,.2f}".translate(str.maketrans({",": ".", ".": ","}))

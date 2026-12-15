@@ -8,7 +8,11 @@ Form widgets support for the common domain.
 
 from __future__ import annotations
 
+from decimal import Decimal, ROUND_HALF_UP
+import re
+
 from django import forms
+from django.core.exceptions import ValidationError
 
 # ES: Formato HTML5 exigido por <input type="date">. Fijarlo en el widget
 # impide que la localización es-ec escriba "dd/mm/aaaa" en el atributo value,
@@ -66,3 +70,69 @@ def configure_accessible_filter_fields(fields):
             field.label or name.replace("_", " ").title(),
         )
     return fields
+
+
+class FlexibleDecimalField(forms.DecimalField):
+    """ES: Campo decimal que prioriza formato Ecuador (1.234,56) y rechaza separadores ambiguos o inválidos.
+
+    EN: Decimal field prioritizing Ecuador format (1.234,56) and rejecting ambiguous or invalid separators.
+    """
+
+    _PLAIN_INT_RE = re.compile(r"^[+-]?\d+$")
+    _AMBIGUOUS_SINGLE_GROUP_RE = re.compile(r"^[+-]?\d{1,3}[.,]\d{3}$")
+    _DOT_THOUSAND_GROUP_RE = re.compile(r"^[+-]?\d{1,3}(?:\.\d{3}){2,}$")
+    _COMMA_THOUSAND_GROUP_RE = re.compile(r"^[+-]?\d{1,3}(?:,\d{3}){2,}$")
+    _SPACE_THOUSAND_GROUP_RE = re.compile(r"^[+-]?\d{1,3}(?:\s\d{3})+$")
+    _DOT_THOUSAND_COMMA_DEC_RE = re.compile(r"^[+-]?\d{1,3}(?:\.\d{3})+,\d+$")
+    _COMMA_THOUSAND_DOT_DEC_RE = re.compile(r"^[+-]?\d{1,3}(?:,\d{3})+\.\d+$")
+    _SPACE_THOUSAND_DEC_RE = re.compile(r"^[+-]?\d{1,3}(?:\s\d{3})+[.,]\d+$")
+    _SIMPLE_DECIMAL_RE = re.compile(r"^[+-]?(?:\d+[.,]\d+|[.,]\d+)$")
+
+    AMBIGUOUS_ERROR = (
+        "Formato numérico ambiguo. Usa formato Ecuador (ej. 1.234,56) "
+        "o decimal simple sin separador de miles (ej. 1234,56 o 1234.56)."
+    )
+    INVALID_FORMAT_ERROR = (
+        "Ingresa un número válido en formato Ecuador (ej. 1.234,56) "
+        "o decimal simple (ej. 1234,56 o 1234.56)."
+    )
+
+    def __init__(self, *args, quantize_to_scale: bool = True, **kwargs):
+        self.quantize_to_scale = quantize_to_scale
+        kwargs.setdefault("localize", False)
+        kwargs.setdefault("widget", forms.TextInput(attrs={"inputmode": "decimal"}))
+        super().__init__(*args, **kwargs)
+
+    @classmethod
+    def normalize_raw(cls, raw: str) -> str:
+        text = raw.replace("\u00a0", " ").replace("\u202f", " ").strip()
+        if not text:
+            return ""
+        if cls._PLAIN_INT_RE.fullmatch(text):
+            return text
+        if cls._AMBIGUOUS_SINGLE_GROUP_RE.fullmatch(text):
+            raise ValidationError(cls.AMBIGUOUS_ERROR, code="ambiguous")
+        if cls._DOT_THOUSAND_COMMA_DEC_RE.fullmatch(text):
+            return text.replace(".", "").replace(",", ".")
+        if cls._COMMA_THOUSAND_DOT_DEC_RE.fullmatch(text):
+            return text.replace(",", "")
+        if cls._SPACE_THOUSAND_DEC_RE.fullmatch(text):
+            return re.sub(r"\s+", "", text).replace(",", ".")
+        if (
+            cls._DOT_THOUSAND_GROUP_RE.fullmatch(text)
+            or cls._COMMA_THOUSAND_GROUP_RE.fullmatch(text)
+            or cls._SPACE_THOUSAND_GROUP_RE.fullmatch(text)
+        ):
+            return re.sub(r"[.,\s]", "", text)
+        if cls._SIMPLE_DECIMAL_RE.fullmatch(text):
+            return text.replace(",", ".")
+        raise ValidationError(cls.INVALID_FORMAT_ERROR, code="invalid")
+
+    def to_python(self, value):
+        if isinstance(value, str):
+            value = self.normalize_raw(value)
+        result = super().to_python(value)
+        if result is not None and self.quantize_to_scale and self.decimal_places is not None:
+            quantum = Decimal("1").scaleb(-self.decimal_places)
+            result = result.quantize(quantum, rounding=ROUND_HALF_UP)
+        return result

@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
 from apps.branches.models import Branch
+from apps.common.form_widgets import make_searchable_select
 from apps.inventory.models import InventoryCategory
 from apps.sales.models import SaleRecord
 from apps.vehicles.models import Vehicle
@@ -94,6 +95,11 @@ class ReportFilterForm(forms.Form):
         self.fields["seller"].empty_label = "Todos los vendedores permitidos"
         self.fields["vehicle"].empty_label = "Todos los vehículos permitidos"
         self.fields["category"].empty_label = "Todas las categorías"
+        self.fields["vehicle"].label_from_instance = lambda vehicle: vehicle.selector_label
+        make_searchable_select(self.fields["branch"], "Buscar sucursal...")
+        make_searchable_select(self.fields["seller"], "Buscar vendedor...")
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por código, marca, modelo, placa o VIN...")
+        make_searchable_select(self.fields["category"], "Buscar categoría...")
 
     def clean(self):
         cleaned = super().clean()

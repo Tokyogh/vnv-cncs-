@@ -8,7 +8,7 @@ Server-side forms and input validation for the sales domain.
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django import forms
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -27,7 +27,13 @@ from apps.customers.identification import find_exact_duplicate, normalize_for_st
 from apps.inventory.models import InventoryItem
 from apps.sales.models import SaleLine, SalePayment, SaleRecord
 from apps.vehicles.models import Vehicle
-from apps.common.form_widgets import configure_accessible_filter_fields, make_searchable_select
+from apps.common.form_widgets import FlexibleDecimalField, configure_accessible_filter_fields, make_searchable_select
+
+
+def _money(value) -> Decimal:
+    if isinstance(value, str):
+        value = FlexibleDecimalField(max_digits=12, decimal_places=2).clean(value)
+    return Decimal(value or 0).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 # ES: Formato HTML5 exigido por <input type="datetime-local">. Fijarlo en el
 # widget impide que la localización es-ec escriba "dd/mm/aaaa hh:mm:ss" en el
@@ -73,11 +79,29 @@ class SaleSearchForm(forms.Form):
 
 
 class SaleRecordForm(forms.ModelForm):
-    """ES: Agrupa el componente «sale record form» del dominio de ventas y sus reglas relacionadas.
+    """ES: Agrupa el componente “sale record form” del dominio de ventas y sus reglas relacionadas.
 
-    EN: Groups the «sale record form» component and its related rules in the sales domain.
+    EN: Groups the “sale record form” component and its related rules in the sales domain.
     """
 
+    vehicle_discount = FlexibleDecimalField(
+        label="Descuento del vehículo",
+        required=False,
+        min_value=Decimal("0.00"),
+        max_digits=12,
+        decimal_places=2,
+        localize=False,
+    )
+    tax_rate = FlexibleDecimalField(
+        label="IVA (%)",
+        required=False,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("100.00"),
+        max_digits=5,
+        decimal_places=2,
+        localize=False,
+        quantize_to_scale=False,
+    )
     quick_customer_type = forms.ChoiceField(
         required=False,
         choices=Customer.CustomerType.choices,
@@ -175,6 +199,7 @@ class SaleRecordForm(forms.ModelForm):
         self.fields["vehicle"].required = False
         self.fields["vehicle"].widget = SaleVehicleSelect()
         self.fields["vehicle"].empty_label = "Sin vehículo asociado todavía"
+        self.fields["vehicle"].label_from_instance = lambda vehicle: vehicle.selector_label
         self.fields["customer"].required = False
         self.fields["customer"].empty_label = "Cliente directo / datos manuales"
         self.fields["customer"].label_from_instance = lambda customer: (
@@ -183,10 +208,11 @@ class SaleRecordForm(forms.ModelForm):
         make_searchable_select(self.fields["customer"], "Buscar cliente por nombre, cédula/RUC o correo...")
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
         make_searchable_select(self.fields["advisor"], "Buscar asesor...")
-        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por marca, modelo, VIN o placa...")
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por código, marca, modelo, placa o VIN...")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
-        self.fields["vehicle_price"].widget.attrs["readonly"] = True
+        self.fields["vehicle_price"].disabled = True
+        self.fields["vehicle_price"].required = False
         self.fields["vehicle_price"].help_text = "Se obtiene automáticamente del precio vigente del vehículo."
         self.order_fields(
             [
@@ -308,9 +334,19 @@ class SaleRecordForm(forms.ModelForm):
         if vehicle and vehicle.status != Vehicle.Status.AVAILABLE:
             self.add_error("vehicle", "El vehículo ya no está disponible para esta operación.")
         if vehicle:
-            cleaned["vehicle_price"] = vehicle.price or Decimal("0.00")
+            cleaned["vehicle_price"] = _money(vehicle.price)
+        else:
+            cleaned["vehicle_price"] = _money(self.instance.vehicle_price) if getattr(self.instance, "pk", None) else Decimal("0.00")
         vehicle_price = cleaned.get("vehicle_price") or Decimal("0.00")
-        if (cleaned.get("vehicle_discount") or Decimal("0.00")) > vehicle_price:
+        if cleaned.get("vehicle_discount") is None:
+            cleaned["vehicle_discount"] = Decimal("0.00")
+        if cleaned.get("tax_rate") is None:
+            cleaned["tax_rate"] = (
+                self.instance.tax_rate
+                if getattr(self.instance, "pk", None) and self.instance.tax_rate is not None
+                else Decimal("15.00")
+            )
+        if cleaned["vehicle_discount"] > vehicle_price:
             self.add_error("vehicle_discount", "El descuento no puede superar el precio del vehículo.")
         kind = cleaned.get("kind")
         if kind == SaleRecord.Kind.QUOTE:
@@ -328,6 +364,22 @@ class SaleRecordForm(forms.ModelForm):
 
 
 class SaleLineForm(forms.ModelForm):
+    unit_price = FlexibleDecimalField(
+        label="Precio unitario",
+        min_value=Decimal("0.00"),
+        max_digits=12,
+        decimal_places=2,
+        localize=False,
+    )
+    discount_amount = FlexibleDecimalField(
+        label="Descuento",
+        required=False,
+        min_value=Decimal("0.00"),
+        max_digits=12,
+        decimal_places=2,
+        localize=False,
+    )
+
     class Meta:
         model = SaleLine
         fields = ["item", "description", "quantity", "unit_price", "discount_amount", "notes"]
@@ -355,12 +407,22 @@ class SaleLineForm(forms.ModelForm):
             quantity = cleaned["quantity"]
             if quantity != quantity.to_integral_value():
                 self.add_error("quantity", "Los artículos con stock físico solo admiten cantidades enteras.")
+        if cleaned.get("discount_amount") is None:
+            cleaned["discount_amount"] = Decimal("0.00")
         if not item and not description:
             self.add_error("description", "La línea requiere una descripción si no eliges un artículo.")
         return cleaned
 
 
 class SalePaymentForm(forms.ModelForm):
+    amount = FlexibleDecimalField(
+        label="Monto",
+        min_value=Decimal("0.01"),
+        max_digits=12,
+        decimal_places=2,
+        localize=False,
+    )
+
     class Meta:
         model = SalePayment
         fields = ["method", "status", "amount", "reference", "paid_at", "notes"]

@@ -7,6 +7,7 @@ Server-side forms and input validation for the portal domain.
 """
 
 from django import forms
+from django.core.exceptions import ValidationError
 
 from apps.common.ecuador_locations import configure_ecuador_location_fields, validate_ecuador_location
 from apps.common.phone import InternationalPhoneField
@@ -146,7 +147,10 @@ class PortalVehicleRedeemForm(forms.Form):
         EN: Normalizes input to the exact contract issued by the server.
         """
 
-        return VehicleLinkCode.normalize_input(self.cleaned_data["code"])
+        try:
+            return VehicleLinkCode.normalize_input(self.cleaned_data["code"])
+        except ValidationError as exc:
+            raise forms.ValidationError(exc.message if hasattr(exc, "message") else exc.messages)
 
 
 class PortalNotificationPreferenceForm(forms.ModelForm):

@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
@@ -46,7 +46,7 @@ def _delete_generated_pdf(storage, name: str) -> None:
 
 
 def _money(value) -> Decimal:
-    return Decimal(value or 0).quantize(Decimal("0.01"))
+    return Decimal(value or 0).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _require_invoice_branch_access(*, actor, branch, permission_codes) -> None:

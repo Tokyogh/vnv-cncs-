@@ -181,6 +181,25 @@ class Vehicle(TimeStampedModel, SoftDeleteModel):
         # duplicated labels and an additional implicit query.
         return f"{self.year} {self.brand} {self.model.name} {self.version}".strip()
 
+    @property
+    def selector_label(self):
+        """Stable, human-distinguishable label for internal/public selectors."""
+        base = str(self)
+        details = []
+        if self.internal_code:
+            details.append(self.internal_code)
+        branch = getattr(self, "branch", None)
+        branch_name = getattr(branch, "name", "") if branch is not None else ""
+        if branch_name:
+            details.append(branch_name)
+        plate = (self.plate or "").strip()
+        vin = (self.vin or "").strip()
+        if plate:
+            details.append(f"Placa {plate}")
+        elif vin:
+            details.append(f"VIN {vin[-6:]}")
+        return f"{base} · {' · '.join(details)}" if details else base
+
     @staticmethod
     def _normalize_internal_code(value: str) -> str:
         value = unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode("ascii")

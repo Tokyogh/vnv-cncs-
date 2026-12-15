@@ -8,7 +8,7 @@ Persistent domain models and database constraints for the invoices domain.
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -184,12 +184,12 @@ class InvoiceLine(TimeStampedModel):
             raise ValidationError({"discount_amount": "El descuento no puede superar el subtotal."})
 
     def calculate_totals(self):
-        subtotal = (Decimal(str(self.quantity or 0)) * Decimal(str(self.unit_price or 0))).quantize(Decimal("0.01"))
-        net = max(subtotal - Decimal(str(self.discount_amount or 0)), Decimal("0.00")).quantize(Decimal("0.01"))
-        tax = (net * (Decimal(str(self.tax_rate or 0)) / Decimal("100"))).quantize(Decimal("0.01"))
+        subtotal = (Decimal(str(self.quantity or 0)) * Decimal(str(self.unit_price or 0))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        net = max(subtotal - Decimal(str(self.discount_amount or 0)), Decimal("0.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        tax = (net * (Decimal(str(self.tax_rate or 0)) / Decimal("100"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         self.line_subtotal = subtotal
         self.line_tax = tax
-        self.line_total = (net + tax).quantize(Decimal("0.01"))
+        self.line_total = (net + tax).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return self
 
 

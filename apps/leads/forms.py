@@ -224,7 +224,8 @@ class InternalLeadForm(forms.ModelForm):
             self.fields[name].required = False
             self.fields[name].empty_label = "Sin asignar"
         make_searchable_select(self.fields["customer"], "Buscar cliente...")
-        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por código, marca, modelo o VIN...")
+        self.fields["vehicle"].label_from_instance = lambda vehicle: vehicle.selector_label
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por código, marca, modelo, placa o VIN...")
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
         make_searchable_select(self.fields["assigned_advisor"], "Buscar asesor...")
         for field in self.fields.values():
@@ -345,7 +346,8 @@ class TestDriveForm(forms.ModelForm):
             self.fields["vehicle"].initial = lead.vehicle_id
             self.fields["branch"].initial = lead.branch_id or getattr(lead.vehicle, "branch_id", None)
             self.fields["advisor"].initial = lead.assigned_advisor_id
-        make_searchable_select(self.fields["vehicle"], "Buscar vehículo...")
+        self.fields["vehicle"].label_from_instance = lambda vehicle: vehicle.selector_label
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por código, marca, modelo, placa o VIN...")
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
         make_searchable_select(self.fields["advisor"], "Buscar asesor...")
         for field in self.fields.values():

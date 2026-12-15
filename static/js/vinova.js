@@ -506,24 +506,37 @@
         });
       };
 
+      const toggle = rail.querySelector('[data-stage-toggle="3d"]');
+      const model = rail.querySelector('[data-stage-3d]');
+      const media = rail.querySelector('[data-gallery-stage]');
+      const reset = rail.querySelector('[data-model-reset]');
+      const status = rail.querySelector('[data-model-status]');
+      const set3dVisible = (show) => {
+        if (!toggle || !model) return;
+        toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+        toggle.classList.toggle('is-active', show);
+        model.hidden = !show;
+        if (reset) reset.hidden = !show;
+        if (media) media.hidden = show;
+        if (show) {
+          model.dispatchEvent(new CustomEvent('vinova:model-show', { bubbles: true }));
+        } else if (status) {
+          status.hidden = true;
+          status.textContent = '';
+          status.classList.remove('is-error');
+        }
+      };
+
       rail.addEventListener('click', (event) => {
         const thumb = event.target.closest('[data-gallery-thumb]');
         if (!thumb || !rail.contains(thumb)) return;
+        if (toggle && toggle.getAttribute('aria-pressed') === 'true') set3dVisible(false);
         select([...rail.querySelectorAll('[data-gallery-thumb]')].indexOf(thumb));
       });
 
-      const toggle = rail.querySelector('[data-stage-toggle="3d"]');
-      const model = rail.querySelector('[data-stage-3d]');
       if (toggle && model) {
         toggle.addEventListener('click', () => {
-          const next = toggle.getAttribute('aria-pressed') !== 'true';
-          toggle.setAttribute('aria-pressed', next ? 'true' : 'false');
-          model.hidden = !next;
-          const reset = rail.querySelector('[data-model-reset]');
-          if (reset) reset.hidden = !next;
-          if (next) model.dispatchEvent(new CustomEvent('vinova:model-show', { bubbles: true }));
-          const media = rail.querySelector('[data-gallery-stage]');
-          if (media) media.hidden = next;
+          set3dVisible(toggle.getAttribute('aria-pressed') !== 'true');
         });
       }
     });

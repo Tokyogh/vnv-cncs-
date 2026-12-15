@@ -31,14 +31,15 @@
       }
       const script = document.createElement('script');
       loaderScript = script;
-      const vendorBase = new URL('.', MODEL_VIEWER_SRC).href;
+      const resolvedSrc = new URL(MODEL_VIEWER_SRC, window.location.href);
+      const vendorBase = new URL('.', resolvedSrc).href;
       window.ModelViewerElement = Object.assign(window.ModelViewerElement || {}, {
         dracoDecoderLocation: vendorBase + 'draco/',
         ktx2TranscoderLocation: vendorBase + 'basis/',
         lottieLoaderLocation: vendorBase + 'lottie-loader.js',
       });
       script.type = 'module';
-      script.src = MODEL_VIEWER_SRC;
+      script.src = resolvedSrc.href;
       script.onload = function () {
         window.customElements.whenDefined('model-viewer').then(resolve).catch(reject);
       };

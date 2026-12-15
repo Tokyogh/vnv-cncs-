@@ -11,7 +11,31 @@
   const customerDataNode = document.getElementById("sale-customer-data");
   let customers = {};
   try { customers = customerDataNode ? JSON.parse(customerDataNode.textContent) : {}; } catch (_error) { customers = {}; }
-  const money = (value) => new Intl.NumberFormat("es-EC", {style: "currency", currency: "USD", minimumFractionDigits: 2}).format(Number(value || 0));
+  const parseAmount = (raw) => {
+    if (raw === null || raw === undefined) return 0;
+    const text = String(raw).replace(/\u00a0|\u202f/g, " ").trim();
+    if (!text) return 0;
+    if (/^[+-]?\d{1,3}[.,]\d{3}$/.test(text)) return null;
+    let normalized = null;
+    if (/^[+-]?\d+$/.test(text)) {
+      normalized = text;
+    } else if (/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(text)) {
+      normalized = text.replace(/\./g, "").replace(",", ".");
+    } else if (/^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(text)) {
+      normalized = text.replace(/,/g, "");
+    } else if (/^[+-]?\d{1,3}(?:\s\d{3})+[.,]\d+$/.test(text)) {
+      normalized = text.replace(/\s+/g, "").replace(",", ".");
+    } else if (/^[+-]?\d{1,3}(?:\.\d{3}){2,}$/.test(text) || /^[+-]?\d{1,3}(?:,\d{3}){2,}$/.test(text) || /^[+-]?\d{1,3}(?:\s\d{3})+$/.test(text)) {
+      normalized = text.replace(/[.,\s]/g, "");
+    } else if (/^[+-]?(?:\d+[.,]\d+|[.,]\d+)$/.test(text)) {
+      normalized = text.replace(",", ".");
+    }
+    if (normalized === null) return null;
+    const value = Number(normalized);
+    return Number.isFinite(value) ? value : null;
+  };
+  const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+  const money = (value) => new Intl.NumberFormat("es-EC", {style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2}).format(roundMoney(Number(value) || 0));
 
   function updateOperationFields() {
     const kindField = field("kind");
@@ -74,11 +98,16 @@
   }
 
   function updateTotals() {
-    const price = Number(field("vehicle_price").value || 0);
-    const discount = Math.min(Number(field("vehicle_discount").value || 0), price);
-    const subtotal = Math.max(price - discount, 0);
-    const tax = subtotal * (Number(field("tax_rate").value || 0) / 100);
-    const values = {price, discount, subtotal, tax, final: subtotal + tax};
+    const parsedPrice = parseAmount(field("vehicle_price").value);
+    const price = roundMoney(Math.max(parsedPrice === null ? 0 : parsedPrice, 0));
+    const parsedDiscount = parseAmount(field("vehicle_discount").value);
+    const discount = roundMoney(Math.min(Math.max(parsedDiscount === null ? 0 : parsedDiscount, 0), price));
+    const subtotal = roundMoney(Math.max(price - discount, 0));
+    const rawTaxRate = field("tax_rate").value;
+    const parsedTaxRate = rawTaxRate && String(rawTaxRate).trim() ? parseAmount(rawTaxRate) : 15;
+    const taxRate = parsedTaxRate === null ? 0 : Math.max(parsedTaxRate, 0);
+    const tax = roundMoney(subtotal * (taxRate / 100));
+    const values = {price, discount, subtotal, tax, final: roundMoney(subtotal + tax)};
     Object.keys(values).forEach((key) => {
       const output = form.querySelector(`[data-total-${key}]`);
       if (output) output.textContent = money(values[key]);

@@ -8,7 +8,7 @@ Persistent domain models and database constraints for the sales domain.
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -190,8 +190,8 @@ class SaleLine(TimeStampedModel):
         quantity = Decimal(str(self.quantity or 0))
         unit_price = Decimal(str(self.unit_price or 0))
         discount = Decimal(str(self.discount_amount or 0))
-        self.line_subtotal = (quantity * unit_price).quantize(Decimal("0.01"))
-        self.line_total = max(self.line_subtotal - discount, Decimal("0.00")).quantize(Decimal("0.01"))
+        self.line_subtotal = (quantity * unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        self.line_total = max(self.line_subtotal - discount, Decimal("0.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return self
 
 

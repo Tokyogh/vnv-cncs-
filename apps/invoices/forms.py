@@ -8,11 +8,13 @@ Server-side forms and input validation for the invoices domain.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django import forms
 from django.utils import timezone
 
 from apps.branches.models import Branch
-from apps.common.form_widgets import make_html5_date_field, make_searchable_select
+from apps.common.form_widgets import FlexibleDecimalField, make_html5_date_field, make_searchable_select
 from apps.accounts.scopes import accessible_branches_queryset
 from apps.invoices.models import InvoiceLine, InvoiceRecord
 from apps.invoices.selectors import INVOICE_SCOPE_PERMISSIONS, ready_sales_for_invoicing_queryset
@@ -88,6 +90,10 @@ class InvoiceFromSaleForm(forms.Form):
 
 
 class InvoiceLineForm(forms.ModelForm):
+    unit_price = FlexibleDecimalField(label="Precio unitario", min_value=Decimal("0.00"), max_digits=12, decimal_places=2, localize=False)
+    discount_amount = FlexibleDecimalField(label="Descuento", required=False, min_value=Decimal("0.00"), max_digits=12, decimal_places=2, localize=False)
+    tax_rate = FlexibleDecimalField(label="IVA (%)", required=False, min_value=Decimal("0.00"), max_value=Decimal("100.00"), max_digits=5, decimal_places=2, localize=False, quantize_to_scale=False)
+
     class Meta:
         model = InvoiceLine
         fields = ["description", "quantity", "unit_price", "discount_amount", "tax_rate"]
@@ -98,10 +104,18 @@ class InvoiceLineForm(forms.ModelForm):
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("discount_amount") is None:
+            cleaned["discount_amount"] = Decimal("0.00")
+        if cleaned.get("tax_rate") is None:
+            cleaned["tax_rate"] = Decimal("15.00")
+        return cleaned
+
 
 class InvoicePaymentApplicationForm(forms.Form):
     sale_payment = forms.ModelChoiceField(label="Pago comercial", required=False, queryset=SalePayment.objects.none())
-    amount = forms.DecimalField(label="Monto a aplicar", max_digits=12, decimal_places=2)
+    amount = FlexibleDecimalField(label="Monto a aplicar", max_digits=12, decimal_places=2, min_value=Decimal("0.01"), localize=False)
     notes = forms.CharField(label="Notas", required=False, widget=forms.TextInput(attrs={"placeholder": "Referencia u observación"}))
 
     def __init__(self, *args, **kwargs):

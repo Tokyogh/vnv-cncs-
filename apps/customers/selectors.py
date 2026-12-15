@@ -48,7 +48,7 @@ def accessible_customer_vehicles_queryset(user, *, permission_codes=CUSTOMER_PER
             user=user,
             permission_codes=permission_codes,
         )
-        .select_related("brand", "model", "model__brand")
+        .select_related("brand", "model", "model__brand", "branch")
         .order_by("brand__name", "model__name", "-year")
     )
 

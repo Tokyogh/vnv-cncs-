@@ -9,12 +9,18 @@ Server-side forms and input validation for the documents domain.
 from __future__ import annotations
 
 from django import forms
+from django.core.exceptions import ValidationError
+from django.db.models import Q
 
+from apps.accounts.scopes import scope_queryset_to_user_branches
 from apps.branches.models import Branch
-from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
-from apps.documents.selectors import allowed_document_branch_ids, has_global_document_scope
 from apps.common.form_widgets import make_searchable_select
-from apps.vehicles.models import VehicleModel
+from apps.customers.models import Customer
+from apps.documents.models import DocumentCategory, PrivateDocument, ReusableAsset
+from apps.documents.selectors import DOCUMENT_SCOPE_PERMISSIONS, allowed_document_branch_ids, has_global_document_scope
+from apps.documents.services import validate_private_document_branch_consistency
+from apps.sales.models import SaleRecord
+from apps.vehicles.models import Vehicle, VehicleModel
 
 
 class DocumentSearchForm(forms.Form):
@@ -109,6 +115,23 @@ class PrivateDocumentForm(forms.ModelForm):
         if scoped_user:
             branch_qs = branch_qs.filter(pk__in=allowed_document_branch_ids(user))
         self.fields["branch"].queryset = branch_qs
+        customer_qs = Customer.objects.filter(is_deleted=False).order_by("business_name", "first_name", "last_name")
+        vehicle_qs = Vehicle.objects.filter(is_deleted=False).select_related("brand", "model", "model__brand", "branch").order_by("brand__name", "model__name", "year")
+        sale_qs = SaleRecord.objects.filter(is_deleted=False).select_related("customer", "vehicle", "branch").order_by("-created_at")
+        if scoped_user:
+            customer_qs = scope_queryset_to_user_branches(customer_qs, user=user, permission_codes=DOCUMENT_SCOPE_PERMISSIONS, branch_lookup="assigned_branch")
+            vehicle_qs = scope_queryset_to_user_branches(vehicle_qs, user=user, permission_codes=DOCUMENT_SCOPE_PERMISSIONS)
+            sale_qs = scope_queryset_to_user_branches(sale_qs, user=user, permission_codes=DOCUMENT_SCOPE_PERMISSIONS)
+            if self.instance.pk:
+                if self.instance.customer_id:
+                    customer_qs = Customer.objects.filter(Q(pk__in=customer_qs.values("pk")) | Q(pk=self.instance.customer_id), is_deleted=False)
+                if self.instance.vehicle_id:
+                    vehicle_qs = Vehicle.objects.filter(Q(pk__in=vehicle_qs.values("pk")) | Q(pk=self.instance.vehicle_id), is_deleted=False).select_related("brand", "model", "model__brand", "branch")
+                if self.instance.sale_id:
+                    sale_qs = SaleRecord.objects.filter(Q(pk__in=sale_qs.values("pk")) | Q(pk=self.instance.sale_id), is_deleted=False).select_related("customer", "vehicle", "branch")
+        self.fields["customer"].queryset = customer_qs
+        self.fields["vehicle"].queryset = vehicle_qs
+        self.fields["sale"].queryset = sale_qs
         for name in ["category", "branch", "customer", "vehicle", "sale"]:
             self.fields[name].required = False
         if scoped_user:
@@ -121,10 +144,31 @@ class PrivateDocumentForm(forms.ModelForm):
         self.fields["customer"].empty_label = "Sin cliente relacionado"
         self.fields["vehicle"].empty_label = "Sin vehículo relacionado"
         self.fields["sale"].empty_label = "Sin venta relacionada"
+        self.fields["vehicle"].label_from_instance = lambda vehicle: vehicle.selector_label
+        self.fields["customer"].label_from_instance = lambda customer: f"{customer.display_name} · {customer.identification_number or 'Sin identificación'}"
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
-        for field_name, placeholder in {"category":"Buscar categoría...","branch":"Buscar sucursal...","customer":"Buscar cliente...","vehicle":"Buscar vehículo...","sale":"Buscar venta..."}.items():
+        for field_name, placeholder in {"category":"Buscar categoría...","branch":"Buscar sucursal...","customer":"Buscar cliente...","vehicle":"Buscar vehículo por código, marca, modelo, placa o VIN...","sale":"Buscar venta..."}.items():
             make_searchable_select(self.fields[field_name], placeholder)
+
+    def clean(self):
+        cleaned = super().clean()
+        probe = PrivateDocument(
+            branch=cleaned.get("branch"),
+            customer=cleaned.get("customer"),
+            vehicle=cleaned.get("vehicle"),
+            sale=cleaned.get("sale"),
+        )
+        try:
+            validate_private_document_branch_consistency(probe)
+        except ValidationError as exc:
+            if hasattr(exc, "message_dict"):
+                for field_name, error_list in exc.message_dict.items():
+                    for message in error_list:
+                        self.add_error(field_name if field_name in self.fields else None, message)
+            else:
+                self.add_error(None, exc)
+        return cleaned
 
 
 class DocumentCategoryForm(forms.ModelForm):

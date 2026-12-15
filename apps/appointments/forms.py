@@ -113,9 +113,9 @@ class CustomerAppointmentRequestForm(forms.Form):
             field.widget.attrs.setdefault("class", "form-control")
         make_searchable_select(self.fields["appointment_type"], "Buscar servicio...")
         make_searchable_select(self.fields["branch"], "Buscar sucursal...")
-        make_searchable_select(self.fields["vehicle"], "Buscar vehículo...")
-        self.fields["vehicle"].label_from_instance = (
-            lambda vehicle: f"{vehicle} · {vehicle.branch.name}" if vehicle.branch_id else str(vehicle)
+        make_searchable_select(self.fields["vehicle"], "Buscar vehículo por código, marca, modelo, placa o VIN...")
+        self.fields["vehicle"].label_from_instance = lambda vehicle: (
+            vehicle.selector_label if vehicle.branch_id else str(vehicle)
         )
 
     def clean(self):
@@ -171,10 +171,13 @@ class StaffAppointmentCreateForm(CustomerAppointmentRequestForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         permissions = ("appointments.manage",)
-        self.fields["branch"].queryset = accessible_branches_queryset(user, permission_codes=permissions)
+        branches = accessible_branches_queryset(user, permission_codes=permissions)
+        self.fields["branch"].queryset = branches
         self.fields["branch"].required = True
         self.fields["branch"].label = "Sucursal"
         self.fields["branch"].empty_label = None
+        if not self.is_bound and not self.initial.get("branch") and branches.count() == 1:
+            self.initial["branch"] = branches.first()
         self.fields["province"].required = False
         self.fields["city"].required = False
         self.fields["customer"].queryset = scope_queryset_to_user_branches(
@@ -188,6 +191,7 @@ class StaffAppointmentCreateForm(CustomerAppointmentRequestForm):
             user=user,
             permission_codes=permissions,
         ).select_related("brand", "model", "branch")
+        self.fields["vehicle"].label_from_instance = lambda vehicle: vehicle.selector_label
         self.fields["assigned_staff"].queryset = accessible_users_queryset(user, permission_codes=permissions)
         self.order_fields(
             [
@@ -219,7 +223,7 @@ class AppointmentBranchAssignmentForm(forms.Form):
     EN: Lets authorized staff agree on a venue without changing residence data.
     """
 
-    branch = forms.ModelChoiceField(label="Sucursal acordada", queryset=Customer.objects.none())
+    branch = forms.ModelChoiceField(label="Sucursal acordada", queryset=Branch.objects.none())
     note = forms.CharField(
         label="Observación",
         max_length=500,
@@ -248,7 +252,7 @@ class AppointmentSearchForm(forms.Form):
             *AppointmentRequest.Status.choices,
         ],
     )
-    branch = forms.ModelChoiceField(label="Sucursal", required=False, queryset=Customer.objects.none())
+    branch = forms.ModelChoiceField(label="Sucursal", required=False, queryset=Branch.objects.none())
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)

@@ -13,6 +13,7 @@ import logging
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -91,6 +92,43 @@ def _document_snapshot(document: PrivateDocument):
     }
 
 
+def validate_private_document_branch_consistency(document: PrivateDocument) -> None:
+    """ES: Garantiza coherencia de sucursal entre documento, cliente, vehículo y venta.
+
+    EN: Ensures branch consistency across document, customer, vehicle, and sale.
+    """
+
+    errors = {}
+    branch_id = document.branch_id
+    customer = document.customer if document.customer_id else None
+    vehicle = document.vehicle if document.vehicle_id else None
+    sale = document.sale if document.sale_id else None
+
+    if branch_id:
+        if customer and customer.assigned_branch_id not in (None, branch_id):
+            errors["customer"] = "El cliente está asignado a otra sucursal."
+        if vehicle and vehicle.branch_id not in (None, branch_id):
+            errors["vehicle"] = "El vehículo pertenece a otra sucursal."
+        if sale and sale.branch_id != branch_id:
+            errors["sale"] = "La venta pertenece a otra sucursal."
+    else:
+        if sale and vehicle and vehicle.branch_id not in (None, sale.branch_id):
+            errors["vehicle"] = "El vehículo pertenece a una sucursal distinta a la de la venta."
+        if sale and customer and customer.assigned_branch_id not in (None, sale.branch_id):
+            errors["customer"] = "El cliente está asignado a una sucursal distinta a la de la venta."
+        if (
+            vehicle
+            and customer
+            and vehicle.branch_id is not None
+            and customer.assigned_branch_id is not None
+            and vehicle.branch_id != customer.assigned_branch_id
+        ):
+            errors["vehicle"] = "El vehículo y el cliente pertenecen a sucursales distintas."
+
+    if errors:
+        raise ValidationError(errors)
+
+
 @transaction.atomic
 def create_reusable_asset(*, actor, form) -> ReusableAsset:
     asset = form.save(commit=False)
@@ -163,6 +201,7 @@ def archive_reusable_asset(*, actor, asset: ReusableAsset) -> ReusableAsset:
 @transaction.atomic
 def create_private_document(*, actor, form) -> PrivateDocument:
     document = form.save(commit=False)
+    validate_private_document_branch_consistency(document)
     metadata = _uploaded_file_metadata(form.cleaned_data.get("file"))
     for key, value in metadata.items():
         setattr(document, key, value)
@@ -209,6 +248,7 @@ def update_private_document(*, actor, document: PrivateDocument, form) -> Privat
     old_name = persisted.file.name
     old_storage = persisted.file.storage
     document = form.save(commit=False)
+    validate_private_document_branch_consistency(document)
     replacement = form.cleaned_data.get("file") if "file" in form.changed_data else None
     if replacement:
         metadata = _uploaded_file_metadata(form.cleaned_data.get("file"))
