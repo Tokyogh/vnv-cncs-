@@ -257,12 +257,23 @@ def build_images(*, source_commit: str, allow_build: bool = True) -> dict[str, s
     ]
     for service, tag, build in portable_build_definitions():
         fingerprint = fingerprints[tag]
-        if image_matches_build(inspect_image(tag), fingerprint):
+        current = inspect_image(tag)
+        current_labels = ((current or {}).get("Config") or {}).get("Labels") or {}
+        if (
+            image_matches_build(current, fingerprint)
+            and current_labels.get("org.opencontainers.image.revision") == source_commit
+        ):
             print(f"[portable] Reutilizando {service}: identidad {fingerprint[:12]}.")
             continue
         if inventory is None:
             inventory = local_images()
-        if reuse_compatible_image(service, tag, build, fingerprint, inventory):
+        release_inventory = [
+            image
+            for image in inventory
+            if (((image.get("Config") or {}).get("Labels") or {}).get("org.opencontainers.image.revision"))
+            == source_commit
+        ]
+        if reuse_compatible_image(service, tag, build, fingerprint, release_inventory):
             continue
         if not allow_build:
             raise RuntimeError(f"Imagen ausente u obsoleta para {service}: {tag}")
@@ -372,14 +383,22 @@ def image_inventory() -> list[dict[str, object]]:
     return inventory
 
 
-def validate_image_fingerprints(images: list[dict[str, object]], expected: dict[str, str]) -> None:
+def validate_image_fingerprints(
+    images: list[dict[str, object]],
+    expected: dict[str, str],
+    source_commit: str,
+) -> None:
     """ES: Impide publicar imágenes ajenas a los inputs actuales de cada servicio."""
 
     stale = []
     for image in images:
         tag = str(image.get("tag", ""))
         labels = image.get("labels") or {}
-        if tag not in expected or labels.get("io.vinova.build.fingerprint") != expected[tag]:
+        if (
+            tag not in expected
+            or labels.get("io.vinova.build.fingerprint") != expected[tag]
+            or labels.get("org.opencontainers.image.revision") != source_commit
+        ):
             stale.append(tag)
     if stale:
         raise RuntimeError(f"Imágenes obsoletas para el código actual: {', '.join(stale)}")
@@ -542,7 +561,7 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
     source_archive(package / source_relative)
     image_archive = package / "vinova-images.tar"
     images = image_inventory()
-    validate_image_fingerprints(images, fingerprints)
+    validate_image_fingerprints(images, fingerprints, head)
     reused_image_archive = can_reuse_image_archive(image_archive, previous_manifest_data, images)
     if reused_image_archive:
         print("[portable] Reutilizando vinova-images.tar: IDs e identidades permanecen vigentes.")
