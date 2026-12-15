@@ -130,6 +130,14 @@ class NotificationMessage(TimeStampedModel, SoftDeleteModel):
         return self.title
 
     @property
+    def sender_display_name(self):
+        """Return a stable label for automated messages or deleted users."""
+
+        if not self.sender_id or self.sender is None:
+            return "Sistema"
+        return self.sender.get_full_name() or self.sender.username or self.sender.email or "Usuario no disponible"
+
+    @property
     def recipient_count(self):
         return self.recipients.count()
 
@@ -170,7 +178,12 @@ class NotificationRecipient(TimeStampedModel):
         verbose_name_plural = "Destinatarios de notificación"
 
     def __str__(self):
-        return f"{self.notification.title} → {self.display_name_snapshot or self.user or self.customer}"
+        recipient = self.display_name_snapshot
+        if not recipient and self.user_id and self.user is not None:
+            recipient = self.user.get_full_name() or self.user.username or self.user.email
+        if not recipient and self.customer_id and self.customer is not None:
+            recipient = self.customer.display_name
+        return f"{self.notification.title} → {recipient or 'Destinatario no disponible'}"
 
     @property
     def is_read(self):

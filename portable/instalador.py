@@ -40,6 +40,10 @@ ENV_FILE = ROOT / ".env"
 RUNTIME_ENV_FILE = ROOT / ".env.runtime"
 MANIFEST_FILE = ROOT / "manifest.json"
 RELEASE_ASSETS_FILE = ROOT / "release-assets.json"
+REMOTE_RELEASE_DESCRIPTOR = (
+    "https://raw.githubusercontent.com/Tokyogh/vnv-cncs-/"
+    "integration/lite-pro/portable/release-assets.json"
+)
 STATE_FILE = ROOT / ".vinova-portable-state.json"
 LOG_DIR = ROOT / "logs"
 DEFAULT_PROJECT = "vinova-portable"
@@ -96,7 +100,7 @@ def delegate_repository(command: str, *, open_browser: bool) -> None:
     launcher = [python, str(REPOSITORY_ROOT / "iniciar.py")]
     if not open_browser:
         launcher.append("--no-abrir")
-    if command in {"install", "repair"}:
+    if command in {"install", "update", "repair"}:
         run(prepare)
         run([*launcher, "--espera", "300"])
     elif command == "start":
@@ -336,7 +340,11 @@ def download_release_asset(asset: dict[str, object]) -> Path:
 def extract_release_data(archive: Path) -> None:
     """ES: Extrae configuraciÃ³n y datos sin sobrescribir archivos distintos ya existentes."""
 
-    allowed_files = {".env", ".vinova-portable-state.json", "manifest.json", "SHA256SUMS.txt"}
+    replaceable_delivery_files = {
+        "INSTALAR-VINOVA.bat", "README.md", "docker-compose.yml", "instalador.py",
+        "release-assets.json", "manifest.json", "SHA256SUMS.txt",
+    }
+    allowed_files = {".env", ".vinova-portable-state.json", *replaceable_delivery_files}
     with zipfile.ZipFile(archive) as bundle:
         members = bundle.infolist()
         for member in members:
@@ -350,6 +358,8 @@ def extract_release_data(archive: Path) -> None:
                 or relative in {"database", "storage"}
                 or relative.startswith("database/")
                 or relative.startswith("storage/")
+                or relative == "source"
+                or relative.startswith("source/")
             )
             mode = (member.external_attr >> 16) & 0o170000
             if not allowed or mode == stat.S_IFLNK:
@@ -398,7 +408,7 @@ def extract_release_data(archive: Path) -> None:
                     candidate.unlink()
                     logging.info("Se conserva el recurso local existente: %s", relative)
                     continue
-                if relative in {"manifest.json", "SHA256SUMS.txt"}:
+                if relative in replaceable_delivery_files or relative.startswith("source/"):
                     candidate.replace(target)
                     continue
                 candidate.unlink()
@@ -406,15 +416,68 @@ def extract_release_data(archive: Path) -> None:
             candidate.replace(target)
 
 
-def hydrate_repository_release() -> None:
+def _validated_release_descriptor(raw: object) -> dict[str, object]:
+    """Validate the trusted GitHub Release descriptor before using any URL."""
+
+    if not isinstance(raw, dict):
+        raise InstallError("El descriptor de Release no es un objeto válido.")
+    source_commit = str(raw.get("source_commit") or "")
+    if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
+        raise InstallError("El descriptor de Release no declara una revisión fuente válida.")
+    if raw.get("repository") != "Tokyogh/vnv-cncs-":
+        raise InstallError("El descriptor de Release pertenece a otro repositorio.")
+    assets = raw.get("assets")
+    if not isinstance(assets, list) or not assets:
+        raise InstallError("El descriptor de Release no contiene assets.")
+    kinds = {asset.get("kind") for asset in assets if isinstance(asset, dict)}
+    if not {"image_tar", "data_zip"}.issubset(kinds):
+        raise InstallError("El descriptor no contiene todos los recursos portables.")
+    return raw
+
+
+def refresh_release_descriptor() -> bool:
+    """Fetch a newer public descriptor and never downgrade a local package."""
+
+    local: dict[str, object] = {}
+    if RELEASE_ASSETS_FILE.is_file():
+        local = _validated_release_descriptor(json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8")))
+    request = Request(
+        REMOTE_RELEASE_DESCRIPTOR,
+        headers={"User-Agent": "VINOVA-Portable/2.0", "Accept": "application/json"},
+    )
+    try:
+        with urlopen(request, timeout=15) as response:
+            remote = _validated_release_descriptor(json.loads(response.read().decode("utf-8")))
+    except (URLError, OSError, TimeoutError, json.JSONDecodeError, InstallError) as error:
+        logging.warning(
+            "No se pudo consultar el descriptor remoto; se verificará estrictamente la versión local: %s",
+            error,
+        )
+        return False
+    local_rank = int(local.get("release_revision") or 0)
+    remote_rank = int(remote.get("release_revision") or 0)
+    if local and remote_rank < local_rank:
+        logging.warning("Se ignoró un descriptor remoto anterior al descriptor local.")
+        return False
+    if local.get("source_commit") == remote.get("source_commit"):
+        return False
+    if remote_rank <= local_rank:
+        logging.warning("El descriptor remoto distinto no tiene una revisión superior; no se aplicó.")
+        return False
+    temporary = RELEASE_ASSETS_FILE.with_suffix(".json.part")
+    temporary.write_text(json.dumps(remote, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(RELEASE_ASSETS_FILE)
+    logging.info("Descriptor de Release más reciente recuperado: %s.", remote["source_commit"])
+    return True
+
+
+def hydrate_repository_release() -> bool:
     """ES: Convierte el ZIP de GitHub en el portable completo usando assets de Release verificados."""
 
     if not RELEASE_ASSETS_FILE.is_file():
         raise InstallError("Falta portable/release-assets.json para recuperar los recursos completos.")
-    descriptor = json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8"))
-    assets = descriptor.get("assets")
-    if not isinstance(assets, list) or not assets:
-        raise InstallError("El descriptor de Release no contiene assets.")
+    descriptor = _validated_release_descriptor(json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8")))
+    assets = descriptor["assets"]
     data_asset: dict[str, object] | None = None
     for raw_asset in assets:
         if not isinstance(raw_asset, dict):
@@ -428,24 +491,35 @@ def hydrate_repository_release() -> None:
     descriptor_commit = str(descriptor.get("source_commit") or "")
     if MANIFEST_FILE.is_file():
         try:
-            current = verify_integrity()
+            current = verify_integrity(compare_descriptor=False)
         except (InstallError, OSError, json.JSONDecodeError):
             current = {}
         if current and current.get("source_commit") == descriptor_commit:
             logging.info("Manifiesto vigente; se recuperaron únicamente los assets faltantes.")
-            return
+            return False
     data_archive = download_release_asset(data_asset)
     extract_release_data(data_archive)
     data_archive.unlink(missing_ok=True)
     verify_integrity()
     logging.info("Recursos completos recuperados desde GitHub Releases.")
+    return True
 
 
-def verify_integrity() -> dict[str, object]:
+def verify_integrity(*, compare_descriptor: bool = True) -> dict[str, object]:
     """ES: Valida manifiesto, archivos y sumas. EN: Validates manifest, files, and checksums."""
     if not MANIFEST_FILE.is_file():
         raise InstallError("Falta manifest.json.")
     manifest = json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
+    source_commit = str(manifest.get("source_commit") or "")
+    if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
+        raise InstallError("El manifiesto no declara una revisión fuente válida.")
+    images = manifest.get("images")
+    if not isinstance(images, list) or len(images) != 5:
+        raise InstallError("El manifiesto debe declarar exactamente las cinco imágenes VINOVA.")
+    if compare_descriptor and RELEASE_ASSETS_FILE.is_file():
+        descriptor = _validated_release_descriptor(json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8")))
+        if descriptor.get("source_commit") != source_commit:
+            raise InstallError("El descriptor, el manifiesto y las imágenes no pertenecen a la misma revisión.")
     failures: list[str] = []
     for relative, expected in manifest.get("files", {}).items():
         path = ROOT / relative
@@ -600,6 +674,8 @@ def load_images(manifest: dict[str, object]) -> None:
         labels = image.get("labels") or {}
         if expected_fingerprints.get(image.get("tag")) != labels.get("io.vinova.build.fingerprint"):
             raise InstallError(f"Identidad de build inconsistente para {image.get('tag')}.")
+        if labels.get("org.opencontainers.image.revision") != manifest.get("source_commit"):
+            raise InstallError(f"Revisión OCI inconsistente para {image.get('tag')}.")
     missing: list[dict[str, str]] = []
     for image in expected_images:
         probe = run(["docker", "image", "inspect", image["tag"], "--format", "{{.Id}}"], check=False, capture=True)
@@ -876,7 +952,11 @@ def install(project: str, *, full: bool = False, open_browser: bool = True) -> N
     for service in ("web", "celery_worker", "celery_beat", "nginx"):
         wait_service(project, service, timeout=240)
     wait_http(int(env["VINOVA_HTTP_PORT"]))
-    state.update({"installed": True, "completed_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
+    state.update({
+        "installed": True,
+        "source_commit": manifest["source_commit"],
+        "completed_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    })
     save_state(state)
     url = f"http://localhost:{env['VINOVA_HTTP_PORT']}/"
     logging.info("VINOVA operativo: %s", url)
@@ -889,11 +969,52 @@ def start(project: str, *, open_browser: bool = True) -> None:
     state = load_state()
     if not state.get("installed"):
         raise InstallError("VINOVA todavía no está instalado. Use la opción 1.")
+    ready, detail = docker_ready()
+    if not ready:
+        raise InstallError(detail)
+    manifest = verify_integrity()
+    load_images(manifest)
+    if state.get("source_commit") not in {None, manifest["source_commit"]}:
+        raise InstallError("La instalación requiere aplicar la actualización antes de iniciar.")
     compose(project, "up", "-d", "--no-build", "--pull", "never")
     wait_service(project, "nginx", timeout=240)
     wait_http(int(state["http_port"]))
     url = f"http://localhost:{state['http_port']}/"
     logging.info("VINOVA operativo: %s", url)
+    if open_browser:
+        webbrowser.open(url)
+
+
+def update(project: str, *, open_browser: bool = True) -> None:
+    """Apply code/images and migrations while preserving every existing volume."""
+
+    state = load_state()
+    if not state.get("installed"):
+        install(project, open_browser=open_browser)
+        return
+    ready, detail = docker_ready()
+    if not ready:
+        raise InstallError(detail)
+    manifest = verify_integrity()
+    load_images(manifest)
+    env = configure_ports(state, load_env())
+    compose(project, "up", "-d", "--no-build", "--pull", "never", "db", "redis", "mailpit")
+    wait_service(project, "db")
+    wait_service(project, "redis")
+    compose(project, "up", "-d", "--no-build", "--pull", "never", "app_init")
+    wait_service(project, "app_init", timeout=300, allow_exited=True)
+    compose(project, "up", "-d", "--no-build", "--pull", "never", "web", "celery_worker", "celery_beat", "nginx")
+    for service in ("web", "celery_worker", "celery_beat", "nginx"):
+        wait_service(project, service, timeout=240)
+    wait_http(int(env["VINOVA_HTTP_PORT"]))
+    state.update({
+        "installed": True,
+        "source_commit": manifest["source_commit"],
+        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    })
+    save_state(state)
+    url = f"http://localhost:{env['VINOVA_HTTP_PORT']}/"
+    logging.info("VINOVA actualizado sin restaurar ni reemplazar volúmenes: %s", url)
     if open_browser:
         webbrowser.open(url)
 
@@ -924,7 +1045,7 @@ def repair(project: str, *, open_browser: bool = False) -> None:
 def parse_args() -> argparse.Namespace:
     """ES: Define modo interactivo y automatizado. EN: Defines interactive and automated modes."""
     parser = argparse.ArgumentParser(description="VINOVA Portable")
-    parser.add_argument("command", nargs="?", choices=("install", "start", "stop", "restart", "diagnose", "verify", "repair", "status"))
+    parser.add_argument("command", nargs="?", choices=("install", "update", "start", "stop", "restart", "diagnose", "verify", "repair", "status"))
     parser.add_argument("--full", action="store_true", help="preparar requisitos de Windows cuando falten")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--project-name", default=DEFAULT_PROJECT)
@@ -935,6 +1056,8 @@ def execute(command: str, args: argparse.Namespace) -> None:
     """ES: Despacha una operación explícita. EN: Dispatches an explicit operation."""
     if command == "install":
         install(args.project_name, full=args.full, open_browser=not args.no_browser)
+    elif command == "update":
+        update(args.project_name, open_browser=not args.no_browser)
     elif command == "start":
         start(args.project_name, open_browser=not args.no_browser)
     elif command == "stop":
@@ -956,19 +1079,20 @@ def execute(command: str, args: argparse.Namespace) -> None:
 def interactive(args: argparse.Namespace) -> None:
     """ES: Presenta un menú simple para el laboratorio. EN: Presents a simple lab menu."""
     options = {
-        "1": "install", "2": "start", "3": "stop", "4": "restart",
-        "5": "diagnose", "6": "verify", "7": "repair", "8": "status",
+        "1": "install", "2": "update", "3": "start", "4": "stop", "5": "restart",
+        "6": "diagnose", "7": "verify", "8": "repair", "9": "status",
     }
     while True:
         print("\nVINOVA PORTABLE\n")
         print("1. Instalar VINOVA")
-        print("2. Iniciar plataforma")
-        print("3. Detener plataforma")
-        print("4. Reiniciar plataforma")
-        print("5. Diagnosticar problemas")
-        print("6. Verificar integridad")
-        print("7. Reparar instalación")
-        print("8. Consultar estado de servicios")
+        print("2. Actualizar sin reemplazar datos")
+        print("3. Iniciar plataforma")
+        print("4. Detener plataforma")
+        print("5. Reiniciar plataforma")
+        print("6. Diagnosticar problemas")
+        print("7. Verificar integridad")
+        print("8. Reparar instalación")
+        print("9. Consultar estado de servicios")
         print("0. Salir")
         choice = input("\nSeleccione una opción: ").strip()
         if choice == "0":
@@ -995,11 +1119,17 @@ def main() -> int:
         mode = installation_mode()
         command = args.command or "install"
         hydrated = False
-        if command in {"install", "repair"} and RELEASE_ASSETS_FILE.is_file():
-            hydrate_repository_release()
+        if command in {"install", "update", "start", "restart"}:
+            refresh_release_descriptor()
+        if command in {"install", "update", "start", "restart", "repair"} and RELEASE_ASSETS_FILE.is_file():
+            hydrated = hydrate_repository_release()
             mode = installation_mode()
-            hydrated = True
         if hydrated and mode == "portable":
+            if command == "start":
+                command = "update"
+            elif command == "restart":
+                stop(args.project_name)
+                command = "update"
             execute(command, args)
             return 0
         if mode == "repository":

@@ -12,12 +12,12 @@
     <h2>{{ notification.title }}</h2>
     <p>{{ notification.body|linebreaksbr }}</p>
     <dl class="data-list">
-      <div><dt>Remitente</dt><dd>{{ notification.sender.get_full_name|default:notification.sender.username|default:'Sistema' }}</dd></div>
-      <div><dt>Sucursal</dt><dd>{{ notification.branch.name|default:'Sin sucursal específica' }}</dd></div>
-      <div><dt>Cliente</dt><dd>{{ notification.related_customer.display_name|default:'N/D' }}</dd></div>
-      <div><dt>Vehículo</dt><dd>{{ notification.related_vehicle|default:'N/D' }}</dd></div>
-      <div><dt>Venta</dt><dd>{{ notification.related_sale.number|default:'N/D' }}</dd></div>
-      <div><dt>Documento</dt><dd>{{ notification.related_document.title|default:'N/D' }}</dd></div>
+      <div><dt>Remitente</dt><dd>{{ notification.sender_display_name }}</dd></div>
+      <div><dt>Sucursal</dt><dd>{% if notification.branch %}{{ notification.branch.name }}{% else %}Sin sucursal específica{% endif %}</dd></div>
+      <div><dt>Cliente</dt><dd>{% if notification.related_customer %}{{ notification.related_customer.display_name }}{% else %}N/D{% endif %}</dd></div>
+      <div><dt>Vehículo</dt><dd>{% if notification.related_vehicle %}{{ notification.related_vehicle }}{% else %}N/D{% endif %}</dd></div>
+      <div><dt>Venta</dt><dd>{% if notification.related_sale %}{{ notification.related_sale.number }}{% else %}N/D{% endif %}</dd></div>
+      <div><dt>Documento</dt><dd>{% if notification.related_document %}{{ notification.related_document.title }}{% else %}N/D{% endif %}</dd></div>
     </dl>
     <div class="action-row wrap">
       {% if user_recipient %}<form method="post" action="{% url 'notifications_internal:archive_inbox' notification.pk %}">{% csrf_token %}<button class="btn btn-light">Archivar de mi bandeja</button></form>{% endif %}

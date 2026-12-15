@@ -62,10 +62,14 @@ def _template_snapshot(template: NotificationTemplate):
 
 
 def _user_display_name(user):
-    return user.get_full_name() or user.username or user.email
+    if user is None:
+        return "Usuario no disponible"
+    return user.get_full_name() or user.username or user.email or f"Usuario #{user.pk}"
 
 
 def _customer_display_name(customer):
+    if customer is None:
+        return "Cliente no disponible"
     return customer.display_name or customer.email or customer.identification_number or f"Cliente #{customer.pk}"
 
 
@@ -772,7 +776,9 @@ def confirm_campaign(*, actor, campaign):
         return campaign
     if campaign.status != Campaign.Status.READY:
         raise ValidationError("La campaña debe estar revisada y lista antes de confirmarla.")
-    recipient_qs = campaign.recipient_snapshots.select_related("customer")
+    # El cliente puede eliminarse después de congelar la audiencia. El snapshot
+    # se conserva para auditoría, pero no se crea un destinatario sin relación.
+    recipient_qs = campaign.recipient_snapshots.select_related("customer").filter(customer__isnull=False)
     snapshot_customer_ids = recipient_qs.values_list("customer_id", flat=True)
     consented_customer_ids = _with_current_campaign_consent(
         Customer.objects.filter(is_deleted=False, pk__in=snapshot_customer_ids), campaign

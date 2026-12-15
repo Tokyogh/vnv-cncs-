@@ -8,7 +8,7 @@
 {% block content %}
 <section class="panel-card table-panel">
   <div class="responsive-table"><table class="data-table"><thead><tr><th>Campaña</th><th>Sucursal</th><th>Segmento</th><th>Destinatarios</th><th>Estado</th><th></th></tr></thead><tbody>
-  {% for campaign in campaigns %}<tr><td><strong>{{ campaign.name }}</strong><span class="table-subtext">{{ campaign.created_at|date:'d/m/Y H:i' }}</span></td><td>{{ campaign.branch.name }}</td><td>{{ campaign.get_segment_type_display }}</td><td>{{ campaign.recipient_count }}</td><td><span class="state">{{ campaign.get_status_display }}</span></td><td><a class="btn btn-secondary" href="{% url 'notifications_internal:campaign_detail' campaign.pk %}">Ver</a></td></tr>
+  {% for campaign in campaigns %}<tr><td><strong>{{ campaign.name }}</strong><span class="table-subtext">{{ campaign.created_at|date:'d/m/Y H:i' }}</span></td><td>{% if campaign.branch %}{{ campaign.branch.name }}{% else %}Sucursal no disponible{% endif %}</td><td>{{ campaign.get_segment_type_display }}</td><td>{{ campaign.recipient_count }}</td><td><span class="state">{{ campaign.get_status_display }}</span></td><td><a class="btn btn-secondary" href="{% url 'notifications_internal:campaign_detail' campaign.pk %}">Ver</a></td></tr>
   {% empty %}<tr><td colspan="6">No hay campañas.</td></tr>{% endfor %}
   </tbody></table></div>
 </section>

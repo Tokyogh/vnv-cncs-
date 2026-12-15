@@ -3,7 +3,7 @@
 {% extends 'base/base.html' %}
 {% block title %}{{ campaign.name }} | VINOVA{% endblock %}
 {% block page_title %}{{ campaign.name }}{% endblock %}
-{% block page_subtitle %}<p class="page-lead">{{ campaign.branch.name }} · {{ campaign.get_segment_type_display }} · {{ campaign.get_status_display }}</p>{% endblock %}
+{% block page_subtitle %}<p class="page-lead">{% if campaign.branch %}{{ campaign.branch.name }}{% else %}Sucursal no disponible{% endif %} · {{ campaign.get_segment_type_display }} · {{ campaign.get_status_display }}</p>{% endblock %}
 {% block topbar_actions %}<a class="btn btn-light" href="{% url 'notifications_internal:campaign_list' %}">Campañas</a>{% endblock %}
 {% block content %}
 <section class="detail-grid two-columns">

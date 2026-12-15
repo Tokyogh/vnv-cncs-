@@ -12,7 +12,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import Count, Exists, OuterRef, Q, Sum
+from django.db.models import BigIntegerField, Count, Exists, OuterRef, Q, Sum, Value
 from django.db.models.functions import Coalesce, TruncDate, TruncMonth, TruncQuarter, TruncYear
 from django.utils import timezone
 
@@ -571,18 +571,18 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
     outgoing = period_movements.filter(
         movement_type__in=[StockMovement.MovementType.SALE, StockMovement.MovementType.OUT]
     ).values("item_id").annotate(units=Sum("quantity"))
-    outgoing_by_item = {row["item_id"]: row["units"] or Decimal("0") for row in outgoing}
+    outgoing_by_item = {row["item_id"]: row["units"] or 0 for row in outgoing}
     stock_by_item = {}
     items_by_id = {}
     stock_records = 0
-    stock_units = Decimal("0.00")
+    stock_units = 0
     low_stock = 0
     for row in stock:
         stock_records += 1
         stock_units += row.quantity
         if row.item.track_stock and row.minimum_stock > 0 and row.quantity <= row.minimum_stock:
             low_stock += 1
-        stock_by_item[row.item_id] = stock_by_item.get(row.item_id, Decimal("0")) + row.quantity
+        stock_by_item[row.item_id] = stock_by_item.get(row.item_id, 0) + row.quantity
         if not row.item.is_deleted:
             items_by_id[row.item_id] = row.item
     profitability = []
@@ -595,8 +595,12 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
         unit_margin = item.price - item.cost
         potential_margin = (unit_margin * quantity).quantize(Decimal("0.01"))
         margin_percent = (unit_margin / item.price * Decimal("100")).quantize(Decimal("0.1")) if item.price else None
-        outgoing_units = outgoing_by_item.get(item.pk, Decimal("0"))
-        demand_ratio = (outgoing_units / quantity).quantize(Decimal("0.01")) if quantity > 0 else None
+        outgoing_units = outgoing_by_item.get(item.pk, 0)
+        demand_ratio = (
+            (Decimal(outgoing_units) / Decimal(quantity)).quantize(Decimal("0.01"))
+            if quantity > 0
+            else None
+        )
         profitability.append(
             {
                 "item_id": item.pk,
@@ -621,7 +625,8 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
                     movement_type__in=(StockMovement.MovementType.IN, StockMovement.MovementType.RETURN)
                 ),
             ),
-            Decimal("0.00"),
+            Value(0),
+            output_field=BigIntegerField(),
         ),
         regular_outbound=Coalesce(
             Sum(
@@ -630,16 +635,18 @@ def inventory_intelligence_data(user, cleaned, *, permission_codes=("analytics.v
                     movement_type__in=(StockMovement.MovementType.OUT, StockMovement.MovementType.SALE)
                 ),
             ),
-            Decimal("0.00"),
+            Value(0),
+            output_field=BigIntegerField(),
         ),
         transfers_out=Coalesce(
             Sum("quantity", filter=Q(movement_type=StockMovement.MovementType.TRANSFER)),
-            Decimal("0.00"),
+            Value(0),
+            output_field=BigIntegerField(),
         ),
         adjustments=Count("id", filter=Q(movement_type=StockMovement.MovementType.ADJUST)),
     )
     transfers_in = period_incoming_transfers.aggregate(
-        total=Coalesce(Sum("quantity"), Decimal("0.00"))
+        total=Coalesce(Sum("quantity"), Value(0), output_field=BigIntegerField())
     )["total"]
     inbound = movement_totals["regular_inbound"] + transfers_in
     outbound = movement_totals["regular_outbound"] + movement_totals["transfers_out"]

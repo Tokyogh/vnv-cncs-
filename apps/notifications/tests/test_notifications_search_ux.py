@@ -127,3 +127,30 @@ def test_notification_compose_has_searchable_selects(client, notification_manage
     assert response.status_code == 200
     assert b"data-searchable-select" in response.content
     assert b"Buscar clientes" in response.content or b"Buscar usuarios" in response.content
+
+
+@pytest.mark.django_db
+def test_system_notification_renders_without_optional_relations(client, notification_manager):
+    message = NotificationMessage.objects.create(
+        title="Aviso automático",
+        body="Mensaje generado por el sistema.",
+        sender=None,
+        branch=None,
+        related_customer=None,
+        related_vehicle=None,
+        related_sale=None,
+        related_document=None,
+    )
+    NotificationRecipient.objects.create(
+        notification=message,
+        recipient_type=NotificationRecipient.RecipientType.USER,
+        user=notification_manager,
+        display_name_snapshot=notification_manager.username,
+        email_snapshot=notification_manager.email,
+    )
+    client.force_login(notification_manager)
+    inbox = client.get("/dashboard/notifications/")
+    detail = client.get(f"/dashboard/notifications/{message.pk}/")
+    assert inbox.status_code == detail.status_code == 200
+    assert "Sistema" in inbox.content.decode()
+    assert "Sin sucursal específica" in detail.content.decode()

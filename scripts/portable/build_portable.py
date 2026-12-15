@@ -95,7 +95,7 @@ def parse_env(path: Path) -> dict[str, str]:
     return values
 
 
-def render_portable_env(source: Path, destination: Path) -> None:
+def render_portable_env(source: Path, destination: Path, *, preserve_secrets: bool = False) -> None:
     """ES: Genera una plantilla publicable; el instalador crea secretos locales.
 
     EN: Generates a publishable template; the installer creates local secrets.
@@ -152,7 +152,7 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "DJANGO_SETTINGS_MODULE": "config.settings.portable",
         "DEBUG": "False",
         "VINOVA_ENVIRONMENT": "portable",
-        "VINOVA_STATIC_ASSET_VERSION": "2.0.1-r14.5",
+        "VINOVA_STATIC_ASSET_VERSION": "2.0.1-r14.6",
         "SENTRY_RELEASE": "vinova-pro@2.0.1",
         "VINOVA_QA_PROFILE_LOGIN_ENABLED": "True",
         "VINOVA_QA_PROFILE_ACCOUNTS": QA_PROFILE_ACCOUNTS,
@@ -181,6 +181,23 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "VINOVA_MAILPIT_PORT": "8026",
         **email_overrides,
     }
+    if preserve_secrets:
+        # La réplica empresarial es privada y conserva la identidad operativa
+        # original, adaptando únicamente los hosts a los servicios Compose.
+        secret_keys = (
+            "SECRET_KEY", "VINOVA_API_TOKEN_PEPPER", "POSTGRES_PASSWORD",
+            "REDIS_PASSWORD", "BREVO_SMTP_KEY", "EMAIL_HOST_PASSWORD",
+            "S3_SECRET_ACCESS_KEY", "MINIO_ROOT_PASSWORD", "SENTRY_DSN",
+        )
+        overrides.update({key: values.get(key, "") for key in secret_keys})
+        postgres_password = quote(values.get("POSTGRES_PASSWORD", ""), safe="")
+        redis_password = quote(values.get("REDIS_PASSWORD", ""), safe="")
+        overrides.update({
+            "DATABASE_URL": f"postgresql://{user}:{postgres_password}@db:5432/{database}",
+            "REDIS_URL": f"redis://:{redis_password}@redis:6379/0",
+            "CELERY_BROKER_URL": f"redis://:{redis_password}@redis:6379/1",
+            "CELERY_RESULT_BACKEND": f"redis://:{redis_password}@redis:6379/2",
+        })
     lines = source.read_text(encoding="utf-8-sig").splitlines()
     rendered: list[str] = []
     seen: set[str] = set()
@@ -506,6 +523,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Actualiza archivos, env, imágenes y manifiesto de un paquete existente sin exportar datos.",
     )
+    parser.add_argument(
+        "--enterprise-replica",
+        action="store_true",
+        help="Genera una réplica privada con datos, respaldos y secretos originales.",
+    )
     return parser.parse_args()
 
 
@@ -515,6 +537,7 @@ def update_portable_package(
     refresh: bool,
     skip_build: bool = False,
     public_release: bool = False,
+    enterprise_replica: bool = False,
 ) -> int:
     """ES: Actualiza la entrega portable preservando datos pesados del paquete.
 
@@ -560,13 +583,13 @@ def update_portable_package(
             raise RuntimeError(
                 "La salida pública ya contiene datos privados; utilice una carpeta nueva y vacía."
             )
-    for name in ("INSTALAR-VINOVA.bat", "instalador.py", "docker-compose.yml", "README.md"):
+    for name in ("INSTALAR-VINOVA.bat", "instalador.py", "docker-compose.yml", "README.md", "release-assets.json"):
         shutil.copy2(ROOT / "portable" / name, package / name)
     for directory in ("database", "storage/media", "storage/private", "storage/redis", "evidence/qa_reports", "source", "requisitos", "logs"):
         (package / directory).mkdir(parents=True, exist_ok=True)
 
     env_source = package / ".env" if (package / ".env").is_file() else ROOT / ".env"
-    render_portable_env(env_source, package / ".env")
+    render_portable_env(env_source, package / ".env", preserve_secrets=enterprise_replica)
 
     fingerprints = build_images(source_commit=head, allow_build=not skip_build)
 
@@ -583,6 +606,8 @@ def update_portable_package(
                 link_or_copy(child, package / "storage" / "private" / child.name)
         copy_tree(ROOT / "private" / "qa_reports", package / "evidence" / "qa_reports", hardlink=True)
         export_redis(package / "storage" / "redis")
+        if enterprise_replica:
+            copy_tree(ROOT / "backups", package / "backups", hardlink=True)
     elif public_release:
         # ES: Solo recursos demostrativos de vehículos; nunca documentos, importaciones o avatares.
         # EN: Vehicle demo assets only; never documents, imports, or avatars.
@@ -627,6 +652,8 @@ def main() -> int:
     """ES: Construye exactamente la carpeta que se entregará. EN: Builds the exact folder to be delivered."""
 
     args = parse_args()
+    if args.public_release and args.enterprise_replica:
+        raise RuntimeError("La entrega pública y la réplica empresarial deben generarse por separado.")
     package = args.output.resolve()
     if package.exists() and any(package.iterdir()) and not args.refresh:
         raise RuntimeError(f"La salida ya contiene archivos: {package}")
@@ -635,6 +662,7 @@ def main() -> int:
         refresh=args.refresh,
         skip_build=args.skip_build,
         public_release=args.public_release,
+        enterprise_replica=args.enterprise_replica,
     )
 
 

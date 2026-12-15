@@ -135,16 +135,16 @@ def test_inventory_metrics_are_branch_scoped_and_use_recorded_cost(intelligence_
     assert profitability["potential_margin_total"] == Decimal("20.00")
     row = profitability["rows"][0]
     assert row["item_id"] == item.pk
-    assert row["quantity"] == Decimal("4.00")
-    assert row["outgoing_units"] == Decimal("3.00")
+    assert row["quantity"] == 4
+    assert row["outgoing_units"] == 3
     assert row["demand_ratio"] == Decimal("0.75")
     assert row["potential_margin"] == Decimal("20.00")
     assert data["stock_flow"] == {
-        "inbound": Decimal("5.00"),
-        "outbound": Decimal("4.00"),
-        "net_without_adjustments": Decimal("1.00"),
-        "transfers_in": Decimal("2.00"),
-        "transfers_out": Decimal("1.00"),
+        "inbound": 5,
+        "outbound": 4,
+        "net_without_adjustments": 1,
+        "transfers_in": 2,
+        "transfers_out": 1,
         "adjustments": 0,
         "basis": "Movimientos confirmados por fecha efectiva; el neto excluye ajustes porque registran un stock final, no una cantidad incremental.",
     }
