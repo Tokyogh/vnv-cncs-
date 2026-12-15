@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import secrets
 import shutil
 import socket
 import stat
@@ -28,7 +29,7 @@ import webbrowser
 import zipfile
 from typing import BinaryIO, Iterable
 from urllib.error import URLError
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
 
 
@@ -46,6 +47,7 @@ DEFAULT_HTTP_PORT = 8088
 DEFAULT_MAILPIT_PORT = 8026
 REQUIRED_SERVICES = ("db", "redis", "mailpit", "web", "celery_worker", "celery_beat", "nginx")
 APP_IMAGE = "vinova-portable-web:lite-pro-current"
+GENERATE_SENTINEL = "__VINOVA_GENERATE__"
 SUBSTANTIVE_TABLES = (
     "accounts_user",
     "customers_customer",
@@ -169,10 +171,59 @@ def parse_env_file(path: Path) -> dict[str, str]:
 
 
 def load_env() -> dict[str, str]:
-    """ES: Lee el entorno portable sin exponer valores. EN: Reads the portable environment without exposing values."""
+    """ES: Recupera el entorno mutable y conserva metadatos sellados de la versión.
+
+    EN: Restores mutable settings while retaining sealed release metadata.
+    """
     if not ENV_FILE.is_file():
         raise InstallError("Falta .env en el paquete portable.")
-    return parse_env_file(ENV_FILE)
+    sealed = parse_env_file(ENV_FILE)
+    if not RUNTIME_ENV_FILE.is_file():
+        return sealed
+    runtime = parse_env_file(RUNTIME_ENV_FILE)
+    for key in (
+        "DJANGO_SETTINGS_MODULE",
+        "VINOVA_ENVIRONMENT",
+        "VINOVA_QA_PROFILE_LOGIN_ENABLED",
+        "VINOVA_QA_PROFILE_ACCOUNTS",
+        "VINOVA_STATIC_ASSET_VERSION",
+        "SENTRY_RELEASE",
+    ):
+        if sealed.get(key):
+            runtime[key] = sealed[key]
+    return runtime
+
+
+def ensure_local_secrets(values: dict[str, str]) -> dict[str, str]:
+    """ES: Genera secretos únicos en el equipo sin publicarlos ni registrarlos.
+
+    EN: Generates machine-local secrets without publishing or logging them.
+    """
+
+    def generated(key: str, length: int) -> str:
+        current = values.get(key, "").strip()
+        if current and current != GENERATE_SENTINEL:
+            return current
+        value = secrets.token_urlsafe(length)
+        values[key] = value
+        return value
+
+    generated("SECRET_KEY", 64)
+    generated("VINOVA_API_TOKEN_PEPPER", 48)
+    generated("MINIO_ROOT_PASSWORD", 32)
+    database_password = generated("POSTGRES_PASSWORD", 32)
+    redis_password = generated("REDIS_PASSWORD", 32)
+    database = values.get("POSTGRES_DB", "vinova_pro")
+    user = values.get("POSTGRES_USER", "vinova")
+    values["DATABASE_URL"] = (
+        f"postgresql://{quote(user, safe='')}:{quote(database_password, safe='')}"
+        f"@db:5432/{quote(database, safe='')}"
+    )
+    redis_auth = quote(redis_password, safe="")
+    values["REDIS_URL"] = f"redis://:{redis_auth}@redis:6379/0"
+    values["CELERY_BROKER_URL"] = f"redis://:{redis_auth}@redis:6379/1"
+    values["CELERY_RESULT_BACKEND"] = f"redis://:{redis_auth}@redis:6379/2"
+    return values
 
 
 def save_runtime_env(values: dict[str, str]) -> None:
@@ -705,7 +756,10 @@ def restore_database(project: str, state: dict[str, object], env: dict[str, str]
 
     dump = ROOT / "database" / "vinova.dump"
     if not dump.is_file():
-        raise InstallError("Falta database/vinova.dump.")
+        logging.info("No se incluyó un respaldo operativo; Django inicializará una base nueva.")
+        state.update({"database_restored": False, "database_restore_action": "initialized_fresh"})
+        save_state(state)
+        return
     user = env["POSTGRES_USER"]
     database = env["POSTGRES_DB"]
     tables, substantive = database_snapshot(project, env)
@@ -747,6 +801,7 @@ def restore_database(project: str, state: dict[str, object], env: dict[str, str]
 
 def configure_ports(state: dict[str, object], env: dict[str, str]) -> dict[str, str]:
     """ES: Mantiene puertos elegidos entre reejecuciones. EN: Keeps selected ports across reruns."""
+    env = ensure_local_secrets(env)
     http = int(state.get("http_port") or env.get("VINOVA_HTTP_PORT") or DEFAULT_HTTP_PORT)
     mail = int(state.get("mailpit_port") or env.get("VINOVA_MAILPIT_PORT") or DEFAULT_MAILPIT_PORT)
     if not state.get("installed"):

@@ -3,6 +3,22 @@
 venv/
 .venv-smoke/
 
+# Configuración local y artefactos portables (se publican como assets de Release).
+/.env
+/portable/.env
+/portable/.env.runtime
+/portable/.vinova-portable-state.json
+/portable/SHA256SUMS.txt
+/portable/manifest.json
+/portable/vinova-images.tar
+/portable/backups/
+/portable/database/
+/portable/source/
+/portable/storage/
+/backups/*.dump
+/private/vehicles/
+/VINOVA_CODEX_PATCH.zip
+
 # Cache de Python
 __pycache__/
 *.py[cod]

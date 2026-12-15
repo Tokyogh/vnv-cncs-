@@ -96,17 +96,17 @@ def parse_env(path: Path) -> dict[str, str]:
 
 
 def render_portable_env(source: Path, destination: Path) -> None:
-    """ES: Conserva claves reales y adapta solo endpoints locales. EN: Preserves real keys and adapts local endpoints only."""
+    """ES: Genera una plantilla publicable; el instalador crea secretos locales.
+
+    EN: Generates a publishable template; the installer creates local secrets.
+    """
     values = parse_env(source)
-    required = ("SECRET_KEY", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD")
+    required = ("POSTGRES_DB", "POSTGRES_USER")
     missing = [key for key in required if not values.get(key)]
     if missing:
         raise RuntimeError(f"Variables requeridas ausentes: {', '.join(missing)}")
     user = quote(values["POSTGRES_USER"], safe="")
-    password = quote(values["POSTGRES_PASSWORD"], safe="")
     database = quote(values["POSTGRES_DB"], safe="")
-    redis_password = quote(values.get("REDIS_PASSWORD", ""), safe="")
-    redis_auth = f":{redis_password}@" if redis_password else ""
     email_transport = (
         os.environ.get("VINOVA_EMAIL_TRANSPORT")
         or values.get("VINOVA_EMAIL_TRANSPORT")
@@ -152,16 +152,23 @@ def render_portable_env(source: Path, destination: Path) -> None:
         "DJANGO_SETTINGS_MODULE": "config.settings.portable",
         "DEBUG": "False",
         "VINOVA_ENVIRONMENT": "portable",
-        "VINOVA_STATIC_ASSET_VERSION": "2.0.1-r14.4",
+        "VINOVA_STATIC_ASSET_VERSION": "2.0.1-r14.5",
         "SENTRY_RELEASE": "vinova-pro@2.0.1",
         "VINOVA_QA_PROFILE_LOGIN_ENABLED": "True",
         "VINOVA_QA_PROFILE_ACCOUNTS": QA_PROFILE_ACCOUNTS,
         "ALLOWED_HOSTS": "localhost,127.0.0.1,[::1]",
         "CSRF_TRUSTED_ORIGINS": "http://localhost:8088,http://127.0.0.1:8088",
-        "DATABASE_URL": f"postgresql://{user}:{password}@db:5432/{database}",
-        "REDIS_URL": f"redis://{redis_auth}redis:6379/0",
-        "CELERY_BROKER_URL": f"redis://{redis_auth}redis:6379/1",
-        "CELERY_RESULT_BACKEND": f"redis://{redis_auth}redis:6379/2",
+        "SECRET_KEY": "__VINOVA_GENERATE__",
+        "VINOVA_API_TOKEN_PEPPER": "__VINOVA_GENERATE__",
+        "POSTGRES_PASSWORD": "__VINOVA_GENERATE__",
+        "REDIS_PASSWORD": "__VINOVA_GENERATE__",
+        "DATABASE_URL": f"postgresql://{user}:__VINOVA_GENERATE__@db:5432/{database}",
+        "REDIS_URL": "redis://:__VINOVA_GENERATE__@redis:6379/0",
+        "CELERY_BROKER_URL": "redis://:__VINOVA_GENERATE__@redis:6379/1",
+        "CELERY_RESULT_BACKEND": "redis://:__VINOVA_GENERATE__@redis:6379/2",
+        "EMAIL_HOST_PASSWORD": "",
+        "S3_SECRET_ACCESS_KEY": "",
+        "MINIO_ROOT_PASSWORD": "__VINOVA_GENERATE__",
         "SENTRY_DSN": "",
         "VINOVA_API_DOCS_PUBLIC": "False",
         "VINOVA_WEBHOOK_ALLOW_PRIVATE_NETWORKS": "False",
@@ -490,6 +497,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", type=Path, default=ROOT / "dist" / "VINOVA-PORTABLE-LITE-PRO")
     parser.add_argument("--skip-build", action="store_true")
     parser.add_argument(
+        "--public-release",
+        action="store_true",
+        help="Genera una entrega pública sin respaldos, documentos ni estado empresarial.",
+    )
+    parser.add_argument(
         "--refresh",
         action="store_true",
         help="Actualiza archivos, env, imágenes y manifiesto de un paquete existente sin exportar datos.",
@@ -497,7 +509,13 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = False) -> int:
+def update_portable_package(
+    package: Path,
+    *,
+    refresh: bool,
+    skip_build: bool = False,
+    public_release: bool = False,
+) -> int:
     """ES: Actualiza la entrega portable preservando datos pesados del paquete.
 
     EN: Updates the portable delivery while preserving heavy package data.
@@ -530,6 +548,18 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
             previous_hashes = {}
 
     package.mkdir(parents=True, exist_ok=True)
+    if public_release:
+        private_payload = [
+            path
+            for root in (package / "database", package / "storage", package / "backups")
+            if root.exists()
+            for path in root.rglob("*")
+            if path.is_file()
+        ]
+        if private_payload:
+            raise RuntimeError(
+                "La salida pública ya contiene datos privados; utilice una carpeta nueva y vacía."
+            )
     for name in ("INSTALAR-VINOVA.bat", "instalador.py", "docker-compose.yml", "README.md"):
         shutil.copy2(ROOT / "portable" / name, package / name)
     for directory in ("database", "storage/media", "storage/private", "storage/redis", "evidence/qa_reports", "source", "requisitos", "logs"):
@@ -540,7 +570,7 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
 
     fingerprints = build_images(source_commit=head, allow_build=not skip_build)
 
-    needs_full_build = not (package / "database" / "vinova.dump").is_file()
+    needs_full_build = not public_release and not (package / "database" / "vinova.dump").is_file()
     if needs_full_build:
         export_database(package / "database")
         copy_tree(ROOT / "media", package / "storage" / "media")
@@ -553,6 +583,11 @@ def update_portable_package(package: Path, *, refresh: bool, skip_build: bool = 
                 link_or_copy(child, package / "storage" / "private" / child.name)
         copy_tree(ROOT / "private" / "qa_reports", package / "evidence" / "qa_reports", hardlink=True)
         export_redis(package / "storage" / "redis")
+    elif public_release:
+        # ES: Solo recursos demostrativos de vehículos; nunca documentos, importaciones o avatares.
+        # EN: Vehicle demo assets only; never documents, imports, or avatars.
+        copy_tree(ROOT / "media" / "vehicles" / "resources", package / "storage" / "media" / "vehicles" / "resources")
+        copy_tree(ROOT / "media" / "vehicles" / "variants", package / "storage" / "media" / "vehicles" / "variants")
 
     source_relative = f"source/vinova-lite-pro-{head[:8]}-source.zip"
     for obsolete_source in (package / "source").glob("vinova-lite-pro-*-source.zip"):
@@ -595,7 +630,12 @@ def main() -> int:
     package = args.output.resolve()
     if package.exists() and any(package.iterdir()) and not args.refresh:
         raise RuntimeError(f"La salida ya contiene archivos: {package}")
-    return update_portable_package(package, refresh=args.refresh, skip_build=args.skip_build)
+    return update_portable_package(
+        package,
+        refresh=args.refresh,
+        skip_build=args.skip_build,
+        public_release=args.public_release,
+    )
 
 
 if __name__ == "__main__":
