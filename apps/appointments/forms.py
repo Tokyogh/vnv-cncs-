@@ -9,8 +9,10 @@ from datetime import timedelta
 
 from django import forms
 from django.utils import timezone
+from django.utils.html import format_html
 
 from apps.accounts.scopes import accessible_branches_queryset, accessible_users_queryset, scope_queryset_to_user_branches
+from apps.appointments.business_hours import branch_hours_text, find_business_window, hours_message
 from apps.appointments.models import (
     AppointmentAvailability,
     AppointmentContact,
@@ -45,6 +47,21 @@ class BranchLocationSelect(forms.Select):
         if branch is not None:
             option["attrs"]["data-province"] = branch.province or ""
             option["attrs"]["data-city"] = branch.city or ""
+            option["attrs"]["data-hours"] = branch_hours_text(branch)
+        return option
+
+
+class VehicleBranchSelect(forms.Select):
+    """ES: Marca cada vehículo con su sede para filtrarlo en el navegador; el servidor sigue validando.
+
+    EN: Tags each vehicle with its branch for browser filtering; the server still validates.
+    """
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        vehicle = getattr(value, "instance", None)
+        if vehicle is not None:
+            option["attrs"]["data-branch"] = vehicle.branch_id or ""
         return option
 
 
@@ -75,11 +92,16 @@ class CustomerAppointmentRequestForm(forms.Form):
         help_text="Elige la sede donde deseas recibir el servicio; puedes cambiar la sugerida.",
         widget=BranchLocationSelect(),
     )
-    vehicle = forms.ModelChoiceField(label="Vehículo de interés", queryset=Vehicle.objects.none(), required=False)
+    vehicle = forms.ModelChoiceField(
+        label="Vehículo de interés",
+        queryset=Vehicle.objects.none(),
+        required=False,
+        widget=VehicleBranchSelect(attrs={"data-branch-filtered-vehicle": "true"}),
+    )
     preferred_start = forms.DateTimeField(
         label="Fecha y hora preferida",
         validators=[_future_start],
-        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "autocomplete": "off"}),
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "autocomplete": "off", "step": "60"}),
     )
     customer_notes = forms.CharField(
         label="¿Qué necesitas?",
@@ -117,6 +139,25 @@ class CustomerAppointmentRequestForm(forms.Form):
         self.fields["vehicle"].label_from_instance = lambda vehicle: (
             vehicle.selector_label if vehicle.branch_id else str(vehicle)
         )
+        self._set_hours_help(self.fields["branch"].initial)
+
+    def _set_hours_help(self, branch):
+        """ES: Muestra el horario de la sede bajo la fecha; el JS lo actualiza al cambiar la sede.
+
+        EN: Shows branch hours under the date field; JS refreshes it when the branch changes.
+        """
+
+        if self.is_bound:
+            try:
+                branch = self.fields["branch"].queryset.filter(pk=self.data.get(self.add_prefix("branch")) or None).first()
+            except (TypeError, ValueError):
+                branch = None
+        elif branch is not None and not isinstance(branch, Branch):
+            branch = self.fields["branch"].queryset.filter(pk=branch).first()
+        self.fields["preferred_start"].help_text = format_html(
+            'Horario de atención: <span data-branch-hours>{}</span>. Fuera de ese horario no se reciben solicitudes.',
+            branch_hours_text(branch),
+        )
 
     def clean(self):
         """ES: Valida coherencia entre tipo, sede, vehículo y ventana seleccionada.
@@ -135,31 +176,14 @@ class CustomerAppointmentRequestForm(forms.Form):
         if vehicle and branch and vehicle.branch_id != branch.pk:
             self.add_error("vehicle", "El vehículo pertenece a otra sucursal.")
         if appointment_type and branch and start:
-            local_start = timezone.localtime(start)
-            duration = timedelta(minutes=appointment_type.duration_minutes)
-            local_end = local_start + duration
-            rules = AppointmentAvailability.objects.filter(
-                appointment_type=appointment_type,
-                branch=branch,
-                weekday=local_start.weekday(),
-                starts_at__lte=local_start.time().replace(tzinfo=None),
-                ends_at__gte=local_end.time().replace(tzinfo=None),
-                is_active=True,
-            )
-            any_rules = AppointmentAvailability.objects.filter(
-                appointment_type=appointment_type,
-                branch=branch,
-                is_active=True,
-            ).exists()
-            aligned = False
-            for rule in rules:
-                window_start = timezone.datetime.combine(local_start.date(), rule.starts_at)
-                elapsed = int((local_start.replace(tzinfo=None) - window_start).total_seconds() // 60)
-                if elapsed >= 0 and elapsed % rule.slot_minutes == 0:
-                    aligned = True
-                    break
-            if any_rules and not aligned:
-                self.add_error("preferred_start", "Selecciona un horario disponible para esa sucursal y tipo de cita.")
+            # ES: Ventanas publicadas o, sin ellas, lunes a viernes 7:00–18:00 (incluida la duración de la cita).
+            # EN: Published windows or, without them, Monday to Friday 7:00–18:00 (appointment duration included).
+            end = start + timedelta(minutes=appointment_type.duration_minutes)
+            if find_business_window(branch=branch, appointment_type=appointment_type, starts_at=start, ends_at=end) is None:
+                self.add_error(
+                    "preferred_start",
+                    f"Selecciona un horario dentro de la atención de la sede. {hours_message(branch, appointment_type)}",
+                )
         return cleaned
 
 
@@ -207,6 +231,7 @@ class StaffAppointmentCreateForm(CustomerAppointmentRequestForm):
                 "customer_notes",
             ]
         )
+        self._set_hours_help(self.initial.get("branch") or self.fields["branch"].initial)
 
     # ES: Sin bloqueo por sucursal del cliente: es un dato administrativo y la cita puede ser en cualquier sede accesible.
     # EN: No customer-branch block: it is administrative and the appointment may be at any accessible branch.
@@ -295,7 +320,8 @@ class AppointmentRescheduleForm(forms.Form):
     starts_at = forms.DateTimeField(
         label="Nuevo horario propuesto",
         validators=[_future_start],
-        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        help_text="Debe caer dentro del horario de la sede (por defecto, lunes a viernes de 7:00 a 18:00).",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": "60"}),
     )
     note = forms.CharField(label="Mensaje para el cliente", max_length=500, required=False)
 

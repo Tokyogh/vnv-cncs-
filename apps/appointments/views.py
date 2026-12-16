@@ -39,6 +39,7 @@ from apps.appointments.selectors import (
     staff_appointment_detail_queryset,
     staff_appointments_queryset,
 )
+from apps.appointments.business_hours import DEFAULT_HOURS_TEXT, branch_hours_text
 from apps.appointments.services import (
     assign_appointment_branch,
     cancel_customer_appointment,
@@ -163,6 +164,13 @@ class PortalAppointmentCreateView(PortalCustomerRequiredMixin, FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["has_appointment_types"] = AppointmentType.objects.filter(is_active=True).exists()
+        # ES: Sin ventanas publicadas se informa y se aplica el horario de atención por defecto.
+        # EN: Without published windows, tell the user and apply the default business hours.
+        context["has_published_availability"] = AppointmentAvailability.objects.filter(
+            is_active=True,
+            appointment_type__is_active=True,
+        ).exists()
+        context["default_hours_text"] = DEFAULT_HOURS_TEXT
         context["has_appointment_branches"] = public_appointment_branches_queryset().exists()
         context["contact_verification"] = contact_status(self.request.user)
         return context
@@ -322,10 +330,15 @@ class StaffAppointmentDetailView(PermissionCodeRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         branch = self.object.branch
+        reschedule_form = AppointmentRescheduleForm()
+        if branch is not None:
+            reschedule_form.fields["starts_at"].help_text = (
+                f"Horario de la sede: {branch_hours_text(branch, self.object.appointment_type)}."
+            )
         context.update(
             status_form=AppointmentStatusForm(current_status=self.object.status),
             contact_form=AppointmentContactForm(),
-            reschedule_form=AppointmentRescheduleForm(),
+            reschedule_form=reschedule_form,
             branch_form=AppointmentBranchAssignmentForm(
                 user=self.request.user,
                 initial={"branch": branch},

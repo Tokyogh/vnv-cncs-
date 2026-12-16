@@ -587,3 +587,128 @@ def test_login_continuation_accepts_local_and_rejects_external(client, appointme
     )
     assert response.status_code == 302
     assert response.url == reverse("portal:dashboard")
+
+
+# ES: Horario de atención por defecto (sede sin ventanas publicadas) y filtro de vehículos por sede.
+# EN: Default business hours (branch without published windows) and per-branch vehicle filtering.
+def _next_weekday_at(hour, minute=0, *, weekday=None, min_days=2):
+    local = timezone.localtime(timezone.now()) + timedelta(days=min_days)
+    while (weekday is None and local.weekday() > 4) or (weekday is not None and local.weekday() != weekday):
+        local += timedelta(days=1)
+    return local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
+
+def _portal_payload(context, start, *, branch=None, vehicle=None):
+    return {
+        "appointment_type": context["type"].pk,
+        "province": "Pichincha",
+        "city": "Quito",
+        "branch": (branch or context["other_branch"]).pk,
+        "vehicle": vehicle.pk if vehicle else "",
+        "preferred_start": start.strftime("%Y-%m-%dT%H:%M"),
+        "customer_notes": "Quiero conocer el vehículo.",
+    }
+
+
+def test_customer_request_outside_default_hours_is_rejected(client, appointment_context):
+    client.force_login(appointment_context["client"])
+    response = client.post(
+        reverse("appointments_portal:create"),
+        _portal_payload(appointment_context, _next_weekday_at(0, 0)),
+    )
+
+    assert response.status_code == 200
+    assert "Esta sede atiende lunes a viernes de 7:00 a 18:00" in " ".join(response.context["form"].errors["preferred_start"])
+    assert not AppointmentRequest.objects.filter(customer=appointment_context["customer"]).exists()
+
+
+def test_customer_request_inside_default_hours_is_accepted(client, appointment_context):
+    client.force_login(appointment_context["client"])
+    response = client.post(
+        reverse("appointments_portal:create"),
+        _portal_payload(appointment_context, _next_weekday_at(10, 0)),
+    )
+
+    assert response.status_code == 302
+    appointment = AppointmentRequest.objects.get(customer=appointment_context["customer"])
+    assert appointment.branch == appointment_context["other_branch"]
+
+
+def test_customer_request_on_weekend_without_windows_is_rejected(client, appointment_context):
+    client.force_login(appointment_context["client"])
+    response = client.post(
+        reverse("appointments_portal:create"),
+        _portal_payload(appointment_context, _next_weekday_at(10, 0, weekday=5)),
+    )
+
+    assert response.status_code == 200
+    assert "preferred_start" in response.context["form"].errors
+
+
+def test_vehicle_options_carry_branch_and_other_branch_vehicle_is_rejected(client, appointment_context):
+    client.force_login(appointment_context["client"])
+    page = client.get(reverse("appointments_portal:create")).content.decode()
+    assert f'data-branch="{appointment_context["branch"].pk}"' in page
+    assert "data-vehicle-branch-filter" in page
+    assert "data-branch-hours" in page
+
+    response = client.post(
+        reverse("appointments_portal:create"),
+        _portal_payload(appointment_context, _next_weekday_at(10, 0), vehicle=appointment_context["vehicle"]),
+    )
+    assert response.status_code == 200
+    assert "El vehículo pertenece a otra sucursal." in response.context["form"].errors["vehicle"]
+
+
+def _other_branch_request(context):
+    return create_customer_appointment(
+        actor=context["client"],
+        customer=context["customer"],
+        cleaned_data={
+            "appointment_type": context["type"],
+            "branch": context["other_branch"],
+            "province": "Pichincha",
+            "city": "Quito",
+            "vehicle": None,
+            "preferred_start": _next_weekday_at(9, 0),
+            "customer_notes": "",
+        },
+    )
+
+
+def test_staff_proposal_inside_default_hours_is_saved(client, appointment_context):
+    appointment = _other_branch_request(appointment_context)
+    client.force_login(appointment_context["other_staff"])
+    proposed = _next_weekday_at(11, 43, min_days=3)
+
+    response = client.post(
+        reverse("appointments_internal:reschedule", args=[appointment.pk]),
+        {"starts_at": proposed.strftime("%Y-%m-%dT%H:%M"), "note": "Propuesta"},
+    )
+
+    assert response.status_code == 302
+    appointment.refresh_from_db()
+    assert appointment.status == AppointmentRequest.Status.RESCHEDULE_PROPOSED
+    assert timezone.localtime(appointment.proposed_start).strftime("%H:%M") == "11:43"
+
+
+def test_staff_proposal_outside_default_hours_explains_branch_hours(appointment_context):
+    appointment = _other_branch_request(appointment_context)
+
+    with pytest.raises(ValidationError, match="Esta sede atiende lunes a viernes de 7:00 a 18:00"):
+        propose_reschedule(
+            appointment_id=appointment.pk,
+            actor=appointment_context["other_staff"],
+            starts_at=_next_weekday_at(19, 0, min_days=3),
+        )
+    appointment.refresh_from_db()
+    assert appointment.status == AppointmentRequest.Status.PENDING
+
+
+def test_confirmation_uses_default_hours_when_branch_has_no_windows(appointment_context):
+    appointment = _other_branch_request(appointment_context)
+
+    confirmed = confirm_appointment(appointment_id=appointment.pk, actor=appointment_context["other_staff"])
+
+    assert confirmed.status == AppointmentRequest.Status.CONFIRMED
+

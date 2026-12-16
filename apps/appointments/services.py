@@ -15,8 +15,8 @@ from django.utils import timezone
 
 from apps.accounts.contact_verification import contact_status
 from apps.accounts.scopes import has_global_permission
+from apps.appointments.business_hours import find_business_window, hours_message
 from apps.appointments.models import (
-    AppointmentAvailability,
     AppointmentContact,
     AppointmentHistory,
     AppointmentRequest,
@@ -351,21 +351,21 @@ def _local_interval(starts_at, ends_at):
 def _matching_availability(*, appointment, starts_at, ends_at):
     if appointment.branch_id is None:
         raise ValidationError("Define la sucursal acordada antes de validar disponibilidad.")
-    local_start, local_end = _local_interval(starts_at, ends_at)
-    rules = AppointmentAvailability.objects.select_for_update().filter(
+    _local_interval(starts_at, ends_at)
+    # ES: Ventanas publicadas o, si la sede no tiene, horario por defecto (lunes a viernes 7:00–18:00).
+    # EN: Published windows or, when the branch has none, default hours (Monday to Friday 7:00–18:00).
+    rule = find_business_window(
         branch=appointment.branch,
         appointment_type=appointment.appointment_type,
-        weekday=local_start.weekday(),
-        starts_at__lte=local_start.time().replace(tzinfo=None),
-        ends_at__gte=local_end.time().replace(tzinfo=None),
-        is_active=True,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        lock=True,
     )
-    for rule in rules.order_by("starts_at", "pk"):
-        window_start = timezone.datetime.combine(local_start.date(), rule.starts_at)
-        elapsed = int((local_start.replace(tzinfo=None) - window_start).total_seconds() // 60)
-        if elapsed >= 0 and elapsed % rule.slot_minutes == 0:
-            return rule
-    raise ValidationError("El horario no pertenece a una ventana de disponibilidad activa.")
+    if rule is None:
+        raise ValidationError(
+            f"El horario está fuera de la atención de la sede. {hours_message(appointment.branch, appointment.appointment_type)}"
+        )
+    return rule
 
 
 def _lock_slot(*, appointment, starts_at, ends_at):

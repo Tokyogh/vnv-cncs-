@@ -10,7 +10,12 @@
   {% if not contact_verification.email_verified %}
     <div class="message message-error" role="alert"><strong>Debes verificar tu correo antes de enviar la solicitud.</strong> La validación de seguridad permanece obligatoria.</div>
   {% endif %}
-  <form method="post" class="form-stack appointment-form" novalidate data-prevent-double-submit data-contextual-validation>
+  {% if not has_appointment_types %}
+    <div class="message message-warning" role="status"><strong>No hay servicios de citas activos.</strong> Por ahora no se pueden enviar solicitudes.</div>
+  {% elif not has_published_availability %}
+    <div class="message message-info" role="note"><strong>No hay horarios publicados por servicio.</strong> Se aplica el horario de atención de la sede ({{ default_hours_text }}).</div>
+  {% endif %}
+  <form method="post" class="form-stack appointment-form" novalidate data-prevent-double-submit data-contextual-validation data-vehicle-branch-filter>
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</label>{% endfor %}

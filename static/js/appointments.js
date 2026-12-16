@@ -4,6 +4,56 @@
 (() => {
   "use strict";
 
+  /* ES: El selector de vehículo solo lista los de la sede elegida; el buscador respeta el filtro
+     (locationHidden) y el servidor sigue rechazando vehículos de otra sucursal. */
+  /* EN: The vehicle select only lists the chosen branch's vehicles; search honours the filter
+     (locationHidden) and the server still rejects vehicles from another branch. */
+  document.querySelectorAll("form[data-vehicle-branch-filter]").forEach((scope) => {
+    const branchSelect = scope.querySelector('select[name="branch"]');
+    const vehicleSelect = scope.querySelector('select[name="vehicle"]');
+    if (!branchSelect || !vehicleSelect) return;
+    const hoursText = scope.querySelector("[data-branch-hours]");
+    let emptyNote = null;
+
+    const ensureEmptyNote = () => {
+      if (emptyNote) return emptyNote;
+      emptyNote = document.createElement("small");
+      emptyNote.className = "branch-vehicle-empty";
+      emptyNote.setAttribute("role", "status");
+      emptyNote.hidden = true;
+      const anchor = vehicleSelect.closest(".searchable-select-wrap") || vehicleSelect;
+      anchor.insertAdjacentElement("afterend", emptyNote);
+      return emptyNote;
+    };
+
+    const applyBranch = () => {
+      const branchId = branchSelect.value;
+      let visible = 0;
+      Array.from(vehicleSelect.options).forEach((option) => {
+        if (!option.value) return;
+        const matches = Boolean(branchId) && option.dataset.branch === branchId;
+        option.dataset.locationHidden = matches ? "false" : "true";
+        option.hidden = !matches;
+        option.disabled = !matches;
+        if (matches) visible += 1;
+      });
+      const selected = vehicleSelect.selectedOptions[0];
+      if (selected && selected.value && selected.dataset.locationHidden === "true") vehicleSelect.value = "";
+      vehicleSelect.dispatchEvent(new CustomEvent("vinova:options-changed"));
+      const note = ensureEmptyNote();
+      note.textContent = !branchId
+        ? "Elige primero una sede para ver sus vehículos."
+        : "Esta sede no tiene vehículos disponibles en este momento. El vehículo es opcional: puedes enviar la solicitud sin elegir uno.";
+      note.hidden = visible > 0;
+      const chosen = branchSelect.selectedOptions[0];
+      if (hoursText && chosen && chosen.dataset.hours) hoursText.textContent = chosen.dataset.hours;
+    };
+
+    branchSelect.addEventListener("change", applyBranch);
+    /* ES: Esperar a que vinova.js añada el buscador. EN: Wait for vinova.js to add the search box. */
+    window.requestAnimationFrame(applyBranch);
+  });
+
   const form = document.querySelector("[data-contextual-validation]");
   if (!form) return;
 
