@@ -24,7 +24,7 @@ DESCRIPTOR = json.loads((ROOT / "portable" / "release-assets.json").read_text(en
 TAG = str(DESCRIPTOR["tag"])
 SOURCE_COMMIT = str(DESCRIPTOR["source_commit"])
 DIST_ROOT = ROOT / "dist" / f"portable-release-{SOURCE_COMMIT[:8]}"
-VERSION = str(DESCRIPTOR.get("version") or "2.0.1-lite-pro").split("-", 1)[0]
+VERSION = str(DESCRIPTOR.get("version") or "2.0.2-lite-pro").split("-", 1)[0]
 RELEASE_NAME = f"VINOVA Portable {VERSION} Lite Pro"
 RELEASE_BODY = (
     f"VINOVA Portable {VERSION} Lite Pro.\n\n"
