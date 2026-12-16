@@ -1,23 +1,24 @@
 {
   "schema_version": 2,
-  "release_revision": 15,
+  "release_revision": 16,
   "repository": "Tokyogh/vnv-cncs-",
-  "tag": "vinova-portable-4cfa4b92",
-  "source_commit": "4cfa4b9250fd389d2d2f43a343e3487fc44b7aa9",
+  "tag": "vinova-portable-f5ea0378",
+  "version": "2.0.2-lite-pro",
+  "source_commit": "f5ea0378ffd2f7e81140337c3ac1ae8dcc33dab2",
   "assets": [
     {
       "kind": "image_tar",
       "name": "vinova-images.tar",
-      "url": "https://github.com/Tokyogh/vnv-cncs-/releases/download/vinova-portable-4cfa4b92/vinova-images.tar",
-      "bytes": 380341248,
-      "sha256": "bd892a27ca25018112f7d14099daf5ca0c3bab8f1e825ef8747e6f18ef6401f5"
+      "url": "https://github.com/Tokyogh/vnv-cncs-/releases/download/vinova-portable-f5ea0378/vinova-images.tar",
+      "bytes": 380423680,
+      "sha256": "e12deff9736f28be335d1c93cb7fdfb4c57da9b4ce3436f1a26358bd15da7de2"
     },
     {
       "kind": "data_zip",
-      "name": "vinova-portable-data-4cfa4b92.zip",
-      "url": "https://github.com/Tokyogh/vnv-cncs-/releases/download/vinova-portable-4cfa4b92/vinova-portable-data-4cfa4b92.zip",
-      "bytes": 22389320,
-      "sha256": "e3345c24220f07b736107ac1f4f0fba9ec94113a648444d38232d32978428365"
+      "name": "vinova-portable-data-f5ea0378.zip",
+      "url": "https://github.com/Tokyogh/vnv-cncs-/releases/download/vinova-portable-f5ea0378/vinova-portable-data-f5ea0378.zip",
+      "bytes": 98318261,
+      "sha256": "ec36c7e4d74b56784f61699269d6a9f10efd43193578621c5e4b3cd259cb546a"
     }
   ]
 }
