@@ -9,6 +9,12 @@
 
 * { margin: 0; }
 
+/* ES: El reset anterior quitaba el «margin: auto» nativo de <dialog> y los modales quedaban pegados arriba a la izquierda.
+   :where() mantiene especificidad cero para que cada modal pueda fijar su propio margen (p. ej. hoja inferior en móvil).
+   EN: The reset above removed <dialog>'s native "margin: auto", pinning modals to the top-left corner.
+   :where() keeps zero specificity so each modal can still set its own margin (e.g. bottom sheet on mobile). */
+:where(dialog) { margin: auto; }
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

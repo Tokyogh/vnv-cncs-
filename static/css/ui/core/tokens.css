@@ -249,6 +249,25 @@
   --control-track: var(--border-strong);
   --control-track-checked: var(--primary);
   --control-knob: #ffffff;
+
+  /* ES: Capa de menús desplegables (panel de notificaciones) por encima de tarjetas y cabecera fija.
+     EN: Dropdown layer (notification panel) above cards and the sticky header. */
+  --z-dropdown: 250;
+
+  /* ES: Alias de nombres usados en hojas antiguas; remiten a tokens del tema (claro/oscuro).
+     EN: Aliases for names used by older sheets; they point to theme tokens (light/dark). */
+  --space-1: 4px;
+  --space-3: 12px;
+  --space-6: 6px;
+  --space-18: 18px;
+  --color-border: var(--border);
+  --border-subtle: var(--border-soft);
+  --color-primary: var(--primary);
+  --color-surface-subtle: var(--surface-soft);
+  --surface-subtle: var(--surface-soft);
+  --text-secondary: var(--text-2);
+  --shadow-xl: var(--shadow-lg);
+  --transition-fast: var(--t-fast);
 }
 
 /* =========================================
