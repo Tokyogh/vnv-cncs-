@@ -27,6 +27,9 @@ from apps.security_center.staff_access import (
 )
 
 
+MODEL_VIEWER_STYLE_HASH = "'sha256-yhlpZVZMy2vXExwTGihUWVSrOxyhMuvj+Ygg7pyBWek='"
+
+
 class SecurityHeadersMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -47,6 +50,9 @@ class SecurityHeadersMiddleware:
         script_sources = ["'self'", "'wasm-unsafe-eval'", "https://unpkg.com", f"'nonce-{request.csp_nonce}'"]
         image_sources = ["'self'", "data:", "blob:", "https://api.maptiler.com"]
         connect_sources = ["'self'", "blob:", "data:", "https://api.maptiler.com"]
+        # ES: model-viewer inserta un <style> fijo en su shadow DOM; se autoriza solo su hash (sin 'unsafe-inline').
+        # EN: model-viewer injects one fixed <style> in its shadow DOM; only its hash is allowed (no 'unsafe-inline').
+        style_sources = ["'self'", "https://unpkg.com", MODEL_VIEWER_STYLE_HASH, f"'nonce-{request.csp_nonce}'"]
         if ga4_active:
             # ES: GA4 sin publicidad requiere únicamente estos orígenes oficiales.
             # EN: Advertising-free GA4 requires only these official origins.
@@ -67,7 +73,7 @@ class SecurityHeadersMiddleware:
                 [
                     "default-src 'self'",
                     f"script-src {' '.join(script_sources)}",
-                    f"style-src 'self' https://unpkg.com 'nonce-{request.csp_nonce}'",
+                    f"style-src {' '.join(style_sources)}",
                     "style-src-attr 'unsafe-inline'",
                     f"img-src {' '.join(image_sources)}",
                     "font-src 'self'",

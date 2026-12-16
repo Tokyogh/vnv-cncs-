@@ -209,6 +209,8 @@ def test_csp_allows_local_3d_viewer_without_javascript_eval():
     assert "'unsafe-eval'" not in directives["script-src"].replace("'wasm-unsafe-eval'", "")
     assert "blob:" in directives["worker-src"]
     assert "blob:" in directives["connect-src"] and "data:" in directives["connect-src"]
+    assert "'sha256-yhlpZVZMy2vXExwTGihUWVSrOxyhMuvj+Ygg7pyBWek='" in directives["style-src"]
+    assert "'unsafe-inline'" not in directives["style-src"]
 
 
 def test_public_base_loads_model_viewer_on_every_public_page():
