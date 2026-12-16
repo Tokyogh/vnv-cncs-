@@ -1,10 +1,10 @@
 {# ES: Renderiza la interfaz templates/components/sidebar; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/components/sidebar interface; permissions and data are resolved server-side. #}
-{% load ui_assets %}
+{% load static ui_assets %}
 <aside class="sidebar" id="staff-sidebar" data-drawer data-drawer-query="(max-width: 900px)" aria-label="Menú interno">
   <div class="brand-block">
     <a class="sidebar-brand-link" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio global de VINOVA">
-      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
+      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image brand-logo-default" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"><img class="brand-mark-image brand-logo-on-dark" src="{% static 'img/branding/VINOVA-on-dark.svg' %}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
     </a>
     <button class="drawer-close-button sidebar-close" type="button" data-drawer-close aria-label="Cerrar menú">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg>

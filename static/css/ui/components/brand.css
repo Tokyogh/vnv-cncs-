@@ -56,27 +56,28 @@
 }
 .brand-logo-shell .brand-mark-image { object-fit: contain; object-position: left center; }
 
-/* ES: En superficies oscuras el contenedor aporta contraste sin alterar los colores del SVG oficial. */
-/* EN: On dark surfaces the container adds contrast without altering the official SVG colors. */
-[data-theme="dark"] .brand-logo-shell {
-  border-radius: 6px;
-  background: linear-gradient(90deg, rgba(246, 251, 255, .82), rgba(246, 251, 255, .56) 78%, transparent);
-  box-shadow: none;
-}
-
-/* ES: La cabecera pública conserva el soporte oscuro frente a su regla de geometría posterior. */
-/* EN: The public header keeps dark contrast support over its later geometry rule. */
+/* ES: Sin caja ni degradado detrás del logotipo. En superficies oscuras (sidebar, login, bienvenida del panel y
+       todo el tema oscuro) se usa la variante de letras claras; la «V» conserva el azul. */
+/* EN: No box or gradient behind the logo. Dark surfaces (sidebar, login, dashboard welcome and the whole dark
+       theme) use the light-letter variant; the "V" keeps its blue. */
+.brand-logo-shell,
+[data-theme="dark"] .brand-logo-shell,
+.login-brand .brand-logo-shell,
+.sidebar .brand-mark.brand-logo-shell,
 [data-theme="dark"] .public-header .public-brand .brand-logo-shell {
-  background: linear-gradient(90deg, rgba(246, 251, 255, .82), rgba(246, 251, 255, .56) 78%, transparent);
-}
-
-/* ES: Login y Staff usan fondos oscuros aun cuando la preferencia global es clara. */
-/* EN: Login and Staff use dark surfaces even when the global preference is light. */
-.login-brand .brand-logo-shell {
-  border-radius: 6px;
-  background: linear-gradient(90deg, rgba(246, 251, 255, .82), rgba(246, 251, 255, .5) 78%, transparent);
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
+.brand-logo-on-dark { display: none; }
+.sidebar .brand-logo-default,
+.login-brand .brand-logo-default,
+.dashboard-welcome__brand .brand-logo-default,
+[data-theme="dark"] .brand-logo-default { display: none; }
+.sidebar .brand-logo-on-dark,
+.login-brand .brand-logo-on-dark,
+.dashboard-welcome__brand .brand-logo-on-dark,
+[data-theme="dark"] .brand-logo-on-dark { display: block; }
 
 /* ES: Cada imagen usa la altura histórica de su superficie y deja que el SVG conserve su proporción. */
 /* EN: Each image uses its surface's historical height and lets the SVG preserve its aspect ratio. */

@@ -20,7 +20,7 @@
       <div class="portal-sidebar-brand">
         <a href="{% url 'dashboard:home' %}" aria-label="Ir al inicio de VINOVA">
           {% ui_final_asset "brand-logo" as brand_logo %}
-          <span class="portal-brand-mark brand-logo-shell"><img src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682"></span>
+          <span class="portal-brand-mark brand-logo-shell"><img class="brand-logo-default" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682"><img class="brand-logo-on-dark" src="{% static 'img/branding/VINOVA-on-dark.svg' %}" alt="" aria-hidden="true" width="2048" height="682"></span>
         </a>
         <button class="portal-sidebar-close" type="button" data-portal-sidebar-close aria-label="Cerrar menú">×</button>
       </div>

@@ -1,7 +1,7 @@
 {# ES: Renderiza la interfaz templates/dashboard/adaptive; permisos y datos se resuelven en backend. #}
 {# EN: Renders the templates/dashboard/adaptive interface; permissions and data are resolved server-side. #}
 {% extends 'base/base.html' %}
-{% load ui_assets %}
+{% load static ui_assets %}
 {% block body_class %}dashboard-page{% endblock %}
 {% block title %}{{ dashboard_heading }} | VINOVA{% endblock %}
 {% block page_title %}Mi dashboard{% endblock %}
@@ -22,7 +22,7 @@
         {% if recommended_url != request.path %}<a class="btn btn-primary" href="{{ recommended_url }}">Abrir vista del área</a>{% endif %}
       </div>
     </div>
-    {% if not dashboard_welcome_asset %}{% ui_final_asset "brand-logo" as brand_logo %}<div class="dashboard-welcome__brand brand-logo-shell" aria-hidden="true"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" width="2048" height="682"></div>{% endif %}
+    {% if not dashboard_welcome_asset %}{% ui_final_asset "brand-logo" as brand_logo %}<div class="dashboard-welcome__brand brand-logo-shell" aria-hidden="true"><img class="brand-mark-image brand-logo-default" src="{{ brand_logo }}" alt="" width="2048" height="682"><img class="brand-mark-image brand-logo-on-dark" src="{% static 'img/branding/VINOVA-on-dark.svg' %}" alt="" width="2048" height="682"></div>{% endif %}
   </section>
 
   {% if dashboard_primary_widget %}

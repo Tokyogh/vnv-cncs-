@@ -19,7 +19,7 @@
     <main class="main-content" id="main-content" tabindex="-1">
       <div class="staff-mobile-bar">
         <a class="staff-mobile-brand" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio global de VINOVA">
-          {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
+          {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image brand-logo-default" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"><img class="brand-mark-image brand-logo-on-dark" src="{% static 'img/branding/VINOVA-on-dark.svg' %}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
         </a>
         <div class="staff-mobile-actions">
           <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">

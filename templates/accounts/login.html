@@ -20,7 +20,7 @@
       {% ui_final_asset "auth-cover" as auth_cover %}{% ui_final_srcset "auth-cover" as auth_cover_srcset %}<div class="auth-cover asset-slot" data-asset-slot="auth-cover" role="img" aria-label="Vehículo premium en el showroom de VINOVA">{% if auth_cover %}<img class="asset-slot-image" src="{{ auth_cover }}" srcset="{{ auth_cover_srcset }}" sizes="(max-width: 900px) 1px, 53vw" width="1670" height="942" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async">{% endif %}</div>
       <div class="login-visual-body">
         <a class="brand-block login-brand" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio de VINOVA">
-          {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
+          {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image brand-logo-default" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"><img class="brand-mark-image brand-logo-on-dark" src="{% static 'img/branding/VINOVA-on-dark.svg' %}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
         </a>
         <h1>Bienvenido de vuelta</h1>
         <p>Consulta tus vehículos, documentos y solicitudes en un solo lugar. Ingresa para continuar donde lo dejaste.</p>

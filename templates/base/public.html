@@ -30,7 +30,7 @@
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
   <header class="public-header">
     <a class="public-brand" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio de VINOVA">
-      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
+      {% ui_final_asset "brand-logo" as brand_logo %}<span class="brand-mark brand-logo-shell"><img class="brand-mark-image brand-logo-default" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"><img class="brand-mark-image brand-logo-on-dark" src="{% static 'img/branding/VINOVA-on-dark.svg' %}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
     </a>
     <button class="drawer-menu-button public-menu-toggle" type="button" data-drawer-open="public-nav-drawer" aria-controls="public-nav-drawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
@@ -39,7 +39,7 @@
     <div class="public-nav-drawer" id="public-nav-drawer" data-drawer data-drawer-query="(max-width: 1180px)" aria-label="Menú principal">
       <div class="public-drawer-head">
         <a class="public-drawer-brand" href="{% url 'dashboard:home' %}" aria-label="Ir al inicio de VINOVA">
-          <span class="brand-mark brand-logo-shell"><img class="brand-mark-image" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
+          <span class="brand-mark brand-logo-shell"><img class="brand-mark-image brand-logo-default" src="{{ brand_logo }}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"><img class="brand-mark-image brand-logo-on-dark" src="{% static 'img/branding/VINOVA-on-dark.svg' %}" alt="" aria-hidden="true" width="2048" height="682" decoding="async"></span>
         </a>
         <button class="drawer-close-button public-drawer-close" type="button" data-drawer-close aria-label="Cerrar menú">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg>
