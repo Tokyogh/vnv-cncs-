@@ -66,17 +66,6 @@ def package_files(package: Path) -> list[tuple[str, Path]]:
     return selected
 
 
-def empty_directories(package: Path) -> list[str]:
-    """ES: Carpetas vacías que el paquete espera (database, requisitos...). EN: Empty folders the package expects."""
-
-    names = []
-    for path in sorted(package.rglob("*")):
-        relative = path.relative_to(package)
-        if path.is_dir() and relative.parts[0] not in EXCLUDED_TOP and not any(path.iterdir()):
-            names.append(relative.as_posix() + "/")
-    return names
-
-
 def write_zip(target: Path, entries: list[tuple[str, Path]], directories: list[str], stamp: tuple[int, ...]) -> None:
     """ES: ZIP determinista (orden y fecha fijos), manifest.json al final. EN: Deterministic ZIP, manifest.json last."""
 
@@ -196,7 +185,9 @@ def main() -> int:
         assets.append({"kind": "media_zip", "name": name})
 
     data_name = f"vinova-portable-data-{short}.zip"
-    write_zip(output / data_name, data_entries, empty_directories(package), stamp)
+    # ES: Sin entradas de carpeta vacía: el instalador tolera que falten (storage/redis, requisitos...).
+    # EN: No empty-folder entries: the installer tolerates their absence (storage/redis, requisitos...).
+    write_zip(output / data_name, data_entries, [], stamp)
     print(f"[release] {data_name}: {validate_zip(output / data_name)} entradas (sin prefijo ./)")
     assets.append({"kind": "data_zip", "name": data_name})
 
