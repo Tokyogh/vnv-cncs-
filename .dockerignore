@@ -52,6 +52,8 @@ installer
 *.ps1
 descargar.py
 iniciar.py
+actualizar.py
+scripts/portable
 .vinova-install-state.json
 .vinova-portable-state.json
 .env.runtime

@@ -18,6 +18,16 @@ import instalador
 class InstallerSelfTest(unittest.TestCase):
     """ES: Cubre fallos antes de invocar Docker. EN: Covers failures before invoking Docker."""
 
+    def setUp(self) -> None:
+        # ES: Aísla el estado y el entorno de ejecución reales: ninguna prueba puede escribir en la instalación.
+        # EN: Isolates the real state and runtime env: no test can write into the installation.
+        sandbox = tempfile.TemporaryDirectory(prefix="vinova selftest ")
+        self.addCleanup(sandbox.cleanup)
+        for name, filename in (("STATE_FILE", ".vinova-portable-state.json"), ("RUNTIME_ENV_FILE", ".env.runtime")):
+            patcher = patch.object(instalador, name, Path(sandbox.name) / filename)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
     def test_choose_port_skips_reserved_and_occupied(self) -> None:
         with patch.object(instalador, "port_available", side_effect=lambda value: value == 8090):
             self.assertEqual(instalador.choose_port(8088, (8089,)), 8090)
@@ -27,10 +37,14 @@ class InstallerSelfTest(unittest.TestCase):
             root = Path(temp)
             payload = root / "payload.bin"
             payload.write_bytes(b"correcto")
-            manifest = {"files": {"payload.bin": hashlib.sha256(b"otro").hexdigest()}}
+            manifest = {"source_commit": "a" * 40, "images": [{}] * 5, "files": {"payload.bin": hashlib.sha256(b"otro").hexdigest()}}
             (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-            with patch.object(instalador, "ROOT", root), patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"):
-                with self.assertRaises(instalador.InstallError):
+            with (
+                patch.object(instalador, "ROOT", root),
+                patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"),
+                patch.object(instalador, "RELEASE_ASSETS_FILE", root / "release-assets.json"),
+            ):
+                with self.assertRaisesRegex(instalador.InstallError, "suma inválida"):
                     instalador.verify_integrity()
 
     def test_integrity_accepts_path_with_spaces(self) -> None:
@@ -38,9 +52,13 @@ class InstallerSelfTest(unittest.TestCase):
             root = Path(temp)
             payload = root / "archivo con espacios.bin"
             payload.write_bytes(b"vinova")
-            manifest = {"files": {payload.name: hashlib.sha256(b"vinova").hexdigest()}}
+            manifest = {"source_commit": "a" * 40, "images": [{}] * 5, "files": {payload.name: hashlib.sha256(b"vinova").hexdigest()}}
             (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-            with patch.object(instalador, "ROOT", root), patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"):
+            with (
+                patch.object(instalador, "ROOT", root),
+                patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"),
+                patch.object(instalador, "RELEASE_ASSETS_FILE", root / "release-assets.json"),
+            ):
                 self.assertEqual(instalador.verify_integrity(), manifest)
 
     def test_docker_missing_has_concrete_message(self) -> None:
@@ -55,7 +73,8 @@ class InstallerSelfTest(unittest.TestCase):
     def test_volume_creation_sets_compose_ownership_labels(self) -> None:
         with patch.object(instalador, "run") as runner:
             instalador.prepare_storage("vinova-lab", {"storage_restored": True})
-        first = runner.call_args_list[0].args[0]
+        # ES: Antes de crear se consulta si el volumen existe (para no pisar datos). EN: Existence is checked first.
+        first = next(call.args[0] for call in runner.call_args_list if call.args[0][:3] == ["docker", "volume", "create"])
         self.assertIn("com.docker.compose.project=vinova-lab", first)
         self.assertIn("com.docker.compose.volume=postgres_data", first)
 
@@ -243,6 +262,112 @@ class InstallerSelfTest(unittest.TestCase):
                         "vinova-test", state, {"POSTGRES_USER": "vinova", "POSTGRES_DB": "vinova"}
                     )
         self.assertNotIn("database_restored", state)
+
+    def test_clean_pc_loads_package_images_even_with_stale_local_build_state(self) -> None:
+        image = {
+            "tag": "vinova-portable-web:lite-pro-current",
+            "id": "sha256:package",
+            "labels": {"io.vinova.build.fingerprint": "pkg", "org.opencontainers.image.revision": "c" * 40},
+        }
+        manifest = {"source_commit": "c" * 40, "images": [image], "image_fingerprints": {image["tag"]: "pkg"}}
+        loaded = {"done": False}
+
+        def fake_run(command, **_kwargs):
+            if command[:3] == ["docker", "image", "inspect"]:
+                current = "sha256:package" if loaded["done"] else ""
+                return Mock(returncode=0 if current else 1, stdout=current)
+            return Mock(returncode=0, stdout="")
+
+        process = Mock()
+        process.wait.side_effect = lambda: loaded.update(done=True) or 0
+        with tempfile.TemporaryDirectory(prefix="vinova clean ") as temp:
+            root = Path(temp)
+            (root / "vinova-images.tar").write_bytes(b"tar")
+            with (
+                patch.object(instalador, "ROOT", root),
+                patch.object(instalador, "run", side_effect=fake_run),
+                patch.object(instalador, "verify_image_labels"),
+                patch.object(instalador, "ensure_free_space"),
+                patch.object(instalador.subprocess, "Popen", return_value=process) as loader,
+            ):
+                instalador.load_images(manifest, {"local_build": {"image_id": "sha256:otra-pc"}})
+        loader.assert_called_once()
+
+    def test_release_zip_with_dot_prefix_is_accepted(self) -> None:
+        import zipfile
+
+        with tempfile.TemporaryDirectory(prefix="vinova zip ") as temp:
+            root = Path(temp)
+            archive = root / "data.zip"
+            with zipfile.ZipFile(archive, "w") as bundle:
+                bundle.writestr("./", b"")
+                bundle.writestr("./.env", b"SECRET_KEY=x\n")
+                bundle.writestr("./database/vinova.dump", b"dump")
+                bundle.writestr("./evidence/qa_reports/r.txt", b"ok")
+            target = root / "portable"
+            target.mkdir()
+            with patch.object(instalador, "ROOT", target):
+                instalador.extract_release_data(archive)
+            self.assertEqual((target / "database" / "vinova.dump").read_bytes(), b"dump")
+            self.assertTrue((target / ".env").is_file())
+
+    def test_release_zip_rejects_traversal(self) -> None:
+        for name in ("../evil.txt", "./../evil.txt", "/abs.txt", "C:/win.txt", "storage/../../x"):
+            with self.assertRaises(instalador.InstallError):
+                instalador._release_member_parts(name)
+
+    def test_dump_in_backups_folder_is_used(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova backups ") as temp:
+            root = Path(temp)
+            (root / "backups").mkdir()
+            (root / "backups" / "vinova.dump").write_bytes(b"dump")
+            with patch.object(instalador, "ROOT", root):
+                self.assertEqual(instalador.find_dump(), root / "backups" / "vinova.dump")
+                (root / "database").mkdir()
+                (root / "database" / "vinova.dump").write_bytes(b"newer")
+                self.assertEqual(instalador.find_dump(), root / "database" / "vinova.dump")
+
+    def test_image_parts_ignore_interrupted_downloads(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova parts ") as temp:
+            root = Path(temp)
+            for name in ("vinova-images.tar.part", "vinova-images.tar.descarga", "vinova-images.tar.part1", "vinova-images.tar.part2"):
+                (root / name).write_bytes(b"x")
+            with patch.object(instalador, "ROOT", root):
+                self.assertEqual(
+                    [path.name for path in instalador.image_archive_parts()],
+                    ["vinova-images.tar.part1", "vinova-images.tar.part2"],
+                )
+
+    def test_missing_tag_is_recovered_from_identical_image(self) -> None:
+        image = {"tag": "vinova-portable-mailpit:lite-pro-current", "id": "sha256:mailpit"}
+        calls: list[list[str]] = []
+
+        def fake_run(command, **_kwargs):
+            calls.append(command)
+            if command[:3] == ["docker", "image", "inspect"]:
+                return Mock(returncode=0, stdout="sha256:mailpit\n")
+            return Mock(returncode=0, stdout="")
+
+        with patch.object(instalador, "run", side_effect=fake_run):
+            self.assertTrue(instalador.retag_by_id(image))
+        self.assertIn(["docker", "tag", "sha256:mailpit", image["tag"]], calls)
+
+    def test_qa_accounts_do_not_count_as_operational_data(self) -> None:
+        answers = {
+            "select count(*) from pg_tables where schemaname='public'": "80",
+            "select to_regclass('public.accounts_user') is not null": "t",
+        }
+
+        def fake_scalar(_project, _env, _database, sql):
+            if sql in answers:
+                return answers[sql]
+            if "NOT LIKE 'qa-%'" in sql:
+                return "0"
+            return "f"
+
+        with patch.object(instalador, "database_scalar", side_effect=fake_scalar):
+            tables, substantive = instalador.database_snapshot("p", {"POSTGRES_DB": "vinova_pro"})
+        self.assertEqual((tables, substantive), (80, 0))
 
 
 if __name__ == "__main__":

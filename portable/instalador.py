@@ -28,7 +28,7 @@ import time
 import webbrowser
 import zipfile
 from typing import BinaryIO, Iterable
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
 
@@ -52,9 +52,25 @@ DEFAULT_MAILPIT_PORT = 8026
 REQUIRED_SERVICES = ("db", "redis", "mailpit", "web", "celery_worker", "celery_beat", "nginx")
 APP_IMAGE = "vinova-portable-web:lite-pro-current"
 GENERATE_SENTINEL = "__VINOVA_GENERATE__"
+# ES: Respaldos aceptados, en orden de preferencia. EN: Accepted backups, in order of preference.
+DUMP_CANDIDATES = (Path("database") / "vinova.dump", Path("backups") / "vinova.dump")
+# ES: Secretos locales que deben sobrevivir a una reinstalación desde otra carpeta.
+# EN: Local secrets that must survive a reinstall from another folder.
+PERSISTED_SECRET_KEYS = ("SECRET_KEY", "VINOVA_API_TOKEN_PEPPER", "POSTGRES_PASSWORD", "REDIS_PASSWORD", "MINIO_ROOT_PASSWORD")
+SECRETS_VAULT = ".vinova-portable-secrets.env"
+DOCKER_DESKTOP_CANDIDATES = (
+    Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Docker" / "Docker" / "Docker Desktop.exe",
+    Path(os.environ.get("LOCALAPPDATA", r"C:\Users\Default\AppData\Local")) / "Docker" / "Docker Desktop.exe",
+    Path(os.environ.get("LOCALAPPDATA", r"C:\Users\Default\AppData\Local")) / "Programs" / "Docker" / "Docker" / "Docker Desktop.exe",
+)
+MANUAL_COMPOSE_HINT = (
+    "Para comandos manuales use siempre el archivo y el proyecto portables: "
+    "docker compose -p vinova-portable --env-file portable\\.env.runtime -f portable\\docker-compose.yml <comando>. "
+    "Más simple: INSTALAR-VINOVA.bat compose <comando> (por ejemplo: INSTALAR-VINOVA.bat compose ps)."
+)
+# ES: «accounts_user» se cuenta aparte, sin las cuentas sintéticas QA (qa-*) que crea app_init.
+# EN: «accounts_user» is counted separately, excluding the synthetic QA accounts (qa-*) app_init creates.
 SUBSTANTIVE_TABLES = (
-    "accounts_user",
-    "customers_customer",
     "vehicles_vehicle",
     "sales_salerecord",
     "inventory_inventoryitem",
@@ -140,19 +156,28 @@ def run(
 ) -> subprocess.CompletedProcess[str]:
     """ES: Ejecuta un comando y registra solo su nombre seguro. EN: Runs a command and logs only its safe name."""
     logging.info("Ejecutando: %s", " ".join(command[:4]))
-    result = subprocess.run(
-        command,
-        cwd=ROOT,
-        check=False,
-        stdin=stdin,
-        text=stdin is None,
-        capture_output=capture,
-        timeout=timeout,
-        encoding="utf-8" if capture else None,
-        errors="replace" if capture else None,
-    )
+    try:
+        result = subprocess.run(
+            command,
+            cwd=ROOT,
+            check=False,
+            stdin=stdin,
+            text=stdin is None,
+            capture_output=capture,
+            timeout=timeout,
+            encoding="utf-8" if capture and stdin is None else None,
+            errors="replace" if capture and stdin is None else None,
+        )
+    except FileNotFoundError as error:
+        raise InstallError(f"No se encontró el programa «{command[0]}». ¿Está instalado y en el PATH?") from error
+    except subprocess.TimeoutExpired as error:
+        raise InstallError(f"El comando «{' '.join(command[:4])}» no respondió en {timeout} s.") from error
     if check and result.returncode:
         detail = (result.stderr or result.stdout or "sin detalle").strip() if capture else "consulte el registro"
+        if isinstance(detail, bytes):
+            detail = detail.decode("utf-8", "replace")
+        if "no such service" in detail.lower():
+            detail += "\n" + MANUAL_COMPOSE_HINT
         raise InstallError(f"El comando falló ({result.returncode}): {detail[-1200:]}")
     return result
 
@@ -292,84 +317,136 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def ensure_free_space(path: Path, required: int, purpose: str) -> None:
+    """ES: Falla pronto y con claridad si el disco no alcanza. EN: Fails early and clearly when disk space is short."""
+
+    free = shutil.disk_usage(path).free
+    if free < required:
+        raise InstallError(
+            f"Espacio insuficiente para {purpose}: hay {free / 2**30:.2f} GiB libres en {path.anchor or path} "
+            f"y se necesitan {required / 2**30:.2f} GiB. Libere espacio y vuelva a ejecutar el BAT."
+        )
+
+
 def download_release_asset(asset: dict[str, object]) -> Path:
-    """ES: Descarga un asset oficial y valida tamaÃ±o y SHA-256 antes de publicarlo localmente."""
+    """ES: Descarga un asset oficial y valida tamaño y SHA-256 antes de publicarlo localmente."""
 
     name = str(asset.get("name") or "")
     url = str(asset.get("url") or "")
     expected_hash = str(asset.get("sha256") or "").lower()
     expected_size = int(asset.get("bytes") or 0)
     if not name or Path(name).name != name:
-        raise InstallError("El descriptor de Release contiene un nombre de asset invÃ¡lido.")
+        raise InstallError("El descriptor de Release contiene un nombre de asset inválido.")
     if not url.startswith("https://github.com/Tokyogh/vnv-cncs-/releases/download/"):
         raise InstallError(f"URL de Release no autorizada para {name}.")
     if not re.fullmatch(r"[0-9a-f]{64}", expected_hash) or expected_size <= 0:
         raise InstallError(f"Identidad incompleta para el asset {name}.")
 
     target = ROOT / name
-    if target.is_file() and target.stat().st_size == expected_size and sha256(target) == expected_hash:
-        logging.info("Asset Release vigente: %s", name)
-        return target
+    # ES: Modo sin conexión: el asset copiado por USB en portable\ o en la raíz de la carpeta se acepta si su SHA-256 coincide.
+    # EN: Offline mode: an asset copied by USB into portable\ or the folder root is accepted when its SHA-256 matches.
+    for candidate in (target, REPOSITORY_ROOT / name):
+        if candidate.is_file() and candidate.stat().st_size == expected_size and sha256(candidate) == expected_hash:
+            if candidate != target:
+                shutil.move(str(candidate), str(target))
+                logging.info("Asset local trasladado a portable: %s", name)
+            logging.info("Asset Release vigente: %s", name)
+            return target
 
-    partial = target.with_suffix(target.suffix + ".part")
-    partial.unlink(missing_ok=True)
-    logging.info("Descargando asset Release: %s (%.2f MiB)", name, expected_size / 2**20)
-    request = Request(url, headers={"User-Agent": "VINOVA-Portable/2.0", "Accept": "application/octet-stream"})
-    digest = hashlib.sha256()
-    received = 0
-    next_progress = 64 * 2**20
-    try:
-        with urlopen(request, timeout=120) as response, partial.open("wb") as output:
-            while block := response.read(8 * 2**20):
-                output.write(block)
-                digest.update(block)
-                received += len(block)
-                if received >= next_progress:
-                    logging.info("Descarga %s: %.0f%%", name, min(100, received * 100 / expected_size))
-                    next_progress += 64 * 2**20
-        if received != expected_size or digest.hexdigest() != expected_hash:
-            raise InstallError(f"SHA-256 o tamaÃ±o invÃ¡lido para {name}.")
-        partial.replace(target)
-    except Exception:
-        partial.unlink(missing_ok=True)
-        raise
-    logging.info("Asset Release verificado: %s", name)
-    return target
+    if target.is_file():
+        logging.warning("El archivo local %s no coincide con el Release; se descargará de nuevo.", name)
+    ensure_free_space(ROOT, expected_size + 512 * 2**20, f"descargar {name}")
+    # ES: Una descarga cortada se reanuda desde el archivo .part (HTTP Range) en vez de empezar de cero.
+    # EN: An interrupted download resumes from the .part file (HTTP Range) instead of starting over.
+    partial = target.with_name(target.name + ".descarga")
+    last_error: Exception | None = None
+    for attempt in range(1, 6):
+        offset = partial.stat().st_size if partial.is_file() else 0
+        if offset > expected_size:
+            partial.unlink()
+            offset = 0
+        digest = hashlib.sha256()
+        if offset:
+            with partial.open("rb") as existing:
+                for block in iter(lambda: existing.read(8 * 2**20), b""):
+                    digest.update(block)
+        headers = {"User-Agent": "VINOVA-Portable/2.0", "Accept": "application/octet-stream"}
+        if offset:
+            headers["Range"] = f"bytes={offset}-"
+            logging.info("Reanudando descarga de %s desde %.2f MiB.", name, offset / 2**20)
+        else:
+            logging.info("Descargando asset Release: %s (%.2f MiB)", name, expected_size / 2**20)
+        try:
+            with urlopen(Request(url, headers=headers), timeout=120) as response:
+                if offset and getattr(response, "status", 200) != 206:
+                    offset = 0  # ES: El servidor ignoró Range. EN: Server ignored Range.
+                    digest = hashlib.sha256()
+                received = offset
+                next_progress = (received // (64 * 2**20) + 1) * 64 * 2**20
+                with partial.open("ab" if offset else "wb") as output:
+                    while block := response.read(8 * 2**20):
+                        output.write(block)
+                        digest.update(block)
+                        received += len(block)
+                        if received >= next_progress:
+                            logging.info("Descarga %s: %.0f%%", name, min(100, received * 100 / expected_size))
+                            next_progress += 64 * 2**20
+            if received == expected_size and digest.hexdigest() == expected_hash:
+                partial.replace(target)
+                logging.info("Asset Release verificado: %s", name)
+                return target
+            partial.unlink(missing_ok=True)
+            last_error = InstallError(f"SHA-256 o tamaño inválido para {name}; se descarta y se reintenta.")
+        except (URLError, OSError, TimeoutError) as error:
+            last_error = error
+        logging.warning("Intento %s/5 de descarga de %s falló: %s", attempt, name, last_error)
+        time.sleep(min(30, 3 * attempt))
+    raise InstallError(
+        f"No se pudo descargar {name} desde GitHub ({last_error}). Compruebe internet y vuelva a ejecutar el BAT: "
+        "la descarga continuará donde quedó. Sin internet, copie vinova-images.tar y el ZIP de datos dentro de portable\\."
+    )
+
+
+def _release_member_parts(name: str) -> tuple[str, ...]:
+    """ES: Normaliza una entrada del ZIP (admite el prefijo ``./`` de bsdtar/tar) y rechaza rutas inseguras.
+
+    EN: Normalizes a ZIP entry (accepts the ``./`` prefix written by bsdtar/tar) and rejects unsafe paths.
+    """
+
+    normalized = name.replace("\\", "/").rstrip("/")
+    raw_parts = [part for part in normalized.split("/") if part]
+    if normalized.startswith("/") or ".." in raw_parts or any(":" in part for part in raw_parts):
+        raise InstallError(f"Ruta insegura dentro del asset: {name}")
+    return tuple(part for part in raw_parts if part != ".")
 
 
 def extract_release_data(archive: Path) -> None:
-    """ES: Extrae configuraciÃ³n y datos sin sobrescribir archivos distintos ya existentes."""
+    """ES: Extrae configuración y datos sin sobrescribir archivos distintos ya existentes."""
 
     replaceable_delivery_files = {
         "INSTALAR-VINOVA.bat", "README.md", "docker-compose.yml", "instalador.py",
         "release-assets.json", "manifest.json", "SHA256SUMS.txt",
     }
     allowed_files = {".env", ".vinova-portable-state.json", *replaceable_delivery_files}
+    allowed_directories = {"database", "storage", "source", "evidence", "logs", "requisitos", "backups"}
     with zipfile.ZipFile(archive) as bundle:
         members = bundle.infolist()
         for member in members:
-            normalized = member.filename.replace("\\", "/").rstrip("/")
-            parts = tuple(part for part in normalized.split("/") if part)
-            if not parts or normalized.startswith("/") or ".." in parts:
-                raise InstallError(f"Ruta insegura dentro del asset: {member.filename}")
+            parts = _release_member_parts(member.filename)
+            if not parts:
+                continue  # ES: Entrada raíz "./". EN: Root entry "./".
             relative = "/".join(parts)
-            allowed = (
-                relative in allowed_files
-                or relative in {"database", "storage"}
-                or relative.startswith("database/")
-                or relative.startswith("storage/")
-                or relative == "source"
-                or relative.startswith("source/")
-            )
+            allowed = relative in allowed_files or parts[0] in allowed_directories
             mode = (member.external_attr >> 16) & 0o170000
             if not allowed or mode == stat.S_IFLNK:
                 raise InstallError(f"Contenido no autorizado dentro del asset: {member.filename}")
 
-        # El manifiesto se publica al final: su presencia indica una hidrataciÃ³n completa.
-        members.sort(key=lambda item: item.filename.rstrip("/") == "manifest.json")
+        # El manifiesto se publica al final: su presencia indica una hidratación completa.
+        members.sort(key=lambda item: _release_member_parts(item.filename) == ("manifest.json",))
         for member in members:
-            normalized = member.filename.replace("\\", "/").rstrip("/")
-            parts = tuple(part for part in normalized.split("/") if part)
+            parts = _release_member_parts(member.filename)
+            if not parts:
+                continue
             target = ROOT.joinpath(*parts)
             if member.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
@@ -404,9 +481,18 @@ def extract_release_data(archive: Path) -> None:
                     target.write_text("\n".join(rendered).rstrip() + "\n", encoding="utf-8")
                     candidate.unlink()
                     continue
-                if relative == ".vinova-portable-state.json" or relative.startswith(("database/", "storage/")):
+                if relative == ".vinova-portable-state.json" or relative.startswith("logs/"):
                     candidate.unlink()
                     logging.info("Se conserva el recurso local existente: %s", relative)
+                    continue
+                if relative.startswith(("database/", "storage/", "backups/", "evidence/")):
+                    # ES: No se borra nada: la copia local distinta se aparta y se usa la del Release (el manifiesto la exige).
+                    # EN: Nothing is deleted: the differing local copy is set aside and the Release one is used.
+                    aside = ROOT / "anteriores" / time.strftime("%Y%m%d-%H%M%S") / relative
+                    aside.parent.mkdir(parents=True, exist_ok=True)
+                    target.replace(aside)
+                    candidate.replace(target)
+                    logging.warning("Copia local distinta apartada en %s", aside.relative_to(ROOT).as_posix())
                     continue
                 if relative in replaceable_delivery_files or relative.startswith("source/"):
                     candidate.replace(target)
@@ -479,11 +565,23 @@ def hydrate_repository_release() -> bool:
     descriptor = _validated_release_descriptor(json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8")))
     assets = descriptor["assets"]
     data_asset: dict[str, object] | None = None
+    # ES: Multimedia > 2 GiB viaja como asset aparte (límite de GitHub) y se extrae antes que los datos.
+    # EN: Media > 2 GiB ships as a separate asset (GitHub limit) and is extracted before the data.
+    media_assets: list[dict[str, object]] = []
+    pending = sum(
+        int(item.get("bytes") or 0)
+        for item in assets
+        if isinstance(item, dict) and not (ROOT / str(item.get("name") or "-")).is_file()
+    )
+    if pending:
+        ensure_free_space(ROOT, int(pending * 2.2) + 2 * 2**30, "descargar, extraer e importar VINOVA")
     for raw_asset in assets:
         if not isinstance(raw_asset, dict):
             raise InstallError("Descriptor de asset inválido.")
         if raw_asset.get("kind") == "data_zip":
             data_asset = raw_asset
+        elif raw_asset.get("kind") == "media_zip":
+            media_assets.append(raw_asset)
         elif raw_asset.get("kind") == "image_tar":
             download_release_asset(raw_asset)
     if data_asset is None:
@@ -497,12 +595,32 @@ def hydrate_repository_release() -> bool:
         if current and current.get("source_commit") == descriptor_commit:
             logging.info("Manifiesto vigente; se recuperaron únicamente los assets faltantes.")
             return False
+    for media_asset in media_assets:
+        extract_release_data(download_release_asset(media_asset))
     data_archive = download_release_asset(data_asset)
     extract_release_data(data_archive)
-    data_archive.unlink(missing_ok=True)
+    # ES: El ZIP verificado se conserva para reinstalar sin volver a descargarlo.
+    # EN: The verified ZIP is kept so a reinstall does not need to download it again.
     verify_integrity()
     logging.info("Recursos completos recuperados desde GitHub Releases.")
     return True
+
+
+TEXT_SUFFIXES = {".py", ".md", ".yml", ".yaml", ".bat", ".json", ".txt", ".sql", ".sh", ".env"}
+
+
+def matches_expected_hash(path: Path, expected: str) -> bool:
+    """ES: Compara SHA-256; en texto tolera diferencias CRLF/LF de Git en Windows.
+
+    EN: Compares SHA-256; for text files tolerates Git CRLF/LF differences on Windows.
+    """
+
+    if sha256(path) == expected:
+        return True
+    if path.suffix.lower() not in TEXT_SUFFIXES:
+        return False
+    unix = path.read_bytes().replace(b"\r\n", b"\n")
+    return expected in {hashlib.sha256(unix).hexdigest(), hashlib.sha256(unix.replace(b"\n", b"\r\n")).hexdigest()}
 
 
 def verify_integrity(*, compare_descriptor: bool = True) -> dict[str, object]:
@@ -525,7 +643,7 @@ def verify_integrity(*, compare_descriptor: bool = True) -> dict[str, object]:
         path = ROOT / relative
         if not path.is_file():
             failures.append(f"faltante: {relative}")
-        elif sha256(path) != expected:
+        elif not matches_expected_hash(path, expected):
             failures.append(f"suma inválida: {relative}")
     if failures:
         raise InstallError("Integridad inválida: " + "; ".join(failures[:12]))
@@ -544,9 +662,21 @@ def is_admin() -> bool:
 
 
 def port_available(port: int) -> bool:
-    """ES: Comprueba si un puerto local está libre. EN: Checks whether a local port is free."""
+    """ES: Comprueba si un puerto local está libre. EN: Checks whether a local port is free.
+
+    En Windows SO_REUSEADDR permite enlazar un puerto ocupado; por eso se usa SO_EXCLUSIVEADDRUSE
+    y además se prueba una conexión real. On Windows SO_REUSEADDR binds busy ports, so
+    SO_EXCLUSIVEADDRUSE is used and a real connection is also attempted.
+    """
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+            return False
+    except OSError:
+        pass
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+        if exclusive is not None:
+            probe.setsockopt(socket.SOL_SOCKET, exclusive, 1)
         try:
             probe.bind(("127.0.0.1", port))
         except OSError:
@@ -572,19 +702,165 @@ def compose(project: str, *arguments: str, check: bool = True, capture: bool = F
     return run(command, check=check, capture=capture)
 
 
+def explain_docker_failure(detail: str) -> str:
+    """ES: Traduce errores típicos del motor Docker a instrucciones concretas.
+
+    EN: Translates typical Docker engine errors into concrete instructions.
+    """
+
+    text = detail.lower()
+    if "access is denied" in text or "acceso denegado" in text or "permission denied" in text:
+        return (
+            "Docker Desktop está en marcha, pero esta cuenta de Windows no tiene permiso para usarlo. "
+            "Un administrador debe agregar el usuario al grupo local «docker-users» y cerrar/abrir la sesión de Windows."
+        )
+    if "500 internal server error" in text or "check if the server supports the requested api version" in text:
+        return (
+            "Docker Desktop está abierto, pero su motor no responde (suele pasar tras suspender la PC). "
+            "Reinícielo: clic derecho en el icono de la ballena → «Restart» (o cierre y abra Docker Desktop) "
+            "y vuelva a ejecutar el BAT."
+        )
+    if "windows containers" in text or "windows/" in text:
+        return "Docker está en modo de contenedores Windows. Clic derecho en la ballena → «Switch to Linux containers»."
+    if "wsl" in text and ("update" in text or "kernel" in text):
+        return "WSL2 necesita actualizarse: ejecute «wsl --update» y reinicie Docker Desktop."
+    return (
+        "Docker Desktop está instalado, pero el motor no responde. Ábralo, espere a que diga «Engine running» "
+        "y vuelva a ejecutar el BAT."
+    )
+
+
 def docker_ready() -> tuple[bool, str]:
     """ES: Comprueba CLI, Compose y motor Linux. EN: Checks CLI, Compose, and Linux engine."""
     if not executable("docker"):
-        return False, "Docker no está instalado o no está en PATH."
-    version = run(["docker", "version", "--format", "{{.Server.Os}}/{{.Server.Arch}}"], check=False, capture=True)
+        return False, "Docker no está instalado o no está en PATH. Instale Docker Desktop y vuelva a ejecutar el BAT."
+    version = run(["docker", "version", "--format", "{{.Server.Os}}/{{.Server.Arch}}"], check=False, capture=True, timeout=60)
     if version.returncode:
-        return False, "Docker Desktop está instalado, pero el motor no responde."
+        return False, explain_docker_failure(f"{version.stderr}\n{version.stdout}")
     if not version.stdout.strip().startswith("linux/"):
-        return False, "Docker no está en modo de contenedores Linux."
-    compose_version = run(["docker", "compose", "version", "--short"], check=False, capture=True)
+        return False, explain_docker_failure("windows containers")
+    compose_version = run(["docker", "compose", "version", "--short"], check=False, capture=True, timeout=60)
     if compose_version.returncode:
-        return False, "El complemento Docker Compose no está disponible."
+        return False, "El complemento Docker Compose v2 no está disponible. Actualice Docker Desktop."
     return True, f"Docker {version.stdout.strip()} · Compose {compose_version.stdout.strip()}"
+
+
+def ensure_docker_running(*, wait_seconds: int = 240) -> str:
+    """ES: Si Docker Desktop está apagado, lo explica, intenta arrancarlo (sin administrador) y espera.
+
+    EN: If Docker Desktop is off, explains it, tries to start it (no admin needed) and waits.
+    """
+
+    ready, detail = docker_ready()
+    if ready:
+        return detail
+    if not executable("docker"):
+        raise InstallError(detail)
+    logging.warning("Docker no está listo: %s", detail)
+    launcher = next((path for path in DOCKER_DESKTOP_CANDIDATES if path.is_file()), None)
+    if os.name == "nt" and launcher and "docker-users" not in detail:
+        desktop_running = "docker desktop.exe" in run(
+            ["tasklist", "/FI", "IMAGENAME eq Docker Desktop.exe"], check=False, capture=True
+        ).stdout.lower()
+        if not desktop_running:
+            logging.info("Iniciando Docker Desktop automáticamente; puede tardar uno o dos minutos...")
+            try:
+                subprocess.Popen([str(launcher)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError as error:
+                logging.warning("No se pudo abrir Docker Desktop: %s", error)
+    elif os.name == "nt" and not launcher:
+        logging.warning("No se encontró Docker Desktop.exe; ábralo manualmente desde el menú Inicio.")
+    deadline = time.monotonic() + wait_seconds
+    next_notice = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        time.sleep(5)
+        ready, detail = docker_ready()
+        if ready:
+            logging.info("Motor Docker disponible: %s", detail)
+            return detail
+        if time.monotonic() >= next_notice:
+            logging.info("Esperando a Docker Desktop... (%s)", detail)
+            next_notice = time.monotonic() + 30
+    raise InstallError(detail)
+
+
+def port_owner(port: int) -> dict[str, str] | None:
+    """ES: Identifica quién ocupa un puerto: contenedor (proyecto y carpeta) o proceso de Windows.
+
+    EN: Identifies who holds a port: a container (project and folder) or a Windows process.
+    """
+
+    if port_available(port):
+        return None
+    probe = run(
+        ["docker", "ps", "--filter", f"publish={port}", "--format",
+         '{{.Names}}|{{.Label "com.docker.compose.project"}}|{{.Label "com.docker.compose.project.working_dir"}}'],
+        check=False, capture=True,
+    )
+    for line in (probe.stdout or "").splitlines():
+        name, _, rest = line.partition("|")
+        project, _, working_dir = rest.partition("|")
+        if name:
+            return {"kind": "container", "name": name, "project": project, "working_dir": working_dir}
+    owner = {"kind": "process", "name": "desconocido", "pid": "?"}
+    if os.name == "nt":
+        netstat = run(["netstat", "-ano", "-p", "TCP"], check=False, capture=True).stdout or ""
+        for line in netstat.splitlines():
+            columns = line.split()
+            if len(columns) >= 5 and columns[1].endswith(f":{port}") and columns[3].upper() in {"LISTENING", "ESCUCHANDO"}:
+                owner["pid"] = columns[4]
+                task = run(["tasklist", "/FI", f"PID eq {columns[4]}", "/FO", "CSV", "/NH"], check=False, capture=True).stdout or ""
+                if task.startswith('"'):
+                    owner["name"] = task.split('","', 1)[0].strip('"')
+                break
+    return owner
+
+
+def same_folder(left: str, right: Path) -> bool:
+    """ES: Compara carpetas sin distinguir mayúsculas en Windows. EN: Case-insensitive folder comparison on Windows."""
+
+    try:
+        return os.path.normcase(str(Path(left).resolve())) == os.path.normcase(str(right.resolve()))
+    except OSError:
+        return False
+
+
+def ensure_http_port(project: str, port: int) -> None:
+    """ES: El puerto es fijo: si otro proyecto, carpeta o programa lo ocupa, dice quién y se detiene.
+
+    EN: The port is fixed: if another project, folder or program holds it, says who and stops.
+    """
+
+    owner = port_owner(port)
+    if owner is None:
+        return
+    if owner["kind"] == "container" and owner["project"] == project and same_folder(owner["working_dir"], ROOT):
+        return  # ES: Es esta misma instalación. EN: It is this very installation.
+    if owner["kind"] == "container":
+        origin = owner["working_dir"] or "carpeta desconocida"
+        message = (
+            f"El puerto {port} lo ocupa el contenedor «{owner['name']}» del proyecto «{owner['project'] or '?'}» "
+            f"iniciado desde «{origin}»."
+        )
+        if owner["project"] == project:
+            message += (
+                " Es otra copia de VINOVA Portable con el mismo proyecto (comparte la misma base de datos). "
+                "Deténgala con su propio INSTALAR-VINOVA.bat (opción 4) o confirme aquí para continuar con esta carpeta."
+            )
+            if sys.stdin and sys.stdin.isatty():
+                answer = input(f"¿Detener esa copia (sin borrar datos) y continuar con esta carpeta? [s/N]: ").strip().lower()
+                if answer in {"s", "si", "sí", "y", "yes"}:
+                    run(["docker", "compose", "--project-name", project, "stop"], check=False)
+                    if port_owner(port) is None:
+                        logging.info("Copia anterior detenida; se continúa con esta carpeta.")
+                        return
+        else:
+            message += " Deténgala desde su carpeta o desde Docker Desktop y vuelva a ejecutar el BAT."
+        raise InstallError(message)
+    raise InstallError(
+        f"El puerto {port} lo ocupa el programa «{owner['name']}» (PID {owner['pid']}). "
+        "VINOVA usa siempre ese puerto: cierre ese programa y vuelva a ejecutar el BAT."
+    )
 
 
 def wsl_status() -> tuple[bool, str]:
@@ -600,9 +876,19 @@ def wsl_status() -> tuple[bool, str]:
 
 
 def enable_windows_requirements() -> bool:
-    """ES: Habilita componentes oficiales cuando hay privilegios. EN: Enables official components when elevated."""
-    if os.name != "nt" or not is_admin():
-        logging.error("La instalación completa de WSL requiere ejecutar el BAT como administrador.")
+    """ES: Habilita componentes oficiales cuando hay privilegios. EN: Enables official components when elevated.
+
+    Sin administrador no falla: explica qué requiere elevación y continúa con lo demás.
+    Without admin rights it does not fail: it explains what needs elevation and continues.
+    """
+    if os.name != "nt":
+        return False
+    if not is_admin():
+        logging.warning(
+            "Sin permisos de administrador no se pueden activar WSL ni VirtualMachinePlatform. "
+            "Si Docker Desktop ya funciona, no hace falta: la instalación continúa. Si no funciona, pida a un "
+            "administrador que ejecute INSTALAR-VINOVA.bat con clic derecho → «Ejecutar como administrador» → modo completo."
+        )
         return False
     commands = (
         ["dism.exe", "/online", "/enable-feature", "/featurename:Microsoft-Windows-Subsystem-Linux", "/all", "/norestart"],
@@ -632,9 +918,21 @@ def diagnose(project: str) -> bool:
     missing = [path.name for path in (COMPOSE_FILE, ENV_FILE, MANIFEST_FILE) if not path.is_file()]
     if missing:
         logging.error("Archivos faltantes: %s", ", ".join(missing))
+    port_ok = True
     if docker_ok:
-        compose(project, "ps", check=False)
-    return wsl_ok and docker_ok and not missing
+        owner = port_owner(DEFAULT_HTTP_PORT)
+        if owner is None:
+            logging.info("Puerto %s: libre.", DEFAULT_HTTP_PORT)
+        elif owner["kind"] == "container" and owner["project"] == project and same_folder(owner["working_dir"], ROOT):
+            logging.info("Puerto %s: esta instalación de VINOVA.", DEFAULT_HTTP_PORT)
+        else:
+            port_ok = False
+            logging.error("Puerto %s ocupado por: %s", DEFAULT_HTTP_PORT, owner)
+        if RUNTIME_ENV_FILE.is_file():
+            compose(project, "ps", "--all", check=False)
+    logging.info("Respaldo disponible: %s", find_dump() or "ninguno")
+    logging.info(MANUAL_COMPOSE_HINT)
+    return wsl_ok and docker_ok and port_ok and not missing
 
 
 def image_archive_parts() -> list[Path]:
@@ -642,7 +940,8 @@ def image_archive_parts() -> list[Path]:
     archive = ROOT / "vinova-images.tar"
     if archive.is_file():
         return [archive]
-    return sorted(ROOT.glob("vinova-images.tar.part*"))
+    # ES: Solo partes numeradas (FAT32); nunca descargas temporales. EN: Numbered parts only; never temporary downloads.
+    return sorted(path for path in ROOT.glob("vinova-images.tar.part*") if path.name.rsplit("part", 1)[-1].isdigit())
 
 
 def verify_image_labels(image: dict[str, object]) -> None:
@@ -664,8 +963,52 @@ def verify_image_labels(image: dict[str, object]) -> None:
             raise InstallError(f"Etiqueta OCI {key} distinta en {image['tag']}.")
 
 
-def load_images(manifest: dict[str, object]) -> None:
+def image_id_of(reference: str) -> str:
+    """ES: ID local de una imagen o cadena vacía. EN: Local image ID or empty string."""
+
+    probe = run(["docker", "image", "inspect", reference, "--format", "{{.Id}}"], check=False, capture=True)
+    return probe.stdout.strip() if probe.returncode == 0 else ""
+
+
+def retag_by_id(image: dict[str, object]) -> bool:
+    """ES: Si la imagen exacta (mismo ID de contenido) existe sin su etiqueta, la vuelve a etiquetar.
+
+    EN: If the exact image (same content ID) exists without its tag, re-tags it.
+    Cubre la imagen de Mailpit u otra con etiqueta ausente. Covers Mailpit or any image with a missing tag.
+    """
+
+    expected_id = str(image["id"])
+    if image_id_of(expected_id) != expected_id:
+        return False
+    run(["docker", "tag", expected_id, str(image["tag"])])
+    logging.warning("Etiqueta %s recuperada desde la imagen local %s.", image["tag"], expected_id[:19])
+    return image_id_of(str(image["tag"])) == expected_id
+
+
+def local_build_accepted(image: dict[str, object], state: dict[str, object]) -> bool:
+    """ES: Respeta la imagen web construida por ACTUALIZAR.bat en esta PC (no la reemplaza por la del paquete).
+
+    EN: Keeps the web image built by ACTUALIZAR.bat on this PC (does not replace it with the package one).
+    """
+
+    local = state.get("local_build") or {}
+    return bool(
+        image.get("tag") == APP_IMAGE
+        and isinstance(local, dict)
+        and local.get("image_id")
+        and image_id_of(APP_IMAGE) == local.get("image_id")
+    )
+
+
+def docker_data_drive() -> Path:
+    """ES: Unidad donde Docker Desktop guarda imágenes (WSL). EN: Drive where Docker Desktop stores images (WSL)."""
+
+    return Path(os.environ.get("LOCALAPPDATA") or ROOT)
+
+
+def load_images(manifest: dict[str, object], state: dict[str, object] | None = None) -> None:
     """ES: Importa imágenes mediante streaming y confirma IDs. EN: Streams images in and confirms IDs."""
+    state = state or {}
     expected_images = manifest.get("images", [])
     expected_fingerprints = manifest.get("image_fingerprints") or {}
     if not expected_fingerprints:
@@ -676,30 +1019,54 @@ def load_images(manifest: dict[str, object]) -> None:
             raise InstallError(f"Identidad de build inconsistente para {image.get('tag')}.")
         if labels.get("org.opencontainers.image.revision") != manifest.get("source_commit"):
             raise InstallError(f"Revisión OCI inconsistente para {image.get('tag')}.")
-    missing: list[dict[str, str]] = []
+    missing: list[dict[str, object]] = []
     for image in expected_images:
-        probe = run(["docker", "image", "inspect", image["tag"], "--format", "{{.Id}}"], check=False, capture=True)
-        if probe.returncode or probe.stdout.strip() != image["id"]:
-            missing.append(image)
+        if local_build_accepted(image, state):
+            logging.info("Se conserva la imagen web construida localmente por ACTUALIZAR.bat.")
+            continue
+        if image_id_of(str(image["tag"])) == image["id"] or retag_by_id(image):
+            continue
+        missing.append(image)
     if missing:
         parts = image_archive_parts()
         if not parts:
-            raise InstallError("Falta vinova-images.tar o sus partes.")
-        logging.info("Importando %s imágenes desde %s archivo(s).", len(expected_images), len(parts))
+            raise InstallError(
+                "Falta vinova-images.tar. Con internet, vuelva a ejecutar el BAT para descargarlo; "
+                "sin internet, copie vinova-images.tar dentro de la carpeta portable."
+            )
+        archive_bytes = sum(part.stat().st_size for part in parts)
+        ensure_free_space(docker_data_drive(), archive_bytes * 2 + 2**30, "importar las imágenes en Docker")
+        logging.info("Importando %s imágenes desde %s archivo(s)...", len(missing), len(parts))
         process = subprocess.Popen(["docker", "image", "load"], cwd=ROOT, stdin=subprocess.PIPE)
         assert process.stdin is not None
         try:
             for part in parts:
                 with part.open("rb") as stream:
                     shutil.copyfileobj(stream, process.stdin, length=8 * 1024 * 1024)
+        except OSError as error:
+            process.kill()
+            raise InstallError(f"Docker interrumpió la importación de imágenes: {error}. Vuelva a ejecutar el BAT.") from error
         finally:
-            process.stdin.close()
+            try:
+                process.stdin.close()
+            except OSError:
+                pass
         if process.wait() != 0:
-            raise InstallError("Docker no pudo importar las imágenes.")
+            raise InstallError(
+                "Docker no pudo importar las imágenes. Si el archivo está dañado, bórrelo y vuelva a ejecutar el BAT "
+                "para descargarlo de nuevo (opción 7 verifica la integridad)."
+            )
+        for image in missing:
+            if image_id_of(str(image["tag"])) != image["id"]:
+                retag_by_id(image)
     for image in expected_images:
-        probe = run(["docker", "image", "inspect", image["tag"], "--format", "{{.Id}}"], capture=True)
-        if probe.stdout.strip() != image["id"]:
-            raise InstallError(f"La imagen {image['tag']} no coincide con el manifiesto.")
+        if local_build_accepted(image, state):
+            continue
+        if image_id_of(str(image["tag"])) != image["id"]:
+            raise InstallError(
+                f"La imagen {image['tag']} no coincide con el manifiesto aunque se importó el TAR. "
+                "El TAR no corresponde a esta versión: descárguelo de nuevo."
+            )
         verify_image_labels(image)
     logging.info("Imágenes verificadas: %s.", len(expected_images))
 
@@ -709,34 +1076,134 @@ def volume_name(project: str, logical: str) -> str:
     return f"{project}_{logical}"
 
 
+def volume_exists(volume: str) -> bool:
+    """ES: Indica si el volumen ya existe. EN: Whether the volume already exists."""
+
+    return run(["docker", "volume", "inspect", volume], check=False, capture=True).returncode == 0
+
+
+def volume_shell(volume: str, script: str, *, readonly: bool = True, stdin_text: str | None = None) -> subprocess.CompletedProcess[str]:
+    """ES: Ejecuta un sh mínimo sobre un volumen con la imagen web ya cargada (sin red ni descargas).
+
+    EN: Runs a minimal sh over a volume with the already loaded web image (no network, no pulls).
+    """
+
+    mount = f"type=volume,source={volume},target=/target" + (",readonly" if readonly else "")
+    command = [
+        "docker", "run", "--rm", "-i" if stdin_text is not None else "--init", "--pull", "never",
+        "--network", "none", "--user", "0:0", "--entrypoint", "sh", "--mount", mount, APP_IMAGE, "-c", script,
+    ]
+    logging.info("Ejecutando: docker run (volumen %s)", volume)
+    return subprocess.run(
+        command, cwd=ROOT, check=False, input=stdin_text, text=True, capture_output=True,
+        encoding="utf-8", errors="replace",
+    )
+
+
+def volume_has_data(volume: str) -> bool:
+    """ES: True si el volumen contiene algún archivo. EN: True when the volume holds any file."""
+
+    return bool(volume_shell(volume, "ls -A /target | head -n 1").stdout.strip())
+
+
 def copy_tree_to_volume(source: Path, volume: str, owner: str) -> None:
-    """ES: Restaura archivos sin depender de utilidades del host. EN: Restores files without host utilities."""
+    """ES: Copia archivos al volumen sin sobrescribir los existentes. EN: Copies files without overwriting existing ones."""
     if not source.is_dir() or not any(source.iterdir()):
         return
     run([
-        "docker", "run", "--rm", "--pull", "never", "--user", "0:0", "--entrypoint", "sh",
+        "docker", "run", "--rm", "--pull", "never", "--network", "none", "--user", "0:0", "--entrypoint", "sh",
         "--mount", f"type=volume,source={volume},target=/target",
         "--mount", f"type=bind,source={source.resolve()},target=/source,readonly",
-        APP_IMAGE, "-c", f"cp -a /source/. /target/ && chown -R {owner} /target",
+        APP_IMAGE, "-c",
+        f"tar -C /source -cf - . | tar -C /target -xf - --skip-old-files --no-same-owner && chown -R {owner} /target",
     ])
 
 
 def prepare_storage(project: str, state: dict[str, object]) -> None:
-    """ES: Crea volúmenes y restaura datos una sola vez. EN: Creates volumes and restores data once."""
+    """ES: Crea volúmenes y restaura archivos una sola vez, sin pisar datos de una instalación anterior.
+
+    EN: Creates volumes and restores files once, never overwriting data from a previous install.
+    """
+    created: dict[str, bool] = {}
     for logical in ("postgres_data", "redis_data", "staticfiles", "media", "private", "app_run"):
-        run([
-            "docker", "volume", "create",
-            "--label", f"com.docker.compose.project={project}",
-            "--label", f"com.docker.compose.volume={logical}",
-            volume_name(project, logical),
-        ], capture=True)
+        volume = volume_name(project, logical)
+        created[logical] = not volume_exists(volume)
+        if created[logical]:
+            run([
+                "docker", "volume", "create",
+                "--label", f"com.docker.compose.project={project}",
+                "--label", f"com.docker.compose.volume={logical}",
+                volume,
+            ], capture=True)
+        else:
+            logging.info("Volumen existente conservado: %s", volume)
     if state.get("storage_restored"):
         return
+    # ES: media/private se fusionan sin sobrescribir; redis solo si el volumen está vacío.
+    # EN: media/private are merged without overwriting; redis only into an empty volume.
     copy_tree_to_volume(ROOT / "storage" / "media", volume_name(project, "media"), "10001:101")
     copy_tree_to_volume(ROOT / "storage" / "private", volume_name(project, "private"), "10001:10001")
-    copy_tree_to_volume(ROOT / "storage" / "redis", volume_name(project, "redis_data"), "999:1000")
+    redis_volume = volume_name(project, "redis_data")
+    if created["redis_data"] or not volume_has_data(redis_volume):
+        copy_tree_to_volume(ROOT / "storage" / "redis", redis_volume, "999:1000")
+    else:
+        logging.info("Redis ya tiene datos de una instalación anterior; no se copia encima.")
     state["storage_restored"] = True
     save_state(state)
+
+
+def read_secrets_vault(project: str) -> dict[str, str]:
+    """ES: Recupera secretos guardados por una instalación anterior (otra carpeta) en el volumen privado.
+
+    EN: Recovers secrets saved by a previous install (another folder) in the private volume.
+    """
+
+    volume = volume_name(project, "private")
+    if not volume_exists(volume) or not image_id_of(APP_IMAGE):
+        return {}
+    result = volume_shell(volume, f"cat /target/{SECRETS_VAULT} 2>/dev/null || true")
+    values: dict[str, str] = {}
+    for line in (result.stdout or "").splitlines():
+        key, separator, value = line.partition("=")
+        if separator and key in PERSISTED_SECRET_KEYS and value:
+            values[key] = value
+    return values
+
+
+def write_secrets_vault(project: str, env: dict[str, str]) -> None:
+    """ES: Guarda los secretos locales en el volumen privado para futuras reinstalaciones (no se registran).
+
+    EN: Stores local secrets in the private volume for future reinstalls (never logged).
+    """
+
+    content = "".join(f"{key}={env[key]}\n" for key in PERSISTED_SECRET_KEYS if env.get(key))
+    result = volume_shell(
+        volume_name(project, "private"),
+        f"cat > /target/{SECRETS_VAULT} && chmod 600 /target/{SECRETS_VAULT} && chown 10001:10001 /target/{SECRETS_VAULT}",
+        readonly=False,
+        stdin_text=content,
+    )
+    if result.returncode:
+        logging.warning("No se pudieron guardar los secretos locales en el volumen privado (no es crítico).")
+
+
+def merge_persisted_secrets(project: str, env: dict[str, str]) -> dict[str, str]:
+    """ES: En una carpeta nueva reutiliza los secretos de la instalación anterior si el .env no trae valores reales.
+
+    EN: In a new folder reuses the previous install's secrets when .env has no real values.
+    Así la base existente, las sesiones y los TOTP cifrados con SECRET_KEY siguen funcionando.
+    This keeps the existing database, sessions and SECRET_KEY-encrypted TOTP working.
+    """
+
+    if RUNTIME_ENV_FILE.is_file():
+        return env
+    vault = read_secrets_vault(project)
+    reused = [key for key, value in vault.items() if env.get(key, "").strip() in {"", GENERATE_SENTINEL}]
+    for key in reused:
+        env[key] = vault[key]
+    if reused:
+        logging.info("Se reutilizaron %s secreto(s) de la instalación anterior de %s.", len(reused), project)
+    return env
 
 
 def wait_service(project: str, service: str, *, timeout: int = 180, allow_exited: bool = False) -> None:
@@ -753,11 +1220,44 @@ def wait_service(project: str, service: str, *, timeout: int = 180, allow_exited
             lifecycle, exit_code, health = status.split("|", 2)
             if health == "healthy" or (allow_exited and lifecycle == "exited" and exit_code == "0"):
                 return
-            if lifecycle == "exited" and exit_code != "0":
-                compose(project, "logs", "--tail", "120", service, check=False)
-                raise InstallError(f"{service} terminó con código {exit_code}.")
+            if (lifecycle == "exited" and exit_code != "0") or health == "unhealthy" and service in {"db", "redis"}:
+                raise InstallError(explain_service_failure(project, service, exit_code))
         time.sleep(2)
-    raise InstallError(f"Tiempo agotado esperando {service}.")
+    raise InstallError(explain_service_failure(project, service, None))
+
+
+def explain_service_failure(project: str, service: str, exit_code: str | None) -> str:
+    """ES: Copia el log del servicio al registro y traduce causas conocidas a un mensaje comprensible.
+
+    EN: Copies the service log into the install log and translates known causes into a clear message.
+    """
+
+    logs = compose(project, "logs", "--no-color", "--tail", "150", service, check=False, capture=True)
+    text = f"{logs.stdout or ''}\n{logs.stderr or ''}"
+    logging.error("Últimas líneas de %s:\n%s", service, text.strip()[-6000:])
+    lowered = text.lower()
+    head = f"{service} terminó con código {exit_code}." if exit_code else f"Tiempo agotado esperando {service}."
+    if "migración detenida" in lowered:
+        cause = (
+            "La base tiene cantidades de stock físico negativas o fraccionarias (conteos reales o reservas). "
+            "No se modificó ningún dato. Corrija esas cantidades en la PC de origen y genere un respaldo nuevo; "
+            "el detalle de cada registro está arriba en este registro."
+        )
+    elif "already exists" in lowered or "ya existe" in lowered:
+        cause = (
+            "La base contiene tablas de una instalación anterior que no figuran en su historial de migraciones y "
+            "cuyo esquema no está completo, así que no se pudieron conciliar solas. No se borró ni cambió nada. "
+            "Envíe este registro (carpeta logs) para revisarlo; la tabla en conflicto aparece en las líneas de arriba."
+        )
+    elif "password authentication failed" in lowered or "autentificación password falló" in lowered:
+        cause = "La contraseña de PostgreSQL del volumen existente no coincide con .env.runtime. Ejecute de nuevo el BAT."
+    elif "no space left" in lowered:
+        cause = "Docker se quedó sin espacio en disco (unidad C:). Libere espacio y vuelva a ejecutar el BAT; no se perdió nada."
+    elif "connection refused" in lowered or "could not connect" in lowered:
+        cause = "Un servicio interno (PostgreSQL o Redis) no estaba listo. Vuelva a ejecutar el BAT: la instalación se reanuda."
+    else:
+        cause = "Revise las últimas líneas copiadas arriba en el registro de logs\\."
+    return f"{head} {cause}"
 
 
 def database_scalar(project: str, env: dict[str, str], database: str, sql: str) -> str:
@@ -776,16 +1276,29 @@ def database_scalar(project: str, env: dict[str, str], database: str, sql: str) 
         env["POSTGRES_USER"],
         "-d",
         database,
+        "-v",
+        "ON_ERROR_STOP=1",
         "-Atc",
         sql,
         capture=True,
     ).stdout.strip()
 
 
-def database_snapshot(project: str, env: dict[str, str]) -> tuple[int, int]:
-    """ES: Clasifica esquema y datos antes de restaurar.
+def sync_database_password(project: str, env: dict[str, str]) -> None:
+    """ES: Alinea la contraseña del rol con .env.runtime (volumen de una instalación anterior con otra clave).
 
-    EN: Classify schema and data before restoring.
+    EN: Aligns the role password with .env.runtime (volume from a previous install with another password).
+    """
+
+    user = env["POSTGRES_USER"].replace('"', '""')
+    password = env["POSTGRES_PASSWORD"].replace("'", "''")
+    database_scalar(project, env, "postgres", f"ALTER ROLE \"{user}\" WITH PASSWORD '{password}'")
+
+
+def database_snapshot(project: str, env: dict[str, str]) -> tuple[int, int]:
+    """ES: Clasifica esquema y datos antes de restaurar; ignora las cuentas sintéticas QA que crea app_init.
+
+    EN: Classify schema and data before restoring; ignores the synthetic QA accounts app_init creates.
     """
 
     database = env["POSTGRES_DB"]
@@ -793,6 +1306,11 @@ def database_snapshot(project: str, env: dict[str, str]) -> tuple[int, int]:
         database_scalar(project, env, database, "select count(*) from pg_tables where schemaname='public'") or "0"
     )
     substantive = 0
+    if database_scalar(project, env, database, "select to_regclass('public.accounts_user') is not null") == "t":
+        substantive += int(
+            database_scalar(project, env, database, "SELECT count(*) FROM \"accounts_user\" WHERE username NOT LIKE 'qa-%'")
+            or "0"
+        )
     for table in SUBSTANTIVE_TABLES:
         exists = database_scalar(project, env, database, f"select to_regclass('public.{table}') is not null")
         if exists == "t":
@@ -814,14 +1332,24 @@ def archive_initialized_database(project: str, env: dict[str, str]) -> str:
     quoted_user = user.replace('"', '""')
     literal_database = database.replace("'", "''")
     compose(project, "stop", "app_init", "web", "celery_worker", "celery_beat", "nginx", check=False)
-    sql = (
-        f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='{literal_database}' AND pid<>pg_backend_pid(); "
-        f'ALTER DATABASE "{quoted_database}" RENAME TO "{quoted_archive}"; '
-        f'CREATE DATABASE "{quoted_database}" OWNER "{quoted_user}" TEMPLATE template0;'
+    database_scalar(
+        project, env, "postgres",
+        f"SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname='{literal_database}' AND pid<>pg_backend_pid()",
     )
-    database_scalar(project, env, "postgres", sql)
+    database_scalar(project, env, "postgres", f'ALTER DATABASE "{quoted_database}" RENAME TO "{quoted_archive}"')
+    database_scalar(project, env, "postgres", f'CREATE DATABASE "{quoted_database}" OWNER "{quoted_user}" TEMPLATE template0')
     logging.warning("Base parcial conservada como %s; no se eliminó ningún dato.", archive)
     return archive
+
+
+def find_dump() -> Path | None:
+    """ES: Respaldo a restaurar: database/vinova.dump o backups/vinova.dump. EN: Backup to restore from either folder."""
+
+    for relative in DUMP_CANDIDATES:
+        candidate = ROOT / relative
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def restore_database(project: str, state: dict[str, object], env: dict[str, str]) -> None:
@@ -830,12 +1358,13 @@ def restore_database(project: str, state: dict[str, object], env: dict[str, str]
     EN: Restore transactionally while preserving any existing data.
     """
 
-    dump = ROOT / "database" / "vinova.dump"
-    if not dump.is_file():
+    dump = find_dump()
+    if dump is None:
         logging.info("No se incluyó un respaldo operativo; Django inicializará una base nueva.")
         state.update({"database_restored": False, "database_restore_action": "initialized_fresh"})
         save_state(state)
         return
+    logging.info("Respaldo encontrado: %s", dump.relative_to(ROOT).as_posix())
     user = env["POSTGRES_USER"]
     database = env["POSTGRES_DB"]
     tables, substantive = database_snapshot(project, env)
@@ -846,28 +1375,38 @@ def restore_database(project: str, state: dict[str, object], env: dict[str, str]
         state.update({"database_restored": True, "database_restore_action": "preserved_existing"})
         save_state(state)
         return
-    if state.get("database_restored") and tables > 0:
-        return
+    # ES: Solo esquema o cuentas QA (instalación anterior sin respaldo o interrumpida): se archiva y se restaura.
+    # EN: Schema or QA accounts only (previous install without backup, or interrupted): archive and restore.
     archived = archive_initialized_database(project, env) if tables > 0 else None
     if tables == 0:
         compose(project, "stop", "app_init", "web", "celery_worker", "celery_beat", "nginx", check=False)
     role_exists = database_scalar(project, env, "postgres", "select 1 from pg_roles where rolname=current_user")
     if role_exists != "1":
         raise InstallError("PostgreSQL no creó el rol de aplicación esperado.")
-    with dump.open("rb") as stream:
-        run([
-            "docker", "compose", "--ansi", "never", "--project-name", project,
-            "--env-file", str(RUNTIME_ENV_FILE), "-f", str(COMPOSE_FILE),
-            "exec", "-T", "db", "pg_restore", "-U", user, "-d", database,
-            "--no-owner", "--no-acl", "--exit-on-error", "--single-transaction",
-        ], stdin=stream)
+    logging.info("Restaurando la base de datos en una sola transacción (puede tardar unos minutos)...")
+    try:
+        with dump.open("rb") as stream:
+            run([
+                "docker", "compose", "--ansi", "never", "--project-name", project,
+                "--env-file", str(RUNTIME_ENV_FILE), "-f", str(COMPOSE_FILE),
+                "exec", "-T", "db", "pg_restore", "-U", user, "-d", database,
+                "--no-owner", "--no-acl", "--exit-on-error", "--single-transaction",
+            ], stdin=stream, capture=True)
+    except InstallError as error:
+        logging.error("pg_restore: %s", error)
+        raise InstallError(
+            "La restauración falló y PostgreSQL la revirtió completa (no quedaron tablas a medias). "
+            "Compruebe que el respaldo esté completo (formato pg_dump -Fc) y vuelva a ejecutar el BAT."
+        ) from error
     restored_tables, _ = database_snapshot(project, env)
     if restored_tables == 0:
         raise InstallError("El respaldo no produjo un esquema verificable.")
+    logging.info("Base restaurada: %s tablas.", restored_tables)
     state.update(
         {
             "database_restored": True,
             "database_restore_action": "restored",
+            "database_dump": dump.relative_to(ROOT).as_posix(),
             "database_dump_sha256": sha256(dump),
             "archived_database": archived,
         }
@@ -875,14 +1414,30 @@ def restore_database(project: str, state: dict[str, object], env: dict[str, str]
     save_state(state)
 
 
-def configure_ports(state: dict[str, object], env: dict[str, str]) -> dict[str, str]:
-    """ES: Mantiene puertos elegidos entre reejecuciones. EN: Keeps selected ports across reruns."""
+def configure_ports(
+    state: dict[str, object],
+    env: dict[str, str],
+    *,
+    project: str = DEFAULT_PROJECT,
+    http_port: int | None = None,
+    mailpit_port: int | None = None,
+) -> dict[str, str]:
+    """ES: Puerto HTTP fijo (8088); Mailpit puede moverse. La ocupación de 8088 la valida antes ensure_http_port().
+
+    EN: Fixed HTTP port (8088); Mailpit may move. 8088 occupancy is validated beforehand by ensure_http_port().
+    """
     env = ensure_local_secrets(env)
-    http = int(state.get("http_port") or env.get("VINOVA_HTTP_PORT") or DEFAULT_HTTP_PORT)
-    mail = int(state.get("mailpit_port") or env.get("VINOVA_MAILPIT_PORT") or DEFAULT_MAILPIT_PORT)
-    if not state.get("installed"):
-        http = choose_port(http)
-        mail = choose_port(mail, (http,))
+    http = int(http_port or DEFAULT_HTTP_PORT)
+    mail = int(mailpit_port or state.get("mailpit_port") or env.get("VINOVA_MAILPIT_PORT") or DEFAULT_MAILPIT_PORT)
+    if not state.get("installed") and not mailpit_port:
+        owner = port_owner(mail) if mail != http else {"kind": "self"}
+        ours = bool(
+            owner and owner.get("kind") == "container" and owner.get("project") == project
+            and same_folder(owner.get("working_dir", ""), ROOT)
+        )
+        if owner and not ours:
+            mail = choose_port(DEFAULT_MAILPIT_PORT, (http,))
+            logging.info("Mailpit usará el puerto libre %s.", mail)
     if env.get("VINOVA_ENVIRONMENT") != "portable":
         raise InstallError("El entorno sellado Portable no es válido.")
     if env.get("DJANGO_SETTINGS_MODULE") != "config.settings.portable":
@@ -901,122 +1456,215 @@ def configure_ports(state: dict[str, object], env: dict[str, str]) -> dict[str, 
         trusted_origins.append(public_origin)
     env["ALLOWED_HOSTS"] = ",".join(allowed_hosts)
     env["CSRF_TRUSTED_ORIGINS"] = ",".join(trusted_origins)
+    if not env.get("VINOVA_STARTUP_TOKEN"):
+        env["VINOVA_STARTUP_TOKEN"] = secrets.token_urlsafe(24)
     state.update({"http_port": http, "mailpit_port": mail})
     save_runtime_env(env)
     save_state(state)
     return env
 
 
-def wait_http(port: int, timeout: int = 180) -> None:
-    """ES: Confirma respuesta HTTP real de Nginx. EN: Confirms a real Nginx HTTP response."""
-    url = f"http://127.0.0.1:{port}/health/live/"
+def set_runtime_identity(env: dict[str, str], manifest: dict[str, object], state: dict[str, object]) -> None:
+    """ES: Publica en el contenedor la revisión y huella instaladas para verificarlas por HTTP.
+
+    EN: Exposes the installed revision and fingerprint to the container so HTTP can verify them.
+    """
+
+    local = state.get("local_build") if local_build_accepted({"tag": APP_IMAGE}, state) else None
+    if isinstance(local, dict):
+        env["VINOVA_SOURCE_REVISION"] = str(local.get("revision") or "local")
+        env["VINOVA_SOURCE_FINGERPRINT"] = str(local.get("fingerprint") or "local")
+        if local.get("static_version"):
+            env["VINOVA_STATIC_ASSET_VERSION"] = str(local["static_version"])
+    else:
+        env["VINOVA_SOURCE_REVISION"] = str(manifest.get("source_commit") or "unknown")
+        env["VINOVA_SOURCE_FINGERPRINT"] = str((manifest.get("image_fingerprints") or {}).get(APP_IMAGE) or "unknown")
+    save_runtime_env(env)
+
+
+def http_json(url: str, *, headers: dict[str, str] | None = None, timeout: int = 5) -> tuple[int, dict[str, object]]:
+    """ES: GET JSON tolerante a errores HTTP. EN: Error-tolerant JSON GET."""
+
+    request = Request(url, headers={"User-Agent": "VINOVA-Portable/2.0", **(headers or {})})
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            status, body = response.status, response.read()
+    except HTTPError as error:
+        status, body = error.code, error.read()
+    try:
+        payload = json.loads(body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        payload = {}
+    return status, payload if isinstance(payload, dict) else {}
+
+
+def wait_http(port: int, timeout: int = 180, *, env: dict[str, str] | None = None) -> None:
+    """ES: Confirma por Nginx que responde ESTA instalación (token y revisión) y que /health/ready/ da 200.
+
+    EN: Confirms through Nginx that THIS install answers (token and revision) and /health/ready/ returns 200.
+    """
+    base = f"http://127.0.0.1:{port}"
     deadline = time.monotonic() + timeout
     last = "sin respuesta"
+    token = (env or {}).get("VINOVA_STARTUP_TOKEN", "")
     while time.monotonic() < deadline:
         try:
-            with urlopen(url, timeout=5) as response:
-                if 200 <= response.status < 400:
+            status, payload = http_json(f"{base}/health/live/", headers={"X-Vinova-Startup-Token": token} if token else None)
+            if status == 200 and token and payload.get("startup_token") != token:
+                raise InstallError(
+                    f"En {base} responde otra instancia de VINOVA, no esta instalación. Revise quién ocupa el puerto {port}."
+                )
+            if status == 200:
+                ready_status, ready = http_json(f"{base}/health/ready/", timeout=15)
+                if ready_status == 200:
+                    if token:
+                        logging.info(
+                            "Servido: revisión %s · huella %s.",
+                            str(payload.get("revision", "?"))[:12], str(payload.get("fingerprint", "?"))[:12],
+                        )
+                    logging.info("/health/ready/ → HTTP 200.")
                     return
-                last = f"HTTP {response.status}"
+                last = f"/health/ready/ → HTTP {ready_status} {ready.get('status', '')}"
+            else:
+                last = f"/health/live/ → HTTP {status}"
         except (URLError, OSError) as error:
             last = str(error)
-        time.sleep(2)
-    raise InstallError(f"VINOVA no respondió en {url}: {last}")
+        time.sleep(3)
+    raise InstallError(f"VINOVA no quedó listo en {base}: {last}")
 
 
-def install(project: str, *, full: bool = False, open_browser: bool = True) -> None:
+def start_stack(project: str, env: dict[str, str]) -> None:
+    """ES: Arranca la pila por etapas con salud verificada. EN: Starts the stack in stages with verified health."""
+
+    compose(project, "up", "-d", "--no-build", "--pull", "never", "web", "celery_worker", "celery_beat", "nginx")
+    for service in ("web", "celery_worker", "celery_beat", "nginx"):
+        wait_service(project, service, timeout=300)
+    try:
+        wait_http(int(env["VINOVA_HTTP_PORT"]), timeout=90, env=env)
+    except InstallError as error:
+        # ES: Tras reiniciar/suspender, Docker Desktop puede dejar el reenvío 127.0.0.1:8088 apuntando a la IP vieja
+        # (respuesta vacía aunque nginx esté sano). Recrear nginx y mailpit registra el reenvío correcto.
+        # EN: After restart/sleep Docker Desktop may keep a stale 127.0.0.1:8088 forward (empty reply although nginx
+        # is healthy). Recreating nginx and mailpit registers the correct forward.
+        logging.warning("8088 no responde desde Windows (%s); se recrean nginx y mailpit para renovar el reenvío.", error)
+        recreate_edge(project)
+        wait_http(int(env["VINOVA_HTTP_PORT"]), env=env)
+
+
+def recreate_edge(project: str) -> None:
+    """ES: Recrea los servicios publicados (nginx, mailpit) sin tocar datos. EN: Recreates published services."""
+
+    compose(project, "up", "-d", "--no-build", "--pull", "never", "--force-recreate", "--no-deps", "mailpit", "nginx")
+    wait_service(project, "mailpit", timeout=120)
+    wait_service(project, "nginx", timeout=180)
+
+
+def run_app_init(project: str) -> None:
+    """ES: Ejecuta migraciones y preparación; el contenedor de un solo uso se recrea siempre.
+
+    EN: Runs migrations and setup; the one-shot container is always recreated.
+    """
+
+    logging.info("Aplicando migraciones y preparando la aplicación (app_init)...")
+    compose(project, "up", "-d", "--no-build", "--pull", "never", "--force-recreate", "--no-deps", "app_init")
+    wait_service(project, "app_init", timeout=600, allow_exited=True)
+
+
+def finish(project: str, state: dict[str, object], env: dict[str, str], manifest: dict[str, object], *, open_browser: bool, key: str) -> None:
+    """ES: Guarda estado y secretos y muestra cómo entrar. EN: Saves state and secrets and shows how to log in."""
+
+    write_secrets_vault(project, env)
+    state.update({"installed": True, "source_commit": manifest["source_commit"], key: time.strftime("%Y-%m-%dT%H:%M:%S%z")})
+    save_state(state)
+    url = f"http://127.0.0.1:{env['VINOVA_HTTP_PORT']}/"
+    logging.info("VINOVA operativo: %s", url)
+    logging.info("Entre con sus usuarios habituales o con los perfiles QA de acceso rápido de la pantalla de inicio.")
+    if open_browser:
+        webbrowser.open(url)
+
+
+def bring_up_dependencies(project: str, env: dict[str, str]) -> None:
+    """ES: Levanta PostgreSQL, Redis y Mailpit y alinea la contraseña de la base. EN: Starts db, redis, mailpit."""
+
+    compose(project, "up", "-d", "--no-build", "--pull", "never", "db", "redis", "mailpit")
+    wait_service(project, "db")
+    wait_service(project, "redis")
+    wait_service(project, "mailpit")
+    sync_database_password(project, env)
+
+
+def install(
+    project: str,
+    *,
+    full: bool = False,
+    open_browser: bool = True,
+    http_port: int | None = None,
+    mailpit_port: int | None = None,
+) -> None:
     """ES: Ejecuta instalación idempotente, offline y verificable. EN: Runs an idempotent, offline, verifiable install."""
     if full:
         ready, _ = docker_ready()
         if not ready:
             enable_windows_requirements()
-    ready, detail = docker_ready()
-    if not ready:
-        raise InstallError(detail)
+    ensure_docker_running()
+    ensure_http_port(project, http_port or DEFAULT_HTTP_PORT)
     manifest = verify_integrity()
     state = load_state()
-    env = configure_ports(state, load_env())
-    required = int(manifest.get("minimum_free_bytes", 0))
-    if shutil.disk_usage(ROOT).free < required:
-        raise InstallError(f"Espacio insuficiente. Se requieren al menos {required / 2**30:.2f} GiB libres.")
-    load_images(manifest)
+    ensure_free_space(ROOT, int(manifest.get("minimum_free_bytes", 0)), "instalar VINOVA")
+    load_images(manifest, state)
+    env = merge_persisted_secrets(project, load_env())
+    env = configure_ports(state, env, project=project, http_port=http_port, mailpit_port=mailpit_port)
+    set_runtime_identity(env, manifest, state)
     prepare_storage(project, state)
-    compose(project, "up", "-d", "--no-build", "--pull", "never", "db", "redis", "mailpit")
-    wait_service(project, "db")
-    wait_service(project, "redis")
-    wait_service(project, "mailpit")
+    bring_up_dependencies(project, env)
     restore_database(project, state, env)
-    compose(project, "up", "-d", "--no-build", "--pull", "never", "app_init")
-    wait_service(project, "app_init", timeout=300, allow_exited=True)
-    compose(project, "up", "-d", "--no-build", "--pull", "never", "web", "celery_worker", "celery_beat", "nginx")
-    for service in ("web", "celery_worker", "celery_beat", "nginx"):
-        wait_service(project, service, timeout=240)
-    wait_http(int(env["VINOVA_HTTP_PORT"]))
-    state.update({
-        "installed": True,
-        "source_commit": manifest["source_commit"],
-        "completed_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-    })
-    save_state(state)
-    url = f"http://localhost:{env['VINOVA_HTTP_PORT']}/"
-    logging.info("VINOVA operativo: %s", url)
-    if open_browser:
-        webbrowser.open(url)
+    run_app_init(project)
+    start_stack(project, env)
+    finish(project, state, env, manifest, open_browser=open_browser, key="completed_at")
 
 
-def start(project: str, *, open_browser: bool = True) -> None:
+def start(project: str, *, open_browser: bool = True, http_port: int | None = None) -> None:
     """ES: Inicia una instalación existente sin restaurarla. EN: Starts an existing install without restoring it."""
     state = load_state()
     if not state.get("installed"):
         raise InstallError("VINOVA todavía no está instalado. Use la opción 1.")
-    ready, detail = docker_ready()
-    if not ready:
-        raise InstallError(detail)
+    ensure_docker_running()
     manifest = verify_integrity()
-    load_images(manifest)
+    load_images(manifest, state)
     if state.get("source_commit") not in {None, manifest["source_commit"]}:
-        raise InstallError("La instalación requiere aplicar la actualización antes de iniciar.")
-    compose(project, "up", "-d", "--no-build", "--pull", "never")
-    wait_service(project, "nginx", timeout=240)
-    wait_http(int(state["http_port"]))
-    url = f"http://localhost:{state['http_port']}/"
+        raise InstallError("La instalación requiere aplicar la actualización antes de iniciar (opción 2).")
+    http = int(http_port or state.get("http_port") or DEFAULT_HTTP_PORT)
+    ensure_http_port(project, http)
+    env = configure_ports(state, load_env(), project=project, http_port=http)
+    set_runtime_identity(env, manifest, state)
+    compose(project, "up", "-d", "--no-build", "--pull", "never", "db", "redis", "mailpit")
+    start_stack(project, env)
+    url = f"http://127.0.0.1:{env['VINOVA_HTTP_PORT']}/"
     logging.info("VINOVA operativo: %s", url)
     if open_browser:
         webbrowser.open(url)
 
 
-def update(project: str, *, open_browser: bool = True) -> None:
+def update(project: str, *, open_browser: bool = True, http_port: int | None = None, mailpit_port: int | None = None) -> None:
     """Apply code/images and migrations while preserving every existing volume."""
 
     state = load_state()
     if not state.get("installed"):
-        install(project, open_browser=open_browser)
+        install(project, open_browser=open_browser, http_port=http_port, mailpit_port=mailpit_port)
         return
-    ready, detail = docker_ready()
-    if not ready:
-        raise InstallError(detail)
+    ensure_docker_running()
     manifest = verify_integrity()
-    load_images(manifest)
-    env = configure_ports(state, load_env())
-    compose(project, "up", "-d", "--no-build", "--pull", "never", "db", "redis", "mailpit")
-    wait_service(project, "db")
-    wait_service(project, "redis")
-    compose(project, "up", "-d", "--no-build", "--pull", "never", "app_init")
-    wait_service(project, "app_init", timeout=300, allow_exited=True)
-    compose(project, "up", "-d", "--no-build", "--pull", "never", "web", "celery_worker", "celery_beat", "nginx")
-    for service in ("web", "celery_worker", "celery_beat", "nginx"):
-        wait_service(project, service, timeout=240)
-    wait_http(int(env["VINOVA_HTTP_PORT"]))
-    state.update({
-        "installed": True,
-        "source_commit": manifest["source_commit"],
-        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-    })
-    save_state(state)
-    url = f"http://localhost:{env['VINOVA_HTTP_PORT']}/"
-    logging.info("VINOVA actualizado sin restaurar ni reemplazar volúmenes: %s", url)
-    if open_browser:
-        webbrowser.open(url)
+    load_images(manifest, state)
+    http = int(http_port or state.get("http_port") or DEFAULT_HTTP_PORT)
+    ensure_http_port(project, http)
+    env = configure_ports(state, load_env(), project=project, http_port=http, mailpit_port=mailpit_port)
+    set_runtime_identity(env, manifest, state)
+    prepare_storage(project, state)
+    bring_up_dependencies(project, env)
+    run_app_init(project)
+    start_stack(project, env)
+    finish(project, state, env, manifest, open_browser=open_browser, key="updated_at")
+    logging.info("Actualizado sin restaurar ni reemplazar volúmenes.")
 
 
 def stop(project: str) -> None:
@@ -1026,45 +1674,57 @@ def stop(project: str) -> None:
 
 def status(project: str) -> None:
     """ES: Muestra el estado real de todos los servicios. EN: Shows actual status of every service."""
-    compose(project, "ps")
+    compose(project, "ps", "--all")
+
+
+def show_logs(project: str) -> None:
+    """ES: Copia al registro las últimas líneas de cada servicio. EN: Copies each service's last lines to the log."""
+    result = compose(project, "logs", "--no-color", "--tail", "200", check=False, capture=True)
+    logging.info("Registros de servicios:\n%s", (result.stdout or result.stderr or "").strip()[-60000:])
 
 
 def repair(project: str, *, open_browser: bool = False) -> None:
     """ES: Repara recursos faltantes sin borrar datos. EN: Repairs missing resources without deleting data."""
-    manifest = verify_integrity()
-    load_images(manifest)
     state = load_state()
     if not state.get("installed"):
         install(project, open_browser=open_browser)
         return
-    compose(project, "up", "-d", "--no-build", "--pull", "never")
-    wait_service(project, "nginx", timeout=240)
-    wait_http(int(state["http_port"]))
+    update(project, open_browser=open_browser)
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args() -> tuple[argparse.Namespace, list[str]]:
     """ES: Define modo interactivo y automatizado. EN: Defines interactive and automated modes."""
     parser = argparse.ArgumentParser(description="VINOVA Portable")
-    parser.add_argument("command", nargs="?", choices=("install", "update", "start", "stop", "restart", "diagnose", "verify", "repair", "status"))
+    parser.add_argument(
+        "command",
+        nargs="?",
+        choices=("install", "update", "start", "stop", "restart", "diagnose", "verify", "repair", "status", "logs", "compose"),
+    )
     parser.add_argument("--full", action="store_true", help="preparar requisitos de Windows cuando falten")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--project-name", default=DEFAULT_PROJECT)
-    return parser.parse_args()
+    parser.add_argument("--http-port", type=int, default=None, help="solo para pruebas aisladas; por defecto 8088")
+    parser.add_argument("--mailpit-port", type=int, default=None)
+    args, extra = parser.parse_known_args()
+    if extra and args.command != "compose":
+        parser.error(f"argumentos no reconocidos: {' '.join(extra)}")
+    return args, extra
 
 
-def execute(command: str, args: argparse.Namespace) -> None:
+def execute(command: str, args: argparse.Namespace, extra: list[str] | None = None) -> None:
     """ES: Despacha una operación explícita. EN: Dispatches an explicit operation."""
+    ports = {"http_port": args.http_port, "mailpit_port": args.mailpit_port}
     if command == "install":
-        install(args.project_name, full=args.full, open_browser=not args.no_browser)
+        install(args.project_name, full=args.full, open_browser=not args.no_browser, **ports)
     elif command == "update":
-        update(args.project_name, open_browser=not args.no_browser)
+        update(args.project_name, open_browser=not args.no_browser, **ports)
     elif command == "start":
-        start(args.project_name, open_browser=not args.no_browser)
+        start(args.project_name, open_browser=not args.no_browser, http_port=args.http_port)
     elif command == "stop":
         stop(args.project_name)
     elif command == "restart":
         stop(args.project_name)
-        start(args.project_name, open_browser=not args.no_browser)
+        start(args.project_name, open_browser=not args.no_browser, http_port=args.http_port)
     elif command == "diagnose":
         if not diagnose(args.project_name):
             raise InstallError("El diagnóstico encontró requisitos pendientes.")
@@ -1074,13 +1734,22 @@ def execute(command: str, args: argparse.Namespace) -> None:
         repair(args.project_name, open_browser=not args.no_browser)
     elif command == "status":
         status(args.project_name)
+    elif command == "logs":
+        show_logs(args.project_name)
+    elif command == "compose":
+        if not extra:
+            raise InstallError("Indique el comando de Compose, por ejemplo: INSTALAR-VINOVA.bat compose ps")
+        if RUNTIME_ENV_FILE.is_file():
+            compose(args.project_name, *extra, check=False)
+        else:
+            run(["docker", "compose", "--project-name", args.project_name, "-f", str(COMPOSE_FILE), *extra], check=False)
 
 
 def interactive(args: argparse.Namespace) -> None:
     """ES: Presenta un menú simple para el laboratorio. EN: Presents a simple lab menu."""
     options = {
         "1": "install", "2": "update", "3": "start", "4": "stop", "5": "restart",
-        "6": "diagnose", "7": "verify", "8": "repair", "9": "status",
+        "6": "diagnose", "7": "verify", "8": "repair", "9": "status", "10": "logs",
     }
     while True:
         print("\nVINOVA PORTABLE\n")
@@ -1093,6 +1762,7 @@ def interactive(args: argparse.Namespace) -> None:
         print("7. Verificar integridad")
         print("8. Reparar instalación")
         print("9. Consultar estado de servicios")
+        print("10. Guardar registros de servicios en logs\\")
         print("0. Salir")
         choice = input("\nSeleccione una opción: ").strip()
         if choice == "0":
@@ -1102,24 +1772,25 @@ def interactive(args: argparse.Namespace) -> None:
             continue
         try:
             if choice == "1":
-                mode = input("Modo [1] rápido / [2] completo: ").strip()
+                mode = input("Modo [1] rápido (Enter) / [2] completo (administrador): ").strip()
                 args.full = mode == "2"
             execute(options[choice], args)
         except (InstallError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as error:
             logging.error("%s", error)
-            print("La operación no se completó. Revise el registro en la carpeta logs.")
+            print("La operación no se completó. Revise el mensaje anterior y el registro en la carpeta logs.")
 
 
 def main() -> int:
     """ES: Punto de entrada con salida fiable para automatización. EN: Reliable automation entry point."""
-    args = parse_args()
+    args, extra = parse_args()
     log_path = setup_logging()
     logging.info("Registro: %s", log_path)
     try:
         mode = installation_mode()
-        command = args.command or "install"
+        # ES: Doble clic sin instalación previa: instala directamente, sin menú. EN: Double-click on a fresh PC installs directly.
+        command = args.command or ("install" if not load_state().get("installed") else None)
         hydrated = False
-        if command in {"install", "update", "start", "restart"}:
+        if command in {"install", "update", "start", "restart", "repair"}:
             refresh_release_descriptor()
         if command in {"install", "update", "start", "restart", "repair"} and RELEASE_ASSETS_FILE.is_file():
             hydrated = hydrate_repository_release()
@@ -1130,20 +1801,24 @@ def main() -> int:
             elif command == "restart":
                 stop(args.project_name)
                 command = "update"
-            execute(command, args)
+            execute(command, args, extra)
             return 0
         if mode == "repository":
-            delegate_repository(command, open_browser=not args.no_browser)
+            delegate_repository(command or "install", open_browser=not args.no_browser)
             return 0
         if mode == "incomplete":
             raise InstallError(
-                "La carpeta no es un paquete portable completo ni un repositorio VINOVA válido: falta manifest.json."
+                "La carpeta no es un paquete portable completo ni un repositorio VINOVA válido: falta manifest.json. "
+                "Descargue de nuevo el ZIP completo o copie la carpeta entera."
             )
-        if args.command:
-            execute(args.command, args)
+        if command:
+            execute(command, args, extra)
         else:
             interactive(args)
         return 0
+    except KeyboardInterrupt:
+        logging.error("Operación interrumpida. Vuelva a ejecutar el BAT: la instalación continúa donde quedó sin borrar datos.")
+        return 130
     except (InstallError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as error:
         logging.error("%s", error)
         return 1

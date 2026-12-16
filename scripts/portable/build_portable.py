@@ -26,7 +26,10 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 STABLE_SHA = "98c1c026337b90f14a33d4369b9f5c1edeaccc3e"
-RELEASE_VERSION = "2.0.1-lite-pro"
+RELEASE_VERSION = "2.0.2-lite-pro"
+PORTABLE_PROJECT = "vinova-portable"
+PORTABLE_DIR = ROOT / "portable"
+SECRETS_VAULT = ".vinova-portable-secrets.env"
 REPOSITORY_URL = "https://github.com/Tokyogh/vnv-cncs-"
 QA_PROFILE_ACCOUNTS = (
     "superadmin=qa-superadmin,admin_general=qa-admin-general,"
@@ -95,7 +98,13 @@ def parse_env(path: Path) -> dict[str, str]:
     return values
 
 
-def render_portable_env(source: Path, destination: Path, *, preserve_secrets: bool = False) -> None:
+def render_portable_env(
+    source: Path,
+    destination: Path,
+    *,
+    preserve_secrets: bool = False,
+    static_version: str = RELEASE_VERSION,
+) -> None:
     """ES: Genera una plantilla publicable; el instalador crea secretos locales.
 
     EN: Generates a publishable template; the installer creates local secrets.
@@ -152,8 +161,10 @@ def render_portable_env(source: Path, destination: Path, *, preserve_secrets: bo
         "DJANGO_SETTINGS_MODULE": "config.settings.portable",
         "DEBUG": "False",
         "VINOVA_ENVIRONMENT": "portable",
-        "VINOVA_STATIC_ASSET_VERSION": "2.0.1-r14.6",
-        "SENTRY_RELEASE": "vinova-pro@2.0.1",
+        # ES: Versión de estáticos ligada al commit: cada Release invalida la caché del navegador.
+        # EN: Static version tied to the commit: every Release busts the browser cache.
+        "VINOVA_STATIC_ASSET_VERSION": static_version,
+        "SENTRY_RELEASE": f"vinova-pro@{RELEASE_VERSION.split('-', 1)[0]}",
         "VINOVA_QA_PROFILE_LOGIN_ENABLED": "True",
         "VINOVA_QA_PROFILE_ACCOUNTS": QA_PROFILE_ACCOUNTS,
         "ALLOWED_HOSTS": "localhost,127.0.0.1,[::1]",
@@ -179,6 +190,10 @@ def render_portable_env(source: Path, destination: Path, *, preserve_secrets: bo
         "NGINX_FORWARDED_PROTO": "http",
         "VINOVA_HTTP_PORT": "8088",
         "VINOVA_MAILPIT_PORT": "8026",
+        # ES: Identidad efímera de cada instalación; el instalador la regenera. EN: Per-install ephemeral identity.
+        "VINOVA_STARTUP_TOKEN": "",
+        "VINOVA_SOURCE_REVISION": "",
+        "VINOVA_SOURCE_FINGERPRINT": "",
         **email_overrides,
     }
     if preserve_secrets:
@@ -318,13 +333,27 @@ def build_images(*, source_commit: str, allow_build: bool = True) -> dict[str, s
     return fingerprints
 
 
-def export_database(output: Path) -> None:
-    """ES: Exporta roles, esquema/datos y conteos sin tocar la base. EN: Exports roles, schema/data, and counts read-only."""
+def portable_compose(*arguments: str) -> list[str]:
+    """ES: Comando Compose del Portable instalado en esta PC (8088). EN: Compose command for this PC's Portable (8088)."""
+
+    return [
+        "docker", "compose", "--project-name", PORTABLE_PROJECT,
+        "--env-file", str(PORTABLE_DIR / ".env.runtime"), "-f", str(PORTABLE_DIR / "docker-compose.yml"), *arguments,
+    ]
+
+
+def export_database(output: Path, *, from_portable: bool = False) -> None:
+    """ES: Exporta roles, esquema/datos y conteos sin tocar la base. EN: Exports roles, schema/data, and counts read-only.
+
+    from_portable=True usa la base que el propietario usa a diario (8088, proyecto vinova-portable).
+    from_portable=True uses the database the owner uses daily (8088, vinova-portable project).
+    """
     output.mkdir(parents=True, exist_ok=True)
-    env = parse_env(ROOT / ".env")
-    container = run(["docker", "compose", "ps", "-q", "db"], capture=True).stdout.strip()
+    env = parse_env(PORTABLE_DIR / ".env.runtime" if from_portable else ROOT / ".env")
+    command = portable_compose("ps", "-q", "db") if from_portable else ["docker", "compose", "ps", "-q", "db"]
+    container = run(command, capture=True).stdout.strip()
     if not container:
-        raise RuntimeError("El PostgreSQL original no está iniciado.")
+        raise RuntimeError("El PostgreSQL de origen no está iniciado (abra Docker y VINOVA en 8088).")
     user, database = env["POSTGRES_USER"], env["POSTGRES_DB"]
     with (output / "roles.sql").open("wb") as stream:
         subprocess.run(["docker", "exec", container, "pg_dumpall", "-U", user, "--globals-only"], check=True, stdout=stream)
@@ -372,6 +401,20 @@ def export_redis(destination: Path) -> None:
         "--mount", f"type=bind,source={destination.resolve()},target=/target",
         IMAGE_TAGS[0], "-c", "cp -a /source/. /target/",
     ])
+
+
+def export_volume(volume: str, destination: Path) -> None:
+    """ES: Copia un volumen Docker a una carpeta del paquete en solo lectura. EN: Copies a Docker volume read-only."""
+
+    destination.mkdir(parents=True, exist_ok=True)
+    run([
+        "docker", "run", "--rm", "--pull", "never", "--network", "none", "--user", "0:0", "--entrypoint", "sh",
+        "--mount", f"type=volume,source={volume},target=/source,readonly",
+        "--mount", f"type=bind,source={destination.resolve()},target=/target",
+        IMAGE_TAGS[0], "-c", "cp -R /source/. /target/",
+    ])
+    # ES: El almacén de secretos del instalador no viaja: los secretos van en .env. EN: Installer vault is not shipped.
+    (destination / SECRETS_VAULT).unlink(missing_ok=True)
 
 
 def source_archive(destination: Path) -> None:
@@ -524,6 +567,14 @@ def parse_args() -> argparse.Namespace:
         help="Actualiza archivos, env, imágenes y manifiesto de un paquete existente sin exportar datos.",
     )
     parser.add_argument(
+        "--full-release",
+        action="store_true",
+        help=(
+            "Release completo del propietario: .env con credenciales, pg_dump fresco de la base de 8088, "
+            "multimedia y almacenamiento privado de 8088, evidencia y fuente."
+        ),
+    )
+    parser.add_argument(
         "--enterprise-replica",
         action="store_true",
         help="Genera una réplica privada con datos, respaldos y secretos originales.",
@@ -538,6 +589,7 @@ def update_portable_package(
     skip_build: bool = False,
     public_release: bool = False,
     enterprise_replica: bool = False,
+    full_release: bool = False,
 ) -> int:
     """ES: Actualiza la entrega portable preservando datos pesados del paquete.
 
@@ -570,6 +622,8 @@ def update_portable_package(
             previous_manifest_data = {}
             previous_hashes = {}
 
+    if full_release and package.exists() and any(package.iterdir()):
+        raise RuntimeError(f"El Release completo exige una carpeta nueva y vacía (pg_dump fresco): {package}")
     package.mkdir(parents=True, exist_ok=True)
     if public_release:
         private_payload = [
@@ -589,12 +643,28 @@ def update_portable_package(
         (package / directory).mkdir(parents=True, exist_ok=True)
 
     env_source = package / ".env" if (package / ".env").is_file() else ROOT / ".env"
-    render_portable_env(env_source, package / ".env", preserve_secrets=enterprise_replica)
+    if full_release:
+        # ES: Mismos secretos que la base exportada (SECRET_KEY cifra TOTP); vienen del Portable de 8088.
+        # EN: Same secrets as the exported database (SECRET_KEY encrypts TOTP); taken from the 8088 Portable.
+        env_source = PORTABLE_DIR / ".env.runtime"
+        if not env_source.is_file():
+            raise RuntimeError("Falta portable/.env.runtime: instale y use VINOVA Portable (8088) antes del Release completo.")
+    render_portable_env(
+        env_source,
+        package / ".env",
+        preserve_secrets=enterprise_replica or full_release,
+        static_version=f"{RELEASE_VERSION.split('-', 1)[0]}-{head[:8]}",
+    )
 
     fingerprints = build_images(source_commit=head, allow_build=not skip_build)
 
     needs_full_build = not public_release and not (package / "database" / "vinova.dump").is_file()
-    if needs_full_build:
+    if full_release:
+        export_database(package / "database", from_portable=True)
+        export_volume(f"{PORTABLE_PROJECT}_media", package / "storage" / "media")
+        export_volume(f"{PORTABLE_PROJECT}_private", package / "storage" / "private")
+        copy_tree(ROOT / "private" / "qa_reports", package / "evidence" / "qa_reports", hardlink=True)
+    elif needs_full_build:
         export_database(package / "database")
         copy_tree(ROOT / "media", package / "storage" / "media")
         for child in (ROOT / "private").iterdir():
@@ -652,8 +722,8 @@ def main() -> int:
     """ES: Construye exactamente la carpeta que se entregará. EN: Builds the exact folder to be delivered."""
 
     args = parse_args()
-    if args.public_release and args.enterprise_replica:
-        raise RuntimeError("La entrega pública y la réplica empresarial deben generarse por separado.")
+    if sum((args.public_release, args.enterprise_replica, args.full_release)) > 1:
+        raise RuntimeError("Elija un solo modo: --public-release, --enterprise-replica o --full-release.")
     package = args.output.resolve()
     if package.exists() and any(package.iterdir()) and not args.refresh:
         raise RuntimeError(f"La salida ya contiene archivos: {package}")
@@ -663,6 +733,7 @@ def main() -> int:
         skip_build=args.skip_build,
         public_release=args.public_release,
         enterprise_replica=args.enterprise_replica,
+        full_release=args.full_release,
     )
 
 

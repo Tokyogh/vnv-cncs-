@@ -198,6 +198,9 @@ class SaleRecordForm(forms.ModelForm):
         )
         self.fields["vehicle"].required = False
         self.fields["vehicle"].widget = SaleVehicleSelect()
+        # ES: Un widget nuevo nace sin opciones; se enlaza al iterador del campo para que renderice el queryset.
+        # EN: A new widget starts with no choices; bind it to the field iterator so it renders the queryset.
+        self.fields["vehicle"].widget.choices = self.fields["vehicle"].choices
         self.fields["vehicle"].empty_label = "Sin vehículo asociado todavía"
         self.fields["vehicle"].label_from_instance = lambda vehicle: vehicle.selector_label
         self.fields["customer"].required = False

@@ -1,124 +1,78 @@
 # VINOVA Portable Lite Pro
 
-Propósito: instalar la versión de sustentación de VINOVA tanto desde la entrega portable completa como desde un clon o ZIP del repositorio. Alcance: Windows 10/11 x64 con WSL2 y Docker Desktop en modo Linux. Audiencia: propietario, docentes y personal del laboratorio.
+Instala VINOVA en una PC con Windows 10/11, WSL2 y Docker Desktop, sin configurar nada a mano. Dirigido al propietario, a docentes y al personal del laboratorio.
 
-## Dos modalidades compatibles
+## Instalar (forma principal: «Download ZIP» de GitHub)
 
-- **Entrega portable completa:** contiene `manifest.json` formato 3, `vinova-images.tar` y sus SHA-256. Se valida estrictamente por archivo, ID, plataforma, labels OCI y huella de build; funciona offline y nunca construye ni descarga imágenes.
-- **Repositorio o ZIP de GitHub:** el mismo BAT descarga automáticamente desde GitHub Releases el TAR de imágenes y el paquete sellado con `.env`, manifiesto, PostgreSQL, checkpoint inicial y storage. Cada asset se acepta sólo si tamaño y SHA-256 coinciden con `portable/release-assets.json`; después se usa exactamente el instalador portable offline.
+1. En GitHub: **Code → Download ZIP**. Clic derecho sobre el ZIP → **Extraer todo** (en una ruta corta, por ejemplo `C:\VINOVA`).
+2. Abra `INSTALAR-VINOVA-PORTABLE.bat` (en la raíz) o `portable\INSTALAR-VINOVA.bat`. Si Windows muestra «Windows protegió su PC»: **Más información → Ejecutar de todas formas**.
+3. Espere. En una PC sin instalación previa, el BAT instala directamente, sin menú: descarga la versión publicada, la verifica (SHA-256), importa las imágenes, restaura la base, migra y comprueba que todo responda.
+4. Al terminar se abre `http://127.0.0.1:8088/`. Entre con los usuarios de la base o con los perfiles QA de acceso rápido.
 
-La ausencia del manifiesto solo es válida cuando se detecta la estructura completa del repositorio. Una copia portable incompleta sigue rechazándose; no se simula ni se omite su integridad.
+También funciona con el ZIP de datos del Release o con una carpeta copiada completa. Las tres vías usan el mismo instalador.
 
-## Vigencia y reutilización de imágenes
+## Sin internet (USB)
 
-Cada Dockerfile incorpora `io.vinova.build.fingerprint`, una huella SHA-256 calculada desde su contexto efectivo, Dockerfile y argumentos que afectan dependencias. La mera existencia de una etiqueta ya no basta: `descargar.py`, `iniciar.py` y el generador offline comparan esa huella y la plataforma Linux x64 antes de reutilizarla.
-
-- Una imagen vigente se conserva sin inventariar ni compilar de nuevo.
-- Una etiqueta perdida puede recuperarse desde una imagen local sin tag sólo cuando la huella coincide exactamente y el candidato no es ambiguo.
-- Una imagen antigua, aunque conserve el mismo tag y labels OCI genéricos, se reconstruye únicamente para el servicio afectado. Docker mantiene la reutilización normal de capas.
-- Web, Celery Worker y Celery Beat comparten los mismos inputs y pueden reutilizar el mismo artefacto mediante etiquetas distintas.
-- Documentación, pruebas e instaladores están fuera del contexto runtime; modificarlos no invalida innecesariamente la imagen web.
-
-## Instalación rápida
-
-1. Copie completa la carpeta `VINOVA-PORTABLE` a un disco NTFS o exFAT.
-2. Abra `INSTALAR-VINOVA.bat`.
-3. Elija **1. Instalar VINOVA** y luego **1. rápido**.
-4. Espere la confirmación y use la dirección mostrada. El navegador se abrirá automáticamente.
-
-No ejecute comandos Docker manualmente ni mueva archivos individuales fuera de la carpeta.
-
-Si descargó el ZIP del repositorio, abra `portable/INSTALAR-VINOVA.bat`. La primera instalación requiere internet sólo para recuperar los assets de Release; no requiere configurar archivos manualmente ni construir imágenes.
+Copie la carpeta extraída y ponga dentro de `portable\` (o en la raíz de la carpeta) los dos assets del Release: `vinova-images.tar` y `vinova-portable-data-<commit>.zip`. Si existe, añada también `vinova-portable-media-<commit>-N.zip`. El instalador los acepta si su SHA-256 coincide con `release-assets.json` y no necesita descargar nada.
 
 ## Requisitos
 
-- Windows 10/11 x64 con virtualización habilitada. La interfaz se publica solo en `127.0.0.1`.
-- Python 3.10 o superior.
-- WSL2 operativo.
-- Docker Desktop con contenedores Linux y Docker Compose v2.
-- 8 GiB de RAM recomendados; 4 GiB es el mínimo técnico limitado.
-- El espacio mínimo exacto se valida desde `manifest.json` antes de instalar.
-- Puerto HTTP 8088 y Mailpit 8026 preferentes; el instalador selecciona alternativas libres.
+- Windows 10/11 x64 con virtualización, WSL2 y Docker Desktop en modo Linux (Compose v2).
+- Python 3.10 o superior. Si falta, el BAT intenta instalar Python 3.12 solo para el usuario (sin administrador) mediante `winget`.
+- Puerto **8088 fijo**. Si otro programa o carpeta lo ocupa, el instalador dice cuál (contenedor y carpeta, o programa y PID) y se detiene. Mailpit usa 8026 o el siguiente libre.
+- Espacio: se comprueba antes de descargar y de importar las imágenes.
 
-## Menú
+## Situaciones que el instalador resuelve solo
 
-- **Instalar** verifica sumas, importa imágenes, crea volúmenes aislados, restaura datos, migra y valida HTTP.
-- **Iniciar / detener / reiniciar** actúa solo sobre `vinova-portable`.
-- **Diagnosticar** revisa Windows, WSL, Docker, Compose, espacio y servicios.
-- **Verificar integridad** recalcula SHA-256.
-- **Reparar** repone imágenes o contenedores faltantes sin borrar datos.
-- **Estado** muestra los servicios reales.
+- **Docker Desktop apagado:** lo detecta, intenta abrirlo y espera hasta 4 minutos. Si el motor está bloqueado (error 500, típico tras suspender la PC), indica cómo reiniciarlo.
+- **Sin permisos de administrador:** no falla. Solo el modo completo (activar WSL) necesita administrador; el instalador lo explica y sigue con lo demás. Si la cuenta no está en el grupo `docker-users`, lo indica.
+- **Corte de internet o cierre de la ventana:** vuelva a ejecutar el BAT. La descarga se reanuda donde quedó y la instalación continúa sin repetir lo hecho.
+- **Respaldo en `database\vinova.dump` o en `backups\vinova.dump`:** se usa el primero que exista.
+- **Reinstalar sobre datos existentes:** si la base ya tiene datos reales, no se restaura encima. Una base que solo tiene el esquema o las cuentas QA de un intento anterior se conserva con otro nombre (`*_pre_restore_*`) antes de restaurar.
+- **Tablas de una instalación anterior** (por ejemplo `accounts_clientinvitation already exists`): si el esquema ya existe completo, la migración se registra sin ejecutar SQL. Si no, el error se explica sin tocar datos.
+- **Imagen con etiqueta ausente** (por ejemplo Mailpit): se vuelve a etiquetar a partir de la imagen idéntica por ID, o se reimporta desde el TAR.
+- **Reinstalar desde otra carpeta:** se reutilizan los secretos guardados en el volumen privado y la contraseña de PostgreSQL se alinea. Los datos y el 2FA siguen funcionando.
+- **Archivos locales distintos a los del Release:** no se borran; se apartan en `anteriores\<fecha>\`.
+- **Stock mínimo fraccionario** (por ejemplo 7,50): la migración lo redondea hacia arriba (8) y lo deja en el registro. Si hay cantidades reales o reservadas fraccionarias, se detiene con un aviso claro y no modifica conteos.
 
-Los registros técnicos quedan en `logs/` y no imprimen credenciales.
+## Menú (cuando ya está instalado)
 
-## Instalación completa
+1 Instalar · 2 Actualizar sin reemplazar datos · 3 Iniciar · 4 Detener · 5 Reiniciar · 6 Diagnosticar · 7 Verificar integridad · 8 Reparar · 9 Estado · 10 Guardar registros de servicios.
 
-Ejecute el BAT como administrador, elija instalar y luego modo completo. El instalador habilita las características oficiales `Microsoft-Windows-Subsystem-Linux` y `VirtualMachinePlatform`. Si el paquete incluye el instalador oficial en `requisitos/Docker Desktop Installer.exe`, puede iniciarlo. Windows puede solicitar reinicio; vuelva a ejecutar el mismo BAT después del reinicio.
+Los registros quedan en `portable\logs\` (sin credenciales). Ahí se copian también las últimas líneas del servicio que falle.
 
-Si una política institucional bloquea WSL, virtualización o Docker Desktop, entregue al administrador el registro de `logs/`; el instalador no elude esas políticas.
+## Comandos manuales
 
-## Recuperación
-
-- Una interrupción no repite una restauración completada; el checkpoint está en `.vinova-portable-state.json`.
-- La restauración usa una sola transacción. Una base vacía se restaura directamente; una inicialización parcial sin datos operativos se conserva con nombre `*_pre_restore_*` antes de crear el destino limpio.
-- Si ya existen usuarios, vehículos u otros datos operativos, el instalador los conserva y continúa sin restaurar encima.
-- `.env` permanece sellado por SHA-256; los puertos elegidos se escriben en `.env.runtime` sin alterar el paquete original.
-- **Reparar** no borra volúmenes ni restaura de nuevo la base.
-- Para una restauración deliberada desde cero se requiere conservar la instalación actual y usar otro `--project-name`; no elimine volúmenes manualmente.
-- La base lógica está en `database/vinova.dump`; los roles preservados están en `database/roles.sql`. PostgreSQL crea idempotentemente el único rol de aplicación a partir del `.env` antes de restaurar.
-- Los documentos operativos están en `storage/`; las evidencias QA históricas se conservan en `evidence/qa_reports/` y no se duplican en el volumen de ejecución.
-
-## Diagnóstico frecuente
-
-- **Docker no responde:** abra Docker Desktop y espere a que indique que el motor está en ejecución.
-- **WSL incompleto:** ejecute el modo completo como administrador y reinicie solo cuando Windows lo solicite.
-- **Contenedores Windows:** cambie Docker Desktop a contenedores Linux.
-- **Puerto ocupado:** cierre el proceso si corresponde o deje que el instalador elija otro puerto.
-- **Espacio insuficiente:** traslade la carpeta a una unidad NTFS/exFAT con espacio; no quite archivos del paquete.
-- **Archivo dañado:** vuelva a copiar el paquete completo y ejecute **Verificar integridad**.
-- **Servicios externos:** SRI, Sentry y otros proveedores permanecen desactivados o condicionados; Mailpit cubre el correo local de demostración sin salir a internet.
-
-## Brevo y Mailpit
-
-Mailpit continúa siendo el perfil portable predeterminado. Para generar una
-entrega privada con Brevo, defina en el entorno del equipo de construcción
-`VINOVA_EMAIL_TRANSPORT=brevo`, `BREVO_SMTP_KEY` y
-`VINOVA_PUBLIC_BASE_URL=https://...` antes de ejecutar `build_portable.py`.
-El generador sella esos valores únicamente en el `.env` privado del paquete,
-nunca en el ZIP fuente ni en una imagen. El instalador los conserva en
-`.env.runtime`, agrega el host público a Django y no los imprime.
-
-Así, el mismo paquete privado configura todos los equipos sin repetir la clave.
-Proteja la carpeta como una credencial: no la publique ni la adjunte a Git. Para
-una entrega de demostración sin salida externa, genere el paquete con Mailpit.
-
-## Automatización
+No use `docker compose` desde la raíz del repositorio: ese archivo es el de desarrollo, y por eso aparece `no such service: nginx`. Use una de estas formas:
 
 ```text
-python instalador.py verify
-python instalador.py diagnose
-python instalador.py install --no-browser
-python instalador.py status
-python instalador.py stop
-python instalador.py start --no-browser
-python instalador.py repair --no-browser
-INSTALAR-VINOVA.bat status
-INSTALAR-VINOVA.bat start --no-browser
+portable\INSTALAR-VINOVA.bat compose ps
+portable\INSTALAR-VINOVA.bat compose logs --tail 100 web
+docker compose -p vinova-portable --env-file portable\.env.runtime -f portable\docker-compose.yml ps
 ```
 
-Todas las operaciones de despliegue usan imágenes cargadas localmente, `--no-build` y `--pull never`.
+Automatización: `INSTALAR-VINOVA.bat install --no-browser`, `start`, `stop`, `status`, `diagnose`, `verify`, `repair`, `logs`. Todo usa imágenes locales con `--no-build --pull never`.
 
-## Regeneración del paquete offline
+## PC de desarrollo del propietario: ver los cambios en 8088
 
-Desde un checkout limpio de `integration/lite-pro`:
+`ACTUALIZAR.bat` (raíz del repositorio) deja `http://127.0.0.1:8088` sirviendo el código actual de la carpeta, con o sin commit. Hace lo siguiente:
+
+- comprueba que 8088 sea de esta carpeta;
+- si cambió la huella de la imagen web, hace un respaldo `pg_dump` en `portable\backups\` y reconstruye solo esa imagen;
+- cambia la versión de estáticos (la caché del navegador no muestra lo viejo);
+- recrea `app_init`, `web`, `celery_worker`, `celery_beat` y `nginx`;
+- comprueba por HTTP el commit, los cambios locales, la huella y los estáticos servidos.
+
+Nunca borra volúmenes, imágenes, respaldos ni la base.
+
+## Generar y publicar el Release (propietario)
+
+Desde un checkout limpio de `integration/lite-pro`, con 8088 en marcha:
 
 ```text
-python scripts/portable/build_portable.py --output dist/VINOVA-PORTABLE-LITE-PRO
-python scripts/portable/build_portable.py --output dist/VINOVA-PORTABLE-LITE-PRO --refresh
+python scripts/portable/build_portable.py --full-release --output dist/VINOVA-PORTABLE-FULL-<sha8>
+python scripts/portable/build_data_zip.py --package dist/VINOVA-PORTABLE-FULL-<sha8>
+python publicar_release_vinova.py
 ```
 
-El generador valida las cinco huellas actuales, reconstruye sólo las imágenes desactualizadas y reexporta el TAR únicamente si cambió algún ID. `--skip-build` prohíbe compilaciones: acepta imágenes ya vigentes o etiquetas recuperables, pero falla ante cualquier servicio obsoleto. Un refresh elimina el ZIP fuente anterior y genera `manifest.json`, `SHA256SUMS.txt` y el ZIP fuente para el commit actual.
-
-## Retomar UX/UI
-
-El desarrollo visual permanece en la rama local `design/ux-ui-evolution`, checkpoint `47a70947`. Tras cerrar esta misión, cambie a esa rama únicamente en el repositorio de desarrollo; la carpeta portable no es un entorno de desarrollo.
+`--full-release` incluye `.env` con credenciales, un `pg_dump` fresco de la base de 8088, multimedia y almacenamiento privado de 8088, evidencia y fuente. `build_data_zip.py` genera el ZIP sin prefijo `./`, separa la multimedia si supera 2 GiB y escribe `release-assets.json` con la siguiente revisión. El paquete contiene credenciales: publíquelo solo cuando el propietario lo ordene.

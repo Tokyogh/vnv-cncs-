@@ -1,12 +1,45 @@
-from decimal import Decimal
+import logging
+from decimal import ROUND_CEILING, Decimal
 
 from django.db import migrations, models
+
+logger = logging.getLogger("apps.inventory.migrations")
+
+
+def round_up_fractional_minimum_stock(BranchStock):
+    """ES: Redondea hacia arriba solo el stock mínimo fraccionario (7,50 → 8) y lo deja en el log.
+
+    EN: Rounds up only fractional minimum stock (7.50 → 8) and records it in the log.
+    El stock mínimo es un umbral de alerta, no un conteo físico: redondear hacia arriba conserva la alerta.
+    Minimum stock is an alert threshold, not a physical count: rounding up keeps the alert.
+    """
+
+    adjusted = 0
+    for row in BranchStock.objects.values("pk", "minimum_stock").iterator(chunk_size=500):
+        value = row["minimum_stock"]
+        if value is None:
+            continue
+        value = Decimal(value)
+        if not value.is_finite() or value < 0 or value == value.to_integral_value():
+            continue  # ES: Negativos y no finitos siguen bloqueando. EN: Negative/non-finite still block.
+        rounded = value.to_integral_value(rounding=ROUND_CEILING)
+        BranchStock.objects.filter(pk=row["pk"]).update(minimum_stock=rounded)
+        adjusted += 1
+        logger.warning(
+            "inventory.0003: stock mínimo fraccionario redondeado hacia arriba en stock id=%s: %s -> %s",
+            row["pk"],
+            value,
+            rounded,
+        )
+    if adjusted:
+        logger.warning("inventory.0003: %s stock(s) mínimo(s) fraccionario(s) redondeado(s) hacia arriba.", adjusted)
 
 
 def reject_fractional_inventory(apps, schema_editor):
     BranchStock = apps.get_model("inventory", "BranchStock")
     StockMovement = apps.get_model("inventory", "StockMovement")
     SaleLine = apps.get_model("sales", "SaleLine")
+    round_up_fractional_minimum_stock(BranchStock)
     problems = []
 
     def inspect(queryset, label, fields):

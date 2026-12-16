@@ -71,10 +71,11 @@ class Command(BaseCommand):
                 stock.location_code = "Bodega A-01"
                 stock.save(update_fields=["minimum_stock", "location_code", "updated_at"])
                 if len(branches) > 1:
-                    extra = max(data["stock"] / Decimal("4"), Decimal("1"))
+                    # ES: Unidades enteras: se redondea hacia arriba (stock siempre entero). EN: Whole units, rounded up.
+                    extra = max(-(-int(data["stock"]) // 4), 1)
                     record_stock_movement(actor=None, item=item, branch=branches[1], movement_type=StockMovement.MovementType.IN, quantity=extra, reference="DEMO-INVENTORY", reason="Carga inicial demo sucursal alterna")
                     stock_2 = item.stock_records.get(branch=branches[1])
-                    stock_2.minimum_stock = max(data["minimum"] / Decimal("2"), Decimal("1"))
+                    stock_2.minimum_stock = max(-(-int(data["minimum"]) // 2), 1)
                     stock_2.location_code = "Bodega B-02"
                     stock_2.save(update_fields=["minimum_stock", "location_code", "updated_at"])
 

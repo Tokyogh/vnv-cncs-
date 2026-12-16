@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Publica la Release portable VINOVA 2.0.1 y carga sus dos artefactos."""
+"""ES: Publica la Release portable descrita en portable/release-assets.json y carga sus assets.
+
+EN: Publishes the portable Release described in portable/release-assets.json and uploads its assets.
+"""
 
 from __future__ import annotations
 
@@ -21,9 +24,10 @@ DESCRIPTOR = json.loads((ROOT / "portable" / "release-assets.json").read_text(en
 TAG = str(DESCRIPTOR["tag"])
 SOURCE_COMMIT = str(DESCRIPTOR["source_commit"])
 DIST_ROOT = ROOT / "dist" / f"portable-release-{SOURCE_COMMIT[:8]}"
-RELEASE_NAME = "VINOVA Portable 2.0.1 Lite Pro"
+VERSION = str(DESCRIPTOR.get("version") or "2.0.1-lite-pro").split("-", 1)[0]
+RELEASE_NAME = f"VINOVA Portable {VERSION} Lite Pro"
 RELEASE_BODY = (
-    "VINOVA Portable 2.0.1 Lite Pro.\n\n"
+    f"VINOVA Portable {VERSION} Lite Pro.\n\n"
     f"Imágenes y paquete portable construidos para el commit {SOURCE_COMMIT}.\n"
     "Incluye imágenes Docker y paquete de datos para instalación mediante BAT."
 )
@@ -90,6 +94,8 @@ def verify_local_assets() -> None:
             fail(f"No existe: {path}")
         if path.stat().st_size != asset["size"]:
             fail(f"Tamaño incorrecto: {path.name}")
+        if asset["size"] >= 2 * 2**30:
+            fail(f"{path.name} supera el límite de 2 GiB por asset de GitHub.")
         actual = file_hash(path)
         if actual.lower() != asset["sha256"]:
             fail(
@@ -244,7 +250,7 @@ def publish_release(token: str, release: dict) -> dict:
 
 
 def main() -> None:
-    print("VINOVA Portable 2.0.1 — Publicación automática\n")
+    print(f"VINOVA Portable {VERSION} — Publicación automática\n")
     verify_remote_tag()
     verify_local_assets()
     token = get_token()

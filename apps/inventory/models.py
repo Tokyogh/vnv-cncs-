@@ -9,7 +9,7 @@ Persistent domain models and database constraints for the inventory domain.
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -18,6 +18,40 @@ from django.utils.text import slugify
 
 from apps.common.models import SoftDeleteModel, TimeStampedModel
 from apps.common.validators import validate_upload_extension, validate_upload_size
+
+
+class WholeUnitsField(models.PositiveBigIntegerField):
+    """ES: Cantidad de stock físico: rechaza fracciones en lugar de truncarlas en silencio (7,5 → error, no 7).
+
+    EN: Physical stock quantity: rejects fractions instead of silently truncating them (7.5 → error, not 7).
+    Se deconstruye como PositiveBigIntegerField para no generar migraciones de esquema.
+    Deconstructs as PositiveBigIntegerField so no schema migration is generated.
+    """
+
+    default_error_messages = {
+        "fractional": "Las cantidades de stock deben ser números enteros; no se admiten fracciones (%(value)s).",
+    }
+
+    def _whole(self, value):
+        if value is None or isinstance(value, int) or hasattr(value, "resolve_expression"):
+            return value
+        try:
+            number = Decimal(str(value).strip())
+        except (InvalidOperation, ValueError):
+            return value  # ES: El campo base informa el valor inválido. EN: Base field reports the invalid value.
+        if not number.is_finite() or number != number.to_integral_value():
+            raise ValidationError(self.error_messages["fractional"], code="fractional", params={"value": value})
+        return int(number)
+
+    def to_python(self, value):
+        return super().to_python(self._whole(value))
+
+    def get_prep_value(self, value):
+        return super().get_prep_value(self._whole(value))
+
+    def deconstruct(self):
+        name, _path, args, kwargs = super().deconstruct()
+        return name, "django.db.models.PositiveBigIntegerField", args, kwargs
 
 
 class InventoryCategory(TimeStampedModel):
@@ -125,9 +159,9 @@ PUBLIC_CATALOG_ITEM_TYPES = (
 class BranchStock(TimeStampedModel):
     item = models.ForeignKey(InventoryItem, on_delete=models.CASCADE, related_name="stock_records")
     branch = models.ForeignKey("branches.Branch", on_delete=models.CASCADE, related_name="inventory_stock")
-    quantity = models.PositiveBigIntegerField(default=0)
-    reserved_quantity = models.PositiveBigIntegerField(default=0)
-    minimum_stock = models.PositiveBigIntegerField(default=0)
+    quantity = WholeUnitsField(default=0)
+    reserved_quantity = WholeUnitsField(default=0)
+    minimum_stock = WholeUnitsField(default=0)
     location_code = models.CharField(max_length=80, blank=True, help_text="Percha, bodega, zona o ubicación interna.")
     last_movement_at = models.DateTimeField(null=True, blank=True)
 
@@ -187,11 +221,11 @@ class StockMovement(TimeStampedModel):
     destination_branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="incoming_stock_movements")
     movement_type = models.CharField(max_length=20, choices=MovementType.choices, db_index=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.CONFIRMED, db_index=True)
-    quantity = models.PositiveBigIntegerField()
-    previous_quantity = models.PositiveBigIntegerField(default=0)
-    new_quantity = models.PositiveBigIntegerField(default=0)
-    destination_previous_quantity = models.PositiveBigIntegerField(null=True, blank=True)
-    destination_new_quantity = models.PositiveBigIntegerField(null=True, blank=True)
+    quantity = WholeUnitsField()
+    previous_quantity = WholeUnitsField(default=0)
+    new_quantity = WholeUnitsField(default=0)
+    destination_previous_quantity = WholeUnitsField(null=True, blank=True)
+    destination_new_quantity = WholeUnitsField(null=True, blank=True)
     unit_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     reference = models.CharField(max_length=140, blank=True, db_index=True, help_text="Documento opcional para conciliación: factura, orden, guía, transferencia o ajuste.")
     reason = models.TextField(blank=True)

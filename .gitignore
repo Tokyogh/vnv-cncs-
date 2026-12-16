@@ -15,6 +15,9 @@ venv/
 /portable/database/
 /portable/source/
 /portable/storage/
+/portable/anteriores/
+/portable/*.descarga
+/portable/vinova-portable-*.zip
 /backups/*.dump
 /private/vehicles/
 /VINOVA_CODEX_PATCH.zip
