@@ -1,0 +1,4 @@
+# ES: Los .bat siempre con CRLF (cmd lee el archivo por desplazamiento; LF y la sustitucion en caliente lo rompen).
+# EN: .bat files always CRLF (cmd reads by byte offset; LF and in-place replacement break it).
+*.bat text eol=crlf
+*.cmd text eol=crlf
