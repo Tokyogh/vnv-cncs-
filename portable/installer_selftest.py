@@ -369,6 +369,48 @@ class InstallerSelfTest(unittest.TestCase):
             tables, substantive = instalador.database_snapshot("p", {"POSTGRES_DB": "vinova_pro"})
         self.assertEqual((tables, substantive), (80, 0))
 
+    def _run_app_init_with_exit(self, exit_code: int) -> tuple[list[tuple[str, ...]], list[list[str]]]:
+        """ES: Simula app_init que termina al instante con el código dado. EN: Simulates an instantly-exiting app_init."""
+        compose_calls: list[tuple[str, ...]] = []
+        run_calls: list[list[str]] = []
+
+        def fake_compose(_project, *arguments, **_kwargs):
+            compose_calls.append(arguments)
+            if arguments[:1] == ("ps",):
+                return Mock(stdout="cid-app-init\n", stderr="")
+            if arguments[:1] == ("logs",):
+                return Mock(stdout="Traceback: fallo simulado de migrate\n", stderr="")
+            return Mock(stdout="", stderr="")
+
+        def fake_run(command, **_kwargs):
+            run_calls.append(command)
+            if command[:2] == ["docker", "inspect"]:
+                # ES: Ya terminó antes del primer sondeo. EN: Already exited before the first poll.
+                return Mock(stdout=f"exited|{exit_code}|none\n", stderr="")
+            return Mock(stdout="", stderr="")
+
+        with (
+            patch.object(instalador, "compose", side_effect=fake_compose),
+            patch.object(instalador, "run", side_effect=fake_run),
+            patch.object(instalador.time, "sleep", side_effect=AssertionError("no debe esperar en bucle")),
+        ):
+            instalador.run_app_init("vinova-test")
+        return compose_calls, run_calls
+
+    def test_app_init_exiting_instantly_with_code_0_does_not_hang(self) -> None:
+        compose_calls, run_calls = self._run_app_init_with_exit(0)
+        up_call = next(call for call in compose_calls if call[:1] == ("up",))
+        self.assertIn("--no-start", up_call)
+        self.assertNotIn("-d", up_call)
+        self.assertIn(["docker", "start", "cid-app-init"], run_calls)
+
+    def test_app_init_exiting_instantly_with_code_1_fails_with_log(self) -> None:
+        with self.assertLogs(level="ERROR") as captured:
+            with self.assertRaises(instalador.InstallError) as raised:
+                self._run_app_init_with_exit(1)
+        self.assertIn("app_init terminó con código 1", str(raised.exception))
+        self.assertIn("fallo simulado de migrate", "\n".join(captured.output))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

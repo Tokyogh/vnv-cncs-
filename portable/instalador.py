@@ -693,13 +693,15 @@ def choose_port(preferred: int, reserved: Iterable[int] = ()) -> int:
     raise InstallError(f"No hay un puerto libre entre {preferred} y {preferred + 99}.")
 
 
-def compose(project: str, *arguments: str, check: bool = True, capture: bool = False) -> subprocess.CompletedProcess[str]:
+def compose(
+    project: str, *arguments: str, check: bool = True, capture: bool = False, timeout: int | None = None
+) -> subprocess.CompletedProcess[str]:
     """ES: Ejecuta Compose con proyecto y archivos aislados. EN: Runs Compose with isolated project and files."""
     command = [
         "docker", "compose", "--ansi", "never", "--project-name", project,
         "--env-file", str(RUNTIME_ENV_FILE), "-f", str(COMPOSE_FILE), *arguments,
     ]
-    return run(command, check=check, capture=capture)
+    return run(command, check=check, capture=capture, timeout=timeout)
 
 
 def explain_docker_failure(detail: str) -> str:
@@ -1566,7 +1568,15 @@ def run_app_init(project: str) -> None:
     """
 
     logging.info("Aplicando migraciones y preparando la aplicación (app_init)...")
-    compose(project, "up", "-d", "--no-build", "--pull", "never", "--force-recreate", "--no-deps", "app_init")
+    # ES: «up -d» puede quedarse colgado esperando el evento de arranque si app_init termina muy rápido
+    #     (carrera de Compose); se crea sin arrancar y se arranca con «docker start», que no depende de ese evento.
+    # EN: "up -d" can hang waiting for the start event when app_init exits very quickly (Compose race);
+    #     create it without starting and start it with "docker start", which does not depend on that event.
+    compose(project, "up", "--no-start", "--no-build", "--pull", "never", "--force-recreate", "--no-deps", "app_init", timeout=300)
+    container = compose(project, "ps", "--all", "-q", "app_init", capture=True).stdout.strip()
+    if not container:
+        raise InstallError("No se pudo crear el contenedor app_init. Revise el registro en portable\\logs.")
+    run(["docker", "start", container], timeout=120)
     wait_service(project, "app_init", timeout=600, allow_exited=True)
 
 
