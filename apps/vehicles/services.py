@@ -666,7 +666,9 @@ def _confirmed_sale_for_vehicle(vehicle: Vehicle):
     from apps.sales.models import SaleRecord
 
     return (
-        SaleRecord.objects.select_for_update()
+        # ES: Bloquear solo la venta; el cliente (LEFT JOIN nulo) no admite FOR UPDATE en PostgreSQL.
+        # EN: Lock only the sale; PostgreSQL rejects FOR UPDATE on the nullable customer join.
+        SaleRecord.objects.select_for_update(of=("self",))
         .filter(vehicle=vehicle, is_deleted=False, status=SaleRecord.Status.SOLD)
         .select_related("customer")
         .first()

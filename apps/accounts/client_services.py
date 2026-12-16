@@ -307,7 +307,7 @@ def prepare_registration_activation_resend(*, email: str):
 
     normalized = (email or "").strip().lower()
     invitation = (
-        ClientInvitation.objects.select_for_update()
+        ClientInvitation.objects.select_for_update(of=("self",))
         .select_related("customer", "user")
         .filter(
             email__iexact=normalized,

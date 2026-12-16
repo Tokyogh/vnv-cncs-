@@ -304,7 +304,7 @@ def _persist_test_drive(*, actor, test_drive: TestDrive) -> TestDrive:
         raise ValidationError("La fecha de inicio del test drive debe ser futura.")
     if not test_drive.ends_at or test_drive.ends_at <= test_drive.starts_at:
         raise ValidationError("La fecha de fin debe ser posterior al inicio del test drive.")
-    vehicle = Vehicle.objects.select_for_update().select_related("branch").get(pk=test_drive.vehicle_id)
+    vehicle = Vehicle.objects.select_for_update(of=("self",)).select_related("branch").get(pk=test_drive.vehicle_id)
     if vehicle.status != Vehicle.Status.AVAILABLE or vehicle.is_deleted:
         raise ValidationError("El vehículo ya no está disponible para un test drive.")
     if not vehicle.branch_id or vehicle.branch_id != test_drive.branch_id:
@@ -371,7 +371,7 @@ def schedule_test_drive_from_data(*, actor, validated_data: dict) -> TestDrive:
 @transaction.atomic
 def transition_test_drive(*, actor, test_drive_id: int, status: str, result_notes: str = "") -> TestDrive:
     test_drive = (
-        TestDrive.objects.select_for_update()
+        TestDrive.objects.select_for_update(of=("self",))
         .select_related("lead", "branch", "vehicle", "advisor")
         .get(pk=test_drive_id)
     )

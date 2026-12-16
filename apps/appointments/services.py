@@ -552,7 +552,7 @@ def assign_appointment_branch(*, appointment_id: int, actor, branch, note=""):
 
 @transaction.atomic
 def reject_reschedule(*, appointment_id: int, actor, note=""):
-    appointment = AppointmentRequest.objects.select_for_update().select_related("customer", "branch").get(pk=appointment_id)
+    appointment = AppointmentRequest.objects.select_for_update(of=("self",)).select_related("customer", "branch").get(pk=appointment_id)
     _require_customer_owner(actor=actor, appointment=appointment)
     if appointment.status != AppointmentRequest.Status.RESCHEDULE_PROPOSED:
         raise ValidationError("No existe una propuesta pendiente de respuesta.")
