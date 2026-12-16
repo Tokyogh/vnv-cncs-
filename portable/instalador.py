@@ -30,10 +30,13 @@ import zipfile
 from typing import BinaryIO, Iterable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener, urlopen
 
 
 ROOT = Path(__file__).resolve().parent
+# ES: Las comprobaciones a 127.0.0.1 nunca pasan por un proxy (redes escolares o corporativas con HTTP(S)_PROXY).
+# EN: Checks against 127.0.0.1 never go through a proxy (school/corporate networks with HTTP(S)_PROXY).
+LOCAL_OPENER = build_opener(ProxyHandler({}))
 REPOSITORY_ROOT = ROOT.parent
 COMPOSE_FILE = ROOT / "docker-compose.yml"
 ENV_FILE = ROOT / ".env"
@@ -1489,7 +1492,7 @@ def http_json(url: str, *, headers: dict[str, str] | None = None, timeout: int =
 
     request = Request(url, headers={"User-Agent": "VINOVA-Portable/2.0", **(headers or {})})
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with LOCAL_OPENER.open(request, timeout=timeout) as response:
             status, body = response.status, response.read()
     except HTTPError as error:
         status, body = error.code, error.read()
@@ -1548,7 +1551,10 @@ def start_stack(project: str, env: dict[str, str]) -> None:
         # (respuesta vacía aunque nginx esté sano). Recrear nginx y mailpit registra el reenvío correcto.
         # EN: After restart/sleep Docker Desktop may keep a stale 127.0.0.1:8088 forward (empty reply although nginx
         # is healthy). Recreating nginx and mailpit registers the correct forward.
-        logging.warning("8088 no responde desde Windows (%s); se recrean nginx y mailpit para renovar el reenvío.", error)
+        logging.warning(
+            "%s no responde desde Windows (%s); se recrean nginx y mailpit para renovar el reenvío.",
+            env["VINOVA_HTTP_PORT"], error,
+        )
         recreate_edge(project)
         wait_http(int(env["VINOVA_HTTP_PORT"]), env=env)
 

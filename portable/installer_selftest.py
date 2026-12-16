@@ -411,6 +411,33 @@ class InstallerSelfTest(unittest.TestCase):
         self.assertIn("app_init terminó con código 1", str(raised.exception))
         self.assertIn("fallo simulado de migrate", "\n".join(captured.output))
 
+    def test_local_health_check_ignores_proxy_environment(self) -> None:
+        import http.server
+        import os
+        import threading
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:  # noqa: N802
+                body = b'{"status": "ok"}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args) -> None:
+                return
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        # ES: Proxy inexistente, como en una red escolar sin salida. EN: Dead proxy, as on a school network.
+        dead = {key: "http://127.0.0.1:9" for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")}
+        with patch.dict(os.environ, {**dead, "NO_PROXY": "", "no_proxy": ""}):
+            status, payload = instalador.http_json(f"http://127.0.0.1:{server.server_address[1]}/health/ready/")
+        self.assertEqual((status, payload), (200, {"status": "ok"}))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

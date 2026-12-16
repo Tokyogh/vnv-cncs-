@@ -135,10 +135,11 @@ def build_web_image(fingerprint: str, head: str) -> None:
 def fetch(url: str, headers: dict[str, str] | None = None) -> bytes:
     """ES: GET simple sin caché. EN: Simple uncached GET."""
 
-    from urllib.request import Request, urlopen
+    from urllib.request import Request
 
     request = Request(url, headers={"User-Agent": "VINOVA-Actualizar/1.0", "Cache-Control": "no-cache", **(headers or {})})
-    with urlopen(request, timeout=15) as response:
+    # ES: Sin proxy: siempre es 127.0.0.1. EN: No proxy: always 127.0.0.1.
+    with inst.LOCAL_OPENER.open(request, timeout=15) as response:
         return response.read()
 
 
