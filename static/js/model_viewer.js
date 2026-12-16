@@ -54,6 +54,32 @@
     return loaderPromise;
   }
 
+  /* ES: Encuadre automático solo si el modelo no cabe en la cámara fija (escala en cm/mm o desplazado). */
+  /*     Los modelos que ya encajan conservan exactamente sus atributos. */
+  /* EN: Auto-framing only when the model does not fit the fixed camera (cm/mm scale or offset). */
+  /*     Models that already fit keep their attributes untouched. */
+  const FIXED_FIT_MIN = 1.2;
+  const FIXED_FIT_MAX = 4.5;
+
+  function frameModel(viewer) {
+    if (typeof viewer.getDimensions !== 'function') return;
+    const size = viewer.getDimensions();
+    const radius = Math.sqrt(size.x * size.x + size.y * size.y + size.z * size.z) / 2;
+    if (!isFinite(radius) || radius <= 0 || (radius >= FIXED_FIT_MIN && radius <= FIXED_FIT_MAX)) return;
+    const fov = parseFloat(viewer.getAttribute('field-of-view')) || 30;
+    const distance = radius / Math.sin((fov / 2) * Math.PI / 180);
+    const fmt = function (n) { return Number(n.toPrecision(4)) + 'm'; };
+    if (typeof viewer.getBoundingBoxCenter === 'function') {
+      const c = viewer.getBoundingBoxCenter();
+      viewer.setAttribute('camera-target', fmt(c.x) + ' ' + fmt(c.y) + ' ' + fmt(c.z));
+    }
+    viewer.setAttribute('min-camera-orbit', 'auto auto ' + fmt(distance * 0.3));
+    viewer.setAttribute('max-camera-orbit', 'auto auto ' + fmt(distance * 3));
+    viewer.setAttribute('camera-orbit', '35deg 72deg ' + fmt(distance * 1.05));
+    viewer.dataset.modelAutoFramed = '1';
+    if (typeof viewer.jumpCameraToGoal === 'function') viewer.jumpCameraToGoal();
+  }
+
   function loadViewer(viewer) {
     if (!viewer || viewer.dataset.modelReady === '1') return;
     const source = viewer.dataset.modelSrc;
@@ -64,7 +90,7 @@
     viewer.dataset.modelReady = '1';
     setStatus(viewer, 'loading', 'Cargando modelo 3D…');
     ensureLibrary().then(function () {
-      viewer.addEventListener('load', function () { setStatus(viewer, 'loaded', ''); }, { once: true });
+      viewer.addEventListener('load', function () { frameModel(viewer); setStatus(viewer, 'loaded', ''); }, { once: true });
       viewer.addEventListener('error', function () {
         viewer.dataset.modelReady = '0';
         viewer.removeAttribute('src');
