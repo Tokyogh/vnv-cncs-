@@ -98,6 +98,10 @@ def validate_private_document_branch_consistency(document: PrivateDocument) -> N
     EN: Ensures branch consistency across document, customer, vehicle, and sale.
     """
 
+    # ES: La sucursal del cliente es administrativa (puede comprar en cualquier sucursal): no se compara con la del
+    #     documento ni con la de la venta. Se mantiene la coherencia de vehículo y venta.
+    # EN: The customer's branch is administrative (they may buy at any branch): it is not compared with the document's
+    #     or the sale's branch. Vehicle and sale consistency is kept.
     errors = {}
     branch_id = document.branch_id
     customer = document.customer if document.customer_id else None
@@ -105,8 +109,6 @@ def validate_private_document_branch_consistency(document: PrivateDocument) -> N
     sale = document.sale if document.sale_id else None
 
     if branch_id:
-        if customer and customer.assigned_branch_id not in (None, branch_id):
-            errors["customer"] = "El cliente está asignado a otra sucursal."
         if vehicle and vehicle.branch_id not in (None, branch_id):
             errors["vehicle"] = "El vehículo pertenece a otra sucursal."
         if sale and sale.branch_id != branch_id:
@@ -114,16 +116,6 @@ def validate_private_document_branch_consistency(document: PrivateDocument) -> N
     else:
         if sale and vehicle and vehicle.branch_id not in (None, sale.branch_id):
             errors["vehicle"] = "El vehículo pertenece a una sucursal distinta a la de la venta."
-        if sale and customer and customer.assigned_branch_id not in (None, sale.branch_id):
-            errors["customer"] = "El cliente está asignado a una sucursal distinta a la de la venta."
-        if (
-            vehicle
-            and customer
-            and vehicle.branch_id is not None
-            and customer.assigned_branch_id is not None
-            and vehicle.branch_id != customer.assigned_branch_id
-        ):
-            errors["vehicle"] = "El vehículo y el cliente pertenecen a sucursales distintas."
 
     if errors:
         raise ValidationError(errors)

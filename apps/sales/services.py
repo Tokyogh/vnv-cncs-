@@ -198,8 +198,10 @@ def create_sale_from_data(*, actor, validated_data: dict, history_note: str = "O
         sale.advisor = actor
     if actor is not None and not actor.has_perm_code("sales.quote", branch=sale.branch):
         raise ValidationError("No tienes permiso para crear operaciones en esta sucursal.")
-    if sale.customer_id and sale.customer.assigned_branch_id not in (None, sale.branch_id):
-        raise ValidationError("El cliente está asignado a otra sucursal.")
+    # ES: La sucursal del cliente es un dato administrativo: puede comprar en cualquier sucursal a la que el usuario
+    #     tenga acceso (permiso comprobado arriba). No se cambia su sucursal asignada.
+    # EN: The customer's branch is administrative: they may buy at any branch the user can access (permission checked
+    #     above). Their assigned branch is not changed.
     _apply_customer_snapshot(sale)
     _validate_sale_advisor(sale)
     vehicle = _lock_sale_vehicle(sale)
@@ -261,8 +263,10 @@ def create_sale(*, actor, form) -> SaleRecord:
             branch=sale.branch,
             form=form,
         )
-    if sale.customer_id and sale.customer.assigned_branch_id not in (None, sale.branch_id):
-        raise ValidationError("El cliente está asignado a otra sucursal.")
+    # ES: La sucursal del cliente es un dato administrativo: puede comprar en cualquier sucursal a la que el usuario
+    #     tenga acceso (permiso comprobado arriba). No se cambia su sucursal asignada.
+    # EN: The customer's branch is administrative: they may buy at any branch the user can access (permission checked
+    #     above). Their assigned branch is not changed.
     _apply_customer_snapshot(sale, form=form)
     sale.number = generate_sale_number(sale.kind)
     sale.status = _initial_status_for_kind(sale.kind)
@@ -298,8 +302,10 @@ def update_sale(*, actor, sale: SaleRecord, form) -> SaleRecord:
     sale = form.save(commit=False)
     if not sale.customer_id and form.cleaned_data.get("quick_create_profile"):
         sale.customer = _resolve_or_create_quick_customer(actor=actor, branch=sale.branch, form=form)
-    if sale.customer_id and sale.customer.assigned_branch_id not in (None, sale.branch_id):
-        raise ValidationError("El cliente está asignado a otra sucursal.")
+    # ES: La sucursal del cliente es un dato administrativo: puede comprar en cualquier sucursal a la que el usuario
+    #     tenga acceso (permiso comprobado arriba). No se cambia su sucursal asignada.
+    # EN: The customer's branch is administrative: they may buy at any branch the user can access (permission checked
+    #     above). Their assigned branch is not changed.
     _apply_customer_snapshot(sale, form=form)
     _validate_sale_advisor(sale)
     vehicle = _lock_sale_vehicle(sale)

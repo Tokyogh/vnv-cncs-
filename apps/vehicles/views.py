@@ -559,7 +559,10 @@ class InternalVehicleMediaUploadView(PermissionCodeRequiredMixin, View):
             upload_vehicle_media(actor=request.user, vehicle=vehicle, form=form)
             messages.success(request, "Multimedia cargada correctamente.")
         else:
-            messages.error(request, "No se pudo cargar el archivo. Revisa extensión, tamaño y datos.")
+            # ES: Se muestra el motivo concreto (p. ej. imagen no decodificable) para que el usuario sepa qué corregir.
+            # EN: Show the concrete reason (e.g. undecodable image) so the user knows what to fix.
+            reasons = " ".join(str(error) for errors in form.errors.values() for error in errors)
+            messages.error(request, f"No se pudo cargar el archivo. {reasons or 'Revisa extensión, tamaño y datos.'}")
         return redirect("vehicles_internal:detail", pk=vehicle.pk)
 
 

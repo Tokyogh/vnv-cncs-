@@ -126,11 +126,11 @@ def test_portable_rejects_images_built_from_other_inputs():
     images = [
         {
             "tag": "vinova-portable-web:lite-pro-current",
-            "labels": {"io.vinova.build.fingerprint": "correct-inputs"},
+            "labels": {"io.vinova.build.fingerprint": "correct-inputs", "org.opencontainers.image.revision": "a" * 40},
         },
         {
             "tag": "vinova-portable-nginx:lite-pro-current",
-            "labels": {"io.vinova.build.fingerprint": "stale-inputs"},
+            "labels": {"io.vinova.build.fingerprint": "stale-inputs", "org.opencontainers.image.revision": "a" * 40},
         },
     ]
     expected = {
@@ -139,7 +139,7 @@ def test_portable_rejects_images_built_from_other_inputs():
     }
 
     with pytest.raises(RuntimeError, match="vinova-portable-nginx:lite-pro-current"):
-        validate_image_fingerprints(images, expected)
+        validate_image_fingerprints(images, expected, "a" * 40)
 
 
 def test_portable_reuses_tar_only_for_the_same_image_ids(tmp_path):
@@ -198,6 +198,27 @@ def test_security_headers_do_not_require_inline_scripts():
     assert "frame-ancestors 'none'" in csp
     assert response["Cross-Origin-Resource-Policy"] == "same-origin"
     assert response["X-Permitted-Cross-Domain-Policies"] == "none"
+
+
+def test_csp_allows_local_3d_viewer_without_javascript_eval():
+    request = RequestFactory().get("/")
+    csp = SecurityHeadersMiddleware(lambda _request: HttpResponse("ok"))(request)["Content-Security-Policy"]
+    directives = {part.strip().split(" ", 1)[0]: part.strip() for part in csp.split(";")}
+
+    assert "'wasm-unsafe-eval'" in directives["script-src"]
+    assert "'unsafe-eval'" not in directives["script-src"].replace("'wasm-unsafe-eval'", "")
+    assert "blob:" in directives["worker-src"]
+    assert "blob:" in directives["connect-src"] and "data:" in directives["connect-src"]
+
+
+def test_public_base_loads_model_viewer_on_every_public_page():
+    # ES: El modal de vehículo se abre desde el inicio (namespace «dashboard»); el visor no puede depender de «vehicles».
+    # EN: The vehicle modal opens from the home page ("dashboard" namespace); the viewer cannot depend on "vehicles".
+    public = (Path(settings.BASE_DIR) / "templates/base/public.html").read_text(encoding="utf-8")
+    script_line = next(line for line in public.splitlines() if "js/model_viewer.js" in line)
+
+    assert "{% if" not in script_line
+    assert "vendor/model-viewer/model-viewer.min.js" in script_line
 
 
 def test_base_templates_keep_accessibility_and_pinned_scripts():

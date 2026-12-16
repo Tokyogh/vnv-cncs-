@@ -43,6 +43,9 @@ ENV_FILE = ROOT / ".env"
 RUNTIME_ENV_FILE = ROOT / ".env.runtime"
 MANIFEST_FILE = ROOT / "manifest.json"
 RELEASE_ASSETS_FILE = ROOT / "release-assets.json"
+# ES: True cuando el paquete local completo manda sobre un descriptor que no le corresponde (carpeta copiada sin internet).
+# EN: True when the complete local package overrides a descriptor that does not match it (copied folder, offline).
+LOCAL_PACKAGE_AUTHORITATIVE = False
 REMOTE_RELEASE_DESCRIPTOR = (
     "https://raw.githubusercontent.com/Tokyogh/vnv-cncs-/"
     "integration/lite-pro/portable/release-assets.json"
@@ -560,12 +563,42 @@ def refresh_release_descriptor() -> bool:
     return True
 
 
-def hydrate_repository_release() -> bool:
+def local_package_overrides_descriptor(descriptor_commit: str) -> bool:
+    """ES: Un paquete local completo (manifiesto íntegro + TAR de imágenes) manda sobre un descriptor de otra revisión
+    que no se actualizó desde internet: así una carpeta copiada por USB instala sin descargar nada.
+
+    EN: A complete local package (intact manifest + image TAR) overrides a descriptor of another revision that was not
+    refreshed online, so a folder copied by USB installs without downloading anything.
+    """
+
+    global LOCAL_PACKAGE_AUTHORITATIVE
+    if not MANIFEST_FILE.is_file() or not image_archive_parts():
+        return False
+    try:
+        current = verify_integrity(compare_descriptor=False)
+    except (InstallError, OSError, json.JSONDecodeError):
+        return False
+    local_commit = str(current.get("source_commit") or "")
+    if not local_commit or local_commit == descriptor_commit:
+        return False
+    logging.warning(
+        "release-assets.json apunta a %s, pero esta carpeta ya trae el paquete completo %s; se instala el paquete local "
+        "sin descargar nada.",
+        descriptor_commit[:12] or "otra revisión",
+        local_commit[:12],
+    )
+    LOCAL_PACKAGE_AUTHORITATIVE = True
+    return True
+
+
+def hydrate_repository_release(*, refreshed: bool = False) -> bool:
     """ES: Convierte el ZIP de GitHub en el portable completo usando assets de Release verificados."""
 
     if not RELEASE_ASSETS_FILE.is_file():
         raise InstallError("Falta portable/release-assets.json para recuperar los recursos completos.")
     descriptor = _validated_release_descriptor(json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8")))
+    if not refreshed and local_package_overrides_descriptor(str(descriptor.get("source_commit") or "")):
+        return False
     assets = descriptor["assets"]
     data_asset: dict[str, object] | None = None
     # ES: Multimedia > 2 GiB viaja como asset aparte (límite de GitHub) y se extrae antes que los datos.
@@ -637,7 +670,7 @@ def verify_integrity(*, compare_descriptor: bool = True) -> dict[str, object]:
     images = manifest.get("images")
     if not isinstance(images, list) or len(images) != 5:
         raise InstallError("El manifiesto debe declarar exactamente las cinco imágenes VINOVA.")
-    if compare_descriptor and RELEASE_ASSETS_FILE.is_file():
+    if compare_descriptor and RELEASE_ASSETS_FILE.is_file() and not LOCAL_PACKAGE_AUTHORITATIVE:
         descriptor = _validated_release_descriptor(json.loads(RELEASE_ASSETS_FILE.read_text(encoding="utf-8")))
         if descriptor.get("source_commit") != source_commit:
             raise InstallError("El descriptor, el manifiesto y las imágenes no pertenecen a la misma revisión.")
@@ -1806,10 +1839,11 @@ def main() -> int:
         # ES: Doble clic sin instalación previa: instala directamente, sin menú. EN: Double-click on a fresh PC installs directly.
         command = args.command or ("install" if not load_state().get("installed") else None)
         hydrated = False
+        refreshed = False
         if command in {"install", "update", "start", "restart", "repair"}:
-            refresh_release_descriptor()
+            refreshed = refresh_release_descriptor()
         if command in {"install", "update", "start", "restart", "repair"} and RELEASE_ASSETS_FILE.is_file():
-            hydrated = hydrate_repository_release()
+            hydrated = hydrate_repository_release(refreshed=refreshed)
             mode = installation_mode()
         if hydrated and mode == "portable":
             if command == "start":

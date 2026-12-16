@@ -363,7 +363,38 @@ class SaleRecordForm(forms.ModelForm):
         else:
             cleaned["valid_until"] = None
             cleaned["reserved_until"] = None
+        if not cleaned.get("customer"):
+            # ES: El modelo exige el nombre comercial del cliente directo; se fija antes de su validación para que no
+            #     falle en un campo que el formulario no tiene. El servicio completa el resto de datos al guardar.
+            # EN: The model requires the direct customer's name; set it before model validation so it does not fail on
+            #     a field the form lacks. The service fills in the remaining data on save.
+            self.instance.customer_name_snapshot = (
+                quick_business_name
+                if quick_customer_type == Customer.CustomerType.COMPANY
+                else f"{quick_first_name} {quick_last_name}".strip()
+            )
         return cleaned
+
+    SNAPSHOT_ERROR_FIELDS = {
+        "customer_name_snapshot": "quick_first_name",
+        "customer_email_snapshot": "quick_email",
+        "customer_phone_snapshot": "quick_phone",
+        "customer_identification_number_snapshot": "quick_identification_number",
+        "customer_identification_type_snapshot": "quick_identification_type",
+    }
+
+    def _update_errors(self, errors):
+        # ES: Errores del modelo en campos ausentes del formulario se muestran (datos manuales o generales) en vez de un 500.
+        # EN: Model errors on fields missing from the form are shown (manual data or general) instead of a 500.
+        if hasattr(errors, "error_dict"):
+            remapped = {}
+            for field, messages in errors.error_dict.items():
+                target = field if field in self.fields or field == forms.forms.NON_FIELD_ERRORS else self.SNAPSHOT_ERROR_FIELDS.get(field)
+                if target is None or target not in self.fields:
+                    target = forms.forms.NON_FIELD_ERRORS
+                remapped.setdefault(target, []).extend(messages)
+            errors = DjangoValidationError(remapped)
+        super()._update_errors(errors)
 
 
 class SaleLineForm(forms.ModelForm):

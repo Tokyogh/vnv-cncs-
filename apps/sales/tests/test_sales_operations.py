@@ -378,3 +378,68 @@ def test_sidebar_points_to_internal_sales(client, sales_manager):
     assert response.status_code == 200
     assert b"/dashboard/sales/" in response.content
     assert b"Ventas <span>Pr" not in response.content
+
+
+
+def _manual_sale_payload(branch, sales_manager, **overrides):
+    payload = {
+        "kind": SaleRecord.Kind.QUOTE,
+        "customer": "",
+        "branch": branch.pk,
+        "advisor": sales_manager.pk,
+        "vehicle": "",
+        "source": SaleRecord.Source.SHOWROOM,
+        "vehicle_price": "0.00",
+        "vehicle_discount": "0.00",
+        "tax_rate": "15.00",
+        "quick_customer_type": Customer.CustomerType.NATURAL,
+        "quick_first_name": "Ana",
+        "quick_last_name": "Directa",
+        "quick_phone": "0991230000",
+    }
+    payload.update(overrides)
+    return payload
+
+
+@pytest.mark.django_db
+def test_manual_customer_data_without_dossier_creates_sale_instead_of_500(client, sales_manager, branch):
+    # ES: Regresión: el modelo exigía customer_name_snapshot antes de que el servicio lo rellenara (ValueError → 500).
+    # EN: Regression: the model required customer_name_snapshot before the service filled it (ValueError -> 500).
+    client.force_login(sales_manager)
+    response = client.post("/dashboard/sales/new/", _manual_sale_payload(branch, sales_manager))
+
+    sale = SaleRecord.objects.get(customer_name_snapshot="Ana Directa")
+    assert response.status_code == 302
+    assert sale.customer_id is None
+    assert sale.customer_phone_snapshot == "0991230000"
+
+
+@pytest.mark.django_db
+def test_incomplete_manual_customer_data_shows_form_error(client, sales_manager, branch):
+    client.force_login(sales_manager)
+    response = client.post(
+        "/dashboard/sales/new/", _manual_sale_payload(branch, sales_manager, quick_first_name="", quick_last_name="")
+    )
+
+    assert response.status_code == 200
+    assert "quick_first_name" in response.context["form"].errors
+    assert not SaleRecord.objects.exists()
+
+
+@pytest.mark.django_db
+def test_customer_from_another_branch_can_buy_without_reassignment(client, sales_manager, branch):
+    other_branch = Branch.objects.create(
+        company=branch.company, name="Sucursal Norte", code="SALE-002", branch_type=Branch.BranchType.DEALERSHIP, city="Quito"
+    )
+    foreign = Customer.objects.create(first_name="Cliente", last_name="Viajero", identification_number="0912345675", assigned_branch=other_branch)
+    unassigned = Customer.objects.create(first_name="Cliente", last_name="Libre", identification_number="1710034065")
+    client.force_login(sales_manager)
+
+    for buyer in (foreign, unassigned):
+        response = client.post("/dashboard/sales/new/", _manual_sale_payload(branch, sales_manager, customer=buyer.pk))
+        assert response.status_code == 302
+        assert SaleRecord.objects.filter(customer=buyer, branch=branch).exists()
+    foreign.refresh_from_db()
+    unassigned.refresh_from_db()
+    assert foreign.assigned_branch == other_branch
+    assert unassigned.assigned_branch is None

@@ -40,9 +40,13 @@ class SecurityHeadersMiddleware:
         response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         ga4_active = bool(getattr(request, "vinova_ga4_active", False))
-        script_sources = ["'self'", "https://unpkg.com", f"'nonce-{request.csp_nonce}'"]
+        # ES: El visor 3D local (model-viewer + decodificador Draco) compila WebAssembly ('wasm-unsafe-eval', que no
+        #     habilita eval de JavaScript) y lee buffers/texturas del .glb como blob:/data: con fetch.
+        # EN: The local 3D viewer (model-viewer + Draco decoder) compiles WebAssembly ('wasm-unsafe-eval', which does
+        #     not enable JavaScript eval) and fetches .glb buffers/textures as blob:/data: URLs.
+        script_sources = ["'self'", "'wasm-unsafe-eval'", "https://unpkg.com", f"'nonce-{request.csp_nonce}'"]
         image_sources = ["'self'", "data:", "blob:", "https://api.maptiler.com"]
-        connect_sources = ["'self'", "https://api.maptiler.com"]
+        connect_sources = ["'self'", "blob:", "data:", "https://api.maptiler.com"]
         if ga4_active:
             # ES: GA4 sin publicidad requiere únicamente estos orígenes oficiales.
             # EN: Advertising-free GA4 requires only these official origins.

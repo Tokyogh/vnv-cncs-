@@ -222,6 +222,9 @@ def main() -> int:
     rendered = json.dumps(descriptor, ensure_ascii=False, indent=2) + "\n"
     (output / "release-assets.json").write_text(rendered, encoding="utf-8")
     DESCRIPTOR.write_text(rendered, encoding="utf-8")
+    # ES: La carpeta del paquete (copia por USB) lleva el mismo descriptor; está fuera del manifiesto y del ZIP.
+    # EN: The package folder (USB copy) carries the same descriptor; it is outside the manifest and the ZIP.
+    (package / "release-assets.json").write_text(rendered, encoding="utf-8")
     print(f"[release] Descriptor revisión {revision} → portable/release-assets.json")
     for asset in assets:
         print(f"[release]   {asset['kind']:<10} {asset['name']}  {int(asset['bytes']) / 2**20:,.1f} MiB  {asset['sha256'][:16]}")

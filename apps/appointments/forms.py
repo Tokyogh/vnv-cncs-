@@ -208,13 +208,8 @@ class StaffAppointmentCreateForm(CustomerAppointmentRequestForm):
             ]
         )
 
-    def clean(self):
-        cleaned = super().clean()
-        customer = cleaned.get("customer")
-        branch = cleaned.get("branch")
-        if customer and branch and customer.assigned_branch_id not in (None, branch.pk):
-            self.add_error("customer", "El cliente está asignado a otra sucursal.")
-        return cleaned
+    # ES: Sin bloqueo por sucursal del cliente: es un dato administrativo y la cita puede ser en cualquier sede accesible.
+    # EN: No customer-branch block: it is administrative and the appointment may be at any accessible branch.
 
 
 class AppointmentBranchAssignmentForm(forms.Form):

@@ -411,6 +411,50 @@ class InstallerSelfTest(unittest.TestCase):
         self.assertIn("app_init terminó con código 1", str(raised.exception))
         self.assertIn("fallo simulado de migrate", "\n".join(captured.output))
 
+    def _package_with_stale_descriptor(self, root: Path) -> None:
+        payload = root / "instalador.py"
+        payload.write_bytes(b"print('ok')\n")
+        (root / "vinova-images.tar").write_bytes(b"tar")
+        manifest = {"source_commit": "b" * 40, "images": [{}] * 5, "files": {"instalador.py": hashlib.sha256(payload.read_bytes()).hexdigest()}}
+        (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        descriptor = {"source_commit": "a" * 40, "release_revision": 15, "assets": [
+            {"kind": "image_tar", "name": "vinova-images.tar", "sha256": "0" * 64, "bytes": 3},
+            {"kind": "data_zip", "name": "vinova-portable-data-aaaaaaaa.zip", "sha256": "1" * 64, "bytes": 3},
+        ]}
+        (root / "release-assets.json").write_text(json.dumps(descriptor), encoding="utf-8")
+
+    def test_copied_package_folder_ignores_stale_descriptor_offline(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova usb ") as temp:
+            root = Path(temp)
+            self._package_with_stale_descriptor(root)
+            with (
+                patch.object(instalador, "ROOT", root),
+                patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"),
+                patch.object(instalador, "RELEASE_ASSETS_FILE", root / "release-assets.json"),
+                patch.object(instalador, "LOCAL_PACKAGE_AUTHORITATIVE", False),
+                patch.object(instalador, "_validated_release_descriptor", side_effect=lambda value: value),
+                patch.object(instalador, "download_release_asset", side_effect=AssertionError("no debe descargar")),
+            ):
+                self.assertFalse(instalador.hydrate_repository_release(refreshed=False))
+                self.assertEqual(instalador.verify_integrity()["source_commit"], "b" * 40)
+
+    def test_newer_online_descriptor_still_updates_copied_package(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="vinova update ") as temp:
+            root = Path(temp)
+            self._package_with_stale_descriptor(root)
+            with (
+                patch.object(instalador, "ROOT", root),
+                patch.object(instalador, "MANIFEST_FILE", root / "manifest.json"),
+                patch.object(instalador, "RELEASE_ASSETS_FILE", root / "release-assets.json"),
+                patch.object(instalador, "LOCAL_PACKAGE_AUTHORITATIVE", False),
+                patch.object(instalador, "_validated_release_descriptor", side_effect=lambda value: value),
+                patch.object(instalador, "ensure_free_space"),
+                patch.object(instalador, "download_release_asset", side_effect=instalador.InstallError("descarga")) as download,
+            ):
+                with self.assertRaises(instalador.InstallError):
+                    instalador.hydrate_repository_release(refreshed=True)
+            download.assert_called()
+
     def test_local_health_check_ignores_proxy_environment(self) -> None:
         import http.server
         import os

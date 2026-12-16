@@ -317,6 +317,12 @@
     });
     modal.querySelectorAll('[data-modal-panel]').forEach((panel) => {
       panel.hidden = panel.dataset.modalPanel !== tabName;
+      /* ES: Carga el visor 3D al mostrar su panel por clic o por teclado. EN: Load the 3D viewer when its panel is shown (click or keyboard). */
+      if (!panel.hidden) {
+        panel.querySelectorAll('model-viewer[data-model-src]').forEach((viewer) => {
+          viewer.dispatchEvent(new CustomEvent('vinova:model-show'));
+        });
+      }
     });
   }
 
